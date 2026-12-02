@@ -3,6 +3,8 @@ extends Node
 ##
 ## Rode como servidor dedicado com:
 ##   godot --headless -- --server [--port=7777]
+## E conecte um cliente com:
+##   godot -- --connect=127.0.0.1 [--port=7777]
 
 signal server_started(port: int)
 signal connected_to_server
@@ -12,7 +14,22 @@ signal peer_left(peer_id: int)
 
 
 func is_server_requested() -> bool:
-	return DisplayServer.get_name() == "headless" or "--server" in OS.get_cmdline_user_args()
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if "--client" in args or not requested_address().is_empty():
+		return false
+	return DisplayServer.get_name() == "headless" or "--server" in args
+
+
+## Endereço passado em --connect=ip; vazio significa jogar sozinho (listen server).
+func requested_address() -> String:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--connect="):
+			return arg.get_slice("=", 1)
+	return ""
+
+
+func has_flag(flag: String) -> bool:
+	return flag in OS.get_cmdline_user_args()
 
 
 func requested_port() -> int:
