@@ -1,0 +1,22 @@
+# Godot 4+
+.godot/
+/android/
+*.translation
+
+# Exports
+/build/
+/export/
+*.pck
+*.zip
+
+# .NET (caso C# seja adotado no futuro)
+.mono/
+data_*/
+mono_crash.*.json
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

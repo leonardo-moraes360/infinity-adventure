@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  validate:
+    name: Importar projeto e checar scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar Godot ${{ env.GODOT_VERSION }}
+        run: |
+          curl -sSLf -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          rm godot.zip
+
+      - name: Importar recursos
+        run: ./godot --headless --import --path . 2>&1 | tee import.log
+
+      - name: Falhar em erros de script
+        run: |
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" import.log; then
+            echo "Erros encontrados na importação" >&2
+            exit 1
+          fi
