@@ -1,0 +1,30 @@
+class_name Projectile
+extends MeshInstance3D
+## Efeito visual de ataque à distância (flecha, magia). Não tem efeito de jogo:
+## o dano já foi aplicado pelo servidor.
+
+const COLORS: Dictionary = {
+	GameClasses.Id.ARQUEIRO: Color(0.95, 0.85, 0.6),
+	GameClasses.Id.MAGO: Color(1.0, 0.55, 0.2),
+	GameClasses.Id.CURADOR: Color(1.0, 0.95, 0.55),
+	GameClasses.Id.INVOCADOR: Color(0.7, 0.45, 1.0),
+}
+
+
+static func spawn(parent: Node, from: Vector3, to: Vector3, class_id: int) -> void:
+	var p := Projectile.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.09
+	sphere.height = 0.18
+	p.mesh = sphere
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = COLORS.get(class_id, Color.WHITE)
+	p.material_override = mat
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.position = from
+	parent.add_child(p)
+	var time: float = clampf(from.distance_to(to) / 14.0, 0.05, 0.5)
+	var tween: Tween = p.create_tween()
+	tween.tween_property(p, "position", to, time)
+	tween.tween_callback(p.queue_free)

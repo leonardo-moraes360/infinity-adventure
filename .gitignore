@@ -20,3 +20,10 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Python
+__pycache__/
+
+# Logs do teste de fumaça
+/server.log
+/client.log

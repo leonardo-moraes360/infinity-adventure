@@ -31,3 +31,9 @@ jobs:
             echo "Erros encontrados na importação" >&2
             exit 1
           fi
+
+      - name: Testes
+        run: ./godot --headless --path . -s tests/run_tests.gd
+
+      - name: Teste de fumaça de rede
+        run: GODOT=./godot ./tools/net_smoke.sh

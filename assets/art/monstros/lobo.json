@@ -1,0 +1,60 @@
+{
+	"frameSize": {
+		"w": 32,
+		"h": 24
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 32,
+			"h": 24,
+			"duration": 180
+		},
+		{
+			"frame": 1,
+			"x": 32,
+			"y": 0,
+			"w": 32,
+			"h": 24,
+			"duration": 180
+		},
+		{
+			"frame": 2,
+			"x": 64,
+			"y": 0,
+			"w": 32,
+			"h": 24,
+			"duration": 180
+		},
+		{
+			"frame": 3,
+			"x": 96,
+			"y": 0,
+			"w": 32,
+			"h": 24,
+			"duration": 180
+		}
+	],
+	"image": "lobo-sheet.png",
+	"scale": 1,
+	"size": {
+		"w": 128,
+		"h": 24
+	},
+	"tags": [
+		{
+			"name": "walk",
+			"from": 0,
+			"to": 1,
+			"direction": "forward"
+		},
+		{
+			"name": "attack",
+			"from": 2,
+			"to": 3,
+			"direction": "forward"
+		}
+	]
+}

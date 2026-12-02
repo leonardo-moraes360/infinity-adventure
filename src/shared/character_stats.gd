@@ -1,0 +1,195 @@
+class_name CharacterStats
+extends RefCounted
+## Estado de um personagem: classe, nível, XP, vida, mana, estamina e poções.
+##
+## Lógica pura (sem nós), usada pelo servidor para aplicar as regras e serializada
+## com to_dict()/from_dict() para o cliente desenhar o HUD.
+
+signal leveled_up(new_level: int)
+
+var class_id: int = GameClasses.Id.VAGANTE
+var level: int = 1
+var xp: int = 0  ## XP dentro do nível atual (0 .. xp_to_next - 1)
+var hp: float = 0.0
+var mana: float = 0.0
+var stamina: float = 0.0
+var potions: Dictionary = {}
+var potion_cooldown: float = 0.0
+var attack_cooldown: float = 0.0
+
+
+func _init() -> void:
+	for kind: int in Items.POTIONS:
+		potions[kind] = Items.STARTING_POTIONS
+	refill()
+
+
+func max_hp() -> int:
+	return GameClasses.max_hp(class_id, level)
+
+
+func max_mana() -> int:
+	return GameClasses.max_resource(class_id, level) if GameClasses.uses_mana(class_id) else 0
+
+
+func max_stamina() -> int:
+	return GameClasses.max_resource(class_id, level) if GameClasses.uses_stamina(class_id) else 0
+
+
+func is_dead() -> bool:
+	return hp <= 0.0
+
+
+func refill() -> void:
+	hp = max_hp()
+	mana = max_mana()
+	stamina = max_stamina()
+
+
+func tick(delta: float) -> void:
+	potion_cooldown = maxf(0.0, potion_cooldown - delta)
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	if is_dead():
+		return
+	hp = minf(max_hp(), hp + GameClasses.HP_REGEN * delta)
+	mana = minf(max_mana(), mana + GameClasses.MANA_REGEN * delta)
+	stamina = minf(max_stamina(), stamina + GameClasses.STAMINA_REGEN * delta)
+
+
+func take_damage(amount: float) -> void:
+	hp = maxf(0.0, hp - amount)
+
+
+func heal(amount: float) -> void:
+	if not is_dead():
+		hp = minf(max_hp(), hp + amount)
+
+
+## Soma XP e sobe quantos níveis couberem. Retorna quantos níveis subiu.
+func add_xp(amount: int) -> int:
+	var gained: int = 0
+	xp += amount
+	while level < Progression.MAX_LEVEL and xp >= Progression.xp_to_next(level):
+		xp -= Progression.xp_to_next(level)
+		level += 1
+		gained += 1
+	if level >= Progression.MAX_LEVEL:
+		xp = 0
+	if gained > 0:
+		refill()
+		leveled_up.emit(level)
+	return gained
+
+
+## Motivo pelo qual a poção não pode ser usada, ou "" se pode.
+func potion_block_reason(kind: int) -> String:
+	if not Items.POTIONS.has(kind):
+		return "Item desconhecido."
+	if is_dead():
+		return "Você está caído."
+	if potions.get(kind, 0) <= 0:
+		return "Sem %s." % Items.potion_name(kind).to_lower()
+	if potion_cooldown > 0.0:
+		return "Aguarde a recarga."
+	match kind:
+		Items.Potion.VIDA:
+			if hp >= max_hp():
+				return "Vida já está cheia."
+		Items.Potion.MANA:
+			if max_mana() == 0:
+				return "%s não usa mana." % GameClasses.display_name(class_id)
+			if mana >= max_mana():
+				return "Mana já está cheia."
+		Items.Potion.ESTAMINA:
+			if max_stamina() == 0:
+				return "%s não usa estamina." % GameClasses.display_name(class_id)
+			if stamina >= max_stamina():
+				return "Estamina já está cheia."
+	return ""
+
+
+## Usa a poção se possível. Retorna "" em caso de sucesso ou o motivo da recusa.
+func use_potion(kind: int) -> String:
+	var reason: String = potion_block_reason(kind)
+	if reason != "":
+		return reason
+	var amount: float = Items.POTIONS[kind]["restore"]
+	match kind:
+		Items.Potion.VIDA:
+			hp = minf(max_hp(), hp + amount)
+		Items.Potion.MANA:
+			mana = minf(max_mana(), mana + amount)
+		Items.Potion.ESTAMINA:
+			stamina = minf(max_stamina(), stamina + amount)
+	potions[kind] -= 1
+	potion_cooldown = Items.POTION_COOLDOWN
+	return ""
+
+
+func add_potion(kind: int, count: int = 1) -> void:
+	potions[kind] = mini(Items.MAX_STACK, potions.get(kind, 0) + count)
+
+
+## Custo e recurso do ataque básico. Retorna "" se pode atacar, ou o motivo.
+func attack_block_reason() -> String:
+	if is_dead():
+		return "Você está caído."
+	if attack_cooldown > 0.0:
+		return "cooldown"
+	var cost: float = GameClasses.get_def(class_id)["cost"]
+	if GameClasses.uses_mana(class_id) and mana < cost:
+		return "Mana insuficiente."
+	if GameClasses.uses_stamina(class_id) and stamina < cost:
+		return "Estamina insuficiente."
+	return ""
+
+
+## Paga o custo do ataque e inicia a recarga. Chame só se attack_block_reason() == "".
+func spend_attack() -> void:
+	var d: Dictionary = GameClasses.get_def(class_id)
+	if GameClasses.uses_mana(class_id):
+		mana -= d["cost"]
+	else:
+		stamina -= d["cost"]
+	attack_cooldown = d["cooldown"]
+
+
+func can_evolve() -> bool:
+	return class_id == GameClasses.Id.VAGANTE and level >= Progression.EVOLUTION_LEVEL
+
+
+## Motivo pelo qual não pode evoluir para `target`, ou "" se pode.
+func evolve_block_reason(target: int) -> String:
+	if class_id != GameClasses.Id.VAGANTE:
+		return "Você já escolheu sua classe."
+	if level < Progression.EVOLUTION_LEVEL:
+		return "Volte quando chegar ao nível %d." % Progression.EVOLUTION_LEVEL
+	if not GameClasses.is_evolution(target):
+		return "Classe inválida."
+	return ""
+
+
+func evolve(target: int) -> String:
+	var reason: String = evolve_block_reason(target)
+	if reason != "":
+		return reason
+	class_id = target
+	refill()
+	return ""
+
+
+func to_dict() -> Dictionary:
+	return {
+		"class_id": class_id,
+		"level": level,
+		"xp": xp,
+		"xp_next": Progression.xp_to_next(level),
+		"hp": int(ceil(hp)),
+		"max_hp": max_hp(),
+		"mana": int(mana),
+		"max_mana": max_mana(),
+		"stamina": int(stamina),
+		"max_stamina": max_stamina(),
+		"potions": potions.duplicate(),
+		"potion_cd": snappedf(potion_cooldown, 0.1),
+	}

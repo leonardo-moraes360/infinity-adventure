@@ -1,0 +1,64 @@
+extends TestCase
+
+
+func test_mapa_retangular() -> void:
+	for z: int in WorldLayout.height():
+		eq(WorldLayout.MAP[z].length(), WorldLayout.width(), "linha %d" % z)
+
+
+func test_marcos_unicos() -> void:
+	eq(WorldLayout.find_all("@").size(), 1, "nascimentos")
+	eq(WorldLayout.find_all("M").size(), 1, "mestres")
+	check(WorldLayout.wolf_dens().size() >= 8, "lobos suficientes")
+
+
+func test_casas_completas() -> void:
+	for h: Vector3 in WorldLayout.find_all("H"):
+		var x: int = floori(h.x)
+		var z: int = floori(h.z)
+		eq(WorldLayout.cell(x + 1, z) + WorldLayout.cell(x, z + 1) + WorldLayout.cell(x + 1, z + 1), "hhh", "casa em %d,%d" % [x, z])
+
+
+func test_nascimento_e_ninhos_andaveis() -> void:
+	check(WorldLayout.is_walkable(WorldLayout.spawn_point()), "nascimento")
+	for den: Vector3 in WorldLayout.wolf_dens():
+		check(WorldLayout.is_walkable(den), "ninho %s" % den)
+		eq(WorldLayout.ground("w"), WorldLayout.Ground.FLORESTA)
+
+
+func test_floresta_alcancavel_a_pe() -> void:
+	# busca em largura pelos tiles andáveis a partir do nascimento
+	var start := Vector2i(floori(WorldLayout.spawn_point().x), floori(WorldLayout.spawn_point().z))
+	var seen: Dictionary = {start: true}
+	var queue: Array[Vector2i] = [start]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n: Vector2i = c + d
+			if not seen.has(n) and WorldLayout.is_walkable(WorldLayout.cell_center(n.x, n.y)):
+				seen[n] = true
+				queue.append(n)
+	for den: Vector3 in WorldLayout.wolf_dens():
+		check(seen.has(Vector2i(floori(den.x), floori(den.z))), "ninho %s inalcançável" % den)
+	var mestre: Vector3 = WorldLayout.mestre_position()
+	var adjacent: bool = false
+	for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		adjacent = adjacent or seen.has(Vector2i(floori(mestre.x), floori(mestre.z)) + d)
+	check(adjacent, "mestre inalcançável")
+
+
+func test_slide_nao_atravessa_agua() -> void:
+	var water: Vector3 = WorldLayout.find_all("~")[0]
+	var from: Vector3 = water + Vector3(0, 0, -2)
+	var pos: Vector3 = from
+	for i: int in 40:
+		pos = WorldLayout.slide(pos, Vector3(0, 0, 0.1))
+	check(WorldLayout.is_walkable(pos), "terminou em tile andável")
+	check(pos.z < water.z, "não entrou na água")
+
+
+func test_iso_direcoes() -> void:
+	var right: Vector3 = Iso.screen_to_world(Vector2.RIGHT)
+	check(right.is_equal_approx(Iso.SCREEN_RIGHT), "direita")
+	var back: Vector2 = Iso.world_to_screen(Iso.screen_to_world(Vector2(0.3, -0.8)))
+	check(back.is_equal_approx(Vector2(0.3, -0.8)), "ida e volta %s" % back)

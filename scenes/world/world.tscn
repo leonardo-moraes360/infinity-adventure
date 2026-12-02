@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/world.gd" id="1"]
+
+[node name="World" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Players" type="Node3D" parent="."]
+
+[node name="Monsters" type="Node3D" parent="."]
+
+[node name="PlayerSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/entities/player.tscn")
+spawn_path = NodePath("../Players")
+
+[node name="MonsterSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/entities/wolf.tscn")
+spawn_path = NodePath("../Monsters")

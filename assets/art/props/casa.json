@@ -1,0 +1,23 @@
+{
+	"frameSize": {
+		"w": 64,
+		"h": 64
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 64,
+			"h": 64,
+			"duration": 150
+		}
+	],
+	"image": "casa-sheet.png",
+	"scale": 1,
+	"size": {
+		"w": 64,
+		"h": 64
+	},
+	"tags": []
+}

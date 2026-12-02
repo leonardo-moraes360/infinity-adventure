@@ -1,0 +1,130 @@
+{
+	"frameSize": {
+		"w": 24,
+		"h": 32
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 1,
+			"x": 24,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 2,
+			"x": 48,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 3,
+			"x": 72,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 4,
+			"x": 96,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 5,
+			"x": 120,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 6,
+			"x": 144,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 7,
+			"x": 168,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 8,
+			"x": 192,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 9,
+			"x": 216,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 10,
+			"x": 240,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		},
+		{
+			"frame": 11,
+			"x": 264,
+			"y": 0,
+			"w": 24,
+			"h": 32,
+			"duration": 150
+		}
+	],
+	"image": "vagante-sheet.png",
+	"scale": 1,
+	"size": {
+		"w": 288,
+		"h": 32
+	},
+	"tags": [
+		{
+			"name": "walk_down",
+			"from": 0,
+			"to": 3,
+			"direction": "forward"
+		},
+		{
+			"name": "walk_up",
+			"from": 4,
+			"to": 7,
+			"direction": "forward"
+		},
+		{
+			"name": "walk_side",
+			"from": 8,
+			"to": 11,
+			"direction": "forward"
+		}
+	]
+}

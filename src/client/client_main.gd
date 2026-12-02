@@ -1,6 +1,168 @@
 extends Node3D
-## Raiz do cliente. Renderização, input e UI vivem aqui.
+## Raiz do cliente: rede, câmera, input e HUD.
+##
+## Sem argumentos, abre um servidor local (listen server) e joga sozinho.
+## Com --connect=ip entra num servidor dedicado. --smoke-test encerra o processo
+## com código 0 assim que o próprio personagem e os lobos chegam pela rede.
+
+const CAMERA_OFFSET: Vector3 = Vector3(10, 10, 10)
+const INPUT_RESEND: float = 0.2
+const SMOKE_TIMEOUT: float = 15.0
+
+@onready var camera: Camera3D = $Camera3D
+
+var hud: Hud
+var world: World
+var _last_dir: Vector2 = Vector2.ZERO
+var _resend_left: float = 0.0
+var _bound_player: Player
+var _smoke_left: float = SMOKE_TIMEOUT
+var _shot_left: float = 3.0
 
 
 func _ready() -> void:
 	print("[client] Infinity Adventure iniciado")
+	Controls.ensure_actions()
+	Atmosphere.setup(self, camera, $WorldEnvironment, $Sun)
+	hud = Hud.new()
+	add_child(hud)
+	hud.potion_requested.connect(_use_potion)
+	hud.evolve_requested.connect(func(class_id: int) -> void:
+		if _bound_player:
+			_bound_player.rpc_evolve.rpc_id(1, class_id))
+	var address: String = Network.requested_address()
+	var main: Node = get_parent()
+	if address.is_empty():
+		if Network.start_server(Network.requested_port()) != OK:
+			hud.show_message("Não foi possível abrir o servidor local.")
+			return
+		world = main.add_world(true)
+		hud.show_message("Bem-vindo a Pedravale! WASD move, Espaço ataca, E conversa, 1/2/3 poções.")
+	else:
+		Network.connection_failed.connect(func() -> void:
+			hud.show_message("Falha ao conectar em %s." % address)
+			if Network.has_flag("--smoke-test"):
+				get_tree().quit(1))
+		Network.connected_to_server.connect(func() -> void:
+			print("[client] conectado como peer %d" % multiplayer.get_unique_id()))
+		if Network.connect_to_server(address, Network.requested_port()) != OK:
+			hud.show_message("Endereço inválido: %s" % address)
+			return
+		world = main.add_world(false)
+		hud.show_message("Conectando a %s..." % address)
+
+
+func _process(delta: float) -> void:
+	var player: Player = world.get_player(multiplayer.get_unique_id()) if world else null
+	if player != _bound_player:
+		_bind(player)
+	if Network.has_flag("--smoke-test"):
+		_smoke_check(delta)
+	_screenshot_check(delta)
+	if player == null:
+		return
+	hud.update_state(player.state)
+	camera.position = camera.position.lerp(player.position + CAMERA_OFFSET, minf(1.0, delta * 8.0))
+	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
+	hud.set_hint("E — falar com o Mestre de Classes" if near_mestre and not hud.dialog.visible else "")
+	if not near_mestre and hud.dialog.visible:
+		hud.close_dialog()
+
+
+func _physics_process(delta: float) -> void:
+	if _bound_player == null:
+		return
+	var dir: Vector2 = Controls.move_vector() if not hud.dialog.visible else Vector2.ZERO
+	_resend_left -= delta
+	if dir != _last_dir or (_resend_left <= 0.0 and dir != Vector2.ZERO):
+		_last_dir = dir
+		_resend_left = INPUT_RESEND
+		_bound_player.rpc_input.rpc_id(1, dir)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _bound_player == null or event.is_echo():
+		return
+	if hud.dialog.visible:
+		if event.is_action_pressed(&"ui_cancel"):
+			hud.close_dialog()
+		return
+	if event.is_action_pressed(&"attack"):
+		_bound_player.rpc_attack.rpc_id(1)
+	elif event.is_action_pressed(&"interact"):
+		_interact()
+	elif event.is_action_pressed(&"debug_xp") and OS.is_debug_build():
+		_bound_player.rpc_debug_xp.rpc_id(1)
+	else:
+		for action: StringName in Controls.POTION_ACTIONS:
+			if event.is_action_pressed(action):
+				_use_potion(Controls.POTION_ACTIONS[action])
+
+
+func _use_potion(kind: int) -> void:
+	if _bound_player:
+		_bound_player.rpc_use_potion.rpc_id(1, kind)
+
+
+func _interact() -> void:
+	var p: Player = _bound_player
+	if p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
+		return
+	var level: int = int(p.state.get("level", 1))
+	if p.class_id() != GameClasses.Id.VAGANTE:
+		hud.show_message("Mestre: Siga firme no caminho do %s." % GameClasses.display_name(p.class_id()))
+	elif level < Progression.EVOLUTION_LEVEL:
+		hud.show_message("Mestre: Volte quando chegar ao nível %d. Os lobos da mata a leste são um bom começo." % Progression.EVOLUTION_LEVEL)
+	else:
+		hud.open_dialog()
+
+
+func _bind(player: Player) -> void:
+	if _bound_player and is_instance_valid(_bound_player):
+		_bound_player.notified.disconnect(hud.show_message)
+	_bound_player = player
+	if player == null:
+		return
+	player.notified.connect(hud.show_message)
+	camera.position = player.position + CAMERA_OFFSET
+
+
+func _smoke_check(delta: float) -> void:
+	_smoke_left -= delta
+	var ok: bool = _bound_player != null and not _bound_player.state.is_empty() \
+		and get_tree().get_nodes_in_group("wolves").size() == WorldLayout.wolf_dens().size()
+	if ok:
+		print("[smoke] ok: peer %d com estado %s, %d lobos" % [multiplayer.get_unique_id(), _bound_player.state["level"], WorldLayout.wolf_dens().size()])
+		get_tree().quit(0)
+	elif _smoke_left <= 0.0:
+		print("[smoke] falhou: timeout")
+		get_tree().quit(1)
+
+
+
+## Ferramenta de desenvolvimento: --screenshot=arquivo.png salva a tela após 3 s e sai.
+## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes.
+func _screenshot_check(delta: float) -> void:
+	var path: String = _arg_value("--screenshot=")
+	if path.is_empty():
+		return
+	if OS.is_debug_build() and multiplayer.is_server() and _bound_player and _shot_left == 3.0:
+		var at: String = _arg_value("--spawn-at=")
+		if not at.is_empty():
+			_bound_player.position = Vector3(at.get_slice(",", 0).to_float(), 0, at.get_slice(",", 1).to_float())
+			camera.position = _bound_player.position + CAMERA_OFFSET
+		if Network.has_flag("--evolve-demo"):
+			_bound_player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
+			hud.open_dialog()
+	_shot_left -= delta
+	if _shot_left <= 0.0:
+		get_viewport().get_texture().get_image().save_png(path)
+		print("[client] screenshot salvo em %s" % path)
+		get_tree().quit(0)
+
+
+func _arg_value(prefix: String) -> String:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(prefix):
+			return arg.substr(prefix.length())
+	return ""
