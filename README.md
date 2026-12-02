@@ -13,8 +13,11 @@ Abra a pasta no editor do Godot (`Importar` → selecione `project.godot`) e pre
 Pela linha de comando:
 
 ```bash
-# Cliente
+# Jogar sozinho (abre um servidor local e entra nele)
 godot --path .
+
+# Entrar num servidor dedicado
+godot --path . -- --connect=127.0.0.1 --port=7777
 
 # Servidor dedicado (sem janela), porta padrão 7777
 godot --headless --path . -- --server
@@ -23,19 +26,61 @@ godot --headless --path . -- --server
 godot --headless --path . -- --server --port=7878
 ```
 
+## Controles
+
+| Tecla | Ação |
+| --- | --- |
+| WASD / setas | Andar |
+| Espaço / J / clique | Atacar o inimigo mais próximo ao alcance |
+| E | Falar com o Mestre de Classes (na praça) |
+| 1 / 2 / 3 | Poção de vida / mana / estamina |
+| F9 | (só em build de debug) +500 XP, para testar a evolução |
+
+## Primeira área
+
+- **Vila de Pedravale:** praça com poço e o Mestre de Classes, casas e lago.
+- **Mata dos Lobos:** a leste, seguindo a trilha. Lobos atacam quem chega perto e renascem em 15 s.
+- **Classes:** todo personagem começa como **Vagante** (vida + estamina). No nível 10, o Mestre
+  de Classes oferece Guerreiro, Arqueiro (estamina), Mago, Curador ou Invocador (mana). A escolha
+  é definitiva. O HUD só mostra o recurso que a classe usa.
+- **Poções:** vida +50, mana +40, estamina +40, recarga compartilhada de 1 s. Começa com 3 de
+  cada; lobos têm 35% de chance de soltar uma.
+
+Regras em `src/shared/` (`game_classes.gd`, `progression.gd`, `items.gd`, `character_stats.gd`)
+e o mapa em `src/shared/world_layout.gd` (ASCII, editável à mão).
+
+## Testes
+
+```bash
+godot --headless --import --path .            # registra as classes (primeira vez)
+godot --headless --path . -s tests/run_tests.gd
+./tools/net_smoke.sh                          # servidor dedicado + cliente headless
+```
+
+## Arte
+
+Pixel art feita no canvas Paprika (MCP local). Os sprites atuais são placeholders gerados por
+`tools/art/sprites.py`; `tools/art/paprika_sync.py` envia ao canvas e exporta para
+`assets/art/`. Formatos, tamanhos e caminhos que o código espera:
+[docs/arte/CONTRATO_DE_SPRITES.md](docs/arte/CONTRATO_DE_SPRITES.md).
+
 ## Estrutura
 
 ```
 addons/            Plugins do editor/terceiros
 assets/            Arte, áudio e fontes (binários; ver .gitattributes)
 docs/adr/          Decisões de arquitetura
-scenes/            Cenas (.tscn): main, client/, server/
+docs/arte/         Contrato de sprites
+scenes/            Cenas (.tscn): main, client/, server/, world/, entities/
 src/
   autoload/        Singletons (ex.: Network)
-  client/          Código exclusivo do cliente (render, input, UI)
-  server/          Código exclusivo do servidor (simulação autoritativa)
-  shared/          Regras e constantes usadas pelos dois lados
-tests/             Testes automatizados
+  client/          Código exclusivo do cliente (render, input, HUD)
+  entities/        Jogador e lobo: regras no servidor, visual no cliente
+  server/          Código exclusivo do servidor dedicado
+  shared/          Regras, mapa e constantes usadas pelos dois lados
+  world/           Mundo (spawns, chão e cenário)
+tests/             Testes automatizados (tests/run_tests.gd)
+tools/             Scripts de arte e teste de fumaça de rede
 ```
 
 ## Arquitetura
