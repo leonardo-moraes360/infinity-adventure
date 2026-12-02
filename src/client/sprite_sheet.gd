@@ -1,17 +1,22 @@
 class_name SpriteSheet
 extends RefCounted
 ## Monta SpriteFrames a partir das spritesheets exportadas do canvas Paprika
-## (PNG + JSON com frames e tags, gerados por tools/art/paprika_sync.py).
+## (PNG + JSON com frames e tags) e configura sprites billboard para a câmera iso.
+##
+## Se existir <nome>_n.png ao lado do PNG, o sprite passa a ser iluminado com
+## normal map (luz do sol e das lanternas); senão é desenhado sem sombreamento.
+
+const SHADOW_PNG: String = "res://assets/art/fx/sombra.png"
 
 static var _cache: Dictionary = {}
+static var _meta_cache: Dictionary = {}
 
 
-static func load_frames(png_path: String, fps_scale: float = 1.0) -> SpriteFrames:
-	var key: String = "%s@%s" % [png_path, fps_scale]
-	if _cache.has(key):
-		return _cache[key]
+static func load_frames(png_path: String) -> SpriteFrames:
+	if _cache.has(png_path):
+		return _cache[png_path]
 	var texture: Texture2D = load(png_path)
-	var meta: Dictionary = _read_meta(png_path.get_basename() + ".json")
+	var meta: Dictionary = read_meta(png_path)
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
 	var rects: Array[Rect2] = []
@@ -28,46 +33,141 @@ static func load_frames(png_path: String, fps_scale: float = 1.0) -> SpriteFrame
 	for tag: Dictionary in tags:
 		var anim := StringName(tag["name"])
 		frames.add_animation(anim)
-		frames.set_animation_loop(anim, true)
+		frames.set_animation_loop(anim, not str(tag["name"]).begins_with("atacar"))
 		var first: int = tag["from"]
 		var base: float = durations[first]
-		frames.set_animation_speed(anim, fps_scale / base)
+		frames.set_animation_speed(anim, 1.0 / base)
 		for i: int in range(first, int(tag["to"]) + 1):
 			var atlas := AtlasTexture.new()
 			atlas.atlas = texture
 			atlas.region = rects[i]
 			frames.add_frame(anim, atlas, durations[i] / base)
-	_cache[key] = frames
+	_cache[png_path] = frames
 	return frames
 
 
-static func _read_meta(json_path: String) -> Dictionary:
-	if not FileAccess.file_exists(json_path):
-		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
-	return parsed if parsed is Dictionary else {}
+static func read_meta(png_path: String) -> Dictionary:
+	if _meta_cache.has(png_path):
+		return _meta_cache[png_path]
+	var json_path: String = png_path.get_basename() + ".json"
+	var meta: Dictionary = {}
+	if FileAccess.file_exists(json_path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
+		if parsed is Dictionary:
+			meta = parsed
+	_meta_cache[png_path] = meta
+	return meta
 
 
-## Sprite3D estático (props, tiles verticais) com o pivô nos pés.
+## Tamanho de um frame em px (do JSON; sem JSON, a imagem inteira).
+static func frame_size(png_path: String) -> Vector2:
+	var meta: Dictionary = read_meta(png_path)
+	if meta.has("frameSize"):
+		return Vector2(meta["frameSize"]["w"], meta["frameSize"]["h"])
+	var tex: Texture2D = load(png_path)
+	return tex.get_size()
+
+
+static func normal_map_path(png_path: String) -> String:
+	return png_path.get_basename() + "_n.png"
+
+
+static func exists(path: String) -> bool:
+	return ResourceLoader.exists(path)
+
+
+## Primeiro caminho que existe, ou "".
+static func first_existing(paths: Array) -> String:
+	for p: String in paths:
+		if exists(p):
+			return p
+	return ""
+
+
+## Sprite3D estático (props) com pivô nos pés.
 static func make_billboard(png_path: String) -> Sprite3D:
 	var sprite := Sprite3D.new()
 	sprite.texture = load(png_path)
-	configure(sprite)
+	configure(sprite, png_path)
 	return sprite
 
 
-static func configure(sprite: SpriteBase3D) -> void:
+## Sprite animado com pivô nos pés.
+static func make_animated(png_path: String) -> AnimatedSprite3D:
+	var sprite := AnimatedSprite3D.new()
+	sprite.sprite_frames = load_frames(png_path)
+	configure(sprite, png_path)
+	return sprite
+
+
+static func configure(sprite: SpriteBase3D, png_path: String) -> void:
 	sprite.pixel_size = Iso.PIXEL_SIZE
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.shaded = false
 	sprite.centered = true
-	sprite.offset = Vector2.ZERO
 	sprite.scale = Vector3(1.0, Iso.BILLBOARD_Y_SCALE, 1.0)
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# pivô nos pés: metade da altura do frame para cima
+	sprite.offset = Vector2(0, frame_size(png_path).y / 2.0)
+	var normal_path: String = normal_map_path(png_path)
+	if exists(normal_path):
+		sprite.material_override = lit_material(png_path, normal_path)
 
 
-## Ajusta o offset para o pivô ficar na base do sprite (pés no chão).
-static func feet_pivot(sprite: SpriteBase3D, height_px: float) -> void:
-	sprite.offset = Vector2(0, height_px / 2.0)
+## Material iluminado com normal map. As UVs geradas pelo SpriteBase3D apontam para a
+## sheet inteira, então o mesmo material serve para todos os frames.
+static func lit_material(png_path: String, normal_path: String) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load(png_path)
+	mat.normal_enabled = true
+	mat.normal_texture = load(normal_path)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	mat.billboard_keep_scale = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 1.0
+	return mat
+
+
+## Sombra de contato no chão. Usa fx/sombra.png se existir; senão uma elipse escura.
+static func make_shadow(width_units: float) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.orientation = PlaneMesh.FACE_Y
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	if exists(SHADOW_PNG):
+		var tex: Texture2D = load(SHADOW_PNG)
+		mat.albedo_texture = tex
+		var aspect: float = tex.get_size().y / tex.get_size().x
+		quad.size = Vector2(width_units, width_units * aspect)
+	else:
+		mat.albedo_texture = _ellipse_texture()
+		mat.albedo_color = Color(1, 1, 1, 0.35)
+		quad.size = Vector2(width_units, width_units * 0.6)
+	mesh.mesh = quad
+	mesh.material_override = mat
+	mesh.position.y = 0.01
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mesh
+
+
+static var _ellipse: Texture2D
+
+
+static func _ellipse_texture() -> Texture2D:
+	if _ellipse:
+		return _ellipse
+	var img := Image.create(16, 10, false, Image.FORMAT_RGBA8)
+	for y: int in 10:
+		for x: int in 16:
+			var d: float = pow((x + 0.5 - 8.0) / 8.0, 2) + pow((y + 0.5 - 5.0) / 5.0, 2)
+			img.set_pixel(x, y, Color(0, 0, 0, 1.0 if d <= 1.0 else 0.0))
+	_ellipse = ImageTexture.create_from_image(img)
+	return _ellipse

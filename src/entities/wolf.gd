@@ -13,10 +13,12 @@ const CHASE_SPEED: float = 2.6
 const WANDER_SPEED: float = 1.1
 const RESPAWN_TIME: float = 15.0
 const POTION_DROP_CHANCE: float = 0.35
+## Tags dos placeholders antigos (só de lado, olhando à direita).
+const LEGACY_ANIMS: Dictionary = {"andar": "walk", "atacar": "attack"}
 
 ## Replicados.
 @export var hp: int = MAX_HP
-@export var facing_left: bool = false
+@export var facing: int = Dir8.SL  ## Dir8, relativo à tela
 @export var moving: bool = false
 @export var attack_seq: int = 0
 
@@ -33,6 +35,7 @@ var _bar: Node3D
 var _bar_fill: MeshInstance3D
 var _last_hp: int = MAX_HP
 var _last_attack_seq: int = 0
+var _attack_anim_left: float = 0.0
 
 
 func _ready() -> void:
@@ -88,7 +91,7 @@ func _server_tick(delta: float) -> void:
 			_move(to_target.normalized() * CHASE_SPEED * delta)
 		else:
 			moving = false
-			facing_left = Iso.world_to_screen(to_target).x < 0.0
+			facing = Dir8.from_world(to_target)
 			if _attack_cd <= 0.0:
 				_attack_cd = ATTACK_COOLDOWN
 				attack_seq += 1
@@ -131,21 +134,18 @@ func _wander(delta: float) -> void:
 func _move(motion: Vector3) -> void:
 	position = WorldLayout.slide(position, motion, 0.3)
 	moving = true
-	if absf(Iso.world_to_screen(motion).x) > 0.001:
-		facing_left = Iso.world_to_screen(motion).x < 0.0
+	if motion.length_squared() > 0.000001:
+		facing = Dir8.from_world(motion)
 
 
 # --- Visual (cliente) ---------------------------------------------------------
 
 func _build_visuals() -> void:
-	_sprite = AnimatedSprite3D.new()
-	_sprite.sprite_frames = SpriteSheet.load_frames(SHEET)
-	SpriteSheet.configure(_sprite)
-	SpriteSheet.feet_pivot(_sprite, 24.0)
+	_sprite = SpriteSheet.make_animated(SHEET)
 	add_child(_sprite)
-	_sprite.play(&"walk")
+	add_child(SpriteSheet.make_shadow(1.0))
 	_bar = Node3D.new()
-	_bar.position = Vector3(0, 1.25, 0)
+	_bar.position = Vector3(0, SpriteSheet.frame_size(SHEET).y * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE + 0.35, 0)
 	add_child(_bar)
 	_bar.add_child(_bar_quad(Color(0.1, 0.08, 0.12), 0.0))
 	_bar_fill = _bar_quad(Color(0.85, 0.2, 0.2), 0.001)
@@ -171,16 +171,21 @@ func _bar_quad(color: Color, z: float) -> MeshInstance3D:
 
 func _update_visuals() -> void:
 	visible = not is_dead()
-	_sprite.flip_h = facing_left
 	if attack_seq != _last_attack_seq:
 		_last_attack_seq = attack_seq
-		_sprite.play(&"attack")
-		get_tree().create_timer(0.35).timeout.connect(func() -> void: _sprite.play(&"walk"))
-	elif _sprite.animation == &"walk":
-		if moving and not _sprite.is_playing():
-			_sprite.play(&"walk")
-		elif not moving:
-			_sprite.pause()
+		_attack_anim_left = 0.4
+	_attack_anim_left -= get_physics_process_delta_time()
+	var attacking: bool = _attack_anim_left > 0.0
+	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "atacar" if attacking else "andar", facing, LEGACY_ANIMS)
+	var anim: StringName = pick[0]
+	_sprite.flip_h = pick[1]
+	if _sprite.animation != anim:
+		_sprite.play(anim)
+	if moving or attacking:
+		if not _sprite.is_playing():
+			_sprite.play(anim)
+	else:
+		_sprite.pause()
 	if hp < _last_hp:
 		FloatingText.spawn(self, "-%d" % (_last_hp - hp), Color(1, 0.9, 0.4))
 		var tween: Tween = create_tween()

@@ -23,6 +23,7 @@ var _shot_left: float = 3.0
 func _ready() -> void:
 	print("[client] Infinity Adventure iniciado")
 	Controls.ensure_actions()
+	Atmosphere.setup(self, camera, $WorldEnvironment, $Sun)
 	hud = Hud.new()
 	add_child(hud)
 	hud.potion_requested.connect(_use_potion)

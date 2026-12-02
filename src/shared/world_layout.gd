@@ -12,31 +12,39 @@ extends RefCounted
 ##   H  casa 2×2 (canto superior esquerdo; h marca o resto da casa, bloqueia)
 ##   P  poço (bloqueia)  M  Mestre de Classes (bloqueia)  @  ponto de nascimento
 ##   w  ninho de lobo (chão da floresta)
+##   F  árvore frutífera (bloqueia)  b  arbusto  B  arbusto frutífero (não bloqueiam)
 
 const MAP: Array[String] = [
 	"OO.O..O.O..O..O.O.....TTTT,TTTTT,TTTTTTT",
-	"O.......................T,,,,,T,,,,,,,TT",
+	"O...F..........F........T,,,,,T,,,,,,,TT",
 	"..Hh......Hh......Hh.....,,w,,,,,T,,w,,T",
 	"..hh......hh......hh....T,,,,,,,,,,,,,,T",
-	"O......................T,,,,T,,,,w,,,,,T",
-	"O.........#####.........,,,,,,,,,,,,T,,T",
+	"O......bB..............T,,,,T,,,,w,,,,,T",
+	"O.........#####.....b...,,,,,,,,,,,,T,,T",
 	"..........#####........T,,w,,,,T,,,,,,,T",
 	"O.....#############=====,,,,,,,,,,,w,,,T",
 	"......#####P##M####======,,T,,,,,,,,,,,T",
 	"O.....######@######.....=,,,,,,,w,,,,,,T",
 	"......#############.....=====,,,,,,,,,TT",
-	"O.........#####.........T,,,===,,,T,,,,T",
-	"..........#####........T,,,w,,=,,,,,w,,T",
+	"O.........#####......B..T,,,===,,,T,,,,T",
+	"...F......#####........T,,,w,,=,,,,,w,,T",
 	"..Hh......Hh......Hh....T,,,,,=,,,,,,,,T",
 	"..hh......hh......hh....,,,,,,,,,T,,,,,T",
 	"O........~~~~..........T,,w,,,,,,,,,,,,T",
-	"O.......~~~~~~.........T,,,,,,,T,,,w,,,T",
+	"O.......~~~~~~..B.b....T,,,,,,,T,,,w,,,T",
 	"OO.O..O..~~~~.O..O..O..TTTTTTTTTTTTTTTTT",
 ]
 
-const BLOCKING: String = "~OTHhPM"
+const BLOCKING: String = "~OTFHhPM"
 
 enum Ground { GRAMA, FLORESTA, TRILHA, PEDRA, AGUA }
+
+## Para que lado cada casa está virada (casa_<lado>.png), pelo tile "H".
+## Casas sem entrada aqui usam "s" (fachada para baixo na tela).
+const HOUSE_FACING: Dictionary = {
+	Vector2i(2, 2): "s", Vector2i(10, 2): "s", Vector2i(18, 2): "l",
+	Vector2i(2, 13): "l", Vector2i(10, 13): "n", Vector2i(18, 13): "o",
+}
 
 ## Raio em que o jogador pode falar com o Mestre de Classes.
 const INTERACT_RADIUS: float = 2.2
@@ -67,6 +75,10 @@ static func ground(ch: String) -> Ground:
 		"~":
 			return Ground.AGUA
 	return Ground.GRAMA
+
+
+static func house_facing(x: int, z: int) -> String:
+	return HOUSE_FACING.get(Vector2i(x, z), "s")
 
 
 ## Centro do tile (x, z) em coordenadas de mundo.

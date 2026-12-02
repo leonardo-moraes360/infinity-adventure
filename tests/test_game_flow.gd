@@ -39,7 +39,7 @@ func test_movimento_respeita_colisao() -> void:
 	player.rpc_input.rpc_id(1, Vector2.ZERO)
 	check(player.position.distance_to(start) > 1.0, "andou")
 	check(WorldLayout.is_walkable(player.position), "posição válida")
-	eq(player.facing, Player.Facing.RIGHT)
+	eq(player.facing, Dir8.L)
 
 
 func test_matar_lobo_da_xp() -> void:

@@ -6,14 +6,16 @@ extends Node3D
 signal notified(text: String)
 signal state_changed
 
-enum Facing { DOWN, UP, RIGHT, LEFT }
-
 const SHEET: String = "res://assets/art/personagens/vagante.png"
 const RESPAWN_TIME: float = 3.0
-const SPRITE_HEIGHT_PX: float = 32.0
+## Tags dos placeholders antigos (4 direções, lado espelhado).
+const LEGACY_ANIMS: Dictionary = {
+	"andar": {"s": "walk_down", "so": "walk_down", "sl": "walk_down", "n": "walk_up",
+		"no": "walk_up", "nl": "walk_up", "l": "walk_side", "o": "walk_side", "flip_left": true},
+}
 
 ## Replicados (ver scenes/entities/player.tscn).
-@export var facing: int = Facing.DOWN
+@export var facing: int = Dir8.S  ## Dir8, relativo à tela
 @export var moving: bool = false
 @export var state: Dictionary = {}
 @export var attack_seq: int = 0
@@ -28,6 +30,7 @@ var _sprite: AnimatedSprite3D
 var _label: Label3D
 var _last_attack_seq: int = 0
 var _last_hp: int = -1
+var _attack_anim_left: float = 0.0
 
 
 func _enter_tree() -> void:
@@ -138,11 +141,8 @@ func _server_tick(delta: float) -> void:
 
 
 func _face(dir: Vector3) -> void:
-	var s: Vector2 = Iso.world_to_screen(dir)
-	if absf(s.x) > absf(s.y):
-		facing = Facing.RIGHT if s.x > 0.0 else Facing.LEFT
-	else:
-		facing = Facing.DOWN if s.y > 0.0 else Facing.UP
+	if dir.length_squared() > 0.0001:
+		facing = Dir8.from_world(dir)
 
 
 func _publish_state() -> void:
@@ -232,51 +232,30 @@ func server_take_damage(amount: float) -> void:
 # --- Visual (cliente) ---------------------------------------------------------
 
 func _build_visuals() -> void:
-	_sprite = AnimatedSprite3D.new()
-	_sprite.sprite_frames = SpriteSheet.load_frames(SHEET)
-	SpriteSheet.configure(_sprite)
-	SpriteSheet.feet_pivot(_sprite, SPRITE_HEIGHT_PX)
+	_sprite = SpriteSheet.make_animated(SHEET)
 	add_child(_sprite)
-	_sprite.play(&"walk_down")
+	var size: Vector2 = SpriteSheet.frame_size(SHEET)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.position = Vector3(0, 1.5, 0)
+	_label.position = Vector3(0, size.y * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE + 0.15, 0)
 	_label.pixel_size = 0.007
 	_label.font_size = 28
 	_label.outline_size = 8
 	_label.no_depth_test = true
 	_label.modulate = Color(1, 0.95, 0.8) if is_local() else Color(0.85, 0.9, 1)
 	add_child(_label)
-	add_child(_make_blob_shadow())
-
-
-func _make_blob_shadow() -> MeshInstance3D:
-	var mesh := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.7, 0.45)
-	quad.orientation = PlaneMesh.FACE_Y
-	mesh.mesh = quad
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0, 0, 0, 0.3)
-	mesh.material_override = mat
-	mesh.position.y = 0.01
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mesh
+	add_child(SpriteSheet.make_shadow(0.75))
 
 
 func _update_visuals() -> void:
-	var anim: StringName = &"walk_down"
-	match facing:
-		Facing.UP:
-			anim = &"walk_up"
-		Facing.RIGHT, Facing.LEFT:
-			anim = &"walk_side"
+	_attack_anim_left -= get_physics_process_delta_time()
+	var attacking: bool = _attack_anim_left > 0.0
+	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "atacar" if attacking else "andar", facing, LEGACY_ANIMS)
+	var anim: StringName = pick[0]
 	if _sprite.animation != anim:
 		_sprite.play(anim)
-	_sprite.flip_h = facing == Facing.LEFT
-	if moving:
+	_sprite.flip_h = pick[1]
+	if moving or attacking:
 		if not _sprite.is_playing():
 			_sprite.play(anim)
 	else:
@@ -294,6 +273,11 @@ func _update_visuals() -> void:
 
 
 func _play_attack_fx() -> void:
+	var attack_anim := StringName("atacar_%s" % Dir8.name_of(facing))
+	if _sprite.sprite_frames.has_animation(attack_anim):
+		var frames: SpriteFrames = _sprite.sprite_frames
+		_attack_anim_left = frames.get_frame_count(attack_anim) / frames.get_animation_speed(attack_anim)
+		_sprite.play(attack_anim)
 	var tween: Tween = create_tween()
 	var dir: Vector3 = (attack_target - position)
 	dir.y = 0
