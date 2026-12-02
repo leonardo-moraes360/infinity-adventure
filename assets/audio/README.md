@@ -1,0 +1,75 @@
+# Áudio do Infinity Adventure
+
+Todos os efeitos desta pasta são **gerados por código** em `tools/audio/sfx.py` (síntese
+procedural, só biblioteca padrão do Python; o `sox` converte os ambientes em OGG). Não há
+gravações nem áudio de terceiros ou de outros jogos. Para regenerar:
+
+```bash
+python3 tools/audio/sfx.py            # tudo
+python3 tools/audio/sfx.py lobo_uivo  # só alguns ids
+```
+
+Cada som tem seed fixa: rodar de novo gera os mesmos arquivos. Para mudar um som, edite a
+receita no script e regenere; não edite os WAV à mão.
+
+## Licença
+
+Gerados para o projeto, sob a mesma licença do repositório. Se um dia entrar áudio de fonte
+externa (só CC0), ele vai listado aqui com autor, link e licença.
+
+## Contrato (áudio ↔ código)
+
+O jogo lê `res://assets/audio/sfx_manifest.json`:
+
+```json
+{
+  "versao": 1,
+  "sfx": {
+    "golpe_espada": {
+      "categoria": "jogador",
+      "arquivos": ["res://assets/audio/sfx/jogador/golpe_espada_01.wav", "..."],
+      "volume_db": -6.0,
+      "pitch_var": 0.06
+    }
+  },
+  "amb": {
+    "amb_floresta": { "arquivo": "res://assets/audio/amb/amb_floresta.ogg", "volume_db": -12.0, "loop": true }
+  }
+}
+```
+
+- Ao tocar um id, sorteie um dos `arquivos` e use `pitch_scale = 1 ± pitch_var` para não soar repetido.
+- `volume_db` é o nível sugerido; o balanço final é no jogo (barramentos `SFX`, `Ambiente`, `UI`).
+- Ambientes são OGG mono com loop sem emenda: ligue `AudioStreamOggVorbis.loop = true`
+  (ou a opção *Loop* no import).
+- Formato: mono, 44,1 kHz, 16 bits, pico em -1 dBFS (ambientes em -2 dBFS).
+
+## Ids e onde tocar
+
+| Id | Quando |
+| --- | --- |
+| `passo_grama`, `passo_trilha` | passo do jogador, conforme o tile sob os pés |
+| `golpe_espada` | ataque do Vagante e do Guerreiro |
+| `disparo_flecha` | ataque do Arqueiro |
+| `magia_fogo` / `magia_luz` / `magia_sombra` | ataque do Mago / Curador / Invocador |
+| `ataque_acerto` | golpe acertou o lobo |
+| `ataque_erro` | ataque sem alvo ao alcance |
+| `dano_jogador` | jogador levou dano |
+| `morte_jogador` | jogador caiu |
+| `retorno_vila` | respawn na vila |
+| `lobo_uivo` | lobo ocioso, de vez em quando (posicional, longe) |
+| `lobo_rosnado` | lobo escolheu um alvo |
+| `lobo_mordida` | ataque do lobo |
+| `lobo_dano` | lobo levou dano |
+| `lobo_morte` | lobo morreu |
+| `pocao_beber` | poção usada (teclas 1-3) |
+| `pocao_vazia` | tentou usar poção sem ter |
+| `item_drop` | lobo deixou cair item |
+| `xp_ganho` | ganhou XP sem subir de nível |
+| `level_up` | subiu de nível |
+| `classe_escolhida` | evoluiu de classe com o Mestre |
+| `ui_clique`, `ui_abrir`, `ui_fechar` | botões e diálogo do Mestre de Classes |
+| `ui_erro` | ação recusada (fora de alcance, sem recurso) |
+| `ui_notificacao` | aviso no HUD |
+| `amb_vila`, `amb_floresta` | ambiente por região (crossfade ao trocar) |
+| `lanterna_crepitar`, `poco_agua` | loops posicionais nas lanternas e no poço |
