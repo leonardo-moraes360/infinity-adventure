@@ -1,0 +1,23 @@
+{
+	"frameSize": {
+		"w": 32,
+		"h": 40
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 32,
+			"h": 40,
+			"duration": 150
+		}
+	],
+	"image": "poco-sheet.png",
+	"scale": 1,
+	"size": {
+		"w": 32,
+		"h": 40
+	},
+	"tags": []
+}

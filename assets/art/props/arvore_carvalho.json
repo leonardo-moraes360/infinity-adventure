@@ -1,0 +1,23 @@
+{
+	"frameSize": {
+		"w": 40,
+		"h": 56
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 40,
+			"h": 56,
+			"duration": 150
+		}
+	],
+	"image": "arvore_carvalho-sheet.png",
+	"scale": 1,
+	"size": {
+		"w": 40,
+		"h": 56
+	},
+	"tags": []
+}
