@@ -31,6 +31,8 @@ const ATTACK_SOUNDS: Dictionary = {
 	GameClasses.Id.INVOCADOR: &"magia_sombra",
 	GameClasses.Id.VAGANTE_GRACA: &"magia_luz",
 }
+## Família de som por tipo de arma (som §3.5): antecipa_<família> e ataque_<família>.
+const WEAPON_SOUND_FAMILY: Dictionary = {"porrete": "contundente"}
 ## Corpo usado enquanto a classe não tem arte própria (o Vagante com Graça usa o corpo do Vagante).
 const BODY_FALLBACK: Dictionary = {GameClasses.Id.VAGANTE_GRACA: "vagante"}
 ## Tags dos placeholders antigos (4 direções, lado espelhado).
@@ -69,6 +71,8 @@ var _label: Label3D
 var _view: ActionView = ActionView.new()
 ## Cliente: efeito da ação recebida esperando o fim do preparo [s restantes, code, aim].
 var _pending_fx: Array = []
+## Cliente: voz da antecipação em andamento (cortada no cancelamento).
+var _antecipa: Node
 ## Servidor: último view_tick mandado pelo dono (esquiva compensada, story combate/006).
 var last_view_tick: int = 0
 ## Servidor: view_tick do comando de Rolamento em execução.
@@ -1891,7 +1895,8 @@ func _update_sounds() -> void:
 	var hp: int = int(state.get("hp", 0))
 	var hp_before: int = int(before.get("hp", 0))
 	if hp < hp_before:
-		Sfx.play(&"morte_jogador" if hp <= 0 else &"dano_jogador", position)
+		Sfx.play(&"morte_jogador" if hp <= 0 else &"dano_jogador", position, 0.0,
+			{"priority": 0 if is_local() else 3, "others": not is_local(), "source": self})
 	if not is_local():
 		return
 	# Daqui para baixo, só o próprio jogador ouve (progressão e inventário).
@@ -1957,6 +1962,11 @@ func predict_action(code: int, aim: Vector2) -> int:
 ## Começa a apresentação de uma ação: brilho no preparo (Graça/circuito, §3.4) e o golpe
 ## no fim do preparo.
 func _begin_action_fx(code: int, aim: Vector2, fire_in: float, flags: int) -> void:
+	if fire_in > 0.0 and code == Skills.CODE_BASIC and not GameClasses.has_grace(class_id()):
+		var fam: String = WEAPON_SOUND_FAMILY.get(str(state.get("arma", "")), "")
+		if fam != "" and Sfx.has_sound(StringName("antecipa_" + fam)):  # 1º quadro da antecipação
+			_antecipa = Sfx.play(StringName("antecipa_" + fam), position, 0.0,
+				{"priority": 1 if is_local() else 3, "others": not is_local(), "source": self})
 	if fire_in > 0.0 and flags & (ActionRunner.FLAG_GRACE | ActionRunner.FLAG_CIRCUIT):
 		var glow: Color = Color(1.6, 1.5, 1.0) if flags & ActionRunner.FLAG_GRACE else Color(1.0, 1.3, 1.8)
 		var tw: Tween = create_tween()
@@ -1970,6 +1980,9 @@ func _begin_action_fx(code: int, aim: Vector2, fire_in: float, flags: int) -> vo
 
 func _cut_attack_anim() -> void:
 	_pending_fx = []
+	if _antecipa and is_instance_valid(_antecipa) and _antecipa.has_method("stop"):
+		_antecipa.call("stop")  # cancelado: corta a antecipação
+	_antecipa = null
 	_attack_anim_left = 0.0
 	if _sprite:
 		_sprite.modulate = Color.WHITE
@@ -2000,7 +2013,11 @@ func _play_attack_fx(code: int = Skills.CODE_BASIC, aim2: Vector2 = Vector2.ZERO
 	var tween: Tween = create_tween()
 	tween.tween_property(_sprite, "position", aim * 0.2, 0.06)
 	tween.tween_property(_sprite, "position", Vector3.ZERO, 0.1)
-	Sfx.play(ATTACK_SOUNDS.get(class_id(), &"golpe_espada"), position)
+	var fam: String = WEAPON_SOUND_FAMILY.get(str(state.get("arma", "")), "")
+	var swing: StringName = StringName("ataque_" + fam) if fam != "" and Sfx.has_sound(StringName("ataque_" + fam)) \
+		else ATTACK_SOUNDS.get(class_id(), &"golpe_espada")
+	Sfx.play(swing, position, 0.0, {"priority": 1 if is_local() else 3, "others": not is_local(), "source": self})
+	_antecipa = null
 	var pat: Dictionary = Combat.pattern(str(state.get("arma", "")))
 	var speed: float = 0.0
 	var reach: float = 0.0

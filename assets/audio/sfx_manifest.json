@@ -1,5 +1,5 @@
 {
-  "versao": 1,
+  "versao": 2,
   "sample_rate": 44100,
   "sfx": {
     "passo_grama": {
@@ -11,7 +11,12 @@
         "res://assets/audio/sfx/jogador/passo_grama_04.wav"
       ],
       "volume_db": -14.0,
-      "pitch_var": 0.08
+      "pitch_var": 0.08,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "passo_trilha": {
       "categoria": "jogador",
@@ -22,7 +27,12 @@
         "res://assets/audio/sfx/jogador/passo_trilha_04.wav"
       ],
       "volume_db": -12.0,
-      "pitch_var": 0.08
+      "pitch_var": 0.08,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "golpe_espada": {
       "categoria": "jogador",
@@ -32,7 +42,12 @@
         "res://assets/audio/sfx/jogador/golpe_espada_03.wav"
       ],
       "volume_db": -6.0,
-      "pitch_var": 0.06
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "ataque_acerto": {
       "categoria": "jogador",
@@ -42,7 +57,104 @@
         "res://assets/audio/sfx/jogador/ataque_acerto_03.wav"
       ],
       "volume_db": -4.0,
-      "pitch_var": 0.06
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "acerto_pelo": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/acerto_pelo_01.wav",
+        "res://assets/audio/sfx/jogador/acerto_pelo_02.wav",
+        "res://assets/audio/sfx/jogador/acerto_pelo_03.wav",
+        "res://assets/audio/sfx/jogador/acerto_pelo_04.wav"
+      ],
+      "volume_db": -3.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "acerto_carne": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/acerto_carne_01.wav",
+        "res://assets/audio/sfx/jogador/acerto_carne_02.wav",
+        "res://assets/audio/sfx/jogador/acerto_carne_03.wav",
+        "res://assets/audio/sfx/jogador/acerto_carne_04.wav"
+      ],
+      "volume_db": -3.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "acerto_grave": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/acerto_grave_01.wav",
+        "res://assets/audio/sfx/jogador/acerto_grave_02.wav",
+        "res://assets/audio/sfx/jogador/acerto_grave_03.wav"
+      ],
+      "volume_db": -5.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "abate_confirma": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/abate_confirma_01.wav",
+        "res://assets/audio/sfx/jogador/abate_confirma_02.wav"
+      ],
+      "volume_db": -9.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "antecipa_contundente": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/antecipa_contundente_01.wav",
+        "res://assets/audio/sfx/jogador/antecipa_contundente_02.wav",
+        "res://assets/audio/sfx/jogador/antecipa_contundente_03.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "ataque_contundente": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/ataque_contundente_01.wav",
+        "res://assets/audio/sfx/jogador/ataque_contundente_02.wav",
+        "res://assets/audio/sfx/jogador/ataque_contundente_03.wav",
+        "res://assets/audio/sfx/jogador/ataque_contundente_04.wav"
+      ],
+      "volume_db": -5.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "ataque_erro": {
       "categoria": "jogador",
@@ -51,7 +163,12 @@
         "res://assets/audio/sfx/jogador/ataque_erro_02.wav"
       ],
       "volume_db": -10.0,
-      "pitch_var": 0.05
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "disparo_flecha": {
       "categoria": "jogador",
@@ -60,7 +177,12 @@
         "res://assets/audio/sfx/jogador/disparo_flecha_02.wav"
       ],
       "volume_db": -6.0,
-      "pitch_var": 0.05
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "magia_fogo": {
       "categoria": "jogador",
@@ -69,7 +191,12 @@
         "res://assets/audio/sfx/jogador/magia_fogo_02.wav"
       ],
       "volume_db": -6.0,
-      "pitch_var": 0.04
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "magia_luz": {
       "categoria": "jogador",
@@ -77,7 +204,12 @@
         "res://assets/audio/sfx/jogador/magia_luz_01.wav"
       ],
       "volume_db": -8.0,
-      "pitch_var": 0.03
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "magia_sombra": {
       "categoria": "jogador",
@@ -85,17 +217,28 @@
         "res://assets/audio/sfx/jogador/magia_sombra_01.wav"
       ],
       "volume_db": -6.0,
-      "pitch_var": 0.04
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "dano_jogador": {
       "categoria": "jogador",
       "arquivos": [
         "res://assets/audio/sfx/jogador/dano_jogador_01.wav",
         "res://assets/audio/sfx/jogador/dano_jogador_02.wav",
-        "res://assets/audio/sfx/jogador/dano_jogador_03.wav"
+        "res://assets/audio/sfx/jogador/dano_jogador_03.wav",
+        "res://assets/audio/sfx/jogador/dano_jogador_04.wav"
       ],
       "volume_db": -4.0,
-      "pitch_var": 0.05
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 0,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "morte_jogador": {
       "categoria": "jogador",
@@ -103,7 +246,12 @@
         "res://assets/audio/sfx/jogador/morte_jogador_01.wav"
       ],
       "volume_db": -3.0,
-      "pitch_var": 0.0
+      "pitch_var": 0.0,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 0,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "retorno_vila": {
       "categoria": "jogador",
@@ -111,7 +259,12 @@
         "res://assets/audio/sfx/jogador/retorno_vila_01.wav"
       ],
       "volume_db": -6.0,
-      "pitch_var": 0.0
+      "pitch_var": 0.0,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "lobo_uivo": {
       "categoria": "lobo",
@@ -120,7 +273,12 @@
         "res://assets/audio/sfx/lobo/lobo_uivo_02.wav"
       ],
       "volume_db": -6.0,
-      "pitch_var": 0.05
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 4,
+      "min_gap": 6.0
     },
     "lobo_rosnado": {
       "categoria": "lobo",
@@ -129,7 +287,27 @@
         "res://assets/audio/sfx/lobo/lobo_rosnado_02.wav"
       ],
       "volume_db": -8.0,
-      "pitch_var": 0.06
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.6
+    },
+    "lobo_aviso": {
+      "categoria": "lobo",
+      "arquivos": [
+        "res://assets/audio/sfx/lobo/lobo_aviso_01.wav",
+        "res://assets/audio/sfx/lobo/lobo_aviso_02.wav",
+        "res://assets/audio/sfx/lobo/lobo_aviso_03.wav"
+      ],
+      "volume_db": -5.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "lobo_mordida": {
       "categoria": "lobo",
@@ -139,7 +317,12 @@
         "res://assets/audio/sfx/lobo/lobo_mordida_03.wav"
       ],
       "volume_db": -5.0,
-      "pitch_var": 0.06
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "lobo_dano": {
       "categoria": "lobo",
@@ -149,7 +332,12 @@
         "res://assets/audio/sfx/lobo/lobo_dano_03.wav"
       ],
       "volume_db": -6.0,
-      "pitch_var": 0.08
+      "pitch_var": 0.08,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "lobo_morte": {
       "categoria": "lobo",
@@ -158,7 +346,12 @@
         "res://assets/audio/sfx/lobo/lobo_morte_02.wav"
       ],
       "volume_db": -5.0,
-      "pitch_var": 0.05
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "pocao_beber": {
       "categoria": "itens",
@@ -167,7 +360,12 @@
         "res://assets/audio/sfx/itens/pocao_beber_02.wav"
       ],
       "volume_db": -6.0,
-      "pitch_var": 0.04
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "pocao_vazia": {
       "categoria": "itens",
@@ -175,7 +373,12 @@
         "res://assets/audio/sfx/itens/pocao_vazia_01.wav"
       ],
       "volume_db": -8.0,
-      "pitch_var": 0.0
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "item_drop": {
       "categoria": "itens",
@@ -184,7 +387,12 @@
         "res://assets/audio/sfx/itens/item_drop_02.wav"
       ],
       "volume_db": -8.0,
-      "pitch_var": 0.05
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "xp_ganho": {
       "categoria": "itens",
@@ -192,7 +400,12 @@
         "res://assets/audio/sfx/itens/xp_ganho_01.wav"
       ],
       "volume_db": -12.0,
-      "pitch_var": 0.05
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.1
     },
     "level_up": {
       "categoria": "itens",
@@ -200,7 +413,12 @@
         "res://assets/audio/sfx/itens/level_up_01.wav"
       ],
       "volume_db": -3.0,
-      "pitch_var": 0.0
+      "pitch_var": 0.0,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "classe_escolhida": {
       "categoria": "itens",
@@ -208,7 +426,12 @@
         "res://assets/audio/sfx/itens/classe_escolhida_01.wav"
       ],
       "volume_db": -2.0,
-      "pitch_var": 0.0
+      "pitch_var": 0.0,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "ui_clique": {
       "categoria": "ui",
@@ -216,7 +439,12 @@
         "res://assets/audio/sfx/ui/ui_clique_01.wav"
       ],
       "volume_db": -12.0,
-      "pitch_var": 0.04
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "ui_abrir": {
       "categoria": "ui",
@@ -224,7 +452,12 @@
         "res://assets/audio/sfx/ui/ui_abrir_01.wav"
       ],
       "volume_db": -10.0,
-      "pitch_var": 0.0
+      "pitch_var": 0.0,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "ui_fechar": {
       "categoria": "ui",
@@ -232,7 +465,12 @@
         "res://assets/audio/sfx/ui/ui_fechar_01.wav"
       ],
       "volume_db": -10.0,
-      "pitch_var": 0.0
+      "pitch_var": 0.0,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "ui_erro": {
       "categoria": "ui",
@@ -240,7 +478,12 @@
         "res://assets/audio/sfx/ui/ui_erro_01.wav"
       ],
       "volume_db": -10.0,
-      "pitch_var": 0.0
+      "pitch_var": 0.0,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     },
     "ui_notificacao": {
       "categoria": "ui",
@@ -248,7 +491,12 @@
         "res://assets/audio/sfx/ui/ui_notificacao_01.wav"
       ],
       "volume_db": -10.0,
-      "pitch_var": 0.0
+      "pitch_var": 0.0,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     }
   },
   "amb": {

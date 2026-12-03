@@ -138,8 +138,7 @@ func _present_hit(evt: Dictionary) -> void:
 		kind = FloatingText.Kind.FORTE
 	var shown: Node3D = target if target and target.is_inside_tree() else null
 	FloatingText.pop(kind, int(evt["damage"]), _max_hp_of(target), shown, monsters, evt["pos"])
-	if int(evt["kind"]) != HitEvent.Kind.INIMIGO:
-		Sfx.play(&"ataque_acerto", evt["pos"])
+	HitSound.play(evt, _max_hp_of(target), get_player(multiplayer.get_unique_id()))
 
 
 ## Vida máxima do alvo, para o tamanho do número (F2 da UX); 0 = desconhecida.
