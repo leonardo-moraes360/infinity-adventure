@@ -25,6 +25,27 @@ const OBJETOS: Dictionary = {
 	"b04a36": "H",  # casa: bloco 2×2 alinhado (o compilador marca H no canto e h no resto)
 }
 
+## marcas.png (ADR-0003 adendo A; cenario-e-mapa §3.3): transparente = nada.
+## cor -> [tipo, bloqueia, elemento alto]. Tipos têm id = índice + 1 em MARCA_TIPOS.
+const MARCAS: Dictionary = {
+	"8a6a40": ["carroca", true, false],
+	"a08a60": ["estaca", false, false],
+	"6a5040": ["cerca_espinho", true, false],
+	"4a4038": ["cratera", false, false],
+	"c04040": ["estandarte", false, true],
+	"b0a070": ["amuleto", false, false],
+	"909090": ["marco_cemiterio", false, false],
+	"143a20": ["pinheiro_gigante", true, true],
+	"5a4a3a": ["trincheira", false, false],
+	"7a6a5a": ["torre_vigia", true, true],
+}
+const MARCA_TIPOS: Array[String] = ["carroca", "estaca", "cerca_espinho", "cratera", "estandarte",
+	"amuleto", "marco_cemiterio", "pinheiro_gigante", "trincheira", "torre_vigia"]
+## Cor que força a cicatriz do tile: vermelho 255, verde 0, azul = cicatriz × 255.
+const FORCA_CICATRIZ_RG: Array[int] = [255, 0]
+## Caractere de célula para marca que bloqueia (WorldLayout.BLOCKING).
+const MARCA_BLOQUEIA: String = "X"
+
 ## zonas.png: id de zona. Preto = sem zona.
 const ZONAS: Dictionary = {
 	"000000": 0,

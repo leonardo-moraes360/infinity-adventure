@@ -15,6 +15,7 @@ var objetos: Image
 var altura: Image
 var ent: Dictionary
 var map: MapData  ## resultado da última _compile() (null se houve erro)
+var marcas: Image  ## marcas.png opcional (adendo A do ADR-0003)
 
 
 func before_each() -> void:
@@ -28,6 +29,7 @@ func before_each() -> void:
 	altura = Image.create(8, 6, false, Image.FORMAT_RGBA8)
 	altura.fill(Color.BLACK)
 	ent = {"nascimento": [1, 1], "mestre": [2, 1], "escadas": [], "casas": [], "aldeoes": [], "ninhos_lobo": []}
+	marcas = null
 
 
 func after_each() -> void:
@@ -40,6 +42,10 @@ func _compile() -> MapCompiler:
 	chao.save_png(g.path_join("chao.png"))
 	objetos.save_png(g.path_join("objetos.png"))
 	altura.save_png(g.path_join("altura.png"))
+	if marcas != null:
+		marcas.save_png(g.path_join("marcas.png"))
+	elif FileAccess.file_exists(g.path_join("marcas.png")):
+		DirAccess.remove_absolute(g.path_join("marcas.png"))
 	var f := FileAccess.open(g.path_join("entidades.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(ent))
 	f.close()
@@ -168,3 +174,73 @@ func test_chunks() -> void:
 	eq(WorldLayout.chunk_of(Vector3(-0.5, 0, 0)), Vector2i(-1, 0))
 	eq(WorldLayout.chunk_count(), Vector2i(2, 1), "pedravale 40 × 18")
 	eq(WorldLayout.chunk_rect(Vector2i(1, 0)), Rect2i(32, 0, 8, 18), "último chunk menor")
+
+
+
+# --- Adendo A do ADR-0003 (story mapa-dados/004) ----------------------------------
+
+const L1 := Color8(32, 32, 32)
+
+
+func _wide(w: int, h: int) -> void:
+	chao = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	chao.fill(FLORESTA)
+	chao.set_pixel(1, 1, PEDRA)
+	chao.set_pixel(2, 1, PEDRA)
+	objetos = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	altura = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	altura.fill(L1)
+	marcas = Image.create(w, h, false, Image.FORMAT_RGBA8)
+
+
+func test_marcas_bloqueiam_e_forcam_cicatriz() -> void:
+	marcas = Image.create(8, 6, false, Image.FORMAT_RGBA8)
+	marcas.set_pixel(4, 3, Color("8a6a40"))  # carroça: bloqueia
+	marcas.set_pixel(5, 3, Color("a08a60"))  # estaca: não
+	marcas.set_pixel(6, 4, Color8(255, 0, 102))  # cicatriz forçada 0,4
+	var c := _compile()
+	eq(c.errors, PackedStringArray())
+	if map == null:
+		return
+	eq(map.mark_at(4, 3), "carroca")
+	check(not WorldLayout.BLOCKING.contains(String.chr(map.cells[map.index(5, 3)])), "estaca não bloqueia")
+	eq(String.chr(map.cells[map.index(4, 3)]), "X", "carroça bloqueia")
+	check(absf(map.scar_at(6, 4) - 0.4) < 0.01, "cicatriz forçada")
+	marcas.set_pixel(1, 4, Color("123456"))
+	check(_has_error(_compile(), "marcas.png (1, 4)"), "cor fora da paleta")
+
+
+func test_trincheira_precisa_de_rampa_a_cada_20() -> void:
+	_wide(30, 6)
+	for x: int in range(2, 28):
+		altura.set_pixel(x, 3, Color.BLACK)  # cavada: nível 0
+		marcas.set_pixel(x, 3, Color("5a4a3a"))
+	ent["rampas"] = [{"tile": [2, 3], "sobe": "o"}]
+	check(_has_error(_compile(), "a mais de 20 tiles de uma rampa"), "só uma rampa: beco de 25")
+	ent["rampas"] = [{"tile": [2, 3], "sobe": "o"}, {"tile": [27, 3], "sobe": "l"}]
+	var c := _compile()
+	eq(c.errors, PackedStringArray(), "rampas nas duas pontas")
+	if map:
+		check(map.ramps.has(Vector2i(27, 3)), "rampa gravada")
+		check(WorldLayout.STAIR_DIRS.has(map.stairs.get(Vector2i(27, 3), "")), "e conta como escada na altura")
+
+
+func test_paredao_alto_virado_para_o_sul_falha() -> void:
+	for x: int in 8:
+		altura.set_pixel(x, 4, Color8(64, 64, 64))  # nível 2 ao norte de um nível 0
+	ent["nascimento"] = [1, 1]
+	check(_has_error(_compile(), "2+ níveis com a face para o sul"), "face sul de 2 níveis")
+
+
+func test_marcos_e_circulo_do_rito() -> void:
+	_wide(40, 6)
+	var c := _compile()
+	check(Array(c.warnings).any(func(w: String) -> bool: return w.contains("nenhum elemento alto")), "sem marco: aviso")
+	marcas.set_pixel(20, 3, Color("7a6a5a"))  # torre de vigia
+	c = _compile()
+	check(not Array(c.warnings).any(func(w: String) -> bool: return w.contains("elemento alto")), "torre cobre tudo a ≤ 30")
+	ent["pedra_uivo"] = {"arena": [5, 3], "raio": 7, "circulo": [20, 3]}
+	check(_has_error(_compile(), "a menos de 20 tiles da borda da arena"), "círculo perto da arena")
+	ent["pedra_uivo"] = {"arena": [5, 3], "raio": 2, "circulo": [32, 3]}
+	marcas.set_pixel(30, 3, Color("5a4a3a"))
+	check(_has_error(_compile(), "trincheira dentro dele"), "trincheira no círculo")

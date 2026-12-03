@@ -1,7 +1,7 @@
 # Story 003: Biomas por zona e cicatriz no compilador
 
 > **Epic**: Mapa por dados de zona e relógio do mundo
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: Foundation
 > **Type**: Integration
 > **Estimate**: L
@@ -13,7 +13,7 @@
 **GDD**: `design/gdd/cenario-e-mapa.md` §3.1, §3.2, §4.1, §4.2
 **Requirement**: `TR-cenario-???` (TR registry vazio) → critérios do GDD citado
 
-**ADR Governing Implementation**: BLOCKED: precisa da atualização do ADR-0003 (campos `tinta`/`cicatriz` no `MapData` e camada `marcas.png`), pedida em cenario-e-mapa §6.
+**ADR Governing Implementation**: ADR-0003 adendo A (aceito em 2026-12-03); antes: precisava da atualização do ADR-0003 (campos `tinta`/`cicatriz` no `MapData` e camada `marcas.png`), pedida em cenario-e-mapa §6.
 **ADR Version**: 2026-12-03
 
 **Engine**: Godot 4.7 (CI 4.7.2) | **Risk**: HIGH (VERSION.md)
