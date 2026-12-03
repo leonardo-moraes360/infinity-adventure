@@ -101,6 +101,9 @@ Tabela `item (id, character_id, container, slot, def, qty, data_json, created_at
 falhar, o servidor volta o inventário para o estado anterior. A migração converte o antigo
 `potions_json` em itens nos slots 0 a 2 e remove a coluna.
 
+Itens no chão (D3) não vão ao banco: ao largar, a linha sai do inventário na mesma transação;
+ao pegar, entra como linha nova (uid novo). Um reinício do servidor apaga o que estava no chão.
+
 ## Consequências
 
 - Primeira dependência binária do projeto: godot-sqlite **v4.9** (feito para Godot 4.7.1,

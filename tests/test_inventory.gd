@@ -117,17 +117,13 @@ func test_novo_personagem_comeca_com_pocoes() -> void:
 	check(not player.inventory_view.is_empty(), "dono recebeu o inventário")
 
 
-func test_abater_lobo_da_pele() -> void:
+func test_mover_e_largar_pelo_rpc_vai_para_o_chao() -> void:
 	await _start_world()
-	var wolf: Wolf = tree.get_nodes_in_group("wolves")[0]
-	wolf.potion_drop_chance = 0.0
-	seed(1)
-	var got: int = 0
-	for i: int in 20:
-		player.server_on_kill(wolf)
-	got = player.inventory.count("pele_lobo")
-	check(got > 5 and got < 20, "70%% de chance em 20 abates: %d" % got)
-	check(player.carry.x > 0.0, "peso chegou ao dono")
+	player.rpc_discard_item.rpc_id(1, 1)  # poções de mana
+	var g: GroundItem = world.nearest_ground_item(player.position, 2.0, 0)
+	check(g != null, "caiu no chão")
+	if g:
+		eq([g.def, g.qty, g.reserved], ["pocao_mana", Items.STARTING_POTIONS, false], "livre para todos")
 
 
 func test_carga_pesada_deixa_lento_e_acima_de_120_trava() -> void:

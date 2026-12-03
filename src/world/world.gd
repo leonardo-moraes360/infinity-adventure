@@ -10,6 +10,7 @@ const PlayerScene: PackedScene = preload("res://scenes/entities/player.tscn")
 const WolfScene: PackedScene = preload("res://scenes/entities/wolf.tscn")
 const AnimalScene: PackedScene = preload("res://scenes/entities/animal.tscn")
 const VillagerScene: PackedScene = preload("res://scenes/entities/villager.tscn")
+const GroundItemScene: PackedScene = preload("res://scenes/entities/ground_item.tscn")
 
 ## Força a criação dos visuais mesmo sem janela (usado em testes headless).
 static var force_visuals: bool = false
@@ -20,6 +21,9 @@ var host_has_player: bool = false
 @onready var players: Node3D = $Players
 @onready var monsters: Node3D = $Monsters
 @onready var villagers: Node3D = $Villagers
+@onready var loot: Node3D = $Loot
+
+var _loot_seq: int = 0
 
 
 static func visuals_enabled() -> bool:
@@ -60,6 +64,34 @@ func despawn_player(peer_id: int) -> void:
 	if node:
 		node.queue_free()
 		print("[world] jogador %d saiu" % peer_id)
+
+
+## Servidor: põe um item no chão perto de `at`, reservado para `owners` (D3).
+func drop_item(instance: Dictionary, at: Vector3, owners: PackedInt32Array = []) -> GroundItem:
+	var g: GroundItem = GroundItemScene.instantiate()
+	_loot_seq += 1
+	g.name = "Item%d" % _loot_seq
+	g.setup(instance, owners)
+	var spot: Vector3 = at + Vector3(randf_range(-0.45, 0.45), 0, randf_range(-0.45, 0.45))
+	if not WorldLayout.is_walkable(spot):
+		spot = at
+	spot.y = WorldLayout.height_at(spot)
+	g.position = spot
+	loot.add_child(g, true)
+	return g
+
+
+## Item no chão mais próximo de `from` que `peer_id` pode pegar, ou null.
+func nearest_ground_item(from: Vector3, max_range: float, peer_id: int) -> GroundItem:
+	var best: GroundItem = null
+	var best_d: float = max_range
+	for g: GroundItem in loot.get_children():
+		if not g.taken:
+			var d: float = Vector2(g.position.x - from.x, g.position.z - from.z).length()
+			if d <= best_d and (peer_id == 0 or g.can_take(peer_id)):
+				best = g
+				best_d = d
+	return best
 
 
 func get_player(peer_id: int) -> Player:
