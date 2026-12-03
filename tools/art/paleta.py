@@ -22,6 +22,7 @@ RAMPAS: dict[str, list[str]] = {
 	"tunica": ["#8ea05a", "#6c8044", "#4e5e34", "#363f2a"],  # novo: túnica verde-musgo do Vagante
 	"calca": ["#62749a", "#4a5a7a", "#34405a", "#262c42"],  # novo: luz e profunda
 	"couro": ["#a0683a", "#7a4a26", "#522f18", "#3a2014"],  # novo: profunda
+	"aco_claro": ["#ffffff", "#dce6ec", "#a8b4bc", "#6a7480"],  # novo: fio de lâmina
 	"metal": ["#e8eef0", "#a8b4bc", "#6a7480", "#464c5a"],  # novo: profunda
 	"ouro": ["#f8e890", "#f0d060", "#c09030", "#80581e"],  # novo: luz, sombra, profunda
 	# classes

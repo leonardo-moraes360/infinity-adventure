@@ -404,6 +404,59 @@ def arma_livro(c: Corpo):
 	b.add("aura", c.T(subtract(sphere(o, 3.6), sphere(o, 3.1))), "orbe_roxo", "aura", vies=0.4)
 
 
+def arma_machado(c: Corpo):
+	b = c.b
+	b.camada_atual = "arma"
+	mx, my, mz = c.mao(-1)
+	b.add("cabo", c.na_mao(-1, round_cone((mx, my - 2.0, mz + 0.2), (mx, my + 9.5, mz + 4.0), 0.75, 0.75)), "madeira", "cabo", textura=_faixa(1.6, 0.06))
+	lamina = intersect(ellipsoid((mx, my + 9.6, mz + 6.6), (0.55, 3.2, 2.6)), halfspace((0, 0, 1), mz + 4.6))
+	b.add("lamina", c.na_mao(-1, lamina), "metal", "lamina", vies=0.12)
+	b.add("fio", c.na_mao(-1, intersect(ellipsoid((mx, my + 9.6, mz + 6.6), (0.6, 3.3, 2.7)), halfspace((0, 0, 1), mz + 8.4))), "aco_claro", "fio", vies=0.2)
+	b.add("esporao", c.na_mao(-1, round_cone((mx, my + 9.8, mz + 3.4), (mx, my + 9.3, mz + 1.6), 0.7, 0.2)), "metal", "lamina")
+
+
+def arma_lanca(c: Corpo):
+	b = c.b
+	b.camada_atual = "arma"
+	mx, my, mz = c.mao(-1)
+	b.add("haste", c.na_mao(-1, round_cone((mx, my - 9.0, mz - 2.5), (mx, my + 22.0, mz + 5.5), 0.8, 0.8)), "madeira", "haste", textura=_faixa(2.4, 0.06))
+	b.add("ponta", c.na_mao(-1, round_cone((mx, my + 22.0, mz + 5.5), (mx, my + 27.0, mz + 6.8), 1.3, 0.15)), "metal", "ponta", vies=0.15)
+	b.add("fita", c.na_mao(-1, round_cone((mx, my + 21.0, mz + 5.2), (mx + 1.6, my + 19.0, mz + 4.0), 0.5, 0.3)), "capa_vermelha", "fita")
+
+
+def arma_besta(c: Corpo):
+	b = c.b
+	b.camada_atual = "arma"
+	mx, my, mz = c.mao(-1)
+	b.add("coronha", c.na_mao(-1, box((mx, my + 0.8, mz + 3.6), (0.9, 0.9, 4.2), 0.3)), "madeira", "coronha", textura=_faixa(1.0, 0.05))
+	pts = [(mx + dx, my + 1.4, mz + 7.2 - abs(dx) * 0.35) for dx in (-4.5, -2.2, 0.0, 2.2, 4.5)]
+	b.add("arco", c.na_mao(-1, union(*(round_cone(pts[i], pts[i + 1], 0.55, 0.55) for i in range(4)))), "metal", "arco")
+	b.add("corda", c.na_mao(-1, round_cone(pts[0], (mx, my + 1.4, mz + 4.4), 0.22, 0.22)), "branco", "corda")
+	b.add("corda2", c.na_mao(-1, round_cone(pts[-1], (mx, my + 1.4, mz + 4.4), 0.22, 0.22)), "branco", "corda")
+	b.add("virote", c.na_mao(-1, round_cone((mx, my + 1.9, mz + 4.4), (mx, my + 1.9, mz + 8.6), 0.3, 0.3)), "metal", "virote")
+
+
+def arma_adagas(c: Corpo):
+	b = c.b
+	b.camada_atual = "arma"
+	for lado in (-1, 1):
+		mx, my, mz = c.mao(lado)
+		b.add("cabo", c.na_mao(lado, round_cone((mx, my + 0.6, mz + 0.2), (mx, my - 1.2, mz + 1.2), 0.5, 0.5)), "couro", "cabo")
+		b.add("guarda", c.na_mao(lado, round_cone((mx - 1.0, my - 1.3, mz + 1.3), (mx + 1.0, my - 1.3, mz + 1.3), 0.4, 0.4)), "ouro", "guarda")
+		b.add("lamina", c.na_mao(lado, round_cone((mx, my - 1.6, mz + 1.6), (mx, my - 2.8, mz + 7.6), 0.8, 0.2)), "aco_claro", "lamina", vies=0.1)
+
+
+def arma_orbe(c: Corpo):
+	b = c.b
+	b.camada_atual = "arma"
+	mx, my, mz = c.mao(-1)
+	o = (mx, my + 6.4 + c.up[1] * 0.6, mz + 2.6)
+	b.add("orbe", c.T(sphere(o, 2.9)), "orbe", "orbe", vies=0.3)
+	anel = subtract(ellipsoid(o, (4.4, 0.8, 4.4)), ellipsoid(o, (3.7, 1.3, 3.7)))
+	b.add("anel", c.T(transformed(anel, pivot=o, rot_z=20.0)), "ouro", "anel", vies=0.1)
+	b.add("faisca", c.T(sphere((o[0] + 2.6, o[1] + 2.2, o[2] + 0.6), 0.6)), "orbe", "faisca", vies=0.4)
+
+
 ROUPAS = {
 	"vagante": roupa_vagante, "guerreiro": roupa_guerreiro, "mago": roupa_mago,
 	"arqueiro": roupa_arqueiro, "curador": roupa_curador, "invocador": roupa_invocador,
@@ -417,6 +470,9 @@ ARMAS = {
 	"porrete": (arma_porrete, "vagante"), "espada_escudo": (arma_espada_escudo, "guerreiro"),
 	"cajado": (arma_cajado, "mago"), "arco": (arma_arco, "arqueiro"),
 	"cajado_folha": (arma_cajado_folha, "curador"), "livro": (arma_livro, "invocador"),
+	# tipos novos (sem classe padrão ainda): usam a pose do Vagante ou do Mago
+	"machado": (arma_machado, "vagante"), "lanca": (arma_lanca, "vagante"), "besta": (arma_besta, "vagante"),
+	"adagas": (arma_adagas, "vagante"), "orbe": (arma_orbe, "mago"),
 }
 # padrão de cada classe: (cabeça por sexo, arma)
 PADRAO = {
