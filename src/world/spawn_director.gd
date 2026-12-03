@@ -189,6 +189,8 @@ func _spawn(st: Dictionary, sp: String, ai: int, tile: Vector2i) -> void:
 	var mob: Node3D = spawn_fn.call(sp, home, home)
 	if mob == null:
 		return
+	if mob.has_method("set_level"):  # nível pela faixa da zona (bestiário §3.4, §4)
+		mob.set_level(Fauna.roll_level(sp, WorldLayout.zone(tile.x, tile.y), rng))
 	if mob.has_signal("died"):
 		mob.connect("died", _on_died.bind(mob))
 	st["mobs"].append({"node": mob, "species": sp, "anchor": ai, "tile": tile})

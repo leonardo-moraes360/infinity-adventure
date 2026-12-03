@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/bestiario-e-ecologia.md
 > **Architecture Module**: `src/shared/fauna.gd`, `src/shared/spawn_tables.gd`, `src/world/spawn_director.gd`, `src/entities/wolf.gd`, `src/entities/animal.gd`
 > **Status**: Ready (§3.3 bloqueado até ADR-P1)
-> **Stories**: 1 (só o recorte do slice 1; resto do épico ainda sem stories)
+> **Stories**: 6 (ver tabela)
 
 ## Overview
 
@@ -53,3 +53,16 @@ Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Sl
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories (resto do épico)
+
+`/create-stories` em 2026-12-03, modo autônomo (pedido do dono = aprovação). QL-STORY-READY pulado — modo solo.
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Preparo publicado do lobo e animais](story-001-preparo-publicado-lobo-e-animais.md) | Logic | Ready (slice 1) | ADR-0004 |
+| 002 | [Espécies em dados](story-002-especies-em-dados.md) | Logic | Ready | ADR-0006 |
+| 003 | [Nível por zona e escala](story-003-nivel-por-zona.md) | Logic | Ready | ADR-0006 |
+| 004 | [Dia, noite e clima no comportamento](story-004-dia-noite-e-clima.md) | Logic | Ready | ADR-0006, ADR-0005 |
+| 005 | [Traços de comportamento](story-005-tracos.md) | Logic | Ready | ADR-0006 |
+| 006 | [Espécies novas e drops](story-006-especies-novas-e-drops.md) | Config/Data | Ready | ADR-0006 |
