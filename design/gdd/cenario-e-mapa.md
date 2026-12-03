@@ -1,6 +1,6 @@
 ---
 title: Cenário e mapa — leitura, variação, marcas da guerra, relevo, dia/noite e clima
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 owner: level-designer
 base: docs/design/regiao-inicial.md (escala e layout macro NÃO reabertos)
@@ -43,8 +43,10 @@ O cenário passa a ser dirigido por **dados por zona** (bioma) e por um **gradie
 compilador do mapa, uma mistura de bioma (cores, vegetação, props, névoa) e um valor de
 cicatriz (0 a 1) que liga as marcas da guerra. Uma nova camada `marcas.png` pinta pontos de
 interesse e marcas da guerra; o relevo ganha trincheiras, crateras e rampas de terra; e o céu
-ganha clima determinístico (todos os clientes veem o mesmo, sem rede). Tudo é visual ou
-colisão simples já suportada por `WorldLayout`; o servidor continua autoritativo.
+ganha clima determinístico (todos os clientes veem o mesmo, sem rede), que também mexe no
+combate (V12): este GDD define os estados, a frequência, a duração e o aviso; os números de
+combate são de `habilidades-e-efeitos.md`. O resto é visual ou colisão simples já suportada
+por `WorldLayout`; o servidor continua autoritativo.
 
 ## 2. Player Fantasy
 
@@ -150,20 +152,73 @@ chaminé) que me puxa adiante." A guerra é contada pelo chão, não por texto.
   clara pelas janelas). Janelas acendem e apagam por casa (ver `construcoes.md` 3.5).
 - **Horizonte leste:** com cicatriz ≥ 0,55 no tile do jogador, uma camada de fundo de fumaça
   baixa e, à noite, clarões frios ciano raros no horizonte (a Corrente ainda vazando no Campo
-  de Cinzas). *Pergunta aberta P1 (tom da guerra).*
+  de Cinzas).
+  **Decidido (Leonardo, 2026-12-03, V2):** guerra em gradiente. A vila fica quase intacta,
+  remendada com sucata (cicatriz 0 fora das exceções de §3.2); rumo ao leste entram mais metal,
+  trincheira e, no som, caixa de marcha (camada de `som.md` §3.1 ligada à cicatriz). Nenhuma
+  marca de guerra pesada (cratera, trincheira, cinza) aparece a oeste de `X0`.
 - Vaga-lumes só em zonas 2, 3 e 5 (hoje aparecem em todo lugar, `atmosphere.gd:280-283`); no
   Pinheiral, a noite tem cinza e nenhum vaga-lume.
 
 ### 3.7 Clima
 
-- Estados: `limpo`, `nublado`, `neblina`, `garoa`, `chuva`, `vento`, `cinza` (só cicatriz ≥ 0,55).
-- **Determinístico, sem rede:** o estado de cada zona vem de `hash(janela, zona, SEMENTE)` (4.4),
-  como a hora do dia. Servidor e cliente calculam igual; o servidor pode consultar o estado para
-  regras futuras (fogueira na chuva, `construcoes.md`).
+**Decidido (Leonardo, 2026-12-03, V12):** o clima afeta o combate (visão, estamina etc.), além
+do visual e do acampamento. Este GDD é dono do **sistema** (estados, frequência, duração,
+sincronia, aviso). Os **números** de combate de cada estado são de `habilidades-e-efeitos.md`
+(seção de modificadores de clima, a criar); aqui só se diz qual eixo cada estado toca.
+
+- **Estados e eixo de combate** (o efeito vale para jogador E bicho no mesmo tile, para não
+  virar só punição do jogador):
+
+| Estado | Onde (ver pesos em 4.4) | Eixo de combate (número em `habilidades-e-efeitos.md`) |
+| --- | --- | --- |
+| `limpo` | todas | nenhum |
+| `nublado` | todas | nenhum |
+| `garoa` | 1, 2, 3, 5 | nenhum (só visual e acampamento) |
+| `neblina` | 3, 4, 6 | **visão:** raio de detecção dos bichos e alcance de mira assistida menores |
+| `chuva` | 1, 2, 3, 5, 6 | **estamina:** regeneração de estamina menor fora de abrigo |
+| `vento` | 2, 5, 6 | **projéteis:** alcance de flechas e magias de projétil menor contra o vento |
+| `cinza` | 4 (cicatriz ≥ 0,55) | **visão leve:** metade do efeito da neblina (é o estado mais comum do Pinheiral) |
+
+- Na zona 1 (vila, zona segura) o clima é só visual.
+- **Abrigo:** debaixo de lona-abrigo ou lona de grupo (`construcoes.md` 3.6), o efeito de
+  `chuva` não vale. Os demais estados valem também debaixo da lona.
+- **Duração:** o estado muda só na virada da janela de `JANELA_CLIMA` = 900 s (15 min). A
+  mesma zona pode sortear o mesmo estado em janelas seguidas; a duração efetiva é múltiplo de
+  15 min. Teto: `chuva` e `neblina` não ficam mais que `MAX_JANELAS_SEGUIDAS` = 2 janelas
+  (4.4); na terceira, a zona cai para `nublado`.
+- **Sincronia:** o estado vem de `hash(janela, zona, SEMENTE)` (4.4), com `unix` da **hora do
+  servidor** (o cliente usa o desvio recebido no login). O servidor é a fonte da regra de
+  combate e usa a zona do tile de **cada entidade** (jogador e bicho separados); o cliente usa o
+  mesmo cálculo só para visual e aviso. Nenhuma mensagem de rede por mudança de clima.
+- **Aviso ao jogador** (o clima nunca muda o combate "sem avisar"):
+  1. `T_AVISO` = 60 s antes da virada, o cliente começa a transição visual e sonora para o
+     estado seguinte (céu escurece, vento sobe). O efeito de combate só entra **na virada**,
+     quando a transição termina.
+  2. Ícone do estado atual no HUD, junto do relógio, com dica do eixo afetado ("Neblina:
+     bichos te veem de mais perto; você mira de mais perto"). Ícone e lugar são de UX.
+  3. Na virada para um estado **com efeito de combate**, uma linha no registro ("A neblina
+     desce sobre a mata."). Não repete se o estado for o mesmo da janela anterior.
 - Efeito visual: partículas, névoa, escurecimento do sol, brilho molhado no chão (parâmetro do
-  `ground.gdshader`), som. Transição de `T_TRANSICAO` segundos.
-- Efeito de jogo nesta rodada: só nas estruturas de acampamento (`construcoes.md` 3.6). Nada de
-  penalidade de combate. *Pergunta aberta P2 (peso do clima).*
+  `ground.gdshader`), som. Transição de `T_TRANSICAO` = `T_AVISO`.
+
+### 3.8 Pedra do Uivo: dois acessos (V7)
+
+**Decidido (Leonardo, 2026-12-03, V7):** o Cinzento tem as duas rotas, luta com escolha e
+acalmar sem luta. A regra de cada rota é de `historia-e-progressao.md` e `missoes.md`; aqui fica
+só o espaço.
+
+- **Arena (rota de luta):** o topo da Pedra do Uivo, platô de nível 3 (§3.5; chão do Pinheiral = nível 1), área livre de
+  ~14 tiles de diâmetro, sem trincheira nem cratera dentro (o chefe chama lobos; o grupo precisa
+  de chão limpo). Duas rampas de entrada em lados opostos, nenhuma com face para o sul.
+- **Círculo do Rito (rota pacífica):** clareira de ~6 tiles no pé da Pedra, do lado que dá para
+  a Floresta das Bruxas, a ≥ 20 tiles da borda da arena (fora do raio de perseguição do chefe e
+  dos lobos chamados). Chega-se por uma trilha de amuletos de galho (§3.3) que continua a da
+  Clareira da Lua e não atravessa trincheira. `marcas.png` força cicatriz 0,3 ali (proteção das
+  bruxas, como a Clareira da Lua), sem âncora de spawn a menos de 12 tiles.
+- **Linha de visão:** do Círculo vê-se o topo da Pedra (elemento alto) e a silhueta do Cinzento
+  quando ele está vivo; a borda da arena voltada para o Círculo é paredão de 2 níveis sem rampa (face
+  oeste, permitida por §3.5), então a luta não desce até o Círculo por ali. Quem escolhe acalmar vê o alvo sem ser puxado para a luta.
 
 ## 4. Formulas
 
@@ -184,9 +239,23 @@ chance de espalhado = `0,07 · (0,5 + fator)`; flores só onde `n < 0,5` (flor e
 
 **4.4 Clima.** `janela = floor(unix / JANELA_CLIMA)`, `JANELA_CLIMA` = 900 s *(provisório)*.
 `r = (hash(janela, zona, SEMENTE) % 1000) / 1000`; estado = primeiro da tabela cumulativa da
-zona com `peso_acumulado > r`. Exemplo Floresta das Bruxas: limpo 0,30, nublado 0,25,
-neblina 0,25, garoa 0,15, chuva 0,05. Pinheiral: cinza 0,5, nublado 0,3, neblina 0,2.
-Com cicatriz entre zonas, vale o estado da zona de maior peso no tile do jogador.
+zona com `peso_acumulado > r`, na ordem das colunas abaixo. Pesos *(provisório)*, por zona:
+
+| Zona | limpo | nublado | garoa | neblina | chuva | vento | cinza | % do tempo com efeito de combate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 Vila | 0,55 | 0,25 | 0,15 | 0 | 0,05 | 0 | 0 | 0 (zona segura) |
+| 2 Orla | 0,45 | 0,25 | 0,15 | 0 | 0,05 | 0,10 | 0 | 15 |
+| 3 Bruxas | 0,30 | 0,25 | 0,15 | 0,25 | 0,05 | 0 | 0 | 30 |
+| 4 Pinheiral | 0 | 0,30 | 0 | 0,20 | 0 | 0 | 0,50 | 70 (cinza é leve) |
+| 5 Campos | 0,45 | 0,20 | 0,20 | 0 | 0,10 | 0,05 | 0 | 15 |
+| 6 Colinas | 0,25 | 0,25 | 0 | 0,10 | 0,05 | 0,35 | 0 | 50 |
+
+Teto de repetição: se o **sorteio bruto** (antes do teto) das `MAX_JANELAS_SEGUIDAS` janelas
+anteriores deu `chuva` (ou `neblina`) e o desta janela também, esta janela vira `nublado`. Usar o
+sorteio bruto evita recursão e garante no máximo 2 janelas seguidas (30 min) do mesmo estado.
+Exemplo: Bruxas, `r` = 0,62 → acumulados 0,30 / 0,55 / 0,70 → `garoa` (0,70 > 0,62).
+Com o jogador entre zonas, vale o estado da zona de maior peso no tile (4.1); para regra de
+combate, o servidor aplica a mesma conta ao tile de cada entidade.
 
 **4.5 Distância a marco.** Aviso do compilador se `min_dist(t, marco_alto) > DIST_MARCO` = 30
 para algum tile andável fora da vila.
@@ -206,6 +275,18 @@ para algum tile andável fora da vila.
   âncora de spawn.
 - **Cemitério na vila (zona segura) com cicatriz 0,4:** liga só marcos e estacas; nunca
   crateras nem cinza dentro da zona 1.
+- **Virada de clima no meio de um golpe ou de uma luta:** o servidor troca o modificador no
+  primeiro tick da janela nova; golpe já lançado (projétil em voo, preparo em curso) usa o
+  estado do momento do lançamento.
+- **Jogador e bicho em zonas diferentes** (luta na fronteira): cada um sofre o estado do
+  próprio tile (ex.: o lobo na neblina enxerga menos; o arqueiro no limpo, não).
+- **Relógio do cliente adiantado ou atrasado:** só o visual e o aviso saem do lugar; o
+  combate segue o servidor. O cliente refaz o desvio a cada reconexão.
+- **Chefe na Pedra do Uivo sob `cinza` ou `neblina`:** o efeito vale para o chefe e os lobos
+  chamados como para qualquer bicho; não há clima fixo na arena.
+- **Alguém acalmando no Círculo do Rito enquanto um grupo luta na arena:** o Círculo fica fora
+  do raio de perseguição; se um bicho chega lá mesmo assim, o rito segue a regra de
+  interrupção de `missoes.md` (dono).
 
 ## 6. Dependencies
 
@@ -218,6 +299,13 @@ para algum tile andável fora da vila.
   queimada, 3 variações por espécie, props de guerra, fundo de fumaça).
 - `design/gdd/construcoes.md`: ruínas, casamatas, torres e o clima nas estruturas de acampamento.
 - Spawn director (`src/world/spawn_director.gd`): trincheiras e crateras não podem cobrir âncoras.
+- `design/gdd/habilidades-e-efeitos.md`: dono dos números de combate por estado de clima
+  (visão, estamina, projéteis); lê o estado por entidade deste GDD (§3.7, 4.4).
+- `design/gdd/bestiario-e-ecologia.md`: raio de detecção dos bichos recebe o modificador de visão.
+- UX/HUD: ícone e dica do clima atual junto do relógio; linha no registro na virada.
+- `design/gdd/som.md`: transição sonora de `T_AVISO`; camada de caixa de marcha ligada à cicatriz (V2).
+- `design/gdd/historia-e-progressao.md` e `missoes.md`: regras das duas rotas do Cinzento; aqui,
+  só arena e Círculo do Rito (§3.8).
 
 ## 7. Tuning Knobs
 
@@ -228,8 +316,11 @@ para algum tile andável fora da vila.
 | `cicatriz_min` por zona | ver 4.2 | 0–1 | `biomas.tres` |
 | `P_MANCHA`, `LIMIAR_CLAREIRA` | 24, 0,3 | 12–48, 0,1–0,5 | `biomas.tres` |
 | `densidade_capim`, `chance_flor` | tabela 3.1 | 0–4, 0–0,4 | `biomas.tres` |
-| `JANELA_CLIMA`, `T_TRANSICAO` | 900 s, 60 s | 300–1800, 20–120 | `biomas.tres` |
-| pesos de clima por zona | ver 4.4 | soma 1 | `biomas.tres` |
+| `JANELA_CLIMA` | 900 s | 600–1800 (abaixo de 600 o combate muda rápido demais para ler) | `biomas.tres` |
+| `T_AVISO` (= `T_TRANSICAO`) | 60 s | 30–120; sempre < `JANELA_CLIMA` / 5 | `biomas.tres` |
+| `MAX_JANELAS_SEGUIDAS` | 2 | 1–3 | quanto tempo uma chuva/neblina pode durar |
+| pesos de clima por zona | ver 4.4 | soma 1; efeito de combate ≤ 50% fora do Pinheiral | `biomas.tres` |
+| raio do Círculo do Rito à arena | 20 tiles | 16–30 | separação das rotas do Cinzento |
 | `DIST_MARCO` | 30 | 20–45 | compilador |
 | espaçamento de amuletos | 8–12 tiles | 6–16 | `marcas.png` (pintado) |
 
@@ -249,3 +340,15 @@ para algum tile andável fora da vila.
 8. Toda trincheira tem rampa a cada ≤ 20 tiles e nenhuma trilha termina em paredão
    (teste unitário sobre o mapa compilado em `tests/unit/mapa/`).
 9. Paredão de 2+ níveis não tem face para o sul (teste unitário).
+10. Para 10 000 janelas seguidas, a frequência sorteada de cada estado por zona fica a ±2 pontos
+    percentuais dos pesos de 4.4 (depois do teto) e nenhuma zona tem `chuva` ou `neblina` em 3
+    janelas seguidas (teste unitário em `tests/unit/mapa/`).
+11. Com `--clima=neblina`, o servidor aplica o modificador de visão a um lobo e a um jogador no
+    mesmo tile; com `--clima=limpo`, a nenhum (teste de integração; números de
+    `habilidades-e-efeitos.md`).
+12. 60 s antes de uma virada para estado com efeito de combate, a captura mostra a transição em
+    curso; o efeito de combate só muda no tick da virada (log do servidor com o tick).
+13. Sob `chuva`, um jogador debaixo de lona-abrigo não recebe o modificador de estamina; ao sair,
+    recebe no tick seguinte.
+14. O Círculo do Rito fica a ≥ 20 tiles da borda da arena e a ≥ 12 tiles de qualquer âncora de
+    spawn, e a trilha de amuletos até ele não cruza trincheira (relatório do compilador).

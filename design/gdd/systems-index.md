@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 ---
 
@@ -18,7 +18,7 @@ Mapa dos sistemas que existem no código (`src/`), do GDD que é dono de cada um
 | `design/gdd/npcs.md` | aldeões, serviços (ferreiro, curandeira, barbeira, mercador, Mestre de Classes), diálogo |
 | `design/gdd/classes.md` | nascimento com/sem Graça, Vagante, evolução, armas por classe, Exposição como custo de classe |
 | `design/gdd/habilidades-e-efeitos.md` | combate, skills, ranks, barra, status, circuitos como ação |
-| `design/gdd/itens.md` | itens, raridade, marcas, qualidade de artesão, materiais, consumíveis, circuitos como item, valor |
+| `design/gdd/itens.md` | itens, raridade, feitios, qualidade de artesão, materiais, consumíveis, circuitos como item, valor, loja do Otávio, espólio de povos, proteção de clima |
 | `design/gdd/bestiario-e-ecologia.md` | fauna, lobos, spawn por chunk, noite, pressão de caça, drops por criatura, doma |
 | `design/gdd/cenario-e-mapa.md` | Pedravale, floresta, zonas, chunks, dia e noite, pontos de coleta no mapa |
 | `design/gdd/construcoes.md` | estruturas de acampamento (D12), fogueira, bancada, baú, bolsas |
@@ -44,7 +44,7 @@ Mapa dos sistemas que existem no código (`src/`), do GDD que é dono de cada um
 | 12 | Fauna, lobos e spawn por chunk | Core | Implementado | `shared/fauna.gd`, `spawn_tables.gd`, `world/spawn_director.gd`, `entities/wolf.gd`, `animal.gd` | bestiario-e-ecologia | 3, 8 |
 | 13 | Drop no chão com reserva | Core | Implementado | `entities/ground_item.gd`, `player.gd:810-843` | itens | 5, 12 |
 | 14 | Equipamento, durabilidade e conserto | Feature | Implementado | `items.gd:21-27, 220-272` | itens | 5, 8 |
-| 15 | Raridade, marcas e qualidade de artesão | Feature | GDD rascunho | (só `BONUS_ROLLS`) | itens | 14, 19 |
+| 15 | Raridade, feitios e qualidade de artesão | Feature | GDD rascunho | (só `BONUS_ROLLS`) | itens | 14, 19 |
 | 16 | Exposição (a Queima) | Feature | Implementado | `shared/exposure.gd` | classes | 7 |
 | 17 | Circuitos e Carga | Feature | Implementado | `shared/circuits.gd` | habilidades-e-efeitos (ação), itens (objeto) | 9, 16, 5 |
 | 18 | Ofícios livres: coleta e pesca | Feature | Implementado | `shared/crafts.gd`, `gathering.gd` | **sem dono** → `oficios.md` (próxima rodada) | 3, 5 |
@@ -52,7 +52,7 @@ Mapa dos sistemas que existem no código (`src/`), do GDD que é dono de cada um
 | 20 | Construções de acampamento | Feature | Não iniciado | — | construcoes | 19, 3 |
 | 21 | Pets (doma, fome, combate) | Feature | Implementado | `shared/pets.gd`, `entities/pet.gd` | bestiario-e-ecologia (doma); **pets.md** depois | 12, 5 |
 | 22 | Missões | Feature | Parcial (5 missões) | `shared/quests.gd` | missoes | 24, 12, 5 |
-| 23 | Economia de ouro e loja | Feature | Parcial (sem loja) | `character_stats.gd:315-327`, `items.gd:14-18` | itens (valor) + seção 4 abaixo; **economia.md** depois | 5, 13, 24 |
+| 23 | Economia de ouro e loja | Feature | Parcial (loja do Otávio desenhada em itens §3.12; sem código) | `character_stats.gd:315-327`, `items.gd:14-18` | itens (valor, loja) + seção 4 abaixo; **economia.md** depois | 5, 13, 24 |
 | 24 | NPCs e serviços da vila | Feature | Implementado | `entities/villager.gd`, `player.gd` (serviços) | npcs | 3 |
 | 25 | História do mundo no jogo | Feature | Parcial (texto de NPC) | `villager.gd` | historia-e-progressao | 22, 24 |
 | 26 | Aparência e customização | Presentation | Implementado | `shared/appearance.gd`, `client/creation_window.gd` | personagens-e-animacao | 27 |
@@ -113,7 +113,7 @@ Hipóteses *(provisório)*: 1 abate a cada 40 s (90/h); mistura da zona 3 (`spaw
 | S | float | ≥ 0 | ouro gasto por hora |
 | R | float | −∞ a 1 | fração do ouro que fica (negativo = empobrece) |
 
-Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em ~4 h até o nível 15 o jogador junta ≈ 1 300 de ouro sem ter onde gastar. Ouro não tem preço porque nada tem preço. Mesmo quadro nas poções: ≈ 23 caem por hora (lobo 35%, animais 20%) contra um uso bem menor.
+Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em ~6 h até o nível 15 (padrão de rascunho; pergunta pendente) o jogador junta ≈ 1 900–2 100 de ouro sem ter onde gastar. Ouro não tem preço porque nada tem preço. Mesmo quadro nas poções: ≈ 23 caem por hora (lobo 35%, animais 20%) contra um uso bem menor.
 
 **Alvo proposto:** R entre **0,25 e 0,45** do nível 1 ao 15, com o ouro restante indo para compras que mudam o jogo (tier 1 melhor, circuitos montados, bolsas).
 
@@ -121,15 +121,22 @@ Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em ~4 h até o nível 
 
 | Item | Tipo | Valor *(provisório)* | Dono |
 |---|---|---|---|
-| Loja do Otávio: poções 12–15, ferramentas 10–20, equipamento tier 1 Comum (`V` de itens §4.5) | sumidouro | ≈ 80–150/h | npcs, itens |
-| Venda de materiais ao mercador (25% de V) | fonte | ≈ 40–70/h | itens |
+| Loja do Otávio (V18, itens §3.12): poções 15, ferramentas 10/15/20 (a 1ª de cada tipo grátis), tier 1 Simples 25/35/40, inclusive Capa encerada e Capuz de pele de lobo (V12) | sumidouro | ≈ 80–150/h (≈ 4 poções/h = 60, + ~1 peça tier 1 a cada 2 h ≈ 18, + ferramentas e clima) | itens (lista e preço), npcs (diálogo) |
+| Venda de **só materiais** ao Otávio (V18, `max(1, round(0,25·V))`, itens §3.8) | fonte | ≈ 50/h: 22 peles de lobo·2 + ~16 couros·2 + coleta ≈ 10 ≈ 86 bruto, ~60% vendido | itens |
+| Tributo de povo poupado (V5, itens §4.8) | fonte pequena, só onde há povos | ≈ 9 por rendição poupada (exemplo do orc) | itens, bestiario |
 | Drop de poção: valores na tabela por criatura de `bestiario-e-ecologia.md` §3.11, que é o dono (revisão C12) | corta fonte indireta | — | bestiario-e-ecologia |
 | Taxa de bancada/forja e desencaixe de circuito (30) | sumidouro | ≈ 20–40/h | oficios, npcs |
 | Comida de pet comprada ou cozida | sumidouro | ≈ 10–20/h | construcoes, pets |
 | Missões repetíveis do quadro (ouro baixo, XP e reputação) | fonte controlada | ≈ 150 por dia real no nível 10 (3 contratos × 5 × L, `missoes.md` §3.5); medir por sessão, não por hora (revisão C19) | missoes |
-| Retêmpera (trocar uma marca): 50 × T + material | sumidouro opcional e sem teto | — | itens (próxima rodada) |
+| Retêmpera (trocar um feitio): 50 × T + material | sumidouro opcional e sem teto | — | itens (próxima rodada) |
 
-Com esses números: F ≈ 396 + 55 + 50 ≈ 500; S ≈ 64 + 115 + 30 + 15 ≈ 225–300 → R ≈ 0,40–0,55; a retêmpera fecha o resto para quem quer.
+**Conta refeita (rodada 2; corrige os 50/h antigos de missão, revisão C19).** O quadro paga ≈ 150 por **dia real** no nível 10; numa sessão típica de 2 h por dia isso vale ≈ 75/h, e menos em sessões mais longas (`150 / horas_da_sessão`).
+
+- F ≈ 396 (abates) + 50 (materiais) + 75 (quadro, sessão de 2 h) ≈ **520/h**.
+- S ≈ 64 (conserto + morte) + 115 (loja) + 30 (forja/desencaixe) + 15 (pet) ≈ **225–300/h**.
+- R = 1 − S/F ≈ 1 − 300/520 … 1 − 225/520 ≈ **0,42–0,57**.
+
+Fica **acima** do alvo 0,25–0,45. Para fechar falta ≈ 70–100/h de sumidouro ou o mesmo tanto a menos de fonte. Alavancas, a validar em simulação (não decididas): (a) moedas de abate ×0,8 → F ≈ 441, R ≈ 0,32–0,49; (b) retêmpera como sumidouro sem teto; (c) preço da loja +20% (knob em itens §7). Sem o equipamento na venda (V18), o drop de equipamento não entra em F, o que já tirou a maior fonte escondida da versão anterior.
 
 ### 4.4 Ciclos de retroalimentação
 
@@ -141,3 +148,17 @@ Com esses números: F ≈ 396 + 55 + 50 ≈ 500; S ≈ 64 + 115 + 30 + 15 ≈ 22
 ## 5. Perguntas abertas deste índice
 
 - Os GDDs de **ofícios**, **pets** e **economia** devem existir como documentos próprios na próxima rodada ou continuar dentro de itens/bestiário/construções? Padrão do rascunho: próprios (ofícios primeiro, porque é o elo que dá destino à coleta e aos drops).
+- **Alavanca para R** (4.3): qual combinação de (a) moedas ×0,8, (b) retêmpera, (c) loja +20% testar primeiro. Padrão: (a), por ser um único número em dados.
+
+## 6. Status da rodada 2 (2026-12-03)
+
+Decisões de visão V1–V18 do Leonardo aplicadas nos GDDs donos. D1–D26 mantidas; V8 (cura da Queima) segue aberta com D22 como padrão.
+
+| Pendente | Padrão do rascunho | Onde |
+|---|---|---|
+| Tempo até o nível 15 | ~6 h | historia-e-progressao; este índice §4.2 |
+| Armas de fogo | raras, só oficiais/front; jogador não usa | itens §3.1 |
+| Marta | raposas + lobo solitário | bestiario-e-ecologia |
+| Cura da Queima (V8) | manter D22 | classes, bestiario-e-ecologia |
+
+Neste índice: conta de fontes de ouro refeita sem os 50/h antigos (§4.3); loja do Otávio (V18), venda só de materiais e tributo de poupados (V5) entraram na tabela de fluxos; sistema 15 renomeado para "feitios".

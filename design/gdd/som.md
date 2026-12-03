@@ -1,9 +1,9 @@
 ---
 title: Som, música e ambiência
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 owner: audio-director
-fontes: src/autoload/sfx.gd, assets/audio/README.md, assets/audio/sfx_manifest.json, tools/audio/sfx.py, tools/audio/musica.py, docs/design/sistemas-de-personagem.md (D21–D25), docs/design/regiao-inicial.md §0, docs/arte/GUIA_DE_ESTILO.md
+fontes: src/autoload/sfx.gd, assets/audio/README.md, assets/audio/sfx_manifest.json, tools/audio/sfx.py, tools/audio/musica.py, docs/design/sistemas-de-personagem.md (D21–D25), docs/design/regiao-inicial.md §0, docs/arte/GUIA_DE_ESTILO.md, design/gdd/cenario-e-mapa.md §3.7/§4.4 (clima), design/gdd/bestiario-e-ecologia.md §3.6/§3.8, decisões de visão V2, V3, V5, V6, V9, V11, V12 (Leonardo, 2026-12-03)
 ---
 
 # Som, música e ambiência
@@ -28,11 +28,13 @@ O som do Infinity Adventure conta a mesma história que a paleta: um mundo feuda
 
 ## 2. Player Fantasy
 
-- **Pedravale** soa como um lugar que sobreviveu: alaúde e flauta, mas também manivela de poço, sino rachado, martelo do ferreiro. Seguro, cansado, humano.
+- **Pedravale** soa como um lugar que sobreviveu: alaúde e flauta, mas também manivela de poço, sino rachado, martelo do ferreiro, e os remendos de sucata (chapa de trincheira pregada num telhado batendo no vento). Quase intacta, mas já remendada. Seguro, cansado, humano.
 - **Indo para leste**, o som fica mais seco e metálico: menos pássaros, mais vento nas cercas de espinho, metal solto batendo em estaca, um estrondo raro vindo do Campo de Cinzas. O jogador *ouve* que se aproxima do front antes de ver.
 - **Quem tem Graça** soa limpo e consonante: vidro, sino, coro sem palavras. Nobre, fácil, um pouco frio.
-- **Quem não tem Graça** soa sujo e de esforço: fôlego, fivela, placa rebitada; o circuito estala, chia e zumbe como arame no limite. Usar Carga deve dar poder *e* desconforto, e o corpo Exposto passa a soar diferente.
-- **No combate**, cada golpe tem corpo: o swing, o contato e o peso dizem se acertou, em quê e quanto doeu.
+- **Quem não tem Graça** soa sujo e de esforço: fôlego, fivela, placa rebitada; o circuito estala, chia e zumbe como arame no limite. Usar Carga deve dar poder *e* desconforto, e o corpo Exposto passa a soar diferente. O golpe sai na hora, e a respiração conta quanto fôlego ainda resta.
+- **No combate**, cada golpe tem corpo: a antecipação, o swing, o contato e o peso dizem o que vem, se acertou, em quê e quanto doeu. A animação é cartum (V9); o som exagera junto, mas com materiais do mundo, nunca com brinquedo.
+- **O tempo avisa antes de virar**: um trovão longe, o vento mudando de voz. Quem escuta se prepara para a chuva ou a névoa que vai pesar na luta.
+- **Diante de um rendido**, o som some quase todo: a música abaixa, sobra o fôlego dele. A escolha de matar ou poupar pesa porque o mix dá espaço a ela.
 
 ## 3. Detailed Rules
 
@@ -43,12 +45,12 @@ O som do Infinity Adventure conta a mesma história que a paleta: um mundo feuda
 | Materiais de foley | couro, lã, madeira, pedra | placa rebitada, fivela de latão, lona molhada, cantil |
 | Corrente | coro sem palavras, sino de vidro, harmônicos limpos (Graça) | estalo de arco, zumbido de 50–60 Hz, chiado de vapor (Carga/circuitos) |
 
-Regra de dosagem *(Pergunta aberta P1)*: padrão do rascunho = **gradiente geográfico**. Vila e Campos 90% medieval; Orla 75%; Floresta das Bruxas 60%; Pinheiral das Cinzas e Mirante 40% medieval / 60% guerra.
+Regra de dosagem. **Decidido (Leonardo, 2026-12-03, V2):** guerra em **gradiente**. A vila fica quase intacta, mas remendada com sucata; rumo ao leste entram mais metal, trincheira e caixa de marcha. Dosagem (medieval / guerra, medida como fração dos elementos da música e dos eventos soltos de cada zona): Vila e Campos 90/10; Orla 75/25; Floresta das Bruxas 60/40; Pinheiral das Cinzas e Mirante 40/60. O "10" da vila é **sucata**, não tropa: chapa remendada no vento, balde de capacete, ferro de trincheira virado ferramenta; caixa de marcha só a partir da Floresta. A cama de ambiência segue a `cicatriz(t)` de `cenario-e-mapa.md` §4.2 (fórmula em §4), para o gradiente ser contínuo dentro de uma zona.
 
 ### 3.2 Música
 - Novo autoload `Musica` (cliente, só com visual, como `Sfx`), barramento `Musica`. Lê `musica_manifest.json`.
 - Estado de música = `(zona, período, modo)`. Zona vem de `MapPalette.ZONE_NAMES`; período de `Atmosphere.day_phase()` pela **tabela única fase → período de `cenario-e-mapa.md` §3.6** (madrugada, manhã, tarde, crepúsculo, noite; a noite de regra é 0,55–0,95; revisão C26); este GDD não define fases próprias. Os períodos de transição usam a faixa de dia com filtro e volume -2 dB; noite usa a variante `_noite` se existir.
-- **Pausas** *(Pergunta aberta P3)*: padrão = a faixa de exploração toca 1 volta e entra em silêncio por `SILENCIO_MIN–MAX`; troca de zona ou de período reinicia a música (com crossfade). Em combate e chefe não há pausa.
+- **Pausas. Decidido (Leonardo, 2026-12-03, V11):** a faixa de exploração toca **1 volta** e entra em silêncio por 60–150 s (1–2,5 min); troca de zona ou de período reinicia a música (com crossfade). Em combate e chefe a música é **contínua** (loop sem pausa). Durante o silêncio, a ambiência e o clima (§3.3, §3.11) carregam a cena; nenhum outro sistema preenche o silêncio com música.
 - **Combate**: entra quando o jogador local tem ≥1 inimigo com aggro nele por ≥1,5 s, ou recebe dano de inimigo; sai 6 s depois do último aggro/dano. Faixa `combate_<bioma>`. Entrada em 1,0 s, saída em 3,0 s.
 - **Chefe** (`chefe_cinzento`): ativa por gatilho de arena; tem prioridade sobre combate.
 - **Stingers** (não-loop) duckam a música -8 dB: `vitoria` (chefe morto), `derrota` (morte do jogador local), `evolucao` (classe escolhida). Level-up continua SFX.
@@ -58,11 +60,11 @@ Regra de dosagem *(Pergunta aberta P1)*: padrão do rascunho = **gradiente geogr
 Cada zona × período tem: **cama** (loop OGG de 30–60 s, mono→estéreo largo), até 2 **camadas condicionais** (rio perto, vento alto no Mirante) e uma **lista de eventos soltos** tocados em posição aleatória ao redor do ouvinte (raio 8–20 m), com intervalo sorteado.
 | Zona | Cama (dia / noite) | Eventos soltos |
 | --- | --- | --- |
-| Vila de Pedravale | vozes distantes, galinhas / grilos, cães | manivela do poço, martelo do ferreiro, sino rachado (hora cheia), carroça |
+| Vila de Pedravale | vozes distantes, galinhas / grilos, cães | manivela do poço, martelo do ferreiro, sino rachado (hora cheia), carroça, chapa de sucata batendo no vento (V2) |
 | Campos e Rio Claro | vento no trigo, água / sapos | moinho rangendo, corvos, peixe pulando |
 | Orla das Raízes | pássaros, folhas / grilos, coruja | galho estalando, amuleto de galho batendo (madeira oca) |
 | Floresta das Bruxas | folhagem densa, menos aves / insetos, uivo distante | lobo ao longe, sussurro de raízes (Clareira da Lua) |
-| Pinheiral das Cinzas | vento seco, sem aves / silêncio quase total | metal solto em estaca, terra caindo em cratera, estrondo raro do Campo de Cinzas |
+| Pinheiral das Cinzas | vento seco, sem aves / silêncio quase total | metal solto em estaca, terra caindo em cratera, caixa de marcha abafada ao longe, estrondo raro do Campo de Cinzas |
 | Colinas do Norte | vento alto, pedras / vento frio | cascalho rolando, bandeira rasgada estalando |
 Troca de zona com histerese (§4) e crossfade de 3 s; troca de período com crossfade de 20 s.
 
@@ -80,9 +82,21 @@ Cada id ganha campos novos (todos opcionais, com padrão):
 - **Material do alvo**: `acerto_pelo` (lobo, urso, javali), `acerto_carne` (coelho, veado), `acerto_placa` (futuro, humanos), `acerto_espirito`. Peso: camada grave extra se o golpe tirar ≥25% da vida do alvo ou for Brecha/Trinca (§4; o jogo não tem crítico aleatório, revisão C8).
 - **Abate**: som de morte da criatura + `abate_confirma` curto (só para quem deu o golpe final).
 - **Fauna**: cada espécie de `fauna.gd` com `alerta`, `ataque`, `dano`, `morte`; o aviso sonoro de ataque (telegrafia) toca **no início do preparo** (evento `windup_until`), não num tempo fixo; os tempos de preparo são de `bestiario-e-ecologia.md` §4 (revisão C2). Pet usa ids `pet_<espécie>_*` mais agudos/menos ameaçadores que os do lobo selvagem.
+- **Antecipação e whoosh (V9, animação cartum).** Todo ataque com quadro de antecipação na animação ganha um cue `antecipa_<familia>` (tecido esticando, couro rangendo, inspiração curta; com Graça, o tom de vidro de §3.6), disparado **no primeiro quadro da antecipação** e cortado se o ataque for cancelado. O swing (`ataque_<familia>`) é sincronizado ao quadro de maior estiramento, não ao início do ataque, e fica **mais marcado** que na rodada 1: whoosh com cauda de 0,15–0,25 s e +3 dB em relação ao corpo do golpe. O impacto ganha um transiente "squash" de 30–60 ms junto do hit-stop (fórmula de hit-stop de `habilidades-e-efeitos.md`; o som não a redefine). Exagero só com materiais do mundo (tecido, couro, madeira, metal, ar): **proibidos** apito de êmbolo, boing, buzina de brinquedo.
+- **Tempo do golpe pela Graça (V3).** Sem Graça o ataque sai na hora: não há `antecipa_*` de preparo, só o grunhido de esforço junto do swing; à medida que a estamina cai, a respiração entre golpes fica audível (`folego_ofegar`, 3 níveis: estamina < 50%, < 25%, Exausto), prioridade 1, só para o jogador local. Com Graça há preparo curto: o `antecipa_graca` sobe de altura durante todo o preparo e termina no golpe, o que torna o preparo legível para quem está em volta.
+- **Rendição (V5). Decidido (Leonardo, 2026-12-03):** goblin, orc ou bruxa hostil a 0 de vida **se rende** e o jogador **decide** matar ou poupar. Sons:
+  - `rendicao` (arma caindo no chão + fôlego ofegante + voz curta sem palavra), 3D, prioridade 1 para quem o derrubou e 3 para os outros; substitui o som de morte e o `abate_confirma`.
+  - Enquanto o rendido espera a escolha: música (inclusive a de combate) e `SFX_Outros` duckam -10 dB, ambiência -4 dB; sobra um loop de respiração do rendido (`rendido_respira`). O combate do jogador local termina para efeito de música (§3.2) mesmo com o rendido no aggro.
+  - `poupar`: passos se afastando + um "obrigado" sem palavra; volta do mix em 2 s.
+  - `executar`: golpe seco e curto, **sem** camada grave de peso, **sem** `abate_confirma`, seguido de 1,5 s de silêncio de música antes de ela voltar. Matar um rendido nunca soa como vitória.
+  - Se outro inimigo der aggro durante a escolha, o ducking cai na hora e a música de combate volta.
+- **Autômatos que travam na Graça (V6). Decidido (Leonardo, 2026-12-03):** autômatos atacam primeiro quem tem Graça. O som é a contrapartida que impede isso de virar punição cega:
+  - `automato_trava`: quando um autômato escolhe ou troca de alvo, toca um tom de ressonância (um diapasão de vidro desafinado contra um relé batendo) **antes** do primeiro ataque, com antecedência mínima de 0,8 s (tempo de aviso, §4). Para o jogador travado: 2D, prioridade 0, nunca roubado; para os outros: 3D, prioridade 2 (o grupo ouve quem virou alvo e pode tirar o aggro).
+  - Ao trocar de um alvo com Graça para um sem Graça (por dano recebido, distância ou morte do alvo), toca `automato_destrava` (relé soltando) para o alvo antigo e um `automato_trava` normal para o novo. O sem Graça recebe o mesmo aviso e o mesmo tempo, nada a mais e nada a menos.
+  - O corpo do autômato soa como **Carga** (sujo, relé, chiado, motor de passo), nunca com a assinatura limpa da Graça; só o cue de trava usa o vidro, porque é a Graça do alvo que ele "sente".
 
-### 3.6 Graça × Carga *(Pergunta aberta P2)*
-Padrão do rascunho: **contraste social explícito**.
+### 3.6 Graça × Carga
+**Decidido (Leonardo, 2026-12-03, V3):** **contraste social explícito**, e ele aparece em tudo: **a Graça soa limpa e a Carga soa suja**. Vale para magias, armas, passos (§3.7), antecipação (§3.5), UI de equipar e o cue dos autômatos. Regra de checagem: nenhum id `graca_*` ou `antecipa_graca` tem distorção, ruído de banda larga acima de -30 dB relativo ao pico, nem batimento; todo id `carga_*`, `circuito_*`, `exposicao_*` e `queima_*` tem pelo menos uma dessas três coisas. (A desconfiança educada da vila diante da Graça é fala e reputação, dono `npcs`; o som não ganha cue próprio para ela.)
 - **Graça** (com Graça): magias em escala maior, ataque suave, cauda longa com reverberação de sala de pedra. Ids: `graca_centelha`, `graca_alento`, `graca_fogo`, `graca_luz`, `graca_sombra`. Nunca distorção.
 - **Carga** (sem Graça): ganho de Carga = estalo seco curto (`carga_ganho`), altura sobe com o nível (§4); ao cruzar 20, 35 e 100 (custos de D24), clique de acumulador (`carga_pronta`). Circuito: `circuito_encaixe` (trava metálica), `circuito_lamina` (arco elétrico + swing), `circuito_descarga` (estouro com cauda de chiado), `circuito_vaso` (sopro de vapor + fôlego). Cristal: `cristal_absorver` (vidro trincando + zumbido que entra no corpo).
 - **Exposição**: a cada uso de circuito, chiado agudo de 0,3 s (`exposicao_pulso`). **Exposto** (≥50): o pulso fica mais longo e ganha batimento. **Queimado** (100): ao levar dano, zumbido de ouvido de 1,5 s (`queima_zumbido`) e filtro passa-baixa breve. Tratar com a Curandeira Ilsa: `exposicao_tratar` (pano molhado + suspiro), nunca `pocao_beber`.
@@ -97,9 +111,9 @@ Padrão do rascunho: **contraste social explícito**.
 Barramentos: `Master` ← `Musica`, `Ambiente`, `SFX` (← `SFX_Local`, `SFX_Outros`), `UI`. `SFX_Outros` recebe tudo que vem de outros jogadores e seus pets.
 | Prioridade | O quê |
 | --- | --- |
-| 0 | dano no jogador local, morte local, aviso de ataque mirando você |
-| 1 | seus ataques, acertos e skills; Carga/circuito/Exposição |
-| 2 | criaturas em aggro com você; UI de erro |
+| 0 | dano no jogador local, morte local, aviso de ataque mirando você, `automato_trava` em você |
+| 1 | seus ataques, antecipações, acertos e skills; `folego_ofegar`; Carga/circuito/Exposição; `rendicao` do inimigo que você derrubou |
+| 2 | criaturas em aggro com você; `automato_trava` em aliado; `clima_aviso_*`; UI de erro |
 | 3 | combate de outros jogadores, criaturas sem aggro |
 | 4 | passos de outros, eventos soltos de ambiência |
 - Voz nova rouba a de **menor prioridade** (empate: a mais avançada). Prioridade 0 nunca é roubada.
@@ -133,6 +147,22 @@ Barramentos: `Master` ← `Musica`, `Ambiente`, `SFX` (← `SFX_Local`, `SFX_Out
 | evolucao | jingle | short rising motif, strings swell, horn call, hopeful | 90 | D maj | 4 | 15 |
 Seeds seguem o esquema atual (`1101`, `1201`...) com uma faixa nova por centena. Faixas de combate usam tom relativo ao bioma para o crossfade não soar errado.
 
+### 3.11 Clima (V12)
+**Decidido (Leonardo, 2026-12-03, V12):** o clima **também afeta o combate** (visão, estamina etc.). Os efeitos e números de jogo são de `cenario-e-mapa.md` §3.7 (dono do clima); este GDD só define o som, que tem duas funções: dar corpo ao clima e **avisar** a mudança antes que ela pese na luta.
+- **Camadas** (somadas à cama da zona, barramento `Ambiente`, sub-barramento `Clima`):
+  | Estado (`cenario-e-mapa` §3.7) | Camada | Efeito no mix |
+  | --- | --- | --- |
+  | `limpo`, `nublado` | nenhuma (nublado: -2 dB nos pássaros) | — |
+  | `garoa` | chuva fina em folha/lona/telha conforme a zona | — |
+  | `chuva` | chuva forte + escorrer de calha; trovão como evento solto (U(20, 60) s) | eventos soltos de ambiência -6 dB; **passos e golpes de outros a mais de 12 m caem -4 dB** (a chuva cobre); prioridade 0–2 do local intocada |
+  | `vento` | rajadas com envelope lento, assobio em cerca/arame no leste | eventos soltos de ambiência deslocados para o lado do vento |
+  | `neblina` | cama abafada (passa-baixa 3 kHz na cama, não nos SFX), gotas pingando | cues de alerta/aviso de inimigos ganham +3 dB e +25% de `MAX_DISTANCE`: quando a visão cai, o ouvido compensa |
+  | `cinza` | chiado seco de cinza caindo, vento baixo | igual a `vento`, sem pássaros |
+- **Regra de legibilidade:** nenhum clima abaixa ou mascara som de prioridade 0–2 do jogador local. A camada de clima sofre ducking de -6 dB por 0,3 s sob qualquer prioridade 0 (sidechain).
+- **Aviso de mudança** (`clima_aviso_<estado>`): como o clima é determinístico (`cenario-e-mapa` §4.4), o cliente sabe o estado da próxima janela. `T_AVISO_CLIMA` antes da virada, se o próximo estado **tiver efeito de combate** e for diferente do atual, toca um evento diegético 3D distante: `chuva`/`garoa` = trovão longe; `neblina` = vento cessando + gota; `vento` = rajada assobiando; `cinza` = estrondo abafado do leste. Só um aviso por janela; nada de bipe de UI. Prioridade 2 (não some no meio do combate). Mudança para `limpo` não tem aviso, só a transição de `T_TRANSICAO`.
+- **Transição:** crossfade da camada igual a `T_TRANSICAO` de `cenario-e-mapa` (60 s padrão).
+- **Música:** o clima não troca a faixa; com `chuva` ou `neblina` a música de exploração ganha passa-baixa leve (corte 8 kHz). Interiores (taverna) recebem só a chuva no telhado, -12 dB.
+
 ## 4. Formulas
 
 - Variação: `pitch = 1 + U(-pitch_var, pitch_var)`; `vol_db = base + U(-vol_var, vol_var) + offset`. *(provisório)*
@@ -140,7 +170,12 @@ Seeds seguem o esquema atual (`1101`, `1201`...) com uma faixa nova por centena.
 - Carga: `pitch_carga_ganho = 0,8 + 0,4 * (carga / 100)`. *(provisório)*
 - Cadência: `intervalo_passo = 0,34 * (vel_base / max(vel_atual, 0,1))`, limitada a [0,22; 0,6] s; com `load_ratio > 0,8`, ×1,15. *(provisório)*
 - Vida baixa: se `hp_ratio < 0,3`, `corte_hz = lerp(1200, 20000, hp_ratio / 0,3)`. *(provisório)*
-- Silêncio entre voltas: `SILENCIO = U(60, 150)` s; à noite ×1,5. *(provisório)*
+- Silêncio entre voltas (V11): `SILENCIO = U(60, 150)` s, sem multiplicador noturno (a rodada 1 tinha ×1,5 à noite, o que passava dos 2,5 min decididos). Ex.: `U` = 0,4 → 60 + 0,4 × 90 = 96 s.
+- Dosagem de guerra na cama (V2): `mix_guerra = clamp(dose_zona + 0,5 * cicatriz(t), 0, 0,8)`, com `dose_zona` = fração de guerra de §3.1 (0,1 a 0,6) e `cicatriz(t)` de `cenario-e-mapa` §4.2 (0–1). Volume da camada de guerra = `-24 + 12 * mix_guerra` dB; peso de sorteio dos eventos soltos de guerra = `mix_guerra`. Ex.: Floresta (0,4) num tile com cicatriz 0,1 → 0,45 → camada a -18,6 dB. *(provisório)*
+- Antecipação (V9): `antecipa` dispara em `t0` = primeiro quadro de antecipação; swing em `t0 + duracao_antecipacao` (dado da animação). Com Graça, `pitch_antecipa = 1,0 + 0,25 * (t / preparo)` para `t` ∈ [0, preparo]. *(provisório)*
+- Aviso de autômato (V6): `aviso = max(0,8, preparo_ataque)` s entre `automato_trava` e o primeiro golpe; se o autômato estiver pronto para atacar antes disso, **espera** (a regra é do bestiário; o som pede o mínimo). *(provisório)*
+- Aviso de clima (V12): toca em `inicio_proxima_janela - T_AVISO_CLIMA`, `T_AVISO_CLIMA` = 30 s, sempre ≤ `JANELA_CLIMA`. *(provisório)*
+- Neblina: `alcance_alerta = MAX_DISTANCE * 1,25`, `vol_alerta += 3` dB. Chuva: `vol_outros_longe -= 4` dB se distância > 12 m. *(provisório)*
 - Histerese de zona: troca só depois de 1,5 s dentro da nova zona ou 2 m além da fronteira. *(provisório)*
 - Eventos soltos: intervalo `U(6, 18)` s por zona, sem o mesmo evento duas vezes seguidas. *(provisório)*
 
@@ -156,6 +191,14 @@ Seeds seguem o esquema atual (`1101`, `1201`...) com uma faixa nova por centena.
 - **Pet morde lobo**: ids do pet são distintos para o jogador saber que o aliado agiu.
 - **Cue do servidor atrasado**: o swing toca localmente na hora; o contato chega com a confirmação (latência aceitável até 150 ms; acima, descarta o contato).
 - **Com Graça tentando usar circuito**: `ui_erro` normal, sem som de Carga.
+- **Ataque cancelado na antecipação** (V9): o `antecipa_*` é cortado com fade de 40 ms; nenhum swing toca.
+- **Dois rendidos ao mesmo tempo** (V5): um só ducking (não soma); cada rendido tem seu `rendido_respira`, máximo 2 instâncias. O ducking termina quando o último for resolvido ou sair de 15 m.
+- **Rendido derrubado por outro jogador**: o ducking e a prioridade 1 valem só para quem o derrubou; para os outros, `rendicao` é prioridade 3 e não há ducking.
+- **Vários autômatos travando no mesmo jogador no mesmo instante** (V6): um único `automato_trava` 2D por jogador a cada 0,5 s, com camada extra de relé por autômato a mais (máx. 3); o aviso de cada um continua respeitando o mínimo de §4.
+- **Grupo sem ninguém com Graça** (V6): os autômatos travam em quem a regra do bestiário mandar; o cue é idêntico.
+- **Mudança de clima durante combate ou chefe** (V12): o aviso toca normalmente (prioridade 2); a camada entra no mesmo `T_TRANSICAO`. Arena do chefe com clima fixo por roteiro: sem aviso.
+- **Fronteira com climas diferentes**: vale o estado da zona de maior peso (`cenario-e-mapa` §4.4); a camada segue a mesma histerese da zona (§4).
+- **Interior** (taverna): sem aviso de clima; chuva só no telhado.
 
 ## 6. Dependencies
 
@@ -165,11 +208,27 @@ Seeds seguem o esquema atual (`1101`, `1201`...) com uma faixa nova por centena.
 - `src/shared/circuits.gd`, `exposure.gd`, `fauna.gd`, `world_layout.gd` (Ground).
 - `tools/audio/sfx.py`, `tools/audio/musica.py`, `assets/audio/README.md` (contrato v2).
 - Decisões D21, D22, D24, D25 e regiao-inicial §0. Arte: paleta e classes sociais do `GUIA_DE_ESTILO.md`.
+- `design/gdd/cenario-e-mapa.md` §3.7/§4.4: estado de clima atual **e o da próxima janela** (função pública consultável pelo cliente), `T_TRANSICAO`, `cicatriz(t)`. Efeitos de combate do clima são de lá (V12).
+- `design/gdd/bestiario-e-ecologia.md` §3.6/§3.8: evento de troca de alvo dos autômatos (V6) e estado "rendido aguardando escolha" com resultado poupar/executar (V5).
+- `design/gdd/personagens-e-animacao.md` (animação, V9): o evento de "primeiro quadro de antecipação" e o quadro de maior estiramento por ataque.
+- `design/gdd/classes.md`: estamina e Exausto (respiração do sem Graça, V3); preparo com Graça.
 
 ## 7. Tuning Knobs
 
 Todos em dados (manifesto ou `assets/audio/mix.json`):
 `vol_var`, `pitch_var`, `max_instancias`, `min_gap` por id · vozes 3D/2D (32/8) · `UNIT_SIZE`, `MAX_DISTANCE` · ducking (-4 dB/0,5 s) · limiar de vida baixa (lido de UX F6: entra 0,25, sai 0,3) · silêncio entre voltas (60–150 s) · histerese (1,5 s/2 m) · tempos de crossfade (combate 1,0/3,0 s; zona 3 s; período 20 s) · atraso de saída do combate (6 s) · limiares de Carga (20/35/100) · intervalo de eventos soltos (6–18 s) · dosagem medieval/guerra por zona (§3.1) · volume de `SFX_Outros` (-6 dB).
+
+Novos na rodada 2 (faixa segura → o que afeta):
+| Knob | Padrão | Faixa segura | Afeta |
+| --- | --- | --- | --- |
+| `whoosh_ganho_db` | +3 | 0 a +6 | quão cartum soa o golpe (V9); acima de +6 encobre o contato |
+| `ducking_rendicao_db` (música / `SFX_Outros` / ambiência) | -10 / -10 / -4 | -6 a -18 | peso dramático da escolha (V5) |
+| `silencio_pos_execucao_s` | 1,5 | 0,5–4 | quanto a execução "pesa" |
+| `aviso_automato_min_s` | 0,8 | 0,6–1,5 | justiça do V6 para quem tem Graça; abaixo de 0,6 vira punição sem reação |
+| `T_AVISO_CLIMA` | 30 s | 15–90 s | tempo para se preparar ao clima (V12) |
+| `neblina_alerta_db` / `neblina_alcance` | +3 / ×1,25 | 0 a +6 / ×1,0–1,5 | compensação auditiva da visão curta |
+| `chuva_outros_db` / distância | -4 / 12 m | 0 a -8 / 8–20 m | quanto a chuva esconde o combate alheio |
+| `folego_ofegar` limiares | 50% / 25% / Exausto | ±10 pp | quando o sem Graça ouve o cansaço |
 
 ## 8. Acceptance Criteria
 
@@ -183,10 +242,19 @@ Todos em dados (manifesto ou `assets/audio/mix.json`):
 8. Teste cego: 9 de 10 ouvintes distinguem som de Graça de som de Carga.
 9. Músicas medidas em -18 ± 1 LUFS-I e efeitos com pico ≤ -1 dBTP (script em `tools/audio/`).
 10. Servidor dedicado e testes headless continuam sem nenhum `AudioStreamPlayer` criado.
-11. Evidência: gravação curta (vídeo com áudio) de vila→floresta, combate e noite em `production/qa/evidence/`.
+11. Evidência: gravação curta (vídeo com áudio) de vila→floresta, combate, noite, uma mudança de clima e uma rendição em `production/qa/evidence/`.
+12. (V11) Em 10 voltas de exploração, todo silêncio medido fica entre 60 e 150 s, de dia e de noite; em combate não há silêncio maior que 0,5 s entre loops.
+13. (V3) Checagem do manifesto/espectro: nenhum id `graca_*`/`antecipa_graca` tem distorção, ruído > -30 dB rel. ao pico ou batimento; todo id `carga_*`/`circuito_*`/`exposicao_*`/`queima_*` tem pelo menos um (script em `tools/audio/`).
+14. (V9) Em gravação quadro a quadro de cada família de arma, `antecipa_*` começa no primeiro quadro de antecipação (±1 quadro) e o swing no quadro de maior estiramento (±1 quadro); nenhum id contém os sons proibidos de §3.5 (lista de ids revisada pelo audio-director).
+15. (V5) Ao render um inimigo: `rendicao` toca, `abate_confirma` não toca, a música cai -10 dB ±1 até a escolha; `executar` não tem camada grave e é seguido de ≥1,5 s sem música.
+16. (V6) Em 20 travamentos de autômato (10 em alvo com Graça, 10 sem), `automato_trava` toca em 100% dos casos ≥0,8 s antes do primeiro golpe, com o mesmo som e tempo para os dois grupos.
+17. (V12) Com `--clima=` e relógio forçado, a virada para `chuva` ou `neblina` é precedida pelo `clima_aviso_*` correto 30 ± 1 s antes; virada para `limpo` não toca aviso; sob chuva forte o dano no jogador local continua tocando 100% das vezes (mesmo teste de carga do item 6).
 
 ## Perguntas abertas
 
-- **P1** Quanto de guerra/dieselpunk na música e no som? Padrão: gradiente geográfico (vila medieval, leste industrial).
-- **P2** Graça e Carga: contraste social explícito (limpo × sujo)? Padrão: sim.
-- **P3** Música contínua ou com silêncios? Padrão: uma volta e silêncio de 60–150 s na exploração; contínua em combate.
+- **P1** ~~Quanto de guerra~~ **Decidido (Leonardo, 2026-12-03, V2):** gradiente; vila remendada com sucata, leste com metal/trincheira/caixa de marcha (§3.1).
+- **P2** ~~Graça × Carga~~ **Decidido (Leonardo, 2026-12-03, V3):** Graça limpa, Carga suja, em tudo (§3.6).
+- **P3** ~~Silêncios~~ **Decidido (Leonardo, 2026-12-03, V11):** uma volta e 1–2,5 min de silêncio; contínua em combate (§3.2).
+- **P4 (gosto, nova)** Quão cartum é o som do golpe (V9)? (a) exagero só com materiais do mundo, whoosh +3 dB *(padrão, recomendada)*; (b) exagero forte (+6 dB, antecipação longa, quase Foley de desenho); (c) contido, como na rodada 1. Sons de brinquedo ficam fora em qualquer opção.
+- **P5 (gosto, nova)** Como soa a execução de um rendido (V5)? (a) seca e curta, seguida de silêncio de música *(padrão, recomendada)*; (b) sem diferença de um abate comum; (c) com um motivo musical curto de luto (stinger `execucao`).
+- **Pendentes de outras áreas (padrão de rascunho até confirmação):** armas de fogo raras, só de oficiais/front, o jogador não usa — o som prevê só `tiro_distante` como evento solto do leste, sem id de arma do jogador; Marta (raposas + lobo solitário) usa os ids de fauna existentes; tempo até o nível 15 (~6 h) não afeta este GDD. V8 (cura da Queima) segue D22: `queima_zumbido` e `exposicao_tratar` não mudam.

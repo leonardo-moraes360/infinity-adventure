@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 system: classes
 depends-on: docs/design/sistemas-de-personagem.md (D5, D6, D15, D21, D22, D24), design/gdd/habilidades-e-efeitos.md
@@ -37,11 +37,11 @@ SDT: Autonomia pela escolha de arma e de ranks; Competência pelo ritmo legível
 **Sem Graça (estamina)** (o nome "Fôlego" fica só para a skill de D5; revisão N3)
 1. Gastar estamina pausa a regeneração por `stamina_regen_delay` (0,6 s *(provisório)*). Depois a estamina volta a 14/s *(provisório; hoje 10/s)*.
 2. Chegar a 0 de estamina causa **Exausto** por 1,2 s *(provisório)*: movimento ×0,7 e o próximo básico sai sem custo, mas não pode usar skill de estamina (exceção: o Rolamento, ver §5). É um aviso, não uma punição longa.
-3. O básico do sem Graça **não tem preparo de regra** (o servidor aplica o dano no quadro em que o comando chega). O peso vem do hit-stop e do empurrão (ver habilidades-e-efeitos §3.3). A antecipação visual é separada e comprimida a ≤ 40 ms nos 1º e 2º elos (habilidades §3.2; personagens §3.4; revisão C5).
+3. O 1º e o 2º elo do básico do sem Graça **não têm preparo de regra** (o servidor aplica o dano no quadro em que o comando chega): "ataca na hora" (V3). O **fecho** (3º elo) tem preparo de regra de 0,12 s, para caber a antecipação marcada do estilo cartum (V9). O peso vem do hit-stop, do empurrão e do follow-through na recuperação (habilidades §3.2, §3.3). A antecipação visual dos 1º e 2º elos continua comprimida a ≤ 40 ms (personagens §3.4; revisão C5); a expressividade cartum desses elos vai para o contato e a recuperação, nunca para antes do dano.
 4. Carga e circuitos (D24) seguem iguais. Novo: circuito usado com a Carga em 100 ganha +25% de efeito ("transbordar") *(provisório)*, para dar uma razão de guardar Carga em vez de gastar assim que dá.
 
 **Com Graça (mana, "fluxo")**
-1. Toda magia, incluindo o básico, tem **preparo** de 0,15 s *(provisório)* com brilho na mão (telegrafia do próprio jogador). Mover durante o preparo é permitido; tomar dano não cancela (a Graça é estável).
+1. Toda magia, incluindo o básico, tem **preparo** de 0,18 s *(provisório; era 0,15 s, subiu para caber antecipação com squash marcado, V9)* com brilho na mão (telegrafia do próprio jogador). Durante o preparo o personagem entra na **postura de foco** (V3: "outra postura"; pose de personagens §3.4): pode andar a ×0,8 da velocidade; tomar dano não cancela (a Graça é estável). Rolamento cancela o preparo sem custo (habilidades §3.1 regra 2).
 2. Regeneração de mana em dois degraus: 3/s base; depois de `calm_delay` (1,5 s *(provisório)*) sem gastar mana, entra em **Calma**: 9/s *(provisório)*.
 3. Não existe "sem mana" com punição; o básico de Graça custa a metade quando a mana está abaixo de 20% (o cajado ainda bate fraco) *(provisório)*.
 4. Não acumula Exposição nem Carga (D21, D22, D24 continuam).
@@ -52,7 +52,15 @@ Resultado na mão: o sem Graça alterna **rajada de ~6 s / respiro de ~4 s**; o 
 
 - **Sem Graça:** armas porrete e adagas. Básico em **cadeia de 3 golpes** (ver habilidades §3.2): o 3º golpe empurra. A lista D5 não muda; para a fase 1–14 ter decisão, cada básica ganha **escolha no rank 3** entre duas variantes (ver habilidades §3.6), e o circuito encaixado (D24) passa a ser a segunda fonte de escolha do sem Graça.
 - **Com Graça:** cajado e orbe. Básico é projétil com preparo; Centelha e Alento como hoje, com o ritmo de Calma e a mesma escolha no rank 3. Sente-se "mais lento para começar, mais seguro de longe".
-- **Pergunta aberta P1** (sensação Graça × sem Graça): o rascunho segue a opção recomendada, "sem Graça = corpo imediato, fôlego e picos de Carga caros; com Graça = preparo curto, alcance, fluxo calmo". Alternativas: mesmo ritmo e só o recurso muda; ou Graça forte porém instável (pode falhar ou sair mais forte).
+- **Decidido (Leonardo, 2026-12-03; V3):** Graça × sem Graça aparece em tudo. Sem Graça ataca na hora e o fôlego acaba (§3.1 sem Graça); com Graça tem preparo curto, mais alcance e outra postura (§3.1 com Graça, postura de foco). No feedback, a Graça soa **limpa** e a Carga/circuito soa **suja** (habilidades §3.4; dono do som: `som.md`). A desconfiança educada da vila com quem tem Graça é regra de reputação/NPC (`npcs.md`), não de classe.
+
+### 3.2b Graça diante dos autômatos (V6)
+
+**Decidido (Leonardo, 2026-12-03; V6):** autômatos da guerra atacam **primeiro** quem tem Graça (regra de alvo: `bestiario-e-ecologia.md`, dono da IA). Para isso virar papel tático, e não punição extra para um lado:
+1. **Runa hesitante** (com Graça): dano recebido de autômato ×0,85 *(provisório)*. As runas do autômato reconhecem a Graça e o golpe hesita. Só contra autômatos.
+2. **Flanco** (qualquer um, pensado para o sem Graça): acertar um autômato cujo alvo atual é **outro** jogador conta como **Brecha** (+20%, habilidades F1). Não soma com outra Brecha (B é 0 ou 1).
+3. Sem ninguém com Graça em alcance, o autômato escolhe alvo pelo padrão do bestiário: o sem Graça sozinho enfrenta o mesmo autômato de sempre, sem penalidade nova.
+4. Resultado em grupo misto: quem tem Graça "puxa" e aguenta; o sem Graça flanqueia. Sozinho com Graça: todo autômato vem em você, mas toma 15% menos.
 
 ### 3.3 Mecânicas-assinatura
 
@@ -82,6 +90,8 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 
 **F3. Fluxo (com Graça).** `regen = calma ? 9 : 3` mana/s. Mago (100, custo 10/1,0 s): 10 magias seguidas, depois 1,5 s + 100/9 ≈ 12,6 s para encher do zero; reposição parcial típica de 3 s entre grupos de lobos rende ≈ 1,5×3 + 1,5×9 = 18 mana.
 
+**F1b/F3b. Clima no recurso (V12).** `regen_efetiva = regen × k_clima_recurso`, com `k_clima_recurso ∈ [0,8; 1,0]` dado por habilidades §3.8/F6 (estamina em garoa/chuva; mana em vento/cinza). Ex.: Vagante sem Graça sob chuva (×0,85): 14 × 0,85 = 11,9/s; respiro de 0 a 60 = 0,6 + 60/11,9 ≈ 5,6 s (razão 1:0,93, ainda dentro do alvo 1:0,6–1:1). Pior caso (×0,8): 0,6 + 60/11,2 ≈ 6,0 s = 1:1, o teto do alvo. O teto ×0,8 existe para isso.
+
 **F4. Ímpeto.** `dano × (1 + 0,06 × impeto)`; máx. +18%.
 
 **F5. Pé firme.** `dano × 1,3`, `velocidade × 1,4`. Arqueiro alternando "para, atira, rola, para" ≈ 1 disparo firme a cada 1,3 s.
@@ -89,6 +99,8 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 **F6. Trinca.** `dano × 1,4` no acerto que fecha a combinação.
 
 **F7. Graça guardada.** `cura × (1 + 0,15 × cargas)`; com 5 cargas, ×1,75.
+
+**F8. Runa hesitante.** `dano_recebido = dano_autômato × 0,85` quando o alvo tem Graça; aplicado depois da fórmula de dano (habilidades F1) e antes do mínimo 1. Ex.: golpe de autômato de 40 num Mago → 34. Faixa do knob: 0,75–0,95.
 
 ## 5. Edge Cases
 
@@ -102,6 +114,10 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 - **Arma trocada no meio da rajada:** a nova cadência vale no próximo golpe; a recarga corrente não é recalculada.
 - **Personagens antigos sem arma (soco):** c = 0,9.
 - **Degenerado: Arqueiro parado o tempo todo.** Pé firme exige 0,5 s parado e os lobos se aproximam; com ataque telegrafado dos inimigos (habilidades §3.4), ficar parado tem custo. Monitorar.
+- **Dois ou mais com Graça perto do autômato:** o bestiário decide entre eles (dono da IA); a Runa hesitante vale para todos com Graça.
+- **Flanco quando o alvo do autômato morre ou sai do alcance:** a Brecha de flanco vale só enquanto o alvo atual do autômato for outro jogador, conferido no tick do acerto.
+- **Degenerado: com Graça parado como isca eterna enquanto o grupo flanqueia.** É o papel pretendido (Relação, SDT); o freio é a vida do isca (×0,85 não é imunidade) e o Curador precisar gastar Graça guardada nele. Monitorar o TTK de autômato em grupo misto contra grupo só sem Graça: o misto não deve ser mais de ~25% mais rápido.
+- **Clima e Exausto:** o clima só reduz a regeneração; nunca alonga o Exausto nem encarece o Rolamento.
 - **Degenerado: Curador guardando 5 cargas para cura gigante.** Teto em 5 e custo normal de mana; cura máxima ≈ 1,75× (ver F7), aceitável.
 
 ## 6. Dependencies
@@ -114,6 +130,9 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 - HUD (ux): marcador da assinatura ao lado do recurso; aviso de Exausto. Ofício de UX decide o desenho.
 - habilidades-e-efeitos.md: cadeia do básico, hit-stop, empurrão, telegrafia.
 - IA dos inimigos (outra frente): ataques com preparo, necessários para Pé firme e Guarda terem custo e valor.
+- `bestiario-e-ecologia.md`: alvo dos autômatos (Graça primeiro, V6; dono) e expor o alvo atual do autômato para o Flanco (§3.2b).
+- habilidades §3.8: multiplicadores de clima sobre `stamina_regen` e `mana_regen` (V12).
+- `som.md`: Graça limpa × Carga suja (V3). `npcs.md`: desconfiança da vila com Graça (V3).
 
 ## 7. Tuning Knobs
 
@@ -124,7 +143,10 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 | exausto_tempo | 1,2 s | 0,8–2,0 | feel | aviso curto |
 | mana_regen / calma | 3 / 9 /s | 2–5 / 6–12 | curva | premia pausas |
 | calm_delay | 1,5 s | 1,0–2,5 | feel | |
-| cast_windup (Graça) | 0,15 s | 0,08–0,25 | feel | acima de 0,25 s fica lento |
+| cast_windup (Graça) | 0,18 s | 0,12–0,25 | feel | cabe antecipação cartum (V9); acima de 0,25 s fica lento |
+| foco_move (andar no preparo) | ×0,8 | 0,6–1,0 | feel | "outra postura" (V3) sem travar |
+| runa_hesitante | ×0,85 | 0,75–0,95 | curva | Graça puxa autômato sem ser punida (V6) |
+| fecho_windup (sem Graça) | 0,12 s | 0,08–0,16 | feel | antecipação do fecho (V9) |
 | cadência por arma | ver §3.4 | 0,7–1,4 | curva | |
 | impeto_max / bônus / janela | 3 / 6% / 2,5 s | 2–5 / 4–10% / 1,5–4 s | curva | |
 | pe_firme_tempo / bônus | 0,5 s / 30% | 0,3–0,9 s / 20–45% | feel/curva | |
@@ -141,6 +163,10 @@ Funcionais (testes de unidade em `tests/unit/classes/`):
 - Vagante sem Graça sem habilidade passiva extra esvazia a estamina em 10 golpes seguidos e não regenera durante a rajada; volta a 60 em ≤ 5,0 s.
 - Ao chegar a 0 de estamina, o estado Exausto dura 1,2 s e reduz a velocidade a 70%; o Rolamento em Exausto sai sem custo e inicia a recarga cheia.
 - Com Graça: mana sobe 3/s até 1,5 s sem gastar e 9/s depois; gastar reinicia o contador.
+- Básico com Graça: dano aplicado 0,18 s após o comando; durante o preparo a velocidade é 80%.
+- 1º e 2º elos sem Graça: dano no tick do comando; fecho: dano 0,12 s após o comando.
+- Sob chuva (k = 0,85), a estamina sobe 11,9/s; nenhum clima leva `k_clima_recurso` abaixo de 0,8.
+- Autômato acerta um jogador com Graça: dano × 0,85; acerto num autômato cujo alvo é outro jogador tem +20% (Brecha) e não soma com outra Brecha.
 - Guerreiro com 3 Ímpetos causa 118% do dano; o Ímpeto zera 2,5 s após o último acerto; Giro com 4 acertos dá +1.
 - Arqueiro parado 0,5 s: próximo projétil com 130% de dano; andar antes de disparar cancela; Rolamento não cancela.
 - Bola de fogo depois de Raio gélido no mesmo alvo causa ×1,4 e remove Lento e Em brasa.
@@ -150,3 +176,4 @@ Experienciais (teste de jogo, 3 pessoas, 20 min cada, sem explicação prévia):
 - Pergunta "qual a diferença de jogar com e sem Graça?": pelo menos 2 de 3 citam ritmo (fôlego, preparo, calma), não só "mana × estamina".
 - Cada jogador que evoluiu consegue dizer, em uma frase, a regra da assinatura da própria classe.
 - Ninguém relata "fico só clicando"; o sem Graça relata pausas deliberadas para recuperar o fôlego.
+- Grupo misto contra 2 autômatos: o jogador com Graça percebe que "puxa" os autômatos e o sem Graça cita o flanco, sem que ninguém relate a fala "jogar com Graça aqui é castigo".

@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 owner: narrative-director
 fontes: docs/design/sistemas-de-personagem.md D23–D26; docs/design/regiao-inicial.md §0.4, §4, §6; design/gdd/historia-e-progressao.md
@@ -103,9 +103,13 @@ espírito conta para o dono (D25).
 
 ### 3.4 Diálogo com escolha
 
-- G num NPC com missão abre a **janela de conversa** (não mais aviso passageiro). Aparência e
-  controles são de `ux/interface-e-componentes.md` §3.3; qual fala aparece é de `npcs.md`; este
-  GDD define só oferta, aceitar/recusar e escolhas (revisão C30).
+- **Decidido (Leonardo, 2026-12-03, V15):** G num NPC com missão (oferta, em andamento ou
+  entrega) abre a **caixa de papel com retrato** (não mais aviso passageiro); fala solta sem
+  missão nem serviço vai em balão (`npcs.md` §3.3). Aparência e controles são de
+  `ux/interface-e-componentes.md` §3.3; qual fala aparece é de `npcs.md`; este GDD define só
+  oferta, aceitar/recusar e escolhas (revisão C30).
+- A **rendição** de um humanoide de povo (V5, §3.9) também usa a caixa, com o retrato genérico
+  do povo.
 - Toda oferta tem "Aceitar" e "Agora não". Recusar não apaga a oferta.
 - Respostas de sabor (perguntar sobre a guerra, sobre a Graça) mostram uma fala extra e voltam.
 - Respostas de **escolha** gravam flags e reputação e não podem ser desfeitas; a janela avisa
@@ -149,7 +153,10 @@ Exemplo (cap. 2, passo "o amuleto"):
   **nascimento e renascimento** (renasce a cada 30 min); a luta (chamados de lobos em 70% e 35%
   da vida) é de `bestiario-e-ecologia.md` §3.5; a recompensa (Coração de Cinza) é de
   `historia-e-progressao.md`. Pensado para 3–5 jogadores do nível 13–15. A festa da vila é por
-  jogador (npcs §3.5; revisão C23).
+  jogador (npcs §3.5; revisão C23). O Coração de Cinza só cai para quem ainda não tem desfecho.
+- **Rito da Pedra** (V7, rota B de `historia-e-progressao.md` §3.5): usa a mesma instância leve do
+  alvo de passo; objetivos `usar_em` (amuleto na Pedra, depois 3 pedras de vigília) com
+  condição `hora` = noite. Não depende do renascimento do Cinzento de mundo e não o afeta.
 
 ### 3.7 Recompensas por nascimento
 
@@ -171,9 +178,28 @@ um javali com isca), a colmeia (`matar` urso em `onde`). As 5 atuais entram como
 "Ervas" e "Peixe" no cap. 1; "Galinheiro" muda para raposas e um lobo solitário da Orla;
 "Rastros do Cinzento" vira o início do cap. 2.
 
-**Pergunta aberta (revisão C20, emenda de D26):** a mudança do "Galinheiro" da Marta (D26
-aprovado: 3 lobos) para raposas + 1 lobo solitário é emenda de decisão aprovada e aguarda o
-Leonardo. Até lá vale D26.
+**Pergunta aberta (pendente, revisão C20, emenda de D26):** o "Galinheiro" da Marta (D26
+aprovado: 3 lobos). Padrão de rascunho: **raposas + 1 lobo solitário** nascido como alvo de passo
+na Orla (nível 3). Vira emenda de D26 quando o Leonardo confirmar.
+
+### 3.9 Rendição de povos: poupar ou executar
+
+**Decidido (Leonardo, 2026-12-03, V5):** goblin, orc ou bruxa hostil (Filhas do Espinho)
+derrotado **se rende** e o jogador **decide** se mata ou poupa, com efeito na reputação. A regra
+de combate (o rendido sai dos alvos, XP igual, espólio no baú do acampamento) é de
+`bestiario-e-ecologia.md` P3; este GDD define a decisão e o ganho; as consequências por faixa
+são de `npcs.md` §3.5 e §4.
+
+- Ao chegar a 0 de vida, o humanoide ajoelha e fica **20 s** rendido. Quem causou dano a ele
+  pode apertar G: abre a caixa com retrato do povo, uma fala de rendição e duas respostas:
+  **"Vá embora."** (poupar) e **"Não."** (executar; a janela avisa "Isso não tem volta").
+- Decide **o primeiro** que confirmar; para os outros a caixa fecha com "Outro decidiu.". A
+  reputação muda **só para quem decidiu**.
+- Sem decisão em 20 s, o rendido **foge** e ninguém ganha nem perde reputação.
+- Poupar e executar dão a **mesma XP e o mesmo espólio**: a diferença é só reputação e fala. O
+  poupado solta uma fala de sabor (rumor, rota, nome; entra no códex quando for nome novo).
+- Para objetivos, **rendição conta como derrota**: um `matar` contra um povo se cumpre com
+  qualquer das duas escolhas e também com a fuga.
 
 ## 4. Formulas
 
@@ -189,8 +215,16 @@ Ex.: secundária nível 3 → 24 ouro (perto dos 20–30 de hoje).
 **Recompensa fora de faixa**: jogador com nível `P > L + 4` recebe `XP × max(0,2; 1 − 0,15 × (P − L − 4))`.
 Ex.: L = 5, P = 12 → 1 − 0,45 = 0,55.
 
-**Reputação** (0 a 1000 por facção): contrato +10, secundária +40, escolha +50, escolha final
-+150. Faixas em npcs.md §4.
+**Reputação** (0 a 1000 por povo: `vila`, `raizes`, `espinho`, `goblins`, `orcs`): contrato
++10, secundária +40, escolha +50, desfecho do Cinzento +150 (qualquer rota). Faixas em npcs.md §4.
+
+**Reputação de rendição** (§3.9) *(provisório)*:
+- Poupar: povo do rendido **+15**, teto de **+60 por povo por dia real**; se o povo é `espinho`,
+  também `raizes` +5 (dentro do mesmo teto).
+- Executar: povo do rendido **−30** (sem teto); `vila` **+5**, teto de **+20 por dia real** (o
+  Império paga por cabeça e a vila ouve falar).
+- Ex.: poupar 5 goblins num dia → +60 (o 5º não conta); executar 2 → goblins −60, vila +10.
+- Atacar primeiro um povo em faixa Trégua: −50 nesse povo, uma vez por ocorrência.
 
 Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 (divisão por passos)
 ≈ 3.800; secundárias 8 × 0,35 × 400 ≈ 1.100. Total ≈ 4.900 + contratos → ~50% de 10.500
@@ -209,6 +243,14 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 - **Missão removida dos dados:** `sanitize` descarta (igual hoje); flags e reputação ficam.
 - **Escolha numa missão em grupo:** é individual; cada um responde ao próprio NPC.
 - **Pista já coletada por outro jogador:** pistas são por personagem; não somem para os demais.
+- **Dois jogadores confirmam a rendição no mesmo tick:** vale o primeiro processado pelo
+  servidor; o outro recebe "Outro decidiu." e nenhuma mudança.
+- **Rendido atingido por área (AoE) durante os 20 s:** não sofre dano (não é alvo); não há
+  execução acidental.
+- **Quem decidiu morre ou desconecta antes de confirmar:** a caixa fecha; o rendido segue os 20 s.
+- **Passo `matar` de povo com o jogador em Trégua com esse povo:** o passo oferece a variante
+  `falar` com o chefe do acampamento (cumpre o passo sem combate). Até haver chefes com fala
+  (depois do 15), nenhuma missão até o 15 pede abate de povo.
 
 ## 6. Dependencies
 
@@ -232,6 +274,9 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 | Vida do alvo de passo sem combate | 3 min | 1–5 | frustração |
 | Período de evento de área | 2–3 ciclos | 1–5 | vida do mundo |
 | Corte de XP fora de faixa | 4 níveis, 15%/nível | 3–6, 10–25% | farm de missão baixa |
+| Tempo de rendição | 20 s | 10–30 s | pressa da decisão |
+| Poupar / teto diário por povo | +15 / +60 | +5–30 / 30–150 | ritmo da trégua |
+| Executar: povo / vila / teto vila | −30 / +5 / +20 | −10–60 / 0–10 / 0–50 | custo e tentação da execução |
 
 ## 8. Acceptance Criteria
 
@@ -244,3 +289,8 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 6. O quadro mostra 3 contratos, troca às 06:00 do servidor e recusa a 4ª entrega no mesmo dia.
 7. Dois jogadores em grupo com o mesmo passo `matar` contam o mesmo abate.
 8. Nenhuma missão de nível ≤ 3 exige ir a uma zona de faixa acima de 4.
+9. Um goblin a 0 de vida fica rendido 20 s; G abre a caixa com "Vá embora." e "Não."; poupar dá
+   goblins +15 e executar dá goblins −30 e vila +5, só para quem decidiu; sem resposta, ele foge
+   sem mudar reputação. XP e espólio são iguais nos três casos.
+10. O 5º goblin poupado no mesmo dia real não muda a reputação (teto +60).
+11. G num NPC com missão abre a caixa com retrato; G num NPC sem missão nem serviço mostra balão.

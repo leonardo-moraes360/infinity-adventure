@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 owner: narrative-director
 fontes: docs/design/regiao-inicial.md §0.1, §0.4–0.5, §4; docs/design/sistemas-de-personagem.md D21–D26; roteiro Magicless v2.3 §1.1, §1.4.3, §1.7, §4 (Abertura: "a periferia também não o acolhe")
@@ -32,8 +32,9 @@ fontes: docs/design/regiao-inicial.md §0.1, §0.4–0.5, §4; docs/design/siste
 Os NPCs passam a ser **dados**: um perfil (papel, voz, rotina, falas condicionadas) lido por um
 único `Villager` no servidor. Cada NPC tem uma **rotina** de 4 períodos do dia, solta **barks**
 (falas curtas sobre a cabeça) quando o jogador passa, e escolhe a fala de conversa por
-**condições** (nascimento, Exposição, reputação, capítulo do arco, hora, eventos). O G abre a
-janela de conversa com o serviço do NPC como uma das opções. Donos (revisão C30): aparência e
+**condições** (nascimento, Exposição, reputação, capítulo do arco, hora, eventos). O G mostra
+**balão** quando o NPC só tem fala solta e abre a **caixa de papel com retrato** quando ele tem
+serviço ou missão (V15, §3.3). Donos (revisão C30): aparência e
 controles em ux §3.3; oferta e escolhas em missoes §3.4; este GDD decide só qual fala e em que
 condições. A meta é que
 Pedravale pareça uma vila de periferia cansada da guerra, que trata cada jogador pelo que ele é.
@@ -57,6 +58,7 @@ chama pelo nome. Depois que eu devolvo às bruxas, o guarda fica desconfiado.
 | Passantes | rotação, notícias de fora | soldado dispensado, refugiado da fronteira, mascate (1 de cada vez, troca a cada 2 dias reais) |
 | Povo das raízes | arco do Cinzento, outra lente sobre a Corrente | bruxa da Clareira da Lua (neutra); Wenna só como evento depois do 15 |
 | Gente da mata | missões de campo | 2 lenhadores no posto de suprimento abandonado |
+| Povos hostis | acampamentos de missão; rendição (V5, `missoes.md` §3.9) | Filhas do Espinho (bruxas); goblins e orcs depois do 15. Retrato genérico por povo |
 
 Cada NPC tem uma **ficha de voz** de 3 linhas (o que quer, do que tem medo, como fala).
 Ex.: Bruno quer a forja acesa; teme voltar a forjar ponta de lança; fala curto, de ofício.
@@ -91,7 +93,20 @@ Mestre e guarda só "Graça" (regiao-inicial §0.5).
   janela estiver aberta) ou quando alguém bloqueia o caminho. Quem só passa perto faz o NPC
   virar a cabeça (facing) sem parar.
 
-### 3.3 Barks
+### 3.3 Barks, balão e caixa com retrato
+
+**Decidido (Leonardo, 2026-12-03, V15):** os dois formatos, cada um com seu uso.
+
+| Situação | Formato | Regra |
+| --- | --- | --- |
+| Bark (proximidade ou gatilho) | balão | sem G; não para o NPC |
+| G num NPC **sem** serviço nem missão para esse jogador | balão | até 120 caracteres, 4,5 s, só esse jogador vê; G de novo dá a próxima fala; o NPC para 6 s |
+| G num NPC **com** serviço, oferta, missão em andamento ou entrega | caixa de papel com retrato | serviço e missões como opções; fica aberta até o jogador fechar |
+| Rendição de povo | caixa com retrato genérico do povo | `missoes.md` §3.9 |
+| Sonho vazado | nenhum dos dois (texto no centro) | `historia-e-progressao.md` §3.6 |
+
+NPC sem retrato pronto usa a silhueta carimbada de fallback (pedido de arte). Aparência e
+controles de ambos: UX §3.3.
 
 - Bark = fala de até 70 caracteres num balão sobre o NPC, visível a quem estiver a até 10 m,
   3,5 s na tela.
@@ -127,21 +142,39 @@ hora e eventos; 0 = genéricas.
 
 ### 3.5 Reação a nascimento, Exposição e reputação
 
-**Nascimento** *(Pergunta aberta P3: o tom com quem tem Graça)*. Padrão do rascunho:
-**desconfiança educada**. Pedravale perdeu os filhos por ordem de gente com Graça (regiao-inicial
+**Nascimento.** **Decidido (Leonardo, 2026-12-03, V3):** **desconfiança educada**, que **some
+com a reputação**. Pedravale perdeu os filhos por ordem de gente com Graça (regiao-inicial
 §0.1; roteiro §4: a periferia desconfia de magia).
+
+Regras:
+- A coluna "Com Graça" abaixo vale enquanto Vila < 100 ("Estranho"). Em Vila ≥ 100 o NPC usa
+  as falas da coluna "Sem Graça" mais uma variante de reconhecimento por NPC (ex.: Marta:
+  "Você não é como os lá de cima."). Guarda e Mestre não mudam: são voz do Império.
+- A desconfiança é **só fala**: nunca muda preço, serviço, missão oferecida nem recompensa.
 
 | NPC | Sem Graça | Com Graça |
 | --- | --- | --- |
-| Marta | trata como vizinho | "Senhor/senhora" seco; nada de fiado |
+| Marta | trata como vizinho | "Senhor/senhora" seco, sem conversa |
 | Bruno | conversa de ofício | educado, preço igual, fala menos |
 | Guarda | "Vá preparado." | deferente: "Às suas ordens." |
 | Ilsa | trata, conhece a Queima | "A Corrente não deixa marca em você. Deixa nos outros." |
 | Lia | "Você também treina?" | encantada, pede magia |
 | Bruxa | curiosa: "Você conduz sem teia. Ouve coisas à noite?" | cautelosa: "Sua Graça é só um nome que deram para o que nós chamamos de seiva." |
 
-Começo de reputação Vila: sem Graça 100, com Graça 0 *(provisório)*; desconfiança some em
-"Conhecido".
+Começo de reputação *(provisório)*: Vila sem Graça 100, com Graça 0; Raízes 0 para os dois;
+povos hostis 0. A desconfiança some em "Conhecido" (Vila 100), que um com Graça alcança com duas
+secundárias e dois contratos (40 + 40 + 10 + 10; missoes §4), em geral ainda no cap. 1–2.
+
+**Povos hostis e rendição (V5).** Cada povo hostil (`espinho`, `goblins`, `orcs`) tem
+reputação própria, começando em 0, que sobe ao poupar e cai ao executar (valores em missoes §4).
+Faixas próprias (§4): **Hostil** (ataca à vista), **Tolerado** (a sentinela dá um bark de aviso e
+só ataca se o jogador chegar a 6 m do acampamento ou atacar), **Trégua** (não ataca o jogador; um
+membro do acampamento passa a ter fala em caixa, e passos `matar` desse povo ganham variante
+`falar`). A agressão é **por jogador**: num grupo misto, o povo ataca quem está em Hostil e quem
+o atacou. O desfecho do Cinzento põe Espinho em 100 para `coracao_raizes` e `cinzento_acalmado`
+(historia §3.8). Executar também dá Vila +5 (teto diário): o guarda aprova com um bark ("Um a
+menos."); a bruxa da Clareira, se o jogador executou uma Filha do Espinho no mesmo dia, comenta
+com frieza.
 
 **Exposição** (D22): Estável sem comentário; Exposto (≥ 50) gera barks de preocupação e a Ilsa
 chama de longe; Queimado (100) faz Lia e Marta recuarem, e o Bruno oferece "um isolante velho
@@ -158,6 +191,8 @@ amuleto em "De casa".
 
 **Mundo (revisão C23):** o Cinzento renasce a cada 30 min (missoes §3.6), então a festa é
 **por jogador**: quem tem a flag `cinzento_vencido` naquele dia real ouve falas e barks de festa.
+Quem tem `cinzento_acalmado` (rota B, historia §3.5) não ganha festa: a vila não viu troféu;
+ouve falas de estranhamento ("Os uivos pararam esta noite... ninguém sabe por quê.").
 A festa de mundo (barks de festa para todos, a taverna toca, o guarda deixa o portão aberto à
 noite) dura 1 ciclo e só acontece na **primeira queda do dia real**.
 
@@ -169,8 +204,10 @@ noite) dura 1 ciclo e só acontece na **primeira queda do dia real**.
 - Gatilho (período, evento, morte): ignora `cd_npc`, respeita `cd_jog`.
 - Ex.: jogador cruza a praça com 4 NPCs em 20 s → ouve 1 ou 2 barks, não 4.
 
-**Faixas de reputação** (0–1000, por facção): Estranho 0–99, Conhecido 100–299, De casa
-300–599, Um dos nossos 600–1000.
+**Faixas de reputação** (0–1000, por povo): Vila e Raízes: Estranho 0–99, Conhecido 100–299,
+De casa 300–599, Um dos nossos 600–1000. Povos hostis (`espinho`, `goblins`, `orcs`): Hostil
+0–99, Tolerado 100–299, Trégua 300–1000. Ex.: poupar 4 Filhas do Espinho por dia (teto +60) leva
+de 0 a Trégua em 5 dias reais; começando em 100 (rota das raízes), em 4.
 
 **Desconto de serviço:** `preço = base × (1 − d)`, `d` = 0 / 0 / 5% / 10% pela faixa.
 Ex.: tratar 40 pontos de Exposição (200 ouro, `Exposure.TREAT_PRICE_PER_POINT = 5`) em "Um dos
@@ -192,6 +229,11 @@ nossos" → 180 ouro.
 - **Bark condicionado a nascimento num grupo misto:** cada jogador vê a sua; o balão é por
   cliente.
 - **Personagem antigo sem reputação:** recebe o valor inicial do nascimento.
+- **Com Graça cruza Vila 100 no meio de uma conversa:** a caixa aberta não muda; a próxima fala
+  já usa a coluna de vizinho. Se a Vila cair abaixo de 100 de novo (execuções não tiram Vila;
+  só circuitos perto do guarda tiram), a desconfiança volta.
+- **Jogador em Trégua com um povo ataca um membro dele:** −50 (missoes §4) e o povo passa a
+  tratá-lo pela nova faixa no mesmo instante.
 - **Fala aponta para algo que não existe ainda no mapa** (taverna, enfermaria): a âncora cai para
   a casa do NPC até o marco existir; a fala é filtrada por flag de conteúdo.
 - **NPC preso (caminho bloqueado):** depois de 5 s sem andar, vai direto (teleporte curto,
@@ -215,7 +257,11 @@ nossos" → 180 ouro.
 | `cd_jog` | 15 s | 8–30 | spam percebido |
 | Raio de bark / de visão | 5 / 10 m | 3–8 / 6–14 | quem ouve |
 | Duração do balão | 3,5 s | 2,5–6 | leitura |
-| Rep inicial (sem/com Graça) | 100 / 0 | 0–200 | tom de chegada |
+| Rep inicial Vila (sem/com Graça) | 100 / 0 | 0–200 | tom de chegada; quanto dura a desconfiança |
+| Limiar que apaga a desconfiança | 100 | 50–300 | V3 |
+| Faixas dos povos hostis (Tolerado / Trégua) | 100 / 300 | 50–200 / 200–500 | ritmo da trégua (V5) |
+| Distância de aviso em Tolerado | 6 m | 4–10 | tensão perto do acampamento |
+| Balão de G: caracteres / duração | 120 / 4,5 s | 80–160 / 3–7 s | leitura (V15) |
 | Descontos por faixa | 0/0/5/10% | 0–20% | valor da reputação |
 | Tempo parado após G | 6 s | 3–15 | fluidez da praça |
 
@@ -233,3 +279,11 @@ nossos" → 180 ouro.
    quem tem a flag.
 7. Cruzando a praça com 4 NPCs em 20 s, o jogador recebe no máximo 2 barks de proximidade.
 8. Nenhuma fala usa "engenharia", "física" ou "ciência".
+9. Um com Graça com Vila 0 recebe da Marta a fala seca; com Vila forçada a 100, recebe a fala de
+   vizinho com a variante de reconhecimento. O preço do Bruno é o mesmo nos dois casos e igual
+   ao de um sem Graça na mesma faixa.
+10. G na Lia (sem serviço nem missão) mostra balão e não abre caixa; G no Bruno abre a caixa com
+    retrato e a opção de conserto.
+11. Com `goblins` = 150 (Tolerado), um goblin de acampamento dá bark de aviso e não ataca até o
+    jogador chegar a 6 m; com `goblins` = 50, ataca à vista. Num grupo com um jogador em cada
+    faixa, só o jogador em Hostil é atacado primeiro.

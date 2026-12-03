@@ -1,6 +1,6 @@
 ---
 title: Construções — arquitetura de Pedravale e do mundo, e estruturas de acampamento (D12)
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 owner: level-designer
 base: docs/design/regiao-inicial.md (layout), docs/design/sistemas-de-personagem.md D12/D20 (não reabertos)
@@ -80,8 +80,12 @@ dia/noite de `design/gdd/cenario-e-mapa.md`.
 | **Império / Graça** | capela, salão do Mestre, runas do poço e do portão | pedra lavrada, arcos, vitral, runas gravadas, menos sujeira, telhado alto | vitral ou runa em `cristal` (ciano) apagada/fraca |
 | **Militar** | posto de vigia, casamatas, depósito, guarita | pedra argamassada e ferro rebitado, padronizado, número pintado, sacos de areia, arame | placa pintada com número do posto |
 
-- *Pergunta aberta P3 (quanto da guerra e da Corrente entra na vila):* padrão deste rascunho
-  = vila de enxaimel remendada com sucata de guerra; máquina da Corrente só na oficina.
+- **Decidido (Leonardo, 2026-12-03, V2):** guerra em gradiente. A vila fica quase intacta, de
+  enxaimel remendada com sucata de guerra (chapa, lona, capacete virado em vaso); máquina da
+  Corrente só na oficina. Rumo ao leste cresce o metal: as construções do mundo (§3.4) seguem
+  a cicatriz de `cenario-e-mapa.md` §3.2 (sotaque militar e ferro rebitado só com cicatriz
+  ≥ 0,35; casamata e trincheira revestida só com ≥ 0,75). Dentro da vila, no máximo 1 remendo
+  de sucata por fachada, para "quase intacta" não virar ruína.
 - Regra de leitura: a 10 tiles de distância o jogador distingue os três pela silhueta (povo =
   baixo e irregular; Império = alto e simétrico; militar = baixo, quadrado e repetido).
 
@@ -123,12 +127,16 @@ dia/noite de `design/gdd/cenario-e-mapa.md`.
 ### 3.5 Luz e vida nas construções
 
 - Janela por casa: o material passa a ler um parâmetro por instância (`acesa`, 0–1). Cada casa
-  habitada tem um horário próprio: acende entre 17h30 e 18h30 e apaga entre 21h e 01h
-  (sorteado pela semente); 20% *(provisório)* ficam escuras (casa vazia de soldado que não
-  voltou). Casa de cura: acesa a noite toda.
+  habitada tem um horário próprio, em **fase** do dia e nos períodos da tabela única de
+  `cenario-e-mapa.md` §3.6 (revisão C26): acende numa fase sorteada dentro do **Crepúsculo
+  (entardecer)** [0,50–0,55) e apaga numa fase sorteada em [0,63–0,79), da segunda metade da
+  **Noite** ao começo da **Madrugada** (sorteio pela semente da casa). 20% *(provisório)* ficam
+  escuras (casa vazia de soldado que não voltou). Casa de cura: acesa da entrada do Crepúsculo
+  (entardecer) ao fim da Madrugada [0,50–0,95).
 - Lanterna: só onde o tipo tem `luz = true` (portas de prédio-marco, postes da rua principal,
   portão); casas comuns têm 30% de chance *(provisório)*.
-- Fumaça de chaminé em 50% das casas habitadas, mais forte de manhã e à noite.
+- Fumaça de chaminé em 50% das casas habitadas, mais forte nos períodos **Manhã** e **Noite**
+  (`cenario-e-mapa.md` §3.6).
 - Decoração do quintal: conjuntos por tipo (casa de lavrador: lenha, varal, horta; oficina:
   caixotes, tambor, peças; militar: sacos de areia, caixote de munição vazio), todos opcionais
   (o barril fixo some).
@@ -140,7 +148,7 @@ dia/noite de `design/gdd/cenario-e-mapa.md`.
 | Estrutura | Pegada | Nível do ofício | Efeito | Duração base |
 | --- | --- | --- | --- | --- |
 | Fogueira | 1×1 | 1 | luz (raio 6); quem está a ≤ 4 tiles, sem dano há 5 s, regenera vida e estamina ×2 | 20 min |
-| Lona-abrigo | 2×2 | 5 | debaixo dela: fogueira e bancada ignoram a chuva; conta como "abrigo" para regras futuras | 40 min |
+| Lona-abrigo | 2×2 | 5 | debaixo dela: fogueira e bancada ignoram a chuva; é "abrigo": quem está debaixo não sofre o efeito de combate da `chuva` (V12; número em `habilidades-e-efeitos.md`, regra em `cenario-e-mapa.md` §3.7) | 40 min |
 | Bancada de campanha | 2×1 | 10 | conserto de campo (D16) até 75% da durabilidade máxima; receitas de campo | 30 min |
 | Baú de acampamento | 1×1 | 15 | 12 slots, só o dono abre | 60 min |
 | *Ramo "estruturas de acampamento" (D20, > 50)* | | | | |
@@ -183,8 +191,10 @@ no chão.
 `MULT_FOGO` = 2 *(provisório)*. Não acumula com outra fogueira. Ex.: regen base 2 vida/s →
 4 vida/s perto do fogo.
 
-**4.2 Desgaste.** A cada segundo: `restante -= 1 · k_clima`, com `k_clima` = 1 (seco), 1,5
-(garoa), 2 (chuva), 1 (cinza) para fogueira e lona; 1 para bancada e baú. Sob lona ou para o
+**4.2 Desgaste.** A cada segundo: `restante -= 1 · k_clima`, com `k_clima` = 1,5 (garoa) e
+2 (chuva) para fogueira e lona; 1 em qualquer outro estado (`limpo`, `nublado`, `neblina`,
+`vento`, `cinza`); sempre 1 para bancada e baú. O estado é o do tile da estrutura, pela conta de
+`cenario-e-mapa.md` 4.4. Sob lona ou para o
 braseiro, `k_clima` = 1. Ex.: fogueira de 20 min sob chuva dura 10 min.
 
 **4.3 XP de construção.** `xp = XP_BASE_tipo · (1 + 0,02 · nível_requerido)`; XP_BASE: fogueira
@@ -222,7 +232,9 @@ Fogueira 6 madeira; lona 3 couro + 4 madeira; bancada 8 madeira + 2 couro; baú 
 - `docs/design/sistemas-de-personagem.md` D10, D11, D12, D16, D20 (ofício, canalização,
   acampamento, conserto, ramos).
 - `design/gdd/cenario-e-mapa.md`: clima (4.4), cicatriz (onde ficam ruínas, casamatas e
-  trincheiras), relevo (casamata no paredão), dia/noite (janelas).
+  trincheiras), relevo (casamata no paredão), dia/noite (janelas pela tabela de períodos §3.6),
+  regra de abrigo contra a `chuva` em combate (§3.7).
+- `design/gdd/habilidades-e-efeitos.md`: número do efeito de `chuva` que a lona cancela.
 - ADR 0003 / `tools/mapa/compilar.gd`: campos novos em `entidades.json` (`tipo`, `estado`,
   `semente`) e validação de pegada.
 - `src/world/house3d.gd` (substituído pelo kit), `src/world/props3d.gd`, `world_visuals.gd`.
@@ -255,8 +267,9 @@ Fogueira 6 madeira; lona 3 couro + 4 madeira; bancada 8 madeira + 2 couro; baú 
 1. Numa captura da Rua do Ofício (`--hora=0.3`), nenhuma casa visível é idêntica a outra em
    pegada + telhado + anexos.
 2. Os três sotaques são reconhecidos por um testador em captura sem nomes: ≥ 8 de 10 acertos.
-3. À noite (`--hora=0.8`), entre 10 casas habitadas visíveis, nem todas têm a mesma janela acesa
-   e ao menos 1 está escura.
+3. Na Noite (`--hora=0.6`), entre 10 casas habitadas visíveis, ao menos 1 está escura; em
+   `--hora=0.7`, nem todas as acesas em 0,6 continuam acesas; em `--hora=0.85` (Madrugada)
+   só a casa de cura e as lanternas seguem acesas.
 4. Montar fogueira dentro da zona 1, numa trilha, numa escada ou a < 6 tiles de ninho é recusado
    pelo servidor (testes unitários em `tests/unit/construcao/`).
 5. Com `MAX_POR_AREA` = 6, a 7ª estrutura no mesmo quadrado 16×16 é recusada.

@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 owner: narrative-director
 fontes: design/game-brief.md; docs/design/regiao-inicial.md §0, §6; docs/design/sistemas-de-personagem.md D21–D26; roteiro Magicless v2.3 §1.2, §1.4.1, §1.4.3, §1.5–1.7, §4
@@ -52,9 +52,9 @@ restou do Cinzento) é dele, e a vila e as bruxas lembram.
 
 ## 3. Detailed Rules
 
-### 3.1 Quando o MORPG se passa *(Pergunta aberta P1)*
+### 3.1 Quando o MORPG se passa
 
-Padrão do rascunho: **durante o Ato 2 do roteiro** ("A fachada"). Motivos: os circuitos já
+**Decidido (Leonardo, 2026-12-03, V1):** **durante o Ato 2 do roteiro** ("A fachada"). Motivos: os circuitos já
 circulam no Fosso (roteiro §4, Ato 2 beat 3), o que explica por que Vagantes sem Graça encaixam
 circuitos (D24); a cria já se espalha pelos veios e os incidentes da fronteira são atribuídos à
 Confederação (roteiro §1.6, paz armada). O herói e Helvra são boatos e cartazes, nunca NPCs aqui.
@@ -98,21 +98,61 @@ ganha uma entrada por nome ouvido; juntar todos dá um título ("Quem ouviu todo
 | 1. Os que voltam | 1–4 | Vila, Campos, Orla das Raízes | Feridos de veias escuras na enfermaria da Ilsa; lenha, ervas, peixe; o galinheiro da Marta atacado **por raposas e um lobo solitário na Orla**; o lobo tem cinza queimada no pelo | Item de pista "Pelo chamuscado", entregue ao guarda |
 | 2. As raízes | 4–8 | Orla → Floresta das Bruxas | Seguir rastros; achar 3 amuletos de galho; posto de suprimento abandonado; à noite, a Clareira da Lua: a bruxa conta a camada 3. **Escolha:** entregar um amuleto ao guarda ou devolvê-lo à bruxa | Reputação inicial com a Vila ou as Raízes; o nome "galho que secou" |
 | 3. Cinza nos pinheiros | 8–12 (começa no Mirante, nas Colinas, nos níveis 8–10; entra no Pinheiral a partir do 10; revisão C21) | Mirante, depois Pinheiral das Cinzas | O despacho imperial no Mirante abre o capítulo (camada falsa); trincheiras rasas e cristal partido; escoltar lenhadores; o "Lobo chamuscado" (elite, alvo de passo `matar_alvo_de_passo`, o mesmo de `missoes.md` §3.6; revisões C22/C29) que foge para leste; primeiro sonho obrigatório da bruxa para os com Graça | Localização da Pedra do Uivo |
-| 4. A Pedra do Uivo | 12–15 | Pedra do Uivo | Preparar o rito com a bruxa (coleta); o Cinzento (chefe de grupo, opcional); **Escolha final** *(Pergunta aberta P2)* | Resolução + volta ao Mestre |
+| 4. A Pedra do Uivo | 12–15 | Pedra do Uivo | Preparar o rito com a bruxa (coleta); o Cinzento (chefe de grupo, opcional) **ou** o rito de acalmar; **Desfecho** (§3.5) | Resolução + volta ao Mestre |
 
-### 3.5 Escolha final do Cinzento *(Pergunta aberta P2)*
+### 3.5 Desfecho do Cinzento: duas rotas
 
-Padrão do rascunho: a luta sempre acontece (o Cinzento é um chefe de grupo). Ao cair, ele deixa
-o **Coração de Cinza**, um item por jogador que participou. Cada jogador decide sozinho:
+**Decidido (Leonardo, 2026-12-03, V7):** existem **as duas rotas**, e cada personagem tem
+**um desfecho só** (o primeiro que alcançar). É o tema do roteiro em miniatura: destruir ou
+tentar entender.
 
-- **Levar ao Mestre** (troféu): título "Caçador do Cinzento", +reputação Vila, fala do Mestre
-  sobre "a Graça que corrige".
-- **Devolver às raízes** (bruxa queima o coração na Clareira): título "Quem devolveu à terra",
-  +reputação Raízes, a bruxa ensina um amuleto (cosmético ou consumível leve), e o jogador vê um
-  último sonho em que a coisa "dorme de novo".
+**Rota A, luta e escolha do coração.** O Cinzento é chefe de mundo de grupo (nascimento em
+`missoes.md` §3.6, luta em `bestiario-e-ecologia.md` §3.5). Ao cair, deixa o **Coração de
+Cinza** para cada jogador que causou dano **e ainda não tem desfecho**. Cada um decide sozinho:
 
-A escolha não bloqueia a evolução nem conteúdo futuro; muda falas, títulos e a porta de entrada
-do arco seguinte (§3.8). É o tema do roteiro em miniatura: destruir ou tentar entender.
+- **Levar ao Mestre** (troféu): flag `coracao_mestre`, título "Caçador do Cinzento", Vila +150,
+  fala do Mestre sobre "a Graça que corrige".
+- **Devolver às raízes** (a bruxa queima o coração na Clareira): flag `coracao_raizes`, título
+  "Quem devolveu à terra", Raízes +150, a bruxa ensina um amuleto (cosmético ou consumível leve)
+  e o jogador vê um último sonho em que a coisa "dorme de novo".
+
+**Rota B, acalmar sem luta (o rito da Pedra).** Requisitos, todos obrigatórios:
+
+1. Cap. 4 ativo e o passo "preparar o rito" (coleta com a bruxa) concluído.
+2. Camada 4 recebida: 3 ou mais fragmentos em `dreams` **ou** a flag `sonho_emprestado` (cap. 3).
+   Com Graça e sem Graça chegam aqui pelo mesmo caminho do cap. 3.
+3. Confiança das raízes: flag `amuleto_bruxa` (cap. 2) **ou** Raízes ≥ 100 ("Conhecido").
+4. Ser noite (fase 0,55–0,95) e estar a até 6 tiles da Pedra do Uivo com o "Amuleto de
+   seiva" (item de missão feito pela bruxa no passo 1).
+
+Como funciona: `usar_em` o amuleto na Pedra abre o rito numa **instância leve** (como o alvo de
+passo, `missoes.md` §3.6): nasce um Cinzento visível só para o jogador e o grupo dele; o
+Cinzento de mundo segue lá para os outros. O rito dura **90 s** com **3 pedras de vigília**
+(`usar_em`, 4 s parado em cada; a ordem é livre). Durante o rito o Cinzento faz **investidas de
+aviso** a cada 6–8 s, com a telegrafia de bruto (preparo e dano: dono `bestiario-e-ecologia.md`);
+dois lobos da matilha rondam e rosnam, mas só atacam se forem atacados. Ser atingido interrompe
+a pedra em andamento (os 4 s recomeçam); esquivar é a habilidade que o rito pede.
+
+- **Sucesso** (3 pedras antes de 90 s): flag `cinzento_acalmado`, título "Quem fez o Cinzento
+  dormir", Raízes +150, o mesmo amuleto e o último sonho da Rota A ("dorme de novo"). Não há
+  Coração: não há troféu a levar.
+- **Quebra**: qualquer membro do grupo causar dano ao Cinzento ou a um lobo do rito encerra a
+  instância sem custo; o rito pode recomeçar 3 min depois. Morrer no rito segue a regra normal de
+  morte (D22). Acabar os 90 s também encerra sem custo.
+- Recompensa só para quem cumpre os 4 requisitos; quem acompanha no grupo sem cumpri-los ajuda,
+  mas não recebe desfecho.
+
+**Como as duas rotas convivem no mundo compartilhado.** No mundo, o Cinzento **volta** (renasce,
+`missoes.md` §3.6): em jogo, a bruxa explica que "enquanto o veio estiver aberto, o que mora nele
+volta para outro lobo". Cada desfecho resolve **o retorno daquele jogador**, não o mundo. Por
+isso: (a) a rota B acontece em instância leve e nunca disputa a luta de mundo; (b) quem já tem
+desfecho pode lutar contra o Cinzento de mundo para ajudar outros (cooperação é pilar), recebe o
+espólio normal do bestiário, mas não um segundo Coração nem um segundo desfecho; (c) quem acalmou
+e depois luta ouve um bark da bruxa ("Você o fez dormir e agora o acorda com ferro?"), sem perda
+de reputação.
+
+O desfecho não bloqueia a evolução nem conteúdo futuro; muda falas, títulos e a porta de entrada
+do arco seguinte (§3.8).
 
 ### 3.6 A Exposição como janela: sonhos vazados
 
@@ -132,17 +172,18 @@ Só para quem nasceu sem Graça (roteiro §1.4.1: quem conduz sem teia ouve a cr
 
 - O Mestre de Classes continua sendo quem evolui (D21). A evolução **não exige** o Cinzento
   (chefe opcional, regiao-inicial §0.4.5).
-- A fala do rito muda conforme: capítulo alcançado, escolha final, nascimento. Ex.: sem Graça e
-  coração devolvido às bruxas → o Mestre evolui o jogador e comenta, frio, que "a mata não é
-  lugar de quem não nasceu para a Graça".
+- A fala do rito muda conforme: capítulo alcançado, desfecho (nenhum, `coracao_mestre`,
+  `coracao_raizes`, `cinzento_acalmado`), nascimento. Ex.: sem Graça e coração devolvido às
+  bruxas → o Mestre evolui o jogador e comenta, frio, que "a mata não é lugar de quem não nasceu
+  para a Graça"; acalmado → o Mestre desdenha: "Cantar para fera. As bruxas ensinam isso?".
 - Ao evoluir, o jogador recebe a missão-ponte do segundo arco (§3.8).
 
 ### 3.8 Depois do 15
 
 | Faixa | Lugar | Arco | Liga ao roteiro |
 | --- | --- | --- | --- |
-| 15–20 | Borda do Campo de Cinzas (próxima expansão de mapa) | "O eco do campo": chão deformado, criaturas de compensação, patrulhas imperiais; as Filhas do Espinho (bruxas hostis) atacam quem levou o coração ao Mestre | §1.2 compensação, §1.7 facções hostis |
-| 20–30 | Pântano dos goblins | Vertente da decomposição: única forma de **reduzir a Exposição sem ouro** (aliviar, nunca curar) | §1.7, Ato 2 |
+| 15–20 | Borda do Campo de Cinzas (próxima expansão de mapa) | "O eco do campo": chão deformado, criaturas de compensação, patrulhas imperiais; as Filhas do Espinho (bruxas hostis) começam Hostis com quem tem `coracao_mestre` e Toleradas (Espinho 100) com quem tem `coracao_raizes` ou `cinzento_acalmado` (faixas em `npcs.md` §4) | §1.2 compensação, §1.7 facções hostis |
+| 20–30 | Pântano dos goblins | Vertente da decomposição: mais uma forma de **aliviar** a Exposição fora da Ilsa (aliviar, nunca curar; sujeito a D22 e à pergunta aberta V8 "cura da Queima", que mantém D22 por padrão) | §1.7, Ato 2 |
 | 30+ | Montanha e capital (Fosso) | Eventos do mundo seguem a tensão social do roteiro (cartazes da Igreja, repressão aos circuitos) | §4 tensão social |
 
 Cada arco segue a mesma forma: 3–4 capítulos, 4 camadas de revelação, 1 escolha que mexe em
@@ -152,16 +193,21 @@ arco 15–20; o herói do roteiro nunca aparece como NPC.
 ### 3.9 Estado narrativo por personagem
 
 Guardado junto das missões (`quests_json`): `chapter` (0–4), `flags` (lista de strings, ex.
-`amuleto_bruxa`, `coracao_mestre`), `codex` (nomes ouvidos), `dreams` (fragmentos vistos),
-`rep` ({vila, raizes}). Ver `design/gdd/missoes.md` §3.2.
+`amuleto_bruxa`, `sonho_emprestado`, `coracao_mestre`, `coracao_raizes`, `cinzento_acalmado`;
+as três últimas são exclusivas entre si), `codex` (nomes ouvidos), `dreams` (fragmentos vistos),
+`rep` (um valor por povo: `vila`, `raizes`, `espinho`, `goblins`, `orcs`; `npcs.md` §3.5 e §4).
+Ver `design/gdd/missoes.md` §3.2.
 
 ## 4. Formulas
 
 - **Meta de XP por missões até o 15:** `XP_missões ≈ 0,5 × total_xp_for_level(15) = 5.250`
   *(provisório)*. Divisão: arco principal 3.800, secundárias 1.100, quadro ~350 no ritmo de 1
   contrato por sessão.
-- **Ritmo-alvo** *(provisório)*: cap. 1 = 45 min, cap. 2 = 1 h 30, cap. 3 = 2 h, cap. 4 = 1 h 30
-  (≈ 5 h 30 de missões dentro de ~10 h até o 15).
+- **Ritmo-alvo** *(provisório)*: cap. 1 = 30 min, cap. 2 = 50 min, cap. 3 = 1 h 10, cap. 4 =
+  50 min (≈ 3 h 20 de missões dentro de ~6 h até o 15).
+  **Pergunta aberta (pendente, revisão C18): tempo até o nível 15.** Padrão de rascunho: ~6 h.
+  Se mudar, os tempos por capítulo escalam na mesma proporção; a fração de XP de missões (0,5)
+  não muda.
 - **Limiar de sonho:** fragmento `i` (1..6) exige `Exposição ≥ 15 + 10 × i` *(provisório)*:
   25, 35, 45, 55, 65, 75.
 
@@ -176,6 +222,15 @@ Guardado junto das missões (`quests_json`): `chapter` (0–4), `flags` (lista d
 - **Grupo misto no Cinzento:** cada um escolhe o destino do próprio Coração; não há voto.
 - **Cinzento morto por outro grupo:** ele renasce (chefe de mundo, missoes §3.6); o passo conta
   para todos que causaram dano.
+- **Grupo misto no rito (rota B):** quem cumpre os requisitos recebe o desfecho; os outros não
+  recebem nada nem perdem nada. Um membro que ataca quebra o rito para todos.
+- **Jogador abre o rito enquanto um grupo luta com o Cinzento de mundo:** não há conflito; o rito
+  é instância leve. O Cinzento de mundo não reage a quem está no rito.
+- **Jogador guarda o Coração no inventário sem escolher o destino:** o Coração ainda não é
+  desfecho; se ele cumprir o rito antes de escolher, o Coração vira "Coração apagado" (vende ao
+  mercador, sem efeito) e o desfecho é `cinzento_acalmado`.
+- **Dia vira durante o rito:** o rito em andamento termina normalmente; a noite só é checada ao
+  abrir.
 - **Exposição cai abaixo do limiar no meio do fragmento:** o fragmento termina; não é cortado.
 
 ## 6. Dependencies
@@ -186,7 +241,11 @@ Guardado junto das missões (`quests_json`): `chapter` (0–4), `flags` (lista d
   domado), D26 missões.
 - Mapa (regiao-inicial §0.2–0.3, §4): Clareira da Lua, posto abandonado, Pedra do Uivo, Mirante
   precisam de marcos e props.
-- Combate: chefe Cinzento (fera deformada, matilha invocada) a desenhar com o game-designer.
+- Combate: chefe Cinzento (fera deformada, matilha invocada) a desenhar com o game-designer;
+  `bestiario-e-ecologia.md` precisa definir a **investida de aviso** do rito (rota B, §3.5) e a
+  rendição dos povos com escolha de executar/poupar (P3 → opção c; consequências em `npcs.md`
+  §3.5 e `missoes.md` §4).
+- Instância leve por jogador/grupo (a mesma do alvo de passo) também para o rito.
 - HUD: códex e janela de sonho.
 
 ## 7. Tuning Knobs
@@ -197,7 +256,10 @@ Guardado junto das missões (`quests_json`): `chapter` (0–4), `flags` (lista d
 | Limiar do 1º sonho / passo | 25 / 10 | 15–40 / 5–15 |
 | Duração do fragmento de sonho | 4 s | 3–6 s |
 | Níveis de início de capítulo | 1 / 4 / 8 / 12 | ±1 |
-| Reputação da escolha final | +150 | 50–300 |
+| Reputação do desfecho (qualquer rota) | +150 | 50–300 |
+| Duração do rito / pedras / tempo por pedra | 90 s / 3 / 4 s | 60–150 s / 2–4 / 2–6 s |
+| Intervalo das investidas de aviso no rito | 6–8 s | 4–12 s |
+| Espera para recomeçar o rito quebrado | 3 min | 1–10 min |
 
 ## 8. Acceptance Criteria
 
@@ -207,7 +269,16 @@ Guardado junto das missões (`quests_json`): `chapter` (0–4), `flags` (lista d
 3. Em teste com um sem Graça a Exposição 40 à noite na Floresta das Bruxas com o cap. 2 ativo,
    aparece o fragmento 1 e não aparece de novo depois.
 4. Um com Graça termina o arco e recebe as mesmas informações (sonho emprestado).
-5. A fala do Mestre no rito muda para pelo menos 3 combinações (sem arco, troféu, raízes).
+5. A fala do Mestre no rito muda para pelo menos 4 combinações (sem desfecho, `coracao_mestre`,
+   `coracao_raizes`, `cinzento_acalmado`).
 6. Missões somam 45–55% da XP de um personagem que faz todo o conteúdo até o 15 (medido em
    playtest).
 7. Nenhum texto usa "engenharia", "física" ou "ciência".
+8. Um jogador solo nível 13 que cumpre os 4 requisitos da rota B completa o rito sem causar dano
+   e recebe `cinzento_acalmado`; um jogador sem `amuleto_bruxa` e com Raízes 99 não consegue abrir
+   o rito (o `usar_em` mostra o requisito que falta).
+9. Em teste com dois grupos simultâneos, um lutando com o Cinzento de mundo e outro no rito, o
+   Cinzento de mundo não mira nem é atingido por quem está no rito, e os dois terminam sem
+   interferência.
+10. Um personagem com qualquer desfecho que ajuda a derrotar o Cinzento de mundo não recebe Coração
+    de Cinza e mantém o desfecho original.

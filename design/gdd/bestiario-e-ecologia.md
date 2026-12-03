@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 owner: world-builder
 fontes: roteiro Magicless v2.3 §1.2–1.7; docs/design/regiao-inicial.md §0; sistemas-de-personagem.md D17, D23–D25
@@ -23,11 +23,11 @@ fontes: roteiro Magicless v2.3 §1.2–1.7; docs/design/regiao-inicial.md §0; s
 
 ## 1. Overview
 
-Reescrever a vida da região como **ecologia legível**: cada espécie é um conjunto de dados mais **traços de comportamento** (manada, predador, presa, horário, território, necrófago, alarme) que reagem ao jogador **e às outras espécies**. Os inimigos ganham **nível por zona**, **ataque com aviso** e **papel de combate** (enxame, controle, bruto, elite). Três famílias novas dão o tom Magicless: **Marcados** (bichos tocados pela Corrente e pela compensação), **restos da guerra** (autômatos de circuito, sem diesel) e **ecos do Estilhaço** no Campo de Cinzas. Goblins, orcs e bruxas são **povos**: só aparecem como facções hostis com nome e motivo, nunca como bichos para farmar. A flora passa a ter região, hora e uso (coleta, alquimia pelas três qualidades, comida de pet).
+Reescrever a vida da região como **ecologia legível**: cada espécie é um conjunto de dados mais **traços de comportamento** (manada, predador, presa, horário, território, necrófago, alarme) que reagem ao jogador **e às outras espécies**. Os inimigos ganham **nível por zona**, **ataque com aviso** e **papel de combate** (enxame, controle, bruto, elite). Três famílias novas dão o tom Magicless: **Marcados** (bichos tocados pela Corrente e pela compensação), **restos da guerra** (autômatos de circuito, sem diesel) e **ecos do Estilhaço** no Campo de Cinzas. Goblins, orcs e bruxas são **povos**: só aparecem como facções hostis com nome e motivo, nunca como bichos para farmar; derrotados, **se rendem** e o jogador decide matar ou poupar. Os autômatos foram feitos para caçar Graça e **miram primeiro quem a tem**. O **clima** muda o comportamento de bichos e máquinas. A densidade de vida segue o **gradiente da guerra** (cicatriz). A flora passa a ter região, hora e uso (coleta, alquimia pelas três qualidades, comida de pet).
 
 ## 2. Player Fantasy
 
-"A floresta vive sem mim, e eu aprendo a lê-la." Um bando de pássaros que levanta voo avisa que vem lobo. Um veado ferido some e, cinco minutos depois, a matilha está comendo. À noite os lobos ousam mais e os bichos do dia dormem em clareiras, fáceis de domar. Mais a leste, os bichos carregam veias cianas e se mexem errado, e no horizonte as máquinas abandonadas do front ainda montam guarda para uma guerra que acabou. Para quem nasceu sem Graça, essas criaturas são perigo e recurso: elas sentem a Carga que ele carrega.
+"A floresta vive sem mim, e eu aprendo a lê-la." Um bando de pássaros que levanta voo avisa que vem lobo. Um veado ferido some e, cinco minutos depois, a matilha está comendo. À noite os lobos ousam mais e os bichos do dia dormem em clareiras, fáceis de domar. Mais a leste, os bichos carregam veias cianas e se mexem errado, e no horizonte as máquinas abandonadas do front ainda montam guarda para uma guerra que acabou. Os Marcados não odeiam ninguém: são bichos doentes e confusos, e matar um deles pesa. Para quem nasceu sem Graça, essas criaturas são perigo e recurso: elas sentem a Carga que ele carrega. Para quem tem Graça, são as máquinas do front que viram a cabeça primeiro: foram feitas para caçá-la. Sob chuva a floresta se encolhe; na neblina, quem vê menos é quem caça com os olhos.
 
 ## 3. Detailed Rules
 
@@ -54,6 +54,21 @@ Reescrever a vida da região como **ecologia legível**: cada espécie é um con
 - Fora do horário, o bicho **dorme** perto do `home`: não vaga, o raio de medo cai a 40% e o primeiro golpe acerta com +50% (caça furtiva). Bicho dormindo é mais fácil de domar (D25). Dormir vale para urso, veado e bichos do dia; o **lobo é `sempre`** e não dorme (revisão C28).
 - Noturno à noite: raio de alerta ×1,3. Os pesos de nascimento atuais continuam. O lobo, embora `sempre`, fica **mais ousado à noite** com o mesmo raio ×1,3 e o peso de nascimento noturno 1,6 de hoje.
 
+### 3.2.1 Clima e comportamento (V12)
+
+**Decidido (Leonardo, 2026-12-03):** o clima também afeta o combate. Este GDD é dono só do efeito do clima **sobre fauna e inimigos**; o efeito sobre o jogador (visão, estamina) é de `cenario-e-mapa.md` §3.7 e de `habilidades-e-efeitos.md`. O estado vem de `cenario-e-mapa.md` §3.7/§4.4 (determinístico; vale o estado da zona do **mob**). Os multiplicadores estão em §4.
+
+| Estado | Fauna | Marcados, ecos e autômatos |
+| --- | --- | --- |
+| `limpo`, `nublado` | sem mudança | sem mudança |
+| `garoa` | raio de alarme ×0,75 (o barulho da água cobre) | autômatos: preparo +0,1 s |
+| `chuva` | bichos diurnos e crepusculares **se abrigam**: ficam no `home` como se dormissem, mas sem o bônus de golpe furtivo; pássaros e corvos pousam (não voam nem dão alarme); cobra não sai da toca; raio de alarme ×0,5; predador perde o rastro após 15 s sem visão (em vez de 30 s) | autômatos: preparo +0,2 s e faíscas no corpo (a Corrente vaza na água); Marcados sem mudança |
+| `neblina` | percepção visual ×0,7 para todos, **exceto** quem caça pelo faro (lobo, Lobo Marcado, javali: ×1,0); coruja ativa também de dia | autômatos: percepção ×0,6 (veem por runa, não por faro); ecos: +50% de chance de aparecer |
+| `vento` | presas: raio de medo ×1,2 (ficam nervosas); pássaros não pousam | sem mudança |
+| `cinza` (cicatriz ≥ 0,55) | presas: peso de nascimento ×0,5; corvos ×1,5 | Marcados e Estilhaçados: raio de percepção ×1,2; enxame de estilhaços: peso ×1,5 |
+
+Regra de legibilidade: **o clima nunca encurta o preparo de um inimigo** nem esconde o aviso sonoro de início do preparo (§3.3). Só pode alongá-lo ou mudar quem percebe quem.
+
 ### 3.3 Ataque com aviso e papéis de combate
 
 - Todo golpe tem **preparação** (`windup`): o bicho para, vira para o alvo e a animação "atacar" começa. O dano só entra se o alvo ainda estiver ao alcance (×1,15) no fim. Isso dá ao Rolamento e à mira livre (D7) algo para ler.
@@ -65,7 +80,11 @@ Reescrever a vida da região como **ecologia legível**: cada espécie é um con
 - Cada zona tem uma faixa de nível. O mob nasce com nível sorteado na faixa (§4), e vida, dano e XP escalam a partir do nível base da espécie. O nome mostra o nível.
 - **Marcado pela Corrente**: a compensação passou pelo bicho. Veias cianas (o acento saturado do guia de estilo), andar travado. Fica mais forte, é `atraido_carga` e solta mais cristal. No MVP pode ser o sprite normal com tinta e um brilho; arte própria depois.
 - **Estilhaçado** (só a leste, perto do Campo de Cinzas): cristais nascendo da carne. Ao morrer **estoura**, com aviso de 0,8 s e dano em área de 1,5 tiles.
-- Marcados **não se domam** nesta versão (**Pergunta aberta P1** decide o tom deles).
+- **Decidido (Leonardo, 2026-12-03), V4:** o tom dos Marcados é **estranho e triste**: bichos doentes e confusos, que fazem mal sem ódio, como a cria. Isso vira comportamento legível:
+  - entre dois golpes, o Marcado **para 0,6 s** e olha em volta (como se esquecesse o que fazia); é a janela de ataque dele;
+  - abaixo de 25% de vida ele **não foge nem enfurece**: deita e fica parado até ser atingido de novo ou até 10 s passarem, e então volta a lutar;
+  - na morte, som baixo e sem grito; o corpo fica com as veias cianas apagando em 3 s. Sem sangue extra nem deformação (o tom **não** é horror do corpo);
+  - Marcados **não se domam** nesta versão.
 
 ### 3.5 Região inicial (níveis 1–15)
 
@@ -89,6 +108,8 @@ Zonas: 2 Orla 1–4, 3 Floresta das Bruxas 4–10, 4 Pinheiral das Cinzas 10–1
 
 Os Campos ganham galinhas (neutras, vila e galinheiro, sem XP), que entram na missão do galinheiro como presa do lobo.
 
+**Gradiente da guerra (V2, decidido 2026-12-03).** A vida segue a `cicatriz` do tile (`cenario-e-mapa.md` §3.2/§4.2), de oeste para leste: perto da vila a fauna é inteira; rumo ao leste há menos presas, mais corvos e, só onde a guerra deixou marca funda, Marcados e restos da guerra. Regras (fórmulas em §4): o peso de nascimento das **presas** cai com a cicatriz; o dos **necrófagos** sobe; Marcados só nascem em tile com cicatriz ≥ 0,55; restos da guerra (§3.6) só em tile com cicatriz ≥ 0,75 (trincheiras, arame, casamatas). Na zona 4 isso põe os autômatos raros nas manchas de trincheira, não no pinheiral todo.
+
 ### 3.6 Restos da guerra (Pinheiral 12–15 raro; Campo de Cinzas 15–22)
 
 Máquinas de circuito do exército imperial, com runas que pedem Graça. Sem diesel: o que fumega é a Corrente vazando.
@@ -101,7 +122,23 @@ Máquinas de circuito do exército imperial, com runas que pedem Graça. Sem die
 | Sentinela de trincheira | Fixa; acorda num raio de 7; arpão em linha reta com aviso de 1 s; fraca pelas costas | controle | engrenagem, circuito 5% |
 | Andador de cerco | Grande e lento; investida em linha; depois dela, o cristal-núcleo fica exposto 3 s (dano ×2) | elite de grupo | núcleo de andador, circuito 20% |
 
-Os autômatos seguem **ordens velhas**. **Pergunta aberta P2:** a quem eles atacam?
+Os autômatos seguem **ordens velhas**.
+
+**Decidido (Leonardo, 2026-12-03), V6: os autômatos atacam primeiro quem tem Graça.**
+
+*Justificativa no mundo* (Canon: **Provisional**; Visível: **Discoverable**; fonte: esta decisão; cruza com `regiao-inicial.md` §0 e `construcoes.md` §3.2). O Império construiu essas máquinas para **caçar os portadores de Graça do inimigo** do outro lado do front (o nome do inimigo fica com o narrative-director; "Teruvia" é só proposta). A tropa de linha do Império era quase toda sem Graça, gente de vilas como Pedravale, e as máquinas foram feitas para **passar por ela**. Os oficiais imperiais, que têm Graça, eram poupados por um **selo de passe** gravado nas runas de comando (as "runas que pedem Graça"). No Estilhaço a Corrente vazou pelos núcleos e **apagou a tabela de selos**: hoje toda Graça é inimiga. É a ironia que o jogador pode descobrir: a arma feita para proteger a elite agora caça a elite, e deixa passar o soldado sem Graça que ela sempre ignorou. *Verificação de contradição:* compatível com "runas que pedem Graça" (são runas de comando, que pedem Graça a quem comanda) e com a desconfiança educada da vila diante da Graça (V3). Nenhum texto existente diz que os autômatos atacavam sem Graça.
+
+*Regra de alvo* (servidor, a cada fim de ciclo de ataque; números em §4):
+
+1. **Percepção.** Alvo com Graça é percebido a `aggro_base`; com **núcleo quente** (usou habilidade de Graça nos últimos 5 s) a `aggro_base + 3`. Alvo sem Graça é percebido só a `aggro_base × 0,7`, e a **Carga não aumenta** a percepção das máquinas (elas leem Graça, não Corrente conduzida).
+2. **Prioridade.** (a) com Graça dentro da percepção, o mais próximo; (b) sem Graça que causou dano ao autômato nos últimos 4 s; (c) sem Graça mais próximo dentro da percepção.
+3. **Troca de alvo** só no fim de um ciclo de ataque, nunca durante a preparação (o aviso que o jogador leu continua valendo).
+4. **Aviso de mira:** antes de travar num alvo com Graça, as runas do autômato acendem voltadas para ele por 0,5 s. É a leitura que o jogador com Graça ganha em troca de ser o alvo.
+5. **Teto de travamento:** no máximo **2** autômatos de **controle** (sentinela, rastejante) miram o mesmo alvo ao mesmo tempo; o 3º passa para o próximo da lista. Isso impede que quem tem Graça fique preso em cadeia.
+
+*Equilíbrio (por que não pune demais nenhum dos dois):* quem tem Graça vira o alvo, mas ganha o aviso de mira e pode **velar a Graça** (ficar 5 s sem usá-la tira o +3). Quem não tem Graça **não recebe pressão nova**: contra as máquinas ele é mais furtivo (×0,7) e a Carga não o denuncia, o que compensa os Marcados, que o sentem pela Carga (§4). Num grupo misto nasce um papel: quem tem Graça puxa a máquina, quem não tem bate pelas costas (sentinela e andador são fracos por trás e no núcleo).
+
+A **Mula de carga** continua neutra para todos: era transporte, não arma.
 
 ### 3.7 Ecos do Estilhaço (Campo de Cinzas, 15–22)
 
@@ -113,7 +150,18 @@ Os autômatos seguem **ordens velhas**. **Pergunta aberta P2:** a quem eles atac
 ### 3.8 Povos não são bestas
 
 - Bruxas, goblins e orcs **nunca** entram em `SpawnTables` como espécie. Só existem como **NPCs de facção**: acampamentos ligados a missões (D26), com nome, motivo e fala.
-- **Padrão do rascunho (P3):** ao chegar a 0 de vida, o humanoide de um povo **se rende** e foge ou fica no chão. Rende a mesma XP; o espólio vem do acampamento (baú), não do corpo. Soldados desertores e saqueadores humanos seguem a regra normal de morte.
+- **Decidido (Leonardo, 2026-12-03), V5: o humanoide de um povo se rende e o jogador decide se mata ou poupa.**
+  - Ao chegar a 0 de vida, ele **se rende**: ajoelha, larga a arma, sai de "targets" e fica imune a dano. Aparece a escolha **Poupar / Executar** para quem deu o último golpe (interagir = poupar; o golpe pesado segurado por 1 s = executar, para não executar sem querer com um golpe comum).
+  - **Sem escolha em 15 s**, ou se quem deu o golpe se afastar mais de 12 tiles, conta como **poupar**.
+  - **A XP é a mesma** nos dois casos, e o espólio principal vem do acampamento (baú), não do corpo. A escolha mexe em reputação e no que acontece depois, não na força do jogador:
+
+  | | Poupar | Executar |
+  | --- | --- | --- |
+  | Dá | +reputação com aquele povo; o rendido foge para o acampamento; 25% de chance de ele voltar mais tarde como contato (troca, pista ou aviso; conteúdo de `missoes.md`) | 1 objeto pessoal do corpo (amuleto, presa, insígnia: material de missão ou de troca, sem valor de combate) |
+  | Custa | o rendido avisa o acampamento: o próximo encontro **naquele** acampamento começa em alerta (raio de percepção ×1,3) | −reputação com aquele povo (o triplo do ganho de poupar); depois de 3 execuções no mesmo acampamento, os membros dele **param de se render** (lutam até a morte, sem objeto pessoal); a reputação na vila só muda se houver NPC da vila a até 15 tiles |
+
+  - Valores de reputação ficam em `missoes.md` (ganho) e `npcs.md` (faixas); os daqui são proporções *(provisório)*.
+  - Soldados desertores e saqueadores humanos seguem a regra normal de morte (não se rendem).
 - Hostis previstos: **Filhas do Espinho** (bruxas, Floresta 8–10, missões), goblins rancorosos (pântano), orcs que vendem rotas a contrabandistas (montanha). Os nomes de goblins e orcs ficam com o narrative-director.
 
 ### 3.9 Próximas regiões (esboço)
@@ -121,8 +169,8 @@ Os autômatos seguem **ordens velhas**. **Pergunta aberta P2:** a quem eles atac
 | Região | Nível *(provisório)* | Fauna | Inimigos | Flora-chave |
 | --- | --- | --- | --- | --- |
 | Campo de Cinzas | 15–22 | corvos, cães de trincheira ferais (matilha) | §3.6, §3.7, saqueadores humanos | cogumelo-de-trincheira, cardo-cinza |
-| Pântano dos goblins | 22–30 | sapo-boi (controle: língua puxa), enguia-de-lodo (emboscada na água), garça (alarme) | lodo vivo (Corrente podre, divide-se ao apanhar), goblins hostis (P3) | nenúfar-azedo, musgo-de-decantar |
-| Montanha dos orcs | 30–40 | cabra-das-pedras (manada em escarpa), águia (mergulho com aviso) | pedra-eco (rocha que repete um golpe antigo), contrabandistas, orcs hostis (P3) | líquen-de-memória, flor-de-geada |
+| Pântano dos goblins | 22–30 | sapo-boi (controle: língua puxa), enguia-de-lodo (emboscada na água), garça (alarme) | lodo vivo (Corrente podre, divide-se ao apanhar), goblins hostis (§3.8) | nenúfar-azedo, musgo-de-decantar |
+| Montanha dos orcs | 30–40 | cabra-das-pedras (manada em escarpa), águia (mergulho com aviso) | pedra-eco (rocha que repete um golpe antigo), contrabandistas, orcs hostis (§3.8) | líquen-de-memória, flor-de-geada |
 
 ### 3.10 Flora
 
@@ -160,6 +208,11 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - Fome do predador: caça a cada `rand(120, 240)` s; se não acha presa em 30 s, volta ao normal.
 - Preparação do golpe (s) (**fonte única**; revisão C1): lobo 0,45 (com 75 ms de latência de ida, 0,35 s deixaria ~0,25 s de reação); demais enxames 0,35; padrão 0,5; bruto 0,8–1,0; estouro 0,8; arpão 1,0.
 - Acerto no fim da preparação: `dist(alvo) ≤ attack_range × 1,15`.
+- **Gradiente da guerra (V2).** `c` = cicatriz do tile de nascimento (0–1). Peso de presa `× (1 − 0,6·c)`; peso de necrófago `× (1 + c)`; Marcado só se `c ≥ 0,55`; resto da guerra só se `c ≥ 0,75`. Exceção: o alvo de passo da zona 3 (lobo marcado da história) ignora o limiar. Exemplo: coelho num tile com c = 0,5 nasce com peso ×0,7; corvo ×1,5.
+- **Percepção dos autômatos (V6).** `p_graca = aggro_base + 3·[núcleo quente]`, núcleo quente = habilidade de Graça usada há ≤ 5 s; `p_sem = aggro_base × 0,7` (sem termo de Carga). Exemplo, sentinela (`aggro_base` 7): com Graça 7 tiles, ou 10 com núcleo quente; sem Graça 4,9 tiles. Teto de travamento: 2 autômatos de controle por alvo.
+- **Clima (V12)**, multiplicadores sobre o mob, aplicados depois dos de dia e noite: alarme garoa ×0,75, chuva ×0,5; percepção visual na neblina ×0,7 (faro ×1,0; autômatos ×0,6); medo das presas no vento ×1,2; percepção de Marcados e Estilhaçados na cinza ×1,2; preparo de autômato garoa +0,1 s, chuva +0,2 s. Exemplo: Lobo Marcado de noite na cinza, contra jogador sem Graça com Carga 100: `(aggro_base + 4) × 1,3 × 1,2`.
+- **Rendição (V5).** Janela de escolha 15 s; reputação: poupar `+r`, executar `−3r` (`r` em `missoes.md`); volta como contato: 25%; acampamento para de se render após 3 execuções.
+- **Marcado (V4).** Pausa entre golpes 0,6 s; abaixo de 25% de vida, prostrado por até 10 s.
 
 ## 5. Edge Cases
 
@@ -172,7 +225,14 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - **Chunk dorme com caça em curso:** o predador perde a fome e a presa volta ao `home` (sem simular fora da vista).
 - **Domar a presa de um lobo em caçada:** permitido; a matilha desiste se a presa sumir.
 - **Grupo misto (com e sem Graça) e Marcado:** a atração usa a maior Carga do grupo em alcance.
-- **Rendição de povo (P3):** o humanoide rendido não é alvo (sai de "targets"). Nada de golpe extra nem drop duplicado.
+- **Rendição de povo (V5):** o humanoide rendido não é alvo (sai de "targets") e fica imune; só "Executar" o mata. Nada de golpe extra nem drop duplicado. Se dois jogadores escolherem ao mesmo tempo, vale a escolha de quem deu o último golpe; se ele cair ou desconectar, conta como poupar. Pet e efeitos de área não executam.
+- **Rendido no meio da luta do acampamento:** os companheiros dele continuam lutando; a escolha fica aberta pelos 15 s mesmo em combate.
+- **Autômato sem alvo com Graça e jogador sem Graça parado fora de `p_sem`:** o autômato não o vê, mesmo com Carga 100.
+- **Jogador com Graça que também carrega circuito (Carga):** conta como "com Graça" para os autômatos e como "com Carga" para os Marcados (as duas regras valem; nenhuma soma com a outra).
+- **Três autômatos de controle e um só alvo com Graça:** dois miram nele, o terceiro vai para o próximo da prioridade; sem outro alvo, ele espera (patrulha) em vez de mirar o mesmo.
+- **Troca de clima durante uma caçada ou preparo:** o preparo já iniciado mantém a duração em que começou; o novo multiplicador vale a partir do próximo ciclo.
+- **Bicho abrigado da chuva atacado:** acorda como o dormindo, mas **sem** o +50% de golpe furtivo (abrigado não é dormindo).
+- **Marcado prostrado (abaixo de 25%):** não é domável nem rende; um golpe o tira do estado. Não conta como "rendido".
 
 ## 6. Dependencies
 
@@ -180,7 +240,10 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - Sistemas: D5 (Rolamento), D7, D17/D25 (doma de bicho dormindo), D22 (musgo-de-veio), D24 (Carga, cristais), D26 (missões e facções).
 - Mapa: objetos novos de coleta, colmeias, cercas de espinho, carroças e caixas (props de `regiao-inicial.md` §0.3).
 - Arte (outra frente): sprites para corvo, coruja, raposa, galinha e autômatos; tinta de Marcado no MVP.
-- Para avisar o **game-designer**: atração pela Carga, rendição dos povos e autômatos que reagem à Graça são regras com efeito mecânico.
+- `cenario-e-mapa.md` §3.2/§4.2 (cicatriz, para o gradiente V2) e §3.7/§4.4 (estado do clima, V12). O efeito do clima **no jogador** é dele e de `habilidades-e-efeitos.md`; este GDD só cobre mobs.
+- `missoes.md` (ganho de reputação e conteúdo do rendido que volta como contato) e `npcs.md` (faixas de reputação, testemunhas) para V5. `ux` para o prompt Poupar/Executar.
+- `som.md` e `personagens-e-animacao.md`: aviso de mira das runas (0,5 s), faíscas na chuva, pausa e morte silenciosa do Marcado.
+- Para avisar o **game-designer**: atração pela Carga, rendição com escolha, prioridade de alvo por Graça e clima no comportamento são regras com efeito mecânico.
 
 ## 7. Tuning Knobs
 
@@ -196,6 +259,14 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 | moral da matilha | 0,5 e 25% | 0,3–0,7 | duração da luta contra a matilha |
 | raio de medo dormindo; golpe furtivo | 40%; +50% | 25–70%; +25 a +100% | recompensa por caçar à noite |
 | poção do lobo (até a alquimia) | 10% | 0–20% | economia inicial de poções |
+| autômato: bônus de núcleo quente; janela | +3 tiles; 5 s | +1 a +5; 3–10 s | pressão sobre quem usa Graça |
+| autômato: percepção do sem Graça | ×0,7 | ×0,5–1,0 | furtividade do sem Graça contra máquinas |
+| teto de travamento (controle por alvo) | 2 | 1–3 | risco de prisão em cadeia |
+| aviso de mira das runas | 0,5 s | 0,3–0,8 | leitura de quem tem Graça |
+| rendição: janela; reputação executar/poupar; volta como contato; execuções até parar de render | 15 s; 3:1; 25%; 3 | 8–30 s; 1:1–5:1; 0–50%; 1–5 | peso moral da escolha |
+| clima: alarme (garoa; chuva); neblina (visual; autômato); preparo de autômato na chuva | ×0,75; ×0,5; ×0,7; ×0,6; +0,2 s | ×0,4–1,0; ×0,4–1,0; +0–0,4 s | quanto o clima muda a caça |
+| gradiente: queda de presa; alta de necrófago | 0,6; 1,0 | 0–0,9; 0–2 | vazio a leste |
+| Marcado: pausa entre golpes; tempo prostrado | 0,6 s; 10 s | 0,3–1,0; 5–20 s | tristeza legível e janela de ataque |
 
 ## 8. Acceptance Criteria
 
@@ -209,11 +280,18 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 8. Um Lobo Marcado percebe um jogador sem Graça com Carga 100 a `aggro_base + 4` tiles e um jogador com Graça só a `aggro_base`.
 9. Nenhuma espécie de povo (bruxa, goblin, orc) aparece em `SpawnTables.SPECIES_CAT`.
 10. A flor-da-lua só pode ser coletada à noite; a bolota cai do carvalho e alimenta um javali domado.
+11. **(V6)** Com um jogador com Graça a 6 tiles e um sem Graça a 3 tiles de uma sentinela (`aggro_base` 7), ela mira o com Graça; as runas acendem para ele 0,5 s antes do arpão. Um sem Graça sozinho a 6 tiles com Carga 100 não a acorda; a 4 tiles, acorda. Com 3 sentinelas e um só alvo, no máximo 2 miram nele (teste unitário da função de alvo).
+12. **(V5)** Um goblin hostil a 0 de vida fica ajoelhado, não recebe dano de golpe comum, e some de "targets". Sem input por 15 s, foge (poupado) e a reputação com o povo sobe `r`; com "Executar" (golpe pesado segurado 1 s), morre, solta 1 objeto pessoal e a reputação cai `3r`. Após 3 execuções no mesmo acampamento, o 4º membro luta até a morte.
+13. **(V12)** Com `--clima=chuva --hora=0.3`, veados ficam parados no `home`, pássaros não voam e um coelho atacado faz fugir só as presas a até 3 tiles. Com `--clima=neblina`, um veado percebe o jogador a 70% do raio normal e um lobo a 100%. Nenhum estado encurta um preparo (teste unitário: preparo com clima ≥ preparo sem clima).
+14. **(V2)** Com RNG semeado, 1.000 nascimentos de presa num tile com cicatriz 0,5 dão ~70% (±5%) dos de um tile com cicatriz 0; nenhum Marcado nasce em tile com cicatriz < 0,55 (exceto o alvo de passo) e nenhum autômato em tile com cicatriz < 0,75.
+15. **(V4)** Um Marcado para 0,6 s entre dois golpes; com menos de 25% de vida fica prostrado e, sem novo golpe, volta a lutar em 10 s.
 
 ## Perguntas abertas
 
-- **P1. Tom dos Marcados.** (a) estranho e triste: bichos confusos e doentes, que fazem mal sem ódio, como a cria *(recomendada; padrão do rascunho)*; (b) horror do corpo; (c) belo e estranho, com cristal e luz.
-- **P2. A quem os autômatos atacam.** (a) a quem não tem o selo da Graça; quem tem Graça só é atacado depois de golpear *(recomendada)*; (b) a todos; (c) primeiro a quem tem Graça, porque sentem o núcleo.
-- **P3. Derrota de humanoides dos povos.** (a) rendição sem morte; espólio do acampamento *(recomendada; padrão)*; (b) morte normal, só em facções hostis com nome; (c) rendição, e o jogador escolhe poupar ou não (com reputação).
-- **Pergunta aberta (revisão C20, emenda de D26).** Não há lobo na zona 2. Se o Leonardo aprovar a emenda da missão da Marta (raposas na Orla + 1 lobo solitário), este GDD registra esse lobo como exceção de missão (nível 3). Até lá, nada muda aqui.
-- **Pergunta aberta (revisão C9, cura da Queima).** O musgo-de-veio (§3.10) "tira 3 de Exposição" contra a regra de classes/itens. A recomendação é virar ingrediente do unguento de resina; aguarda a resposta "cura da Queima".
+- **P1. Tom dos Marcados.** **Decidido (Leonardo, 2026-12-03):** estranhos e tristes, doentes sem ódio (§3.4).
+- **P2. A quem os autômatos atacam.** **Decidido (Leonardo, 2026-12-03):** primeiro quem tem Graça; justificativa no mundo e regra de alvo em §3.6. O nome do inimigo do front fica com o narrative-director.
+- **P3. Derrota de humanoides dos povos.** **Decidido (Leonardo, 2026-12-03):** rendição, e o jogador escolhe poupar ou executar, com reputação (§3.8).
+- **P4. O selo de passe pode ser achado?** (a) não: é só lore descoberta em documentos *(recomendada para o slice)*; (b) um selo raro (Relíquia) que faz os autômatos ignorarem quem tem Graça por um tempo; (c) uma missão do Ato 2 que recupera a tabela de selos. Para o game-designer e o narrative-director.
+- **P5. Executar diante de testemunha da vila.** (a) a vila só reage com testemunha a 15 tiles *(recomendada)*; (b) a vila sempre sabe (boato); (c) a vila nunca reage, só o povo.
+- **Pergunta aberta (revisão C20, emenda de D26).** Não há lobo na zona 2. Se o Leonardo aprovar a emenda da missão da Marta (raposas na Orla + 1 lobo solitário), este GDD registra esse lobo como exceção de missão (nível 3). **Padrão do rascunho (pendente):** raposas + 1 lobo solitário; até a confirmação, nada muda na tabela.
+- **Pergunta aberta (revisão C9 / V8, cura da Queima).** A resposta da rodada 1 foi ambígua: **D22 fica valendo por padrão** até confirmação. O musgo-de-veio (§3.10) "tira 3 de Exposição" contra a regra de classes/itens; a recomendação continua: virar ingrediente do unguento de resina.

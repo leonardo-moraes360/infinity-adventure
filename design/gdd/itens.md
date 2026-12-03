@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 system: Itens (armas, armaduras, consumíveis, materiais, circuitos, raridade, feitios, qualidade de artesão)
 depends_on: D3, D4, D13, D15, D16, D24, D25 (docs/design/sistemas-de-personagem.md)
@@ -39,9 +39,9 @@ Todo equipamento tem **procedência**, que define o vocabulário do nome e o pes
 | **Academia** (rúnica, nobre) | com Graça | carvalho, teixo, prata, runa, selo | Cajado rúnico de carvalho / de teixo; Orbe de cristal / Orbe selado; Grimório de estudante / Grimório anotado; Chapéu de aula; Cajado de folha / de folha antiga |
 | **Oficina** (feita por jogador) | todos | nome do artesão + grau | "Gibão encerado, bom — feito por Lia" |
 
-Regras: no texto do mundo, peças da Academia dizem "Graça"; peças de oficina e circuitos dizem "Corrente". Nenhum nome usa "arcano" (reservado às entidades). **Pergunta aberta P1** (registro dos nomes): padrão deste rascunho é o sóbrio de procedência acima.
+Regras: no texto do mundo, peças da Academia dizem "Graça"; peças de oficina e circuitos dizem "Corrente". Nenhum nome usa "arcano" (reservado às entidades). **Decidido (Leonardo, 2026-12-03, V16):** itens têm nome sóbrio pela procedência ("Machado de sapa"), como na tabela acima; o mundo entra na descrição do tooltip, não no nome. Skills mantêm os nomes de D5 (fora deste GDD).
 
-**Pergunta aberta (revisão 5.2, armas de fogo):** "Baioneta" supõe arma de fogo, que o mundo não definiu. Se não houver fuzil no canon, o nome muda (aqui e na Relíquia de 3.7). Decisão do Leonardo; o rascunho não muda o nome até lá.
+**Pergunta aberta (revisão 5.2, armas de fogo; padrão até o Leonardo confirmar):** armas de fogo são raras, só de oficiais e do front, e o jogador não as usa. Com esse padrão, "Baioneta" fica: é a lâmina avulsa de um fuzil de oficial, montada em cabo de trincheira (a descrição diz isso). Se o canon cortar o fuzil, o nome muda aqui e na Relíquia de 3.7.
 
 **Vocabulário (revisão N1, N5):** "Marcados" é termo do bestiário (bichos tocados pela Corrente). Por isso a raridade usa **Simples/Notável** (não Comum/Marcado) e os bônus de item se chamam **feitios** (não marcas); "Comum" fica só para o grau de artesão (D13). Nomes provisórios; os finais entram nas perguntas "nomes" e "raridade" já enviadas.
 
@@ -54,9 +54,9 @@ Quando um abate solta equipamento (chance por criatura, 3.6), a raridade é sort
 | Simples | 0 | texto claro | 55% |
 | Notável | 1 | ocre apagado | 35% |
 | Raro | 2 | aço azulado | 9% |
-| Relíquia | 2 + traço único | `latao_300` com selo/ícone próprio | 1% |
+| Relíquia | 2 + traço único | vermelho de lacre, sempre com selo/ícone próprio | 1% |
 
-A cor segue a paleta dessaturada (GUIA_DE_ESTILO). Na UI, ciano (`corrente`) é o único acento e vermelho (`carimbo`) é perigo/hostil; a Relíquia **não usa nenhum dos dois**, para não ler como "hostil", e se distingue pelo selo (revisão C32; ux §3.1). Relíquias são uma lista curta escrita à mão (3.7), não geradas.
+**Decidido (Leonardo, 2026-12-03, V17):** raridade em tons apagados; **só a Relíquia é vermelha**. Isso substitui a solução `latao_300` da revisão C32. Para não ler como "hostil" (`carimbo` é perigo na UI), a Relíquia usa um vermelho de **lacre** (mais escuro e menos saturado que `carimbo`; token a criar em `ux`) e **nunca aparece sem o selo** ao lado do nome; o vermelho sozinho, sem selo, continua significando perigo. Ciano (`corrente`) segue fora da raridade. Relíquias são uma lista curta escrita à mão (3.7), não geradas.
 
 ### 3.3 Feitios (bônus com efeito)
 
@@ -75,8 +75,12 @@ Substituem `BONUS_ROLLS`. Um feitio = atributo + nome curto que entra no nome do
 | Isolada | −15 a −25% Exposição ganha (morte e circuito) | cabeça, corpo | 1 / 0 |
 | Absorvente | +1 a +2 de Carga por abate | arma | 1 / 0 |
 | Rúnica | +8 a +12% dano de magias | arma | 0 / 2 |
+| Encerada | proteção de clima p = 0,25 contra `garoa` e `chuva` (4.6) | cabeça, corpo | 2 / 1 |
+| Velada | o portador com Graça perde metade da prioridade de alvo dos autômatos (4.7) | cabeça, corpo | 0 / 2 |
 
-Feitios que não servem ao nascimento do portador (Bento para sem Graça; Isolada e Absorvente para com Graça) ficam visíveis mas inertes, mostradas em cinza no tooltip.
+Feitios que não servem ao nascimento do portador (Bento e Velada para sem Graça; Isolada e Absorvente para com Graça) ficam visíveis mas inertes, mostradas em cinza no tooltip.
+
+**Velada (V6):** **Decidido (Leonardo, 2026-12-03, V6):** autômatos da guerra atacam primeiro quem tem Graça. A regra de alvo é do bestiário; daqui sai só a válvula de item, para não punir em excesso quem tem Graça: Velada (peças da Academia) corta pela metade o peso extra que a Graça dá na escolha de alvo. Não existe item que **aumente** o interesse dos autômatos pelo sem Graça; nenhum feitio novo pesa contra ele.
 
 ### 3.4 Viés de classe no drop
 
@@ -102,7 +106,8 @@ Consumíveis feitos: o grau multiplica o efeito (poção Boa cura 55 em vez de 5
 | Lobo / javali (zona 3) | 4% / 5% de equipamento | 0 |
 | Lobo / javali (zona 4) | 5% / 6% | 20% dos equipamentos que caem são tier 2 |
 | Urso | 15% | 40% dos equipamentos que caem são tier 2 |
-| Mercador (Otávio, quando abrir a loja) | Simples, sem feitio, preço 4.5 | não vende |
+| Mercador (Otávio, loja em 3.12) | Simples, sem feitio, grau Comum, preço 4.5 | não vende |
+| Espólio de povos (rendição, 3.13) | pela tabela da criatura (bestiário) | idem |
 | Forja (ofício) | receitas nível 1–19 | receitas nível 20+ |
 | Missões | itens fixos nomeados | arco do Cinzento (recompensa final) |
 
@@ -117,21 +122,25 @@ Cada uma: base tier 2, 2 feitios fixos e um traço. Caem só de urso (dentro do 
 
 ### 3.8 Materiais: todo material tem saída
 
-| Material | Saídas (ofício dono no GDD indicado) |
-|---|---|
-| Pele de lobo | Forja/armeiro: forro de gibão (2), capuz; mercador compra |
-| Couro | Forja: gibão encerado (3), bainha; construção: bolsa (+slots) |
-| Pele de urso | Forja: couraça de pele (tier 2); construção: saco de dormir |
-| Pena | Alquimia: penacho de rastreio (consumível); flechas se houver munição (fora de escopo) |
-| Carne, peixe, frutas, erva | Pet (D25), cozinha na fogueira (construções.md), alquimia |
-| Madeira | Forja (cabos), construção (fogueira, bancada) |
-| Resina de pinheiro (*novo*; onde e quanto: `bestiario-e-ecologia.md` §3.10, pinheiro da zona 4, 30%) | Isolante de circuito, Unguento de resina |
-| Cristal de Corrente | Carga (D24); acumulador de circuito |
-| Sucata de trincheira (*novo*, drop na zona 4, de autômatos e dos restos de guerra do mapa; nome único, revisão C15) | Condutor e nó de circuito; conserto feito por jogador |
+| Material | Saídas (ofício dono no GDD indicado) | V *(provisório)* | Venda ao Otávio |
+|---|---|---|---|
+| Pele de lobo | Forja/armeiro: forro de gibão (2), Capuz de pele de lobo (3.14) | 6 | 2 |
+| Couro | Forja: gibão encerado (3), Capa encerada (3.14), bainha; construção: bolsa (+slots) | 6 | 2 |
+| Pele de urso | Forja: couraça de pele (tier 2); construção: saco de dormir | 16 | 4 |
+| Pena | Alquimia: penacho de rastreio (consumível); flechas se houver munição (fora de escopo) | 2 | 1 |
+| Carne, peixe | Pet (D25), cozinha na fogueira (construções.md) | 3 | 1 |
+| Frutas | Pet, alquimia | 2 | 1 |
+| Erva | Alquimia (poções) | 4 | 1 |
+| Madeira | Forja (cabos), construção (fogueira, bancada) | 2 | 1 |
+| Resina de pinheiro (*novo*; onde e quanto: `bestiario-e-ecologia.md` §3.10, pinheiro da zona 4, 30%) | Isolante de circuito, Unguento de resina, cera da Capa encerada | 8 | 2 |
+| Cristal de Corrente | Carga (D24); acumulador de circuito | 12 | 3 |
+| Sucata de trincheira (*novo*, drop na zona 4, de autômatos e dos restos de guerra do mapa; nome único, revisão C15) | Condutor e nó de circuito; conserto feito por jogador | 4 | 1 |
+
+A coluna "Venda" aplica 4.5 (`max(1, round(0,25·V))`).
 
 **Este GDD é o dono do catálogo de materiais** (revisão C13): o bestiário só pode soltar o que está nesta tabela, e construções só pode custar o que está nela (revisão C16). Os materiais novos citados no bestiário (§3.5–3.7) entram aqui, com saída, antes de poderem cair. **Pergunta aberta (escopo, revisão C13):** quais entram no slice; a recomendação é um material próprio por espécie jogável até o 15, todos vendáveis, e os de autômatos e ecos só na região 15–22.
 
-Mercador compra todo material a preço baixo (4.5); é a válvula para o jogador travado por peso. **Pergunta aberta P2** (o mercador compra materiais?).
+**Decidido (Leonardo, 2026-12-03, V18):** o Otávio compra **todo material** a 25% do valor (4.5); é a válvula para o jogador travado por peso. Ele **não compra** equipamento, circuito nem consumível: equipamento que não serve vai para troca entre jogadores ou para o desmonte na forja (devolve material; receita no futuro `oficios.md`). Assim o drop de equipamento não vira fonte direta de ouro.
 
 ### 3.9 Consumíveis
 
@@ -149,6 +158,48 @@ Mercador compra todo material a preço baixo (4.5); é a válvula para o jogador
 ### 3.11 Desgaste visível
 
 Estados pelo percentual de durabilidade: Novo (≥80%), Gasto (40–79%), Avariado (1–39%), Quebrado (0, sem atributos, D16). O estado aparece no nome do tooltip e escurece a rampa `metal` da camada (sem arte nova).
+
+### 3.12 Loja do Otávio (V18)
+
+**Decidido (Leonardo, 2026-12-03, V18):** o Otávio vende poções, ferramentas e itens de tier 1, e compra materiais a 25%. Preço de venda = V (4.5), com o desconto de reputação da Vila de `npcs.md` (0/0/5/10%). Estoque infinito; sem flutuação de preço nesta rodada.
+
+| Grupo | Itens | Preço (V) |
+|---|---|---|
+| Poções | vida, mana, estamina | 15 cada |
+| Ferramentas | Foice / Vara de pesca / Machado de lenhador (`items.gd:105-109`) | 10 / 15 / 20 |
+| Armas tier 1 | todas as de `GameClasses.WEAPONS`, Simples, grau Comum, sem feitio | 40 |
+| Corpo tier 1 | Gibão encerado, Capa encerada, equivalentes da Academia | 35 |
+| Cabeça tier 1 | Elmo de chapa, Chapéu de aula, Capuz de pele de lobo | 25 |
+
+- **Primeira ferramenta de cada tipo é de graça** (hoje todas são, `player.gd:1163-1176`); a partir da segunda (perdeu, quebrou, vendeu a outro jogador) paga. Mantém o tutorial de coleta sem custo.
+- Não vende: tier 2, circuitos, Relíquias, materiais, Unguento (alquimia de jogador). Tier 2 fora da loja fecha o ciclo "ouro → arma melhor" (systems-index §4.4).
+
+### 3.13 Espólio de povos rendidos (V5)
+
+**Decidido (Leonardo, 2026-12-03, V5):** goblin, orc ou bruxa hostil que chega a 0 de vida **se rende**, e o jogador decide **matar ou poupar** (efeito na reputação: dono `npcs.md`/`missoes.md`; a rendição e a janela de escolha: dono `bestiario-e-ecologia.md`). Este GDD define o que cada escolha rende em itens:
+
+| Escolha | O que cai | Quando |
+|---|---|---|
+| **Matar** | drop do corpo pela tabela da criatura (equipamento, raridade 4.1, material do povo) | na hora, com reserva de loot (D3) |
+| **Poupar** | **tributo**: 1 material do povo garantido + ouro, valor esperado τ × o do drop do corpo (4.8); sem equipamento | na hora, entregue pelo rendido |
+
+- O baú do acampamento (espólio de lugar, bestiário P3) existe nas duas escolhas e não muda.
+- Padrão τ = 0,8: matar rende um pouco mais **agora**; poupar rende reputação. A diferença é pequena de propósito, para que a escolha seja de quem o jogador quer ser, não de cálculo. Ver pergunta de gosto G1.
+- Relíquia só cai do corpo (matar) ou de missão; tributo nunca tem Relíquia.
+
+### 3.14 Proteção contra clima (V12)
+
+**Decidido (Leonardo, 2026-12-03, V12):** o clima também afeta o combate. **O quanto** cada estado pesa (visão, estamina etc.) é de `cenario-e-mapa.md` (P2 de lá). Daqui sai só a proteção de item, que **reduz a penalidade, nunca a zera** (teto 0,75, fórmula 4.6):
+
+| Item / feitio | Slot | Proteção p | Contra | Troca |
+|---|---|---|---|---|
+| **Capa encerada** (nova, tier 1; couro + resina) | corpo | 0,50 | garoa, chuva | defesa de corpo −30% em relação ao Gibão encerado |
+| Gibão encerado | corpo | 0,25 | garoa, chuva | — |
+| **Capuz de pele de lobo** (novo, tier 1; pele de lobo) | cabeça | 0,40 vento; 0,15 chuva | vento, garoa, chuva | defesa de cabeça −30% em relação ao Elmo de chapa |
+| Feitio Encerada | cabeça, corpo | +0,25 | garoa, chuva | ocupa um feitio |
+
+- **Neblina e cinza não têm proteção de item** nesta rodada: neblina é leitura do mundo (visão), e o penacho de rastreio (3.8) é a resposta; cinza só existe na cicatriz ≥ 0,55 (região 15–22).
+- Proteções de peças diferentes somam; o mesmo feitio não repete no mesmo item (3.3), mas pode estar em cabeça e corpo.
 
 ## 4. Formulas
 
@@ -206,17 +257,61 @@ Mínimo 0,25 (Obra-prima Isolado), máximo 1,0 (Comum, igual a D24). Nunca zero:
 
 ### 4.5 Valor de item (compra e venda)
 
-`V = V_base · T · g · (1 + 0,4·M)`; compra no mercador = V; venda ao mercador = floor(0,25·V)
+`V = round(V_base · T · g · (1 + 0,4·M))`; compra no Otávio = V · (1 − d); venda ao Otávio (só materiais, V18) = `max(1, round(0,25·V))`
 
 | Símbolo | Tipo | Faixa | Descrição |
 |---|---|---|---|
-| V_base | int | arma 40, corpo 35, cabeça 25, circuito 60, poção 15, material 1–8 | valor de referência |
-| T | int | 1–2 | tier (materiais e poções: 1) |
-| g | float | 1,00–1,30 | grau (drops: 1,0) |
-| M | int | 0–3 | feitios |
-| V | int | 1–176 | preço |
+| V_base | int | arma 40, corpo 35, cabeça 25, circuito 60, poção 15, ferramenta 10–20, material 2–16 (tabela 3.8) | valor de referência |
+| T | int | 1–2 | tier (materiais, poções, ferramentas: 1) |
+| g | float | 1,00–1,30 | grau (drops e loja: 1,0) |
+| M | int | 0–3 | feitios (o traço de Relíquia conta 1) |
+| d | float | 0–0,10 | desconto de reputação (`npcs.md`) |
+| V | int | 2–176 | valor de referência do item |
 
-Mínimo 1 (material barato, venda arredonda para 0 → piso de 1). Referências de topo: circuito Obra-prima com feitio 60·1·1,3·1,4 ≈ 109; arma tier 2 Obra-prima com 1 feitio 40·2·1,3·1,4 ≈ 146; Relíquia (T2, M = 3 contando o traço) 40·2·1,0·2,2 = 176. O mercador compra Relíquias pelo valor de venda, mas nunca as revende. Exemplo: Gibão encerado Bom, Robusto → 35·1·1,1·1,4 = 53,9 → 54; venda 13.
+`round` arredonda meio para cima. V mínimo 2 (frutas, madeira, pena), máximo 176 (Relíquia T2, M = 3: 40·2·1,0·2,2). Venda mínima 1, máxima 4 (pele de urso). Topo feito por jogador: circuito Obra-prima com feitio 60·1·1,3·1,4 ≈ 109; arma tier 2 Obra-prima com 1 feitio 40·2·1,3·1,4 ≈ 146 (V aqui só ordena a troca entre jogadores; o Otávio não compra). Exemplos: Gibão encerado Simples na loja, reputação "De casa" → 35 · 0,95 = 33,25 → 33; pele de urso vendida → round(4,0) = 4.
+
+### 4.6 Proteção de clima
+
+`Pen_ef(e) = Pen(e) · (1 − min(P_max, Σ_i p_i(e)))`
+
+| Símbolo | Tipo | Faixa | Descrição |
+|---|---|---|---|
+| e | enum | estados de `cenario-e-mapa.md` §3.7 | clima da zona |
+| Pen(e) | float | definido em `cenario-e-mapa.md` | penalidade de combate do estado (ex.: −% de visão ou de regeneração de estamina) |
+| p_i(e) | float | 0–0,50 por peça | proteção da peça/feitio i contra e (3.14) |
+| P_max | float | 0,75 | teto da proteção somada |
+| Pen_ef | float | 0,25·Pen – Pen | penalidade aplicada |
+
+Mínimo 0,25·Pen (proteção no teto), máximo Pen (sem proteção). Nunca zero: o clima sempre pesa. Exemplo (Pen de chuva hipotética = −20% de regeneração de estamina): Capa encerada 0,5 + Capuz de pele de lobo 0,15 → 0,65 → −20 · 0,35 = −7%. Com Encerada no capuz: 0,9 → teto 0,75 → −5%.
+
+### 4.7 Feitio Velada (alvo dos autômatos)
+
+`W_alvo = W_base · (1 + b_G · v)`
+
+| Símbolo | Tipo | Faixa | Descrição |
+|---|---|---|---|
+| W_base | float | > 0 | peso de alvo do jogador (distância, ameaça; dono: bestiário) |
+| b_G | float | ≥ 0 (dono: bestiário) | bônus de prioridade por ter Graça (V6) |
+| v | float | 1 com Graça; 0,5 com Graça e Velada; 0 sem Graça | fator do portador |
+| W_alvo | float | W_base – W_base·(1 + b_G) | peso usado na escolha de alvo |
+
+Velada não empilha (uma peça basta; duas não dão v = 0). Exemplo com b_G = 1,0 (hipotético): com Graça ×2,0; com Velada ×1,5; sem Graça ×1,0. O sem Graça nunca ganha peso por causa de item.
+
+### 4.8 Tributo de povo poupado
+
+`EV_corpo = ḡ + c_eq · V̄_eq + Σ_m p_m · V_m`; `G_trib = max(0, round(τ · EV_corpo) − V_mat)`
+
+| Símbolo | Tipo | Faixa | Descrição |
+|---|---|---|---|
+| ḡ | float | ≥ 0 | ouro médio do corpo (tabela do bestiário) |
+| c_eq | float | 0–0,2 | chance de equipamento da criatura |
+| V̄_eq | float | 25–45 | V médio do equipamento sorteável (tier 1) |
+| p_m, V_m | float, int | 0–1, 2–16 | chance e V de cada material do corpo |
+| τ | float | 0,6–1,2 (padrão 0,8) | fração do valor do corpo que o tributo paga |
+| V_mat | int | 2–16 | V do material do povo garantido no tributo |
+| G_trib | int | ≥ 0 | ouro do tributo |
+
+Saída com piso 0 (se o material garantido já cobre τ·EV, o tributo é só o material). Exemplo (orc hipotético): ḡ 12, c_eq 0,10 · V̄_eq 45 = 4,5, material do povo V 8 com p 0,6 = 4,8 → EV_corpo = 21,3; τ 0,8 → 17; menos o material garantido (8) → **9 de ouro + 1 material**.
 
 ## 5. Edge Cases
 
@@ -228,15 +323,23 @@ Mínimo 1 (material barato, venda arredonda para 0 → piso de 1). Referências 
 - **Durabilidade máxima mudou pelo feitio Durável:** conserto usa a máxima da instância, não a do slot (`items.gd:228` passa a ler `data.dur_max` se houver).
 - **Circuito se parte ao desencaixar:** o ouro é cobrado mesmo assim; o servidor grava ouro e item na mesma transação.
 - **Unguento e Curandeira juntos:** o unguento só afeta ganho futuro; o tratamento continua por ponto.
-- **Venda de item equipado ou da missão ativa:** recusada; o servidor exige o item no inventário e fora de objetivo "entregar" em andamento.
-- **Mercador sem ouro infinito?** Mercador NPC tem ouro infinito; o limite é o preço baixo (25%).
+- **Venda de material de objetivo "entregar" em andamento:** recusada; o servidor exige que o material não esteja reservado por missão ativa. Venda de equipamento, circuito ou consumível: recusada sempre (V18; o Otávio só compra material).
+- **Ouro do Otávio:** infinito; o limite é o preço baixo (25%).
+- **Compra sem ouro ou sem espaço/peso:** recusada inteira; nenhum ouro sai. Ouro e item gravam na mesma transação.
+- **Primeira ferramenta grátis já usada e ferramenta vendida a outro jogador:** a próxima paga; o servidor guarda por personagem quais tipos já recebeu de graça.
+- **Rendido sem escolha:** se o jogador não decide em 20 s (janela do bestiário) ou sai de alcance, conta como **poupar** (tributo cai no chão com reserva). Ninguém mata por omissão.
+- **Grupo diverge (um poupa, outro mata):** vale a primeira escolha registrada no servidor; o tributo ou drop vai para a reserva de loot (D3) como de costume.
+- **Proteção de clima acima do teto:** soma truncada em 0,75; o tooltip mostra o valor bruto e "(teto)".
+- **Clima muda no meio do combate:** `Pen_ef` é recalculada no tick em que o estado muda (transição de `cenario-e-mapa.md`); não há acúmulo.
+- **Velada em sem Graça:** inerte, em cinza; `v` fica 0.
 
 ## 6. Dependencies
 
 - `classes.md` (armas por classe, D15) — viés 3.4.
 - `habilidades-e-efeitos.md` — feitios Ligeira, Rúnica, efeitos dos consumíveis, Exposição por circuito.
-- `bestiario-e-ecologia.md` — dono das chances de drop por criatura (poção incluída) e da flora (onde e quanto); consome o catálogo de 3.8.
-- `construcoes.md` — fogueira (comida), bolsas; `npcs.md` — loja do Otávio, ferreiro, desencaixe.
+- `bestiario-e-ecologia.md` — dono das chances de drop por criatura (poção incluída) e da flora (onde e quanto); consome o catálogo de 3.8. Dono da rendição dos povos (V5, janela de escolha) e da escolha de alvo dos autômatos (V6, `b_G` de 4.7).
+- `cenario-e-mapa.md` — estados de clima e `Pen(e)` de combate (V12); itens só define a proteção (3.14, 4.6).
+- `construcoes.md` — fogueira (comida), bolsas; `npcs.md` — loja do Otávio (3.12: lista e preços são daqui; diálogo e horário são de lá), desconto de reputação, efeito de reputação de poupar/matar, ferreiro, desencaixe.
 - `missoes.md` — recompensas nomeadas e Relíquias de missão.
 - `personagens-e-animacao.md` — escurecer rampa `metal` por desgaste; camada por tipo de arma.
 - `design/ux/interface-e-componentes.md` — tooltip com procedência, feitios, grau, artesão, estado.
@@ -255,6 +358,12 @@ Mínimo 1 (material barato, venda arredonda para 0 → piso de 1). Referências 
 | Corte de nível em Q | +20 | 10–30 | nível vs sorte |
 | Fator de venda | 0,25 | 0,15–0,35 | fonte de ouro pela venda |
 | Chance de partir ao desencaixar | 10% | 0–25% | risco de mexer no circuito |
+| Preços da loja (V_base) | 3.12 | ±30% | sumidouro principal de ouro (systems-index §4.3) |
+| V dos materiais | tabela 3.8 | 2–20 | fonte de ouro pela venda |
+| P_max (teto de proteção de clima) | 0,75 | 0,5–0,9 | quanto o equipamento apaga o clima |
+| p da Capa encerada | 0,50 | 0,3–0,6 | valor da capa contra a defesa perdida |
+| v com Velada | 0,5 | 0,25–0,75 | alívio do com Graça contra autômatos |
+| τ (tributo / corpo) | 0,8 | 0,6–1,2 | <1 tenta a matar; >1 premia poupar |
 
 Todos ficam em dados (`Items`/recurso externo), não no código.
 
@@ -269,3 +378,16 @@ Todos ficam em dados (`Items`/recurso externo), não no código.
 7. Nenhum `name` em `Items.DEFS` contém "arcano", "engenharia", "física" ou "ciência".
 8. Item antigo com `bonus` carrega e mostra o feitio equivalente, sem perder valor.
 9. Tooltip mostra procedência, raridade, feitios (inertes em cinza), grau, artesão e estado de desgaste (screenshot em `production/qa/evidence/`).
+10. Nome de Relíquia em vermelho de lacre aparece sempre com o selo; nenhuma outra raridade usa vermelho (screenshot).
+11. O Otávio aceita venda de todo material de 3.8 pelo valor da coluna "Venda" e recusa equipamento, circuito e consumível (teste por tabela).
+12. A loja lista exatamente os itens de 3.12; nenhum tier 2, circuito ou Relíquia está à venda; preço com desconto bate com 4.5 para as 4 faixas de reputação.
+13. `Pen_ef` ≥ 0,25·Pen para qualquer combinação de peças e feitios (teste com todas as combinações de 3.14).
+14. Com b_G fixo, `W_alvo` de um com Graça com Velada = W_base·(1 + 0,5·b_G); duas peças Veladas dão o mesmo valor; sem Graça com Velada = W_base.
+15. Em 10 000 rendições simuladas, o valor médio do tributo fica a ±5% de τ·EV_corpo (com ouro e material somados por V), e nenhum tributo contém equipamento.
+
+## Perguntas abertas (rodada 2)
+
+- **G1 (gosto, V5): poupar ou matar rende mais?** (a) matar rende um pouco mais agora, τ = 0,8 *(padrão)*; (b) paridade, τ = 1,0, a escolha é só moral e de reputação; (c) poupar rende mais, τ = 1,2, misericórdia premiada. Recomendação: (a), porque uma tentação pequena dá peso à escolha sem virar conta.
+- **G2 (gosto, V12): capa é peça de corpo ou slot próprio?** (a) Capa encerada ocupa o corpo e troca defesa por proteção *(padrão)*; (b) slot novo "capa", que soma com qualquer armadura (mais arte de camada e menos decisão). Recomendação: (a).
+- Armas de fogo: ver 3.1 (padrão do rascunho até o Leonardo confirmar).
+- Corte de materiais para o slice (revisão C13): ver 3.8.

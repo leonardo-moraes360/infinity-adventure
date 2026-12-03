@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 1)
+status: rascunho (brainstorm rodada 2)
 date: 2026-12-03
 system: habilidades-e-efeitos
 depends-on: design/gdd/classes.md, docs/design/sistemas-de-personagem.md (D5, D7, D8, D24)
@@ -47,14 +47,16 @@ Regras:
 1. Comando recebido durante preparo/recuperação de outra ação fica num **buffer de 0,2 s** e sai assim que possível (só o último comando).
 2. **Rolamento cancela** a recuperação de qualquer ação e o preparo de ações com `cancel` em `windup`/`any`. Cancelar no preparo **não** paga o custo e não inicia a recarga.
 3. Tomar dano não interrompe preparo (sem "interrupção" nesta rodada; fica para inimigos de elite).
-4. Deslocamentos (Rolamento, Investida, Recuo, Teleporte) acontecem ao longo de `active` (0,18 s *(provisório)*), em passos por tick no servidor; o cliente interpola. Invulnerabilidade do Rolamento cobre `active` + 0,1 s.
+4. Deslocamentos (Rolamento, Investida, Recuo, Teleporte) acontecem ao longo de `active` (0,18 s *(provisório)*), em passos por tick no servidor; o cliente interpola. Invulnerabilidade do Rolamento cobre `active` + 0,1 s. Rolamento tem `recover` 0,08 s (aterrissagem com squash) e esse é o único `recover` que o próprio Rolamento não cancela.
+5. **Guarda da esquiva (V9, animação cartum).** A animação expressiva (antecipação e squash marcados; `personagens-e-animacao.md` §3.4) cabe **dentro** dos tempos de regra; nunca os alonga. Para a esquiva contra o preparo mais curto do bestiário continuar possível: (a) toda ação com `windup` > 0,15 s tem `cancel` = `windup` ou `any`; (b) todo `recover` é cancelável por Rolamento (regra 2); (c) o trecho não cancelável mais longo de qualquer ação do jogador é ≤ 0,15 s. Com o preparo de 0,35 s dos enxames (bestiário §4) e 75 ms de latência, sobra ≥ 0,12 s de reação mesmo no pior caso; com o lobo (0,45 s), ≥ 0,22 s.
+6. **Hit-stop não prende o jogador:** comando recebido durante o hit-stop local entra no buffer; Rolamento encerra o hit-stop do atacante na hora (o servidor nunca pausa, §3.3).
 
 ### 3.2 Cadeia do ataque básico
 
 - **Corpo a corpo:** 3 golpes. Se o próximo básico chega até 0,8 s *(provisório)* após o anterior, avança na cadeia; senão volta ao 1º.
-  - 1º e 2º: dano ×1,0, hit-stop leve, empurrão 0,2 m.
-  - 3º (**fecho**): dano ×1,4, recarga ×1,4, hit-stop médio, empurrão da arma (F3), aplica **Desequilibrado** 1,0 s.
-  - **Preparo de regra × antecipação visual (revisão C5):** o básico do sem Graça tem `windup` = 0 (o servidor aplica o dano no quadro do comando; classes §3.1 regra 3). A antecipação é só visual: o cliente a comprime para ≤ 40 ms no 1º e 2º elos e usa a antecipação longa só no fecho e em skills com `windup` > 0 (`personagens-e-animacao.md` §3.4).
+  - 1º e 2º: `windup` 0, `recover` 0,10 s, dano ×1,0, hit-stop leve, empurrão 0,2 m.
+  - 3º (**fecho**): `windup` 0,12 s (`cancel` = `any`), `recover` 0,22 s (follow-through cartum), dano ×1,4, recarga ×1,4, hit-stop médio, empurrão da arma (F3), aplica **Desequilibrado** 1,0 s.
+  - **Preparo de regra × antecipação visual (revisão C5; V9):** o 1º e o 2º elo do sem Graça têm `windup` = 0 (o servidor aplica o dano no quadro do comando; classes §3.1 regra 3). A antecipação deles é só visual e comprimida a ≤ 40 ms; o exagero cartum desses elos vai para o contato (squash no alvo) e a recuperação. O fecho e as skills com `windup` > 0 usam a antecipação longa, que agora tem tempo de regra para caber (`personagens-e-animacao.md` §3.4 define os quadros).
 - **Distância (arco, besta, cajado, orbe, livro):** sem cadeia. A identidade vem do Pé firme (Arqueiro), do preparo da Graça e das combinações do Mago.
 - Pular a cadeia com uma skill não reinicia: a skill corpo a corpo conta como um elo (Golpe firme como 3º elo vira fecho com o bônus do fecho).
 
@@ -69,13 +71,15 @@ Só acontece quando o servidor confirma o acerto (o servidor manda `hit_seq` com
 6. **Tremor de câmera** só para o jogador local, só em hit-stop pesado e quando ele mesmo é atingido forte (≥ 15% da vida), amplitude baixa.
 7. **Variação de dano:** ±8% uniforme. Sem acerto crítico aleatório; o "crítico" do jogo é a **Brecha**: acertar alvo Atordoado, Preso ou Desequilibrado causa +20%.
 
-**Pergunta aberta P2** (peso do impacto): rascunho segue "pesado e legível" (hit-stop 40 a 140 ms, empurrão, tremor leve). Alternativas: leve e rápido (hit-stop ≤ 40 ms, sem tremor); mínimo (só número e piscar).
+8. **Squash no alvo (V9):** durante o hit-stop o alvo mostra o quadro de impacto achatado na direção do golpe e volta com stretch ao começar o empurrão. Só visual; quadros e amplitude são de `personagens-e-animacao.md` §3.4/§4.
+
+**Decidido (Leonardo, 2026-12-03; V10):** impacto **pesado e legível**: hit-stop curto de 40 a 140 ms (F2, teto 140 confirmado), empurrão e tremor leve de câmera nas condições do item 6. O teto do C3 está fechado.
 
 ### 3.4 Telegrafia
 
 - **Áreas do jogador:** marcador no chão no ponto e raio exatos, do lançamento até o dano, com anel que se fecha (enche) no tempo do `delay`; some 0,15 s depois do impacto com um clarão. Cor por skill; todas as skills ganham cor (§3.7).
-- **Graça:** brilho na mão durante o preparo (0,15 s), na cor da skill.
-- **Circuitos:** faíscas no braço durante o preparo (0,1 s) e um estalo seco; o personagem treme 1 quadro no fim (a Corrente cobra).
+- **Graça:** brilho na mão durante o preparo (0,18 s; classes §3.1), na cor da skill, com a postura de foco. Som **limpo** (V3).
+- **Circuitos:** faíscas no braço durante o preparo (0,1 s) e um estalo seco, som **sujo** (V3); o personagem treme 1 quadro no fim (a Corrente cobra). Ids e mixagem: `som.md`.
 - **Inimigos (contrato com a frente de IA):** todo ataque de inimigo tem preparo com pose clara; ataques que tiram ≥ 20% da vida têm preparo longo e marcador no chão. **Os tempos por criatura são de `bestiario-e-ecologia.md` §4** (dono; revisão C1); este GDD não os repete. Sem isso Rolamento, Guarda e Pé firme não têm valor.
 
 ### 3.5 Estados
@@ -116,7 +120,7 @@ Valores de preparo/recuperação em s *(provisórios)*. "Mantém" = números atu
 - Golpe firme: o "fecho" na hora. Preparo 0,12, rec. 0,2, médio, empurrão 1,0 m.
 - Rolamento: a única fuga universal e o cancelamento. Ativo 0,18; cancela recuperação de tudo. Em **Exausto** (estamina vazia, classes §3.1) o Rolamento **sai com custo zero e a recarga cheia** (revisão C7).
 - Fôlego: mantém; sem preparo.
-- Centelha: preparo 0,15, leve; cor branco-dourada.
+- Centelha: preparo 0,18 (o mesmo do básico com Graça), leve; cor branco-dourada.
 - Alento: preparo 0,3 (único com preparo longo: curar exige se expor), cancelável.
 
 **Guerreiro (Ímpeto)**
@@ -133,7 +137,7 @@ Valores de preparo/recuperação em s *(provisórios)*. "Mantém" = números atu
 
 **Mago (Afinidade)**
 - Bola de fogo: aplica Em brasa na explosão; preparo 0,2; médio; empurrão 0,6 m no raio.
-- Raio gélido: mantém o Lento; preparo 0,15; leve.
+- Raio gélido: mantém o Lento; preparo 0,18; leve.
 - Teleporte curto: mantém; ao chegar, 0,3 s de rastro que aplica Lento 20% em quem cruza.
 - Escudo arcano: mantém; quando o escudo quebra, empurra em volta 1,5 m (recompensa ficar na luta).
 
@@ -155,7 +159,27 @@ Valores de preparo/recuperação em s *(provisórios)*. "Mantém" = números atu
 - Vaso: mantém; zera o atraso de regeneração da estamina.
 - Fúria do Urso: mantém; durante o efeito, todo acerto corpo a corpo é hit-stop médio no mínimo.
 
-**Pergunta aberta P3** (nomes): os nomes do D5 são de fantasia genérica (Bola de fogo, Luz sagrada, Espírito lobo). O rascunho **mantém os nomes** (D5 aprovado) e muda só a descrição para o vocabulário do mundo (ex.: "a Graça arde na mão"). Alternativa: renomear com o léxico do Magicless (runas, Graça, vertentes), o que reabre o D5.
+**Decidido (Leonardo, 2026-12-03; V16):** as skills **mantêm os nomes do D5**; o vocabulário do mundo vai só na descrição (ex.: "a Graça arde na mão"). D5 não reabre.
+
+### 3.8 Clima no combate (V12)
+
+**Decidido (Leonardo, 2026-12-03; V12):** o clima também afeta o combate. Estados de clima e sorteio: `cenario-e-mapa.md` §3.7/§4.4 (dono); este GDD é o dono dos efeitos de combate. Números *(provisórios)*:
+
+| Clima | Visão / percepção | Projéteis | Estamina | Graça (mana) e Corrente (circuitos) |
+|---|---|---|---|---|
+| limpo, nublado | — | — | — | — |
+| neblina | percepção de inimigo ×0,75; nomes e barras de vida a mais de 8 m somem | alcance ×0,9 | — | — |
+| garoa | — | — | regen ×0,9 | Em brasa dura ×0,75 |
+| chuva | percepção de inimigo ×0,85 | arco/besta alcance ×0,85 | regen ×0,85 | Em brasa dura ×0,5; Descarga raio ×1,2 |
+| vento | — | velocidade de projétil ×0,9 | — | `calm_delay` +0,5 s |
+| cinza | percepção de inimigo ×0,85 | — | — | mana em Calma ×0,85; Lâmina carregada e Descarga efeito ×1,1 |
+
+Regras:
+1. **Simétrico:** valem para jogadores e inimigos (percepção, alcance e velocidade dos projéteis inimigos também).
+2. **Tetos:** nenhum multiplicador de penalidade abaixo de ×0,8 nem bônus acima de ×1,2 por eixo; o clima nunca muda preparo de inimigo, telegrafia (marcadores, poses, brilho de preparo e sons de aviso ficam sempre visíveis e audíveis), invulnerabilidade, custo ou recarga.
+3. **Equilíbrio de nascimento (V3, V6):** cada clima penaliza no máximo um dos dois recursos; garoa e chuva pesam na estamina, vento e cinza na Graça, para não empilhar castigo num lado só.
+4. O ícone do clima atual aparece no HUD com o efeito em uma linha (desenho: UX).
+5. Transição de clima (`T_TRANSICAO`, cenário §4.4): o efeito muda de uma vez no meio da transição, nunca no meio de uma ação já iniciada (a ação usa o valor do seu início).
 
 ## 4. Formulas
 
@@ -164,13 +188,15 @@ Valores de preparo/recuperação em s *(provisórios)*. "Mantém" = números atu
 A = `attack_power()` (8 a ~80); arma(c) = `0,6 + 0,4 × c` no básico (c = cadência da arma, valores em classes §3.4/F2) e 1,0 em skills; m = multiplicador da skill (1,0 a 3,5); e = elo da cadeia (1,0 ou 1,4 no fecho); g = assinatura de classe (Ímpeto, Pé firme, transbordar; valores em classes F4, F5 e §3.1; 1,0 sem assinatura); v ∈ [0,92; 1,08]; B = 1 se Brecha; T = 1 se Trinca (combo do Mago, classes F6). Mínimo 1. Classes define o valor de cada multiplicador; a fórmula é só esta.
 Ex.: Guerreiro nível 20 (A = 52), Golpe esmagador rank 1 (m = 2,5, arma 1,0, g = 1,0), alvo Desequilibrado, v = 1,0: 52 × 2,5 × 1,2 = 156.
 
-**F2. Hit-stop (ms)** (fonte única; `personagens-e-animacao.md` só aplica o valor recebido em `hit_seq`; revisão C3; o teto final depende da P2 "peso do impacto"). `hs = clamp(40 + 30 × (m × e − 1), 40, 140)`; leve fixa 40, médio piso 70, pesado piso 100. Ex.: fecho do básico (1,4) = 52 → médio = 70; Golpe esmagador 2,5 = 85 → pesado = 100; rank 5 (3,5) = 115.
+**F2. Hit-stop (ms)** (fonte única; `personagens-e-animacao.md` só aplica o valor recebido em `hit_seq`; revisão C3; teto 140 decidido em V10). `hs = clamp(40 + 30 × (m × e − 1), 40, 140)`; leve fixa 40, médio piso 70, pesado piso 100. Ex.: fecho do básico (1,4) = 52 → médio = 70; Golpe esmagador 2,5 = 85 → pesado = 100; rank 5 (3,5) = 115.
 
 **F3. Empurrão (m).** `kb = k_skill × k_arma ÷ massa`. k_arma *(provisório)*: adagas 0,6; espada 1,0; porrete 1,1; lança 0,9; machado 1,4; projéteis 0,5. massa: lobo 1,0; javali 1,6; urso 3,0. Ex.: fecho de machado (0,8 m base) num lobo = 1,12 m; num urso = 0,37 m.
 
 **F4. Rendimento decrescente.** `dur_efetiva = dur × [1; 0,5; 0][n]`, n = controles duros aplicados durante a mesma Resistência (4 s).
 
-**F5. Em brasa.** `dps = 0,15 × A_autor` por 3 s → 45% de A no total. Bola de fogo rank 1 (m 1,4) + Em brasa = 1,85 A no alvo principal.
+**F5. Em brasa.** `dps = 0,15 × A_autor` por `3 × k_brasa` s (k_brasa do clima, §3.8) → 45% de A no total sem chuva. Bola de fogo rank 1 (m 1,4) + Em brasa = 1,85 A no alvo principal; sob chuva, 1,4 + 0,225 = 1,625 A (o Mago ainda tem gelo e Trinca, então a chuva muda a escolha sem anular a classe).
+
+**F6. Clima.** `valor_efetivo = valor_base × k_clima[estado][eixo]`, com `k ∈ [0,8; 1,2]` (§3.8 regra 2); aditivos (`calm_delay` +0,5 s) ficam fora do multiplicador e têm teto de +0,5 s. Ex.: percepção do lobo 8 tiles na neblina = 6 tiles; alcance de flecha 10 m na chuva = 8,5 m.
 
 ## 5. Edge Cases
 
@@ -187,6 +213,11 @@ Ex.: Guerreiro nível 20 (A = 52), Golpe esmagador rank 1 (m = 2,5, arma 1,0, g 
 - **Degenerado: travar com controle em grupo.** F4 limita a ~1,5× a duração do primeiro controle a cada 4 s por alvo.
 - **Rolamento em Exausto:** sai com custo zero e recarga cheia (6 s); contra matilha, travar a única fuga seria frustração, não decisão (revisão C7).
 - **Degenerado: cancelar recuperação sempre com Rolamento.** Custa 15 de estamina/mana e tem recarga 6 s; aceitável e é expressão de habilidade (Sirlin: domínio saudável).
+- **Esquiva no meio do fecho:** Rolamento no `windup` de 0,12 s do fecho cancela sem custo e a cadeia volta ao 1º elo.
+- **Lobo começa o preparo durante um hit-stop de 140 ms:** o servidor não pausou; o Rolamento encerra o hit-stop local e sai (§3.1 regra 6), então o hit-stop não consome janela de esquiva.
+- **Clima muda com Em brasa ativo:** o tempo restante não é recalculado; só novas aplicações usam o novo k.
+- **Degenerado: lutar só sob chuva com Descarga (raio ×1,2).** O clima dura 900 s por janela e não é escolhido pelo jogador; aceitável como variação, não estratégia dominante.
+- **Degenerado: puxar inimigos para a neblina para fugir.** A percepção de inimigo cai, mas o leash e a perseguição de quem já tem aggro não mudam; o efeito só vale para detectar novos alvos.
 - **Degenerado: só usar o fecho via Golpe firme.** Golpe firme tem recarga 4 s; o fecho do básico continua mais frequente.
 
 ## 6. Dependencies
@@ -201,7 +232,11 @@ Ex.: Guerreiro nível 20 (A = 52), Golpe esmagador rank 1 (m = 2,5, arma 1,0, g 
 - `SkillFx`: marcador com duração = `delay`, cores para todas as skills, clarão no impacto.
 - `FloatingText`: tamanhos e cores para Brecha/Trinca; "Resiste".
 - Sfx: `ataque_acerto` por peso (3 variantes), estalo de circuito.
-- classes.md: assinaturas e ritmo de recurso consomem estes eventos.
+- classes.md: assinaturas e ritmo de recurso consomem estes eventos; F1b/F3b consomem os multiplicadores de clima de §3.8.
+- `cenario-e-mapa.md` §3.7/§4.4: dono do estado de clima (determinístico); a "Pergunta aberta P2 (peso do clima)" de lá é respondida por V12 e os efeitos de combate são deste GDD (§3.8).
+- `bestiario-e-ecologia.md`: percepção e projéteis de inimigo aplicam F6; preparos não mudam com o clima.
+- `personagens-e-animacao.md` §3.4: antecipação e squash cartum dentro de `windup`/`recover` (§3.1 regra 5); squash no alvo durante o hit-stop.
+- UX: ícone de clima com efeito em uma linha.
 
 ## 7. Tuning Knobs
 
@@ -219,6 +254,11 @@ Ex.: Guerreiro nível 20 (A = 52), Golpe esmagador rank 1 (m = 2,5, arma 1,0, g 
 | Em brasa | 15%/s, 3 s | 10–25%, 2–5 s | curva |
 | ativo do deslocamento | 0,18 s | 0,12–0,3 | feel |
 | preparo do inimigo | ver `bestiario-e-ecologia.md` §4/§7 (dono) | — | feel |
+| fecho: windup / recover | 0,12 / 0,22 s | 0,08–0,16 / 0,15–0,3 | feel |
+| recover 1º/2º elo; Rolamento | 0,10 / 0,08 s | 0,05–0,15 / 0–0,1 | feel |
+| trecho não cancelável máx. | 0,15 s | 0,1–0,15 (teto) | gate |
+| multiplicadores de clima | §3.8 | 0,8–1,2 (teto) | curva |
+| calm_delay extra no vento | +0,5 s | 0–0,5 | curva |
 
 ## 8. Acceptance Criteria
 
@@ -232,8 +272,14 @@ Funcionais (`tests/unit/skills/`, `tests/unit/status_effects/`):
 - Com semente fixa, a variação de dano fica em [0,92; 1,08] × base; sem crítico aleatório.
 - Golpe que erra não toca `ataque_acerto` nem gera hit-stop.
 - Empurrão contra parede nunca deixa o alvo em célula não andável.
+- Varredura de `Skills.DEFS` e `Combat.PATTERNS`: toda ação com `windup` > 0,15 s tem `cancel` em `windup` ou `any`; nenhum trecho não cancelável passa de 0,15 s.
+- Rolamento enviado durante hit-stop local sai no tick seguinte (o hit-stop não atrasa o comando).
+- Tabela de clima em dados: todo multiplicador está em [0,8; 1,2]; nenhum clima altera `windup` de inimigo, custo ou recarga.
+- Sob chuva, alcance de flecha = 0,85 × base e Em brasa dura 1,5 s; sob neblina, percepção do lobo = 0,75 × base.
 
 Experienciais (teste de jogo; evidência em `production/qa/evidence/`):
 - Gravação lado a lado antes/depois: 3 de 3 observadores dizem que o "depois" tem mais peso.
 - Jogadores conseguem esquivar de pelo menos metade das mordidas de lobo depois de 5 min (exige preparo do lobo).
 - Ninguém relata "não sei se acertei".
+- Com a animação cartum ligada, a taxa de esquiva de mordida de lobo não cai em relação à versão sem cartum (mesmo teste de 5 min).
+- Teste em cada clima (3 pessoas): todos percebem a mudança de clima no combate e ninguém relata "não consigo lutar com este tempo".
