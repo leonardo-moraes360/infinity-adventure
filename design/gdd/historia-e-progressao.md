@@ -95,7 +95,7 @@ ganha uma entrada por nome ouvido; juntar todos dá um título ("Quem ouviu todo
 
 | Cap. | Nível | Lugar | Beats (missões em `design/gdd/missoes.md`) | Fecha com |
 | --- | --- | --- | --- | --- |
-| 1. Os que voltam | 1–4 | Vila, Campos, Orla das Raízes | Feridos de veias escuras na enfermaria da Ilsa; lenha, ervas, peixe; o galinheiro da Marta atacado **por raposas e um lobo solitário na Orla**; o lobo tem cinza queimada no pelo | Item de pista "Pelo chamuscado", entregue ao guarda |
+| 1. Os que voltam | 1–4 | Vila, Campos, Orla das Raízes | Feridos de veias escuras na enfermaria da Ilsa; lenha, ervas, peixe; o galinheiro da Marta atacado **por lobos jovens que desceram às bordas da Orla** (D26: 3 lobos, nível 2; V21); um deles tem cinza queimada no pelo | Item de pista "Pelo chamuscado", entregue ao guarda |
 | 2. As raízes | 4–8 | Orla → Floresta das Bruxas | Seguir rastros; achar 3 amuletos de galho; posto de suprimento abandonado; à noite, a Clareira da Lua: a bruxa conta a camada 3. **Escolha:** entregar um amuleto ao guarda ou devolvê-lo à bruxa | Reputação inicial com a Vila ou as Raízes; o nome "galho que secou" |
 | 3. Cinza nos pinheiros | 8–12 (começa no Mirante, nas Colinas, nos níveis 8–10; entra no Pinheiral a partir do 10; revisão C21) | Mirante, depois Pinheiral das Cinzas | O despacho imperial no Mirante abre o capítulo (camada falsa); trincheiras rasas e cristal partido; escoltar lenhadores; o "Lobo chamuscado" (elite, alvo de passo `matar_alvo_de_passo`, o mesmo de `missoes.md` §3.6; revisões C22/C29) que foge para leste; primeiro sonho obrigatório da bruxa para os com Graça | Localização da Pedra do Uivo |
 | 4. A Pedra do Uivo | 12–15 | Pedra do Uivo | Preparar o rito com a bruxa (coleta); o Cinzento (chefe de grupo, opcional) **ou** o rito de acalmar; **Desfecho** (§3.5) | Resolução + volta ao Mestre |
@@ -203,10 +203,14 @@ Ver `design/gdd/missoes.md` §3.2.
 - **Meta de XP por missões até o 15:** `XP_missões ≈ 0,5 × total_xp_for_level(15) = 5.250`
   *(provisório)*. Divisão: arco principal 3.800, secundárias 1.100, quadro ~350 no ritmo de 1
   contrato por sessão.
-- **Ritmo-alvo** *(provisório)*: cap. 1 = 30 min, cap. 2 = 50 min, cap. 3 = 1 h 10, cap. 4 =
-  50 min (≈ 3 h 20 de missões dentro de ~6 h até o 15).
-  **Decidido (Leonardo, 2026-12-03; V19):** tempo até o nível 15 fixado em **~6 h** (revisão
-  C18). Os tempos por capítulo acima valem como estão; a fração de XP de missões (0,5) não muda.
+- **Ritmo-alvo** *(provisório)*: cap. 1 = 45 min, cap. 2 = 1 h 20, cap. 3 = 2 h, cap. 4 =
+  1 h 25 (≈ 5 h 30 de missões dentro de 10 h até o 15; o resto é caça livre, ofício e
+  exploração).
+  **Decidido (Leonardo, 2026-12-03; V19, corrigido às 14:54Z):** tempo até o nível 15 fixado em
+  **10 h** (substitui o rascunho de ~6 h; revisão C18). A curva `100 × nível` não muda e a fração
+  de XP de missões (0,5 → 5.250 XP) também não; quem absorve as horas a mais é a XP por abate
+  (`k_xp_abate` = 0,10 em `bestiario-e-ecologia.md` §4; alvos por faixa em `economia.md` §3.4:
+  4,4 / 6,0 / 7,8 XP por abate). Os capítulos foram esticados mais ou menos na proporção (≈ ×1,65).
 - **Limiar de sonho:** fragmento `i` (1..6) exige `Exposição ≥ 15 + 10 × i` *(provisório)*:
   25, 35, 45, 55, 65, 75.
 
@@ -220,7 +224,7 @@ Ver `design/gdd/missoes.md` §3.2.
 | `limiar(i)` | int | 25–75 no padrão; teto 100 (Exposição) | Exposição mínima para o fragmento `i` |
 
 Ex.: `f_missões` 0,5 × 10.500 = 5.250 XP. Ex.: fragmento 4 → 15 + 10 × 4 = 55; um jogador com
-Exposição 50 já viu os fragmentos 1–3. Ex. de ritmo: 30 + 50 + 70 + 50 = 200 min ≈ 3 h 20.
+Exposição 50 já viu os fragmentos 1–3. Ex. de ritmo: 45 + 80 + 120 + 85 = 330 min = 5 h 30.
 
 ## 5. Edge Cases
 
@@ -259,7 +263,7 @@ Exposição 50 já viu os fragmentos 1–3. Ex. de ritmo: 30 + 50 + 70 + 50 = 20
 - Instância leve por jogador/grupo (a mesma do alvo de passo) também para o rito.
 - HUD: códex e janela de sonho.
 - `cenario-e-mapa.md` §3.8: arena e Círculo do Rito do desfecho do Cinzento.
-- `economia.md` §3.4: tempos por faixa validados contra a meta de ~6 h até o 15 (V19) e o XP por nível daqui.
+- `economia.md` §3.4: tempos por faixa validados contra a meta de 10 h até o 15 (V19 corrigida, 2026-12-03) e o XP por nível daqui.
 
 ## 7. Tuning Knobs
 

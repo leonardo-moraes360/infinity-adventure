@@ -175,12 +175,14 @@ carta do filho da Marta (`falar` + `ir` ao cemitério), o pega-pega da Lia (`seg
 vila), a enfermaria da Ilsa (`oficio`: truta à noite), a manivela do portão (`usar_em`, Bruno),
 o ex-soldado no posto (`escoltar`), a viúva do moleiro (`entregar` trigo), o curral (`guiar`
 um javali com isca), a colmeia (`matar` urso em `onde`). As 5 atuais entram como passos: "Lenha",
-"Ervas" e "Peixe" no cap. 1; "Galinheiro" muda para raposas e um lobo solitário da Orla;
-"Rastros do Cinzento" vira o início do cap. 2.
+"Ervas" e "Peixe" no cap. 1; "Galinheiro" fica como no D26 (3 lobos, nível 2), agora caçados
+nas bordas da Orla; "Rastros do Cinzento" vira o início do cap. 2.
 
-**Decidido (Leonardo, 2026-12-03; V21; emenda de D26, revisão C20):** o "Galinheiro" da Marta
-deixa de pedir os 3 lobos do D26 original e passa a pedir **raposas + 1 lobo solitário** nascido
-como alvo de passo na Orla (nível 3; exceção de missão registrada em `bestiario-e-ecologia.md`).
+**Decidido (Leonardo, 2026-12-03; V21, corrigido às 14:54Z; revisão C20):** **sem emenda de
+D26.** O "Galinheiro" da Marta pede os **3 lobos** do D26 (missão nível 2). O conflito de faixa
+(lobo só nascia em 4+) se resolve no mundo: a Orla ganha **lobos jovens** (nível 2–3, sozinhos ou
+em dupla, só nas bordas com a Floresta; `bestiario-e-ecologia.md` §3.5). O objetivo `matar`
+aceita lobo jovem e lobo comum. Não há alvo de passo nem exceção de missão para isso.
 
 ### 3.9 Rendição de povos: poupar ou executar
 

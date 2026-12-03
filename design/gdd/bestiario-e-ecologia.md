@@ -101,6 +101,7 @@ Zonas: 2 Orla 1–4, 3 Floresta das Bruxas 4–10, 4 Pinheiral das Cinzas 10–1
 | Veado | 2, 3 | 3–6 | presa, manada (2–4), alarme; diurno | — | couro 80%, carne 80%, galhada 25% |
 | Cobra | 3, 5 (Remanso) | 4–7 | revida, territorial; diurna | controle (veneno: lento 3 s) | glândula de veneno 40% |
 | Javali | 3, 4, 6 (pedreira) | 5–10 | revida, manada (1–3); sempre | bruto (investida em linha, preparação de 0,8 s) | couro 80%, carne 90%, presa de javali 30%, cristal 10% (D24), circuito 4% (D24) |
+| Lobo jovem *(V21)* | 2 (só bordas com a zona 3) | 2–3 | o lobo (L_base 5) em nível baixo: sozinho ou em dupla, **sem matilha nem alfa**; foge com < 30% de vida; densidade baixa (peso 5% da `SpawnTable` da zona 2, no máximo 2 vivos por âncora de borda); mais visto ao anoitecer; nunca Marcado | enxame fraco (preparação de 0,45 s, como o lobo) | os do lobo (D24 inalterado); `GOLD_DROP` 2–5 |
 | Lobo | 3, 4 | 5–12 | predador, matilha (2–5), evita urso; sempre, mais ousado à noite (§3.2) | enxame (preparação de 0,45 s) | pele de lobo 70%, carne 50%, cristal 15% (D24), circuito 4% (D24) |
 | Urso | 4, 6 | 11–15 | territorial; diurno, dorme à noite | bruto (patada de 1,0 s) | pele de urso, carne 3, livro 10%, cristal 50% (D24), circuito 25% (D24) |
 | Lobo Marcado | 4 (em 3 só como alvo de passo, §4) | 10–15 | matilha, atraido_carga; sempre | elite de matilha | drops do lobo **mais** um adicional: cristal +40%, veia de Corrente 20% |
@@ -197,14 +198,14 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - Animais **não soltam poção** (`POTION_DROP_CHANCE = 0` para fauna). Poção vem de caixas de suprimento, acampamentos, missões e alquimia. O lobo fica com 10% até a alquimia existir *(provisório)*.
 - Cada espécie solta **um material próprio** com uso declarado (alquimia, forja ou missão), além de carne ou couro. **O catálogo de materiais é de `itens.md` §3.8**: este GDD só pode soltar o que está lá. Materiais citados aqui que ainda não estão no catálogo são provisórios até entrarem em itens (revisão C13).
 - **Corte do slice (revisão C13, fechado na rodada 3, economy-designer; lista em `itens.md` §3.8).** Até o nível 15 as tabelas de §3.5–§3.6 soltam só o catálogo; as chances ficam as mesmas, com estas substituições: coelho perde a pele de coelho (só carne); corvo perde a pena negra; coruja solta pena no lugar do olho de coruja; veado perde a galhada; cobra solta **couro 40%** no lugar da glândula de veneno; Lobo Marcado troca a veia de Corrente por **cristal +20%** (somado ao +40%); autômatos raros da zona 4 soltam **sucata de trincheira** no lugar de arame, engrenagem e núcleo de andador, e **cristal** no lugar do cristal rachado (circuitos inalterados). Cardo-cinza, mel, junco e cogumelo-de-trincheira não nascem no slice. Pele de raposa, presa de javali, bolota, raiz-de-bruxa, flor-da-lua, resina e musgo-de-veio ficam.
-- **Ouro:** `GOLD_DROP` e o multiplicador `k_ouro_abate` = 0,7 são de `economia.md` §4.1; caixas de suprimento e baús de acampamento cabem no orçamento de `economia.md` §3.7 (≤ 40 ouro/h na faixa 10–15).
+- **Ouro:** `GOLD_DROP` e o multiplicador `k_ouro_abate` = 0,65 (recalculado para 10 h, 2026-12-03) são de `economia.md` §4.1; caixas de suprimento e baús de acampamento cabem no orçamento de `economia.md` §3.7 (≤ 40 ouro/h na faixa 10–15).
 - **Cristal e circuito seguem D24** nos animais comuns (lobo, javali, urso; tabela §3.5). Marcados, autômatos e ecos ganham chances **adicionais**; migrar as fontes para fora dos animais seria emenda de D24 (revisão C10).
 
 ## 4. Formulas
 
 - Nível: `L = randi_range(zmin, zmax)`, com peso 2× nos dois terços de baixo da faixa.
-- `d = L − L_base(espécie)`. Vida `= hp_base × (1 + 0,12·d)`; dano `= dmg_base × (1 + 0,08·d)`; XP `= xp_base × (1 + 0,15·d)` *(provisório)*.
-- Exemplo: lobo (base nível 5, 30 de vida, 7 de dano, 40 de XP) no nível 10: d = 5, vida 30 × 1,6 = 48, dano 7 × 1,4 ≈ 10, XP 40 × 1,75 = 70. Se for Marcado: 72 de vida, 12 de dano, 140 de XP.
+- `d = L − L_base(espécie)`. Vida `= hp_base × (1 + 0,12·d)`; dano `= dmg_base × (1 + 0,08·d)`; XP `= round(xp_base × (1 + 0,15·d) × k_xp_abate)`, com `k_xp_abate` = **0,10** *(provisório; 2026-12-03, V19 corrigida para 10 h)*. Os `xp_base` ficam como estão; `k_xp_abate` é o knob que põe a XP média por abate nos alvos de `economia.md` §3.4 (4,4 / 6,0 / 7,8 nas faixas 1–5 / 5–10 / 10–15), já que a curva `100 × nível` é fixa e metade da XP até o 15 vem de missões.
+- Exemplo: lobo (base nível 5, 30 de vida, 7 de dano, 40 de XP) no nível 10: d = 5, vida 30 × 1,6 = 48, dano 7 × 1,4 ≈ 10, XP round(40 × 1,75 × 0,10) = 7. Se for Marcado: 72 de vida, 12 de dano, 14 de XP. Lobo jovem nível 2: d = −3, vida 30 × 0,64 ≈ 19, dano 7 × 0,76 ≈ 5, XP round(40 × 0,55 × 0,10) = 2.
 - Marcado: vida ×1,5, dano ×1,2, XP ×2. Chance de nascer Marcado: zona 2: 0, zona 3: 0 (o lobo marcado da história nasce ali só como alvo de passo, para quem tem o passo depois do cap. 2; revisão C29), zona 4: 12%, Campo de Cinzas: 35%.
 - Atração pela Carga (só contra jogador sem Graça): `aggro = aggro_base + Carga / 25` tiles, até +4.
 - Moral da matilha: recua para o `home` quando `vivos / iniciais < 0,5` **e** o alfa está morto, ou quando um membro sozinho fica com menos de 25% de vida.
@@ -260,6 +261,7 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 | Knob | Padrão | Faixa segura | Afeta |
 | --- | --- | --- | --- |
 | coeficientes de vida, dano e XP por nível | 0,12 / 0,08 / 0,15 | 0,05–0,20 | curva de dificuldade dentro da faixa |
+| `k_xp_abate` (multiplicador global de XP de abate) | 0,10 | 0,08–0,13 | tempo até o 15 (V19: 10 h); 0,13 encurta para ≈ 8,5 h, 0,08 alonga para ≈ 11 h |
 | chance de Marcado (zona 4) | 12% | 5–20% | raridade e farm de cristal |
 | `CARGA_DIV` e teto | 25, +4 | 15–40, +2 a +6 | risco de andar carregado |
 | `windup` padrão | 0,5 s | 0,3–0,8 | legibilidade do combate |
@@ -284,7 +286,7 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 2. Um lobo com fome a menos de 10 tiles de um veado o persegue sem nenhum jogador perto. O veado e os veados a até 6 tiles fogem.
 3. Numa matilha de 4 que vê o jogador, os lobos chegam por ângulos diferentes (no mínimo 60° entre dois deles). Morto o alfa e com 2 de 4 vivos, os restantes voltam ao `home`.
 4. O jogador que sai do alcance durante a preparação não leva dano (teste unitário do acerto no fim da preparação).
-5. Lobos na zona 3 nascem com nível entre 5 e 10 e na zona 4 entre 10 e 12; vida e XP seguem §4 (teste unitário com RNG semeado). A preparação do lobo dura 0,45 s.
+5. Lobos jovens na zona 2 nascem só em âncoras de borda com a zona 3, com nível 2–3, em grupos de 1–2, no máximo 2 vivos por âncora, e nunca Marcados (V21). Lobos na zona 3 nascem com nível entre 5 e 10 e na zona 4 entre 10 e 12; vida e XP seguem §4 (teste unitário com RNG semeado). A preparação do lobo dura 0,45 s.
 6. As zonas 5 e 6 têm âncoras e mobs (Campos: coelho, pássaro, raposa, cobra no Remanso; Colinas: javali, corvo, urso).
 7. Matar 100 coelhos não solta nenhuma poção.
 8. Um Lobo Marcado percebe um jogador sem Graça com Carga 100 a `aggro_base + 4` tiles e um jogador com Graça só a `aggro_base`.
@@ -303,5 +305,5 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - **P3. Derrota de humanoides dos povos.** **Decidido (Leonardo, 2026-12-03):** rendição, e o jogador escolhe poupar ou executar, com reputação (§3.8).
 - **P4. O selo de passe pode ser achado?** **Decidido (Leonardo, 2026-12-03; V26):** não. O selo de passe é só lore, descoberto em documentos; nenhum item, Relíquia ou missão muda a regra de alvo dos autômatos (§3.6).
 - **P5. Executar diante de testemunha da vila.** **Decidido (Leonardo, 2026-12-03; V23):** a vila só reage se houver NPC da vila a até 15 tiles (como §3.8); sem testemunha, só a reputação com o povo muda. O som da execução (aguda e alta, depois silêncio sepulcral) está em `som.md` §3.5.
-- **Marta (revisão C20, emenda de D26).** **Decidido (Leonardo, 2026-12-03; V21):** a missão da Marta pede raposas na Orla + 1 lobo solitário. Este GDD registra esse lobo como **exceção de missão** (nível 3, Orla): nasce só como alvo de passo de `missoes.md` §3.8, não entra na `SpawnTable` da zona 2, que continua sem lobo.
+- **Marta (revisão C20).** **Decidido (Leonardo, 2026-12-03; V21, corrigido às 14:54Z):** **pôr lobos na Orla**; a missão da Marta (D26: 3 lobos, nível 2) fica como está, **sem emenda de D26**. A zona 2 ganha o **lobo jovem** na `SpawnTable` (§3.5: nível 2–3, 1–2 por grupo, só nas bordas com a Floresta, peso 5%, nunca Marcado). Não há mais exceção de missão nem lobo solitário nascido para o passo. Em ecologia, são lobos novos expulsos das matilhas da Floresta, que descem até onde há galinha e coelho. **Ponto a vigiar:** o lobo jovem herda as chances de cristal 15% e circuito 4% do lobo (D24 sem mudança); se o circuito no nível 2–3 pesar demais no playtest, cortá-lo no lobo jovem seria emenda de D24.
 - **Cura da Queima (revisão C9).** **Decidido (Leonardo, 2026-12-03; V8):** D22 continua valendo sem mudança. O ajuste do musgo-de-veio (§3.10, "tira 3 de Exposição" contra a regra de classes/itens; recomendação: virar ingrediente do unguento de resina) não foi coberto por V8. **Fechado (economy-designer, rodada 3, 2026-12-03):** o musgo-de-veio vira ingrediente do Unguento de resina (substitui a resina; −30% de Exposição ganha por 10 min) e não trata Exposição. Motivo: D22 deixa a Ilsa como único tratamento, que é também sumidouro de ouro (`economia.md` §4.4); um item que tirasse Exposição furaria os dois.

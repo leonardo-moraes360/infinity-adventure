@@ -117,7 +117,7 @@ Hipóteses *(provisório)*: 1 abate a cada 40 s (90/h); mistura da zona 3 (`spaw
 | S | float | ≥ 0 | ouro gasto por hora |
 | R | float | −∞ a 1 | fração do ouro que fica (negativo = empobrece) |
 
-Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em ~6 h até o nível 15 (**Decidido (Leonardo, 2026-12-03; V19)**) o jogador junta ≈ 1 900–2 100 de ouro sem ter onde gastar. Ouro não tem preço porque nada tem preço. Mesmo quadro nas poções: ≈ 23 caem por hora (lobo 35%, animais 20%) contra um uso bem menor.
+Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em 10 h até o nível 15 (**Decidido (Leonardo, 2026-12-03; V19, corrigido às 14:54Z de ~6 h para 10 h)**) o jogador junta ≈ 3 100–3 500 de ouro sem ter onde gastar (396 · 0,79…0,88 · 10). Ouro não tem preço porque nada tem preço. Mesmo quadro nas poções: ≈ 23 caem por hora (lobo 35%, animais 20%) contra um uso bem menor.
 
 **Alvo proposto:** R entre **0,25 e 0,45** do nível 1 ao 15, com o ouro restante indo para compras que mudam o jogo (tier 1 melhor, circuitos montados, bolsas).
 
@@ -144,7 +144,7 @@ Fica **acima** do alvo 0,25–0,45. Para fechar falta ≈ 70–100/h de sumidour
 
 **Decisão (rodada 2, systems-designer): moedas de abate ×0,7** (knob `k_ouro_abate` = 0,7, faixa segura 0,6–0,75, dono `economia.md` §7). Moedas de abate ≈ 395/h dos 520 de F; tirar 30% = −118,5 → **F ≈ 401,5**. `R = 1 − S/F` = 1 − 300/401,5 … 1 − 225/401,5 ≈ **0,25–0,44**, dentro do alvo. Mexe só na fonte (não muda preço nem cria sumidouro novo) e não afeta tributo de rendição nem missões. A validar em simulação. Sem o equipamento na venda (V18), o drop de equipamento não entra em F, o que já tirou a maior fonte escondida da versão anterior.
 
-**Confirmado na rodada 3 (`economia.md` §4.7, dono a partir daqui).** Modelo por faixa de nível (1–5, 5–10, 10–15; 0,75 + 2 + 3,25 h = ~6 h, V19) com k = 0,7: R ≈ 0,38 / 0,42 / 0,38 e saldo ≈ 1 050 ao chegar ao 15 (alvo 700–1 300). A faixa 5–10 é a mais perto do teto. Duas correções entraram junto: venda de material **por lote** com `floor` por transação (a regra antiga pagava 50% em materiais de V 2) e **cota diária** de 40 unidades por material (acima, fator 0,10), para a coleta pura não virar a melhor fonte. As tabelas 4.2 e 4.3 acima ficam como histórico; os números vigentes são os de `economia.md`.
+**Confirmado na rodada 3 (`economia.md` §4.7, dono a partir daqui).** Modelo por faixa de nível (1–5, 5–10, 10–15). **Recalculado em 2026-12-03 para V19 corrigida (10 h):** 1,25 + 3,25 + 5,5 h = 10 h; com k = 0,7 a faixa 5–10 passaria do teto (R 0,46) e o saldo iria a ≈ 1 790, então `k_ouro_abate` caiu para **0,65**: R ≈ 0,31 / 0,43 / 0,36 e saldo ≈ 1 590 ao chegar ao 15 (alvo novo 1 100–1 900); a evolução de classe (V33) passou de 300 para **500**, deixando ≈ 1 090 de reserva. A XP por abate caiu (`k_xp_abate` = 0,10, bestiário §4) para a curva `100 × nível` render 10 h. A faixa 5–10 continua a mais perto do teto. (Antes, com ~6 h: 0,75 + 2 + 3,25 h, k = 0,7, R 0,38 / 0,42 / 0,38, saldo ≈ 1 050.) Duas correções entraram junto: venda de material **por lote** com `floor` por transação (a regra antiga pagava 50% em materiais de V 2) e **cota diária** de 40 unidades por material (acima, fator 0,10), para a coleta pura não virar a melhor fonte. As tabelas 4.2 e 4.3 acima ficam como histórico; os números vigentes são os de `economia.md`.
 
 ### 4.4 Ciclos de retroalimentação
 
@@ -156,19 +156,19 @@ Fica **acima** do alvo 0,25–0,45. Para fechar falta ≈ 70–100/h de sumidour
 ## 5. Perguntas abertas deste índice
 
 - ~~GDDs próprios de ofícios, pets e economia?~~ **Fechado (rodada 3, 2026-12-03):** sim, `oficios-e-producao.md`, `pets.md` e `economia.md` (tabela §1).
-- ~~Alavanca para R~~ **Fechado (rodada 3):** moedas de abate ×0,7, confirmado em `economia.md` §4.7.
+- ~~Alavanca para R~~ **Fechado (rodada 3):** moedas de abate ×0,7, confirmado em `economia.md` §4.7; **ajustado para ×0,65** em 2026-12-03 com a meta de 10 h (V19 corrigida).
 - ~~Musgo-de-veio~~ **Fechado (rodada 3):** ingrediente do Unguento de resina, sem tratar Exposição (`bestiario-e-ecologia.md` §3.10, `itens.md` §3.9).
 - ~~Corte de materiais do slice (C13)~~ **Fechado (rodada 3):** `itens.md` §3.8.
 
 ## 6. Status da rodada 2 (2026-12-03)
 
-Decisões de visão V1–V31 do Leonardo aplicadas nos GDDs donos. D1–D25 mantidas; D26 com a emenda de V21 (Marta).
+Decisões de visão V1–V31 do Leonardo aplicadas nos GDDs donos. D1–D26 mantidas (V21 corrigida em 2026-12-03: **sem** emenda de D26).
 
-| Antes pendente | Decidido (Leonardo, 2026-12-03) | Onde |
+| Antes pendente | Decidido (Leonardo, 2026-12-03; V19 e V21 corrigidas às 14:54Z) | Onde |
 |---|---|---|
-| Tempo até o nível 15 | V19: ~6 h | historia-e-progressao; este índice §4.2 |
+| Tempo até o nível 15 | V19: **10 h** (substitui ~6 h); k_ouro_abate 0,65, evolução 500, k_xp_abate 0,10 | historia-e-progressao §4; economia §3.4/§4.7–4.8; bestiario §4; este índice §4.2–4.3 |
 | Armas de fogo | V20: raras, só oficiais/front; jogador não usa ("Baioneta" = lâmina de fuzil de oficial) | itens §3.1 |
-| Marta | V21: raposas + lobo solitário (emenda de D26) | missoes §3.8, bestiario-e-ecologia |
+| Marta | V21: **lobos na Orla** (lobo jovem nível 2–3 nas bordas da zona 2); missão do D26 (3 lobos, nível 2) sem emenda | missoes §3.8, bestiario-e-ecologia §3.5, historia-e-progressao §3.4 |
 | Cura da Queima | V8: manter D22 | classes, bestiario-e-ecologia |
 
 Neste índice: conta de fontes de ouro refeita sem os 50/h antigos (§4.3); loja do Otávio (V18), venda só de materiais e tributo de poupados (V5) entraram na tabela de fluxos; sistema 15 renomeado para "feitios".

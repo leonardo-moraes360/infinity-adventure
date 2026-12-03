@@ -127,7 +127,7 @@ Cada uma: base tier 2, 2 feitios fixos e um traço. Caem só de urso (dentro do 
 | Pele de lobo | Forja/armeiro: forro de gibão (2), Capuz de pele de lobo (3.14) | 6 | 1,5 |
 | Couro | Forja: gibão encerado (3), Capa encerada (3.14), bainha; construção: bolsa (+slots) | 6 | 1,5 |
 | Pele de urso | Forja: couraça de pele (tier 2); construção: saco de dormir | 16 | 4 |
-| Pele de raposa (*novo*; raposa, zonas 2/3/5) | Forja: forro do Capuz de pele de lobo (alternativa à pele de lobo); entrega da missão da Marta (V21) | 5 | 1,25 |
+| Pele de raposa (*novo*; raposa, zonas 2/3/5) | Forja: forro do Capuz de pele de lobo (alternativa à pele de lobo) | 5 | 1,25 |
 | Presa de javali (*novo*; javali 30%) | Forja: Porrete cravejado e cabo cravejado (tier 1) | 5 | 1,25 |
 | Pena | Alquimia: penacho de rastreio (consumível); flechas se houver munição (fora de escopo) | 2 | 0,5 |
 | Carne, peixe | Pet (D25), cozinha na fogueira (construções.md) | 3 | 0,75 |

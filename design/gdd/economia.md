@@ -9,7 +9,7 @@ depends_on: D16, D22, D9, D25, D26 (docs/design/sistemas-de-personagem.md); V5, 
 
 ## 1. Overview
 
-Este GDD é o **dono de todo fluxo de ouro** do jogo até o nível 15: as fontes (moedas de abate, venda de materiais ao Otávio, tributo de povo poupado, ouro de missão como orçamento) e os sumidouros (loja do Otávio, conserto no Bruno, tratamento de Exposição na Ilsa, desgaste de morte, taxas de ofício como orçamento). Fixa os preços, o multiplicador de moedas de abate (`k_ouro_abate` = 0,7, confirmado aqui), o alvo de retenção **R = 1 − S/F entre 0,25 e 0,45** em cada faixa de nível, e a meta de **~6 h até o nível 15** (V19). O que cada item *é* continua em `itens.md`; quanto ele *custa* e quanto ouro entra e sai por hora é daqui. D16 (conserto 0,2 por ponto × tier) e D22 (Ilsa 5 por ponto) entram como estão.
+Este GDD é o **dono de todo fluxo de ouro** do jogo até o nível 15: as fontes (moedas de abate, venda de materiais ao Otávio, tributo de povo poupado, ouro de missão como orçamento) e os sumidouros (loja do Otávio, conserto no Bruno, tratamento de Exposição na Ilsa, desgaste de morte, taxas de ofício como orçamento). Fixa os preços, o multiplicador de moedas de abate (`k_ouro_abate` = **0,65**, recalculado em 2026-12-03 para a meta de 10 h), o alvo de retenção **R = 1 − S/F entre 0,25 e 0,45** em cada faixa de nível, e a meta de **10 h até o nível 15** (V19, corrigida pelo Leonardo em 2026-12-03). O que cada item *é* continua em `itens.md`; quanto ele *custa* e quanto ouro entra e sai por hora é daqui. D16 (conserto 0,2 por ponto × tier) e D22 (Ilsa 5 por ponto) entram como estão.
 
 ## 2. Player Fantasy
 
@@ -47,7 +47,7 @@ Equipamento, circuito e consumível **não viram ouro** em NPC (V18). Troca entr
 | **Loja do Otávio** — tier 1 Simples, grau Comum, sem feitio | arma 40, corpo 35 (Gibão encerado, Capa encerada, equivalentes da Academia), cabeça 25 (Elmo de chapa, Chapéu de aula, Capuz de pele de lobo) | compra de progresso | **sim** (catálogo finito; ver 3.5) |
 | **Taxas de ofício** (bancada, forja, desencaixe de circuito 30) | orçamento 20–40/h na faixa 10–15 (3.7); valores por receita em `oficios-e-producao.md` | recorrente | não |
 | **Comida de pet comprada** | orçamento 10–20/h; preço em `pets.md` | recorrente | não |
-| **Únicos** | evolução de classe **300** (Mestre de Classes, V33; 4.8), respec 100 (Mestre de Classes), barbeira 20/50 (D18/D2) | pontual | sim |
+| **Únicos** | evolução de classe **500** (Mestre de Classes, V33; 4.8; era 300 no modelo de ~6 h), respec 100 (Mestre de Classes), barbeira 20/50 (D18/D2) | pontual | sim |
 
 Preço final de compra = V × (1 − d), com d = desconto de reputação da Vila (`npcs.md`: 0/0/5/10%), arredondado meio para cima (4.5). Estoque infinito, sem flutuação de preço nesta rodada.
 
@@ -55,15 +55,17 @@ Preço final de compra = V × (1 − d), com d = desconto de reputação da Vila
 
 ### 3.4 Faixas de progressão (modelo de referência)
 
-O modelo de 4.7 divide as ~6 h até o nível 15 (V19) em três faixas. XP para o próximo nível = 100 × L (`progression.gd:12-13`); total até o 15 = 10 500.
+**Decidido (Leonardo, 2026-12-03, correção de V19):** **10 h até o nível 15** (substitui o rascunho de ~6 h). O modelo de 4.7 divide as 10 h em três faixas. XP para o próximo nível = 100 × L (`progression.gd:12-13`, curva aprovada, não muda); total até o 15 = 10 500. Metade vem de missões (`f_missões` = 0,5, `historia-e-progressao.md` §4); a outra metade, 5 250, de abates. Como a curva é fixa, quem paga as 10 h é a **XP por abate**, que cai (`k_xp_abate` = 0,10 em `bestiario-e-ecologia.md` §4).
 
-| Faixa | Níveis | XP | Zonas | Tempo-alvo | Abates/h | Ouro médio/abate ḡ (antes de k) |
-|---|---|---|---|---|---|---|
-| A | 1–5 | 1 000 | 2 Orla, 5 Campos | 0,75 h | 90 | 0,8 |
-| B | 5–10 | 3 500 | 3 Floresta, 6 Colinas | 2,0 h | 90 | 4,4 |
-| C | 10–15 | 6 000 | 4 Pinheiral | 3,25 h | 70 (presas maiores, urso) | 7,1 |
+| Faixa | Níveis | XP (missões + abates) | Zonas | Tempo-alvo | Abates/h | Abates na faixa | XP médio/abate (alvo) | Ouro médio/abate ḡ (antes de k) |
+|---|---|---|---|---|---|---|---|---|
+| A | 1–5 | 1 000 (500 + 500) | 2 Orla, 5 Campos | 1,25 h | 90 | 112 | 4,4 | 0,9 |
+| B | 5–10 | 3 500 (1 750 + 1 750) | 3 Floresta, 6 Colinas | 3,25 h | 90 | 292 | 6,0 | 4,4 |
+| C | 10–15 | 6 000 (3 000 + 3 000) | 4 Pinheiral | 5,5 h | 70 (presas maiores, urso) | 385 | 7,8 | 7,1 |
 
-Mistura de abates por faixa (hipótese, a medir): A = coelho/pássaro/raposa 70%, veado 25%, cobra 5%; B = `spawn_tables.gd:27` (lobo 35, cobra 20, javali 20, veado 15, coelho 10); C = lobo 40, javali 25, urso 10, Lobo Marcado 10, corvo 15.
+XP médio/abate = (XP da faixa × 0,5) / (abates/h × tempo); ex.: faixa C, 3 000 / (70 × 5,5) = 7,8. XP/h total por faixa: 800 / 1 077 / 1 091 (antes, com ~6 h: 1 333 / 1 750 / 1 846).
+
+Mistura de abates por faixa (hipótese, a medir): A = coelho/pássaro/raposa 65%, veado 25%, lobo jovem 5% (bordas da Orla, V21), cobra 5%; B = `spawn_tables.gd:27` (lobo 35, cobra 20, javali 20, veado 15, coelho 10); C = lobo 40, javali 25, urso 10, Lobo Marcado 10, corvo 15.
 
 ### 3.5 Sumidouros que se esgotam (catálogo da loja)
 
@@ -105,12 +107,12 @@ Este GDD não define receitas nem missões, mas fixa **quanto ouro** elas podem 
 |---|---|---|---|
 | K | float | 50–120 | abates por hora |
 | p_i | float | 0–1, Σ = 1 | fração dos abates da criatura i |
-| min_i, max_i | int | 0–30 | `GOLD_DROP` (lobo 3–8, javali 5–12, urso 15–30, veado 1–4, cobra 1–3; os demais 0) |
+| min_i, max_i | int | 0–30 | `GOLD_DROP` (lobo 3–8, lobo jovem da Orla 2–5, javali 5–12, urso 15–30, veado 1–4, cobra 1–3; os demais 0) |
 | ḡ | float | 0–25 | ouro médio por abate antes do multiplicador |
-| k_ouro_abate | float | 0,6–0,75 (padrão **0,7**) | multiplicador global |
+| k_ouro_abate | float | 0,6–0,68 (padrão **0,65**) | multiplicador global |
 | F_abate | float | 0–1 500 | ouro/h de moedas |
 
-Moeda por abate = `round(U(min_i, max_i) · k_ouro_abate)`, sorteio inteiro uniforme no servidor, arredondamento meio para cima. Exemplo (faixa C): ḡ = 0,40·5,5 + 0,25·8,5 + 0,10·22,5 + 0,10·5,5 + 0,15·0 = **7,1**; F_abate = 70 · 7,1 · 0,7 ≈ **348/h**. Lobo com U = 3 → round(2,1) = 2.
+Moeda por abate = `round(U(min_i, max_i) · k_ouro_abate)`, sorteio inteiro uniforme no servidor, arredondamento meio para cima. Exemplo (faixa C): ḡ = 0,40·5,5 + 0,25·8,5 + 0,10·22,5 + 0,10·5,5 + 0,15·0 = **7,1**; F_abate = 70 · 7,1 · 0,65 ≈ **323/h**. Lobo com U = 3 → round(1,95) = 2. Faixa A: ḡ = 0,25·2,5 + 0,05·3,5 (lobo jovem) + 0,05·2 = **0,9**.
 
 ### 4.2 Venda de materiais (por lote, com saturação)
 
@@ -190,18 +192,20 @@ Exemplo (orc hipotético, ḡ_c = 12): 12 + 0,10·45 + 0,6·8 = 21,3 → round(0
 | t_f | float | h | tempo na faixa (3.4) |
 | R_f | float | alvo **0,25–0,45** | retenção |
 | B_0 | int | 0 | ouro inicial |
-| B_15 | int | alvo 700–1 300 | saldo ao chegar ao nível 15 |
+| B_15 | int | alvo 1 100–1 900 | saldo ao chegar ao nível 15 |
 
-**Fontes por faixa (ouro/h, k = 0,7):**
+Recalculado em 2026-12-03 para as 10 h (V19 corrigida). As taxas por hora de combate (abates/h, golpes, mortes, poções) não mudam; o que muda é o tempo em cada faixa, que dilui as fontes e sumidouros **finitos** (missões únicas, catálogo tier 1) e alonga o acúmulo.
+
+**Fontes por faixa (ouro/h, k = 0,65):**
 
 | Fonte | A | B | C |
 |---|---|---|---|
-| Moedas (4.1) | 90·0,8·0,7 = 50 | 90·4,4·0,7 = 277 | 70·7,1·0,7 = 348 |
+| Moedas (4.1) | 90·0,9·0,65 = 53 | 90·4,4·0,65 = 257 | 70·7,1·0,65 = 323 |
 | Materiais (4.2, ~60% vendido) | 10 | 50 | 60 |
-| Missões únicas (165 até o nível 5 + Guarda) | 105/0,75 = 140 | 60/2 = 30 | 0 |
+| Missões únicas (165 até o nível 5 + Guarda) | 105/1,25 = 84 | 60/3,25 = 18 | 0 |
 | Quadro (sessão de 2 h; 15·L/2) | 15 | 55 | 95 |
 | Caixas e baús | 0 | 0 | 20 |
-| **F** | **215** | **412** | **523** |
+| **F** | **162** | **380** | **498** |
 
 **Sumidouros por faixa (ouro/h):**
 
@@ -211,24 +215,25 @@ Exemplo (orc hipotético, ḡ_c = 12): 12 + 0,10·45 + 0,6·8 = 21,3 → round(0
 | Morte | 5 | 10 | 30 (2 mortes) |
 | Ilsa (4.4) | 0 | 10 | 20 |
 | Poções | 30 (2/h) | 60 (4/h) | 75 (5/h) |
-| Tier 1 e clima (3.5, finito) | 40/0,75 = 53 | 100/2 = 50 | 20 (Capa/Capuz) |
+| Tier 1 e clima (3.5, finito) | 40/1,25 = 32 | 100/3,25 = 31 | 60/5,5 = 11 (Capa/Capuz) |
 | Taxas de ofício | 0 | 20 | 40 |
 | Pet | 0 | 15 | 15 |
-| **S** | **133** | **237** | **326** |
-| **R = 1 − S/F** | **0,38** | **0,42** | **0,38** |
-| Saldo acumulado (F − S)·t | 62 | 62 + 350 = 412 | 412 + 640 = **≈ 1 050** |
+| **S** | **112** | **218** | **317** |
+| **R = 1 − S/F** | **0,31** | **0,43** | **0,36** |
+| Saldo acumulado (F − S)·t | 50·1,25 = 62 | 62 + 162·3,25 = 589 | 589 + 181·5,5 = **≈ 1 590** |
 
-Todas as faixas ficam dentro de 0,25–0,45 e B_15 ≈ 1 050 cai no alvo 700–1 300. Sem o ×0,7 (k = 1,0): R_A 0,44, R_B 0,55, R_C 0,51 e B_15 ≈ 1 790, que era o problema de systems-index §4.2. A faixa B é a mais apertada contra o teto (0,42); é ela que os testes 8.10–8.11 vigiam.
+Todas as faixas ficam dentro de 0,25–0,45 e B_15 ≈ 1 590 cai no novo alvo 1 100–1 900. **Por que k caiu de 0,7 para 0,65:** com 10 h e k = 0,7 as faixas dariam R 0,33/0,46/0,39 (B passa do teto, porque o catálogo tier 1 finito se dilui em 3,25 h) e B_15 ≈ 1 790. Sem multiplicador (k = 1,0): R 0,41/0,58/0,53 e B_15 ≈ 3 030. **Por que o alvo de B_15 subiu de 700–1 300 para 1 100–1 900:** são 10 h de jogo, não 6; mantê-lo exigiria k < 0,6 e moedas de abate quase simbólicas na faixa A. A sobra a mais é absorvida pela evolução mais cara (4.8). A faixa B continua a mais apertada contra o teto (0,43); é ela que os testes 8.10–8.11 vigiam.
 
 **Horas para comprar (taxa líquida F − S):**
 
 | Compra | Preço | Faixa | Horas | Sessões de 2 h |
 |---|---|---|---|---|
-| 1ª arma tier 1 | 40 | A (82/h) | 0,49 | 0,25 |
-| Corpo + cabeça tier 1 | 60 | B (175/h) | 0,34 | 0,2 |
-| Respec | 100 | B | 0,57 | 0,3 |
-| Capa + Capuz | 60 | C (197/h) | 0,30 | 0,2 |
-| Tratar 50 de Exposição (Exposto → 0) | 250 | C | 1,27 | 0,6 |
+| 1ª arma tier 1 | 40 | A (50/h) | 0,80 | 0,4 |
+| Corpo + cabeça tier 1 | 60 | B (162/h) | 0,37 | 0,2 |
+| Respec | 100 | B | 0,62 | 0,3 |
+| Capa + Capuz | 60 | C (181/h) | 0,33 | 0,2 |
+| Tratar 50 de Exposição (Exposto → 0) | 250 | C | 1,38 | 0,7 |
+| Evolução de classe (do zero) | 500 | C | 2,76 | 1,4 |
 
 ### 4.8 Custo de evolução de classe (V33)
 
@@ -236,13 +241,13 @@ Todas as faixas ficam dentro de 0,25–0,45 e B_15 ≈ 1 050 cai no alvo 700–1
 
 | Símbolo | Tipo | Faixa | Descrição |
 |---|---|---|---|
-| B_15 | int | 700–1 300 (alvo) | saldo ao chegar ao nível 15 (4.7) |
-| C_evo | int | 200–500 (padrão **300**) | ouro pago ao Mestre de Classes para evoluir (V33) |
-| B_pós | int | 200–1 100 | reserva depois de evoluir |
+| B_15 | int | 1 100–1 900 (alvo) | saldo ao chegar ao nível 15 (4.7) |
+| C_evo | int | 300–700 (padrão **500**) | ouro pago ao Mestre de Classes para evoluir (V33) |
+| B_pós | int | 400–1 600 | reserva depois de evoluir |
 
-Faixa de saída: mínimo 700 − 500 = 200, máximo 1 300 − 200 = 1 100; nunca negativo, porque a evolução só é oferecida com ouro ≥ C_evo. Exemplo: B_15 = 1 050, C_evo = 300 → B_pós = **750**, que cobre o primeiro conserto de tier 2 e as taxas de forja da faixa seguinte. No piso (B_15 = 700) sobram 400. Quem chega ao 15 com menos de 300 junta a diferença em ≈ 1,5 h na faixa C (197/h).
+Faixa de saída: mínimo 1 100 − 700 = 400, máximo 1 900 − 300 = 1 600; nunca negativo, porque a evolução só é oferecida com ouro ≥ C_evo. Exemplo: B_15 = 1 590, C_evo = 500 → B_pós = **1 090**, que cobre o primeiro conserto de tier 2 e as taxas de forja da faixa seguinte. No piso (B_15 = 1 100) sobram 600. Quem chega ao 15 com menos de 500 junta a diferença em no máximo ≈ 2,8 h na faixa C (181/h). **Por que 500 e não 300 (2026-12-03):** com 10 h o saldo no 15 subiu de ≈ 1 050 para ≈ 1 590; 300 deixaria ≈ 1 290 sem destino na entrada do 15–20. 500 mantém a evolução em ≈ 1/3 do saldo, como antes (300/1 050 ≈ 0,29; 500/1 590 ≈ 0,31).
 
-**`k_ouro_abate` = 0,7 confirmado.** Sensibilidade: k = 0,6 → R 0,36/0,36/0,31, B_15 ≈ 800; k = 0,8 → R 0,40/0,48/0,43, B_15 ≈ 1 300 (passa do teto na faixa B). A faixa segura é 0,6–0,75.
+**`k_ouro_abate` = 0,65 (recalculado para 10 h).** Sensibilidade: k = 0,6 → R 0,29/0,40/0,33, B_15 ≈ 1 380; k = 0,7 → R 0,33/0,46/0,39, B_15 ≈ 1 790 (passa do teto na faixa B). A faixa segura é 0,6–0,68 (k = 0,69 já põe R_B em 0,45).
 
 ## 5. Edge Cases
 
@@ -274,14 +279,14 @@ Faixa de saída: mínimo 700 − 500 = 200, máximo 1 300 − 200 = 1 100; nunca
 | `pets.md` | comida comprada | orçamento de comida (3.7) |
 | `construcoes.md` | fogueira (cozinhar grátis, alternativa à comida comprada) | — (só alternativa) |
 | `classes.md` | Exposição (D22), respec (100) | preço da Ilsa e do respec como sumidouros (4.4, 3.3) |
-| `historia-e-progressao.md` | meta de ~6 h até o 15 (V19), XP por nível | tempos por faixa (3.4) para validar |
+| `historia-e-progressao.md` | meta de 10 h até o 15 (V19 corrigida, 2026-12-03), XP por nível, `f_missões` | tempos por faixa (3.4) para validar |
 | `design/ux/interface-e-componentes.md` | janela de loja e de venda | preço final, aviso de "0 de ouro" e de cota |
 
 ## 7. Tuning Knobs
 
 | Knob | Padrão | Faixa segura | Efeito |
 |---|---|---|---|
-| `k_ouro_abate` | 0,7 | 0,6–0,75 | maior fonte; >0,75 passa R 0,45 nas faixas A e B |
+| `k_ouro_abate` | 0,65 | 0,6–0,68 | maior fonte; > 0,68 passa R 0,45 na faixa B |
 | `GOLD_DROP` por criatura | `items.gd:14-16` | ±30% por criatura | equilíbrio entre zonas |
 | `s` (fator de venda) | 0,25 | 0,15–0,35 | valor do material; alto vira fonte grande e empurra coleta pura |
 | `s_sat` | 0,10 | 0–0,15 | teto de farm de coleta |
@@ -294,8 +299,8 @@ Faixa de saída: mínimo 700 − 500 = 200, máximo 1 300 − 200 = 1 100; nunca
 | τ (tributo) | 0,8 | 0,6–1,2 | <1 tenta a executar; >1 premia poupar |
 | Desconto de reputação d | 0/0/5/10% | 0–15% no topo | valor da reputação com a Vila |
 | Alvo de R | 0,25–0,45 | 0,2–0,5 | aperto geral da economia |
-| Alvo de B_15 | 700–1 300 | 500–1 600 | reserva ao evoluir |
-| C_evo (evolução, V33) | 300 | 200–500 | peso do marco do 15; > 500 deixa o piso de B_15 sem reserva |
+| Alvo de B_15 | 1 100–1 900 | 900–2 200 | reserva ao evoluir |
+| C_evo (evolução, V33) | 500 | 300–700 | peso do marco do 15; > 700 deixa o piso de B_15 com reserva < 400 |
 | Distância de troca | 5 m (cancela a 8 m) | 3–10 m | facilidade de abrir troca na Vila |
 | Pilhas por lado na troca | 6 | 4–12 | tamanho da troca |
 | Alerta de troca desigual | 300 de ouro | 200–1 000 | sensibilidade da vigia de alt/RMT |
@@ -304,7 +309,7 @@ Todos em dados (recurso externo de economia), não no código.
 
 ## 8. Acceptance Criteria
 
-1. **Moedas:** em 10 000 abates simulados de lobo com k = 0,7, a média fica em 4,0 ± 0,1 (valores 2, 3, 4, 4, 5, 6 para U = 3…8) e nenhum abate paga fora de [2, 6] (round(3·0,7) a round(8·0,7)).
+1. **Moedas:** em 10 000 abates simulados de lobo com k = 0,65, a média fica em 3,67 ± 0,1 (valores 2, 3, 3, 4, 5, 5 para U = 3…8) e nenhum abate paga fora de [2, 5] (round(3·0,65) a round(8·0,65)).
 2. **Venda por lote:** teste por tabela: 22 peles + 16 couros + 10 madeiras na cota pagam 62; 100 madeiras com cota zerada pagam 32; 1 madeira paga 0 e pede confirmação.
 3. **Saturação:** a 41ª unidade de um material no mesmo dia paga `s_sat`; o contador zera à meia-noite do servidor (teste com relógio injetado).
 4. **Loja:** os preços batem com 3.3 nas 4 faixas de reputação (4.5); nada de tier 2, circuito, Relíquia, material ou Unguento está à venda; a 1ª ferramenta de cada tipo custa 0 e a 2ª custa a tabela.
@@ -313,8 +318,8 @@ Todos em dados (recurso externo de economia), não no código.
 7. **Atomicidade:** em toda transação de NPC, uma falha injetada na gravação do item deixa o ouro igual (teste de integração com o store).
 8. **Ouro nunca negativo** em 10 000 transações aleatórias simuladas.
 9. **Telemetria:** o servidor registra por personagem e por faixa: ouro ganho por fonte, ouro gasto por sumidouro, saldo ao chegar ao nível 15 e vendas acima da cota.
-10. **Retenção (simulação):** um bot com as hipóteses de 3.4 chega ao nível 15 em 5,5–6,5 h com R de cada faixa em 0,25–0,45 e B_15 em 700–1 300.
+10. **Retenção (simulação):** um bot com as hipóteses de 3.4 chega ao nível 15 em 9–11 h (≈ 1,25 / 3,25 / 5,5 h por faixa) com R de cada faixa em 0,25–0,45 e B_15 em 1 100–1 900.
 11. **Retenção (playtest):** em ≥ 5 playtests até o nível 15, mediana de R por faixa em 0,25–0,45; se R_B > 0,45 em 3 ou mais, baixar `k_ouro_abate` para 0,65 e repetir.
 12. **Ninguém trava:** em playtest, nenhum jogador fica > 10 min sem conseguir consertar a arma ou sem arma utilizável por falta de ouro.
 13. **Troca:** fora da área segura da Vila a opção não aparece; mudar a oferta depois de travar zera as duas confirmações; com o inventário do receptor cheio, a troca confirmada não move nada; item de missão não pode ser posto na janela; o ouro somado dos dois é igual antes e depois.
-14. **Evolução:** com 299 de ouro o Mestre de Classes recusa e mostra "Faltam 1 de ouro"; com 1 050, evoluir deixa 750.
+14. **Evolução:** com 499 de ouro o Mestre de Classes recusa e mostra "Faltam 1 de ouro"; com 1 590, evoluir deixa 1 090.
