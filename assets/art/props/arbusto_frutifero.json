@@ -1,0 +1,27 @@
+{
+	"frameSize": {
+		"w": 32,
+		"h": 24
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 32,
+			"h": 24,
+			"duration": 140
+		}
+	],
+	"image": "arbusto_frutifero.png",
+	"scale": 1,
+	"size": {
+		"w": 32,
+		"h": 24
+	},
+	"tags": [],
+	"pivot": {
+		"x": 16,
+		"y": 19
+	}
+}

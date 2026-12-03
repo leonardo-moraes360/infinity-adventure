@@ -1,4 +1,7 @@
-"""Envia os sprites de sprites.py ao canvas Paprika e exporta as spritesheets para assets/art.
+"""LEGADO (placeholders v1). A arte atual sai de arte_v2.py; este script só roda com --legado
+para não sobrescrever os assets v2.
+
+Envia os sprites de sprites.py ao canvas Paprika e exporta as spritesheets para assets/art.
 
 Uso (com o Paprika rodando em http://localhost:4777/mcp):
 	python3 tools/art/paprika_sync.py            # envia tudo e exporta
@@ -109,6 +112,9 @@ def export(p: Paprika, ws: str, sprite_id: str, item: dict) -> Path:
 
 
 def main(argv: list[str]) -> None:
+	if "--legado" not in argv:
+		sys.exit("paprika_sync.py gera os placeholders v1 e sobrescreveria a arte v2. Use tools/art/arte_v2.py (ou passe --legado).")
+	argv = [a for a in argv if a != "--legado"]
 	export_only = "--export-only" in argv
 	names = [a for a in argv if not a.startswith("--")]
 	p = Paprika()
