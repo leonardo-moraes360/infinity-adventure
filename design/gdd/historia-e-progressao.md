@@ -209,8 +209,8 @@ Ver `design/gdd/missoes.md` §3.2.
   **Decidido (Leonardo, 2026-12-03; V19, corrigido às 14:54Z):** tempo até o nível 15 fixado em
   **10 h** (substitui o rascunho de ~6 h; revisão C18). A curva `100 × nível` não muda e a fração
   de XP de missões (0,5 → 5.250 XP) também não; quem absorve as horas a mais é a XP por abate
-  (`k_xp_abate` = 0,10 em `bestiario-e-ecologia.md` §4; alvos por faixa em `economia.md` §3.4:
-  4,4 / 6,0 / 7,8 XP por abate). Os capítulos foram esticados mais ou menos na proporção (≈ ×1,65).
+  (`k_xp_abate` = 0,075 e XP por nível 0,08 em `bestiario-e-ecologia.md` §4, balanceamento 2026-12-03; por faixa,
+  ≈ 1,2 / 3,0 / 4,4 XP por abate e ≈ 1,35 / 4,15 / 4,85 h, `economia.md` §3.4). Os capítulos foram esticados mais ou menos na proporção (≈ ×1,65).
 - **Limiar de sonho:** fragmento `i` (1..6) exige `Exposição ≥ 15 + 10 × i` *(provisório)*:
   25, 35, 45, 55, 65, 75.
 
