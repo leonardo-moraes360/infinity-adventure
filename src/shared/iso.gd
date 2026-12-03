@@ -9,8 +9,8 @@ const SCREEN_UP: Vector3 = Vector3(-0.70710678, 0.0, -0.70710678)
 ## Billboards verticais aparecem achatados por cos(35,26°) nesta câmera; compensamos
 ## esticando o sprite em Y para os pixels ficarem quadrados na tela.
 const BILLBOARD_Y_SCALE: float = 1.22474487
-## 32 px de arte = 1 unidade de mundo.
-const PIXEL_SIZE: float = 1.0 / 32.0
+## 64 px de arte = 1 unidade de mundo (arte em 96 px; o JSON pode trocar com pixelsPerUnit).
+const PIXEL_SIZE: float = 1.0 / 64.0
 
 
 ## Converte entrada de tela (x para direita, y para baixo) em direção no chão.

@@ -12,9 +12,11 @@ import numpy as np
 import rig3d as R
 from rig3d import Boneco, ellipsoid, round_cone, sphere, intersect, halfspace, transformed, union
 
-W, H = 48, 48
-BASE_Y = 37  # pivô: centro do lobo no chão (x=24, esta linha), não a última linha
-ESCALA = 1.0
+K = 2  # densidade: 64 px por tile
+W, H = 48 * K, 48 * K
+BASE_Y = 37 * K + K - 1  # pivô: centro do lobo no chão, não a última linha
+ESCALA = float(K)
+LIMIARES = (0.90, 0.80, 0.66, 0.50, 0.37, 0.24)
 ELEV = 28.0
 
 # (balanço das patas, sobe-desce, ataque: 0 nada, 1 preparo, 2 bote, 3 mordida, 4 recuperação)
@@ -114,13 +116,13 @@ def frames(_: str = "lobo"):
 		quadros = []
 		for balanco, bob, at in ANDAR:
 			bn = lobo(balanco, bob, at)
-			quadros.append((R.render(bn, ang, W, H, BASE_Y, escala=ESCALA, elevacao=ELEV), bn))
+			quadros.append((R.render(bn, ang, W, H, BASE_Y, escala=ESCALA, elevacao=ELEV, limiares=LIMIARES), bn))
 		saida.append((f"andar_{nome}", quadros))
 	for nome, ang in R.DIRECOES:
 		quadros = []
 		for balanco, bob, at in ATACAR:
 			bn = lobo(balanco, bob, at)
-			quadros.append((R.render(bn, ang, W, H, BASE_Y, escala=ESCALA, elevacao=ELEV), bn))
+			quadros.append((R.render(bn, ang, W, H, BASE_Y, escala=ESCALA, elevacao=ELEV, limiares=LIMIARES), bn))
 		saida.append((f"atacar_{nome}", quadros))
 	return saida
 

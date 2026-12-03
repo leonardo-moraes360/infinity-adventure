@@ -8,7 +8,6 @@ extends CanvasLayer
 
 const FUNDO: String = "res://assets/art/fundo/"
 ## px de tela por unidade de mundo na direção "direita" (câmera ortográfica size 11,25 em 720 px)
-const PX_PER_UNIT: float = 64.0
 ## Escala de pixel da arte de fundo (cada pixel vira 2×2 na tela).
 const ART_SCALE: float = 2.0
 
@@ -82,8 +81,9 @@ func _process(_delta: float) -> void:
 	if camera == null:
 		return
 	var view: Vector2 = get_viewport().get_visible_rect().size
-	var cam_x: float = camera.global_position.dot(Iso.SCREEN_RIGHT) * PX_PER_UNIT
-	var cam_y: float = -camera.global_position.dot(Iso.SCREEN_UP) * PX_PER_UNIT * 0.577
+	var px_per_unit: float = 720.0 / camera.size  # acompanha o zoom da câmera
+	var cam_x: float = camera.global_position.dot(Iso.SCREEN_RIGHT) * px_per_unit
+	var cam_y: float = -camera.global_position.dot(Iso.SCREEN_UP) * px_per_unit * 0.577
 	for l: Dictionary in _layers:
 		var sprite: Sprite2D = l["sprite"]
 		var tex_size: Vector2 = sprite.texture.get_size()

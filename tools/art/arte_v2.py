@@ -1,4 +1,4 @@
-"""Arte v2: gera as sheets (cor + normal map + JSON), exporta para assets/art e envia ao canvas.
+"""Arte v2: fundos, sombra, poções e HUD; e as funções de gravação usadas por arte_96.py.
 
 Uso (Python com numpy e Pillow):
 	python3 tools/art/arte_v2.py                 # gera tudo e grava em assets/art
@@ -24,6 +24,7 @@ import paleta  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets" / "art"
+PPU = 32  # pixels de arte por tile; arte_96.py muda para 64
 SIMBOLOS = [c for c in string.ascii_letters + string.digits + "!#$%&()*+,-/:;<=>?@[]^_{|}~" if c != "."]
 
 
@@ -54,7 +55,7 @@ def meta(item: Item) -> dict:
 		"size": {"w": w * len(item.frames), "h": h},
 		"tags": [{"name": n, "from": a, "to": b, "direction": "forward"} for n, a, b in item.tags],
 		**({"pivot": {"x": item.pivo[0], "y": item.pivo[1]}} if item.pivo else {}),
-		**({"pixelsPerUnit": 64} if item.nome.endswith("_hd") else {}),
+		**({"pixelsPerUnit": PPU} if PPU != 32 or item.nome.endswith("_hd") else {}),
 	}
 
 
@@ -123,89 +124,16 @@ def enviar_canvas(item: Item) -> None:
 			"legend": legend, "unlink": True, "batch": f"sprite {nome}"})
 
 
-def _rig(modulo, classe: str, saida: str, xy, pivo=None) -> Item:
-	import rig3d as R
-	frames, normais, tags = [], [], []
-	for tag, quadros in modulo.frames(classe):
-		a = len(frames)
-		for r, b in quadros:
-			img = R.compor(r, b, paleta.RAMPAS, paleta.CONTORNO)
-			frames.append(R.para_rgba(img))
-			normais.append(R.normal_map(r, img))
-		tags.append((tag, a, len(frames) - 1))
-	return Item(classe, saida, frames, normais, tags, 140, xy, pivo)
-
-
 def catalogo(nomes: list[str]) -> list[Item]:
-	import monstros
-	import personagens
-	itens: list[Item] = []
-	for i, classe in enumerate(personagens.CLASSES):
-		if not nomes or classe in nomes:
-			itens.append(_rig(personagens, classe, f"personagens/{classe}.png", (i * 200, 1400), (personagens.W // 2, personagens.BASE_Y)))
-	for i, npc in enumerate(personagens.NPCS):
-		if not nomes or npc in nomes:
-			it = _rig(personagens, npc, f"personagens/{npc}.png", (1300 + i * 200, 1400), (personagens.W // 2, personagens.BASE_Y))
-			# NPC parado: só o frame 0 de andar_s (contrato: 1 frame olhando para s)
-			it.frames, it.normais, it.tags = it.frames[:1], it.normais[:1], []
-			itens.append(it)
-	for i, npc in enumerate(personagens.ALDEOES):
-		if not nomes or npc in nomes or "aldeoes" in nomes:
-			itens.append(_rig(personagens, npc, f"personagens/{npc}.png", (i * 200, 3200), (personagens.W // 2, personagens.BASE_Y)))
-	import animais
-	for i, (n, spec) in enumerate(animais.ANIMAIS.items()):
-		if not nomes or n in nomes or "animais" in nomes:
-			itens.append(_rig(animais, n, f"animais/{n}.png", (i * 260, 3800), (spec[1] // 2, spec[3])))
-	for i, m in enumerate(monstros.CLASSES):
-		if not nomes or m in nomes:
-			itens.append(_rig(monstros, m, f"monstros/{m}.png", (i * 260, 1700), (monstros.W // 2, monstros.BASE_Y)))
-	itens += catalogo_cenario(nomes)
-	if "vagante_hd" in nomes:
-		itens.append(vagante_hd())
-	return itens
-
-
-def vagante_hd() -> Item:
-	"""Teste em 96 px (64 px por tile). Fica em docs/arte/hd: ainda não é usado pelo jogo."""
-	import detalhado as D
-	import rig3d as R
-	frames, normais, tags = [], [], []
-	for tag, quadros in D.frames():
-		tags.append((tag, len(frames), len(frames) + len(quadros) - 1))
-		for img, r in quadros:
-			frames.append(R.para_rgba(img))
-			normais.append(R.normal_map(r, img))
-	return Item("vagante_hd", "../../docs/arte/hd/vagante.png", frames, normais, tags, 140, (0, 3500), (D.W // 2, D.BASE_Y))
-
-
-def catalogo_cenario(nomes: list[str]) -> list[Item]:
-	import cenario
+	"""Itens desenhados fora da escala do mundo: fundos, sombra, poções e HUD.
+	Personagens, animais, props e tiles saem de arte_96.py."""
 	import chao
-	import rig3d as R
 	import ui
 	itens: list[Item] = []
 
 	def quer(n):
-		return not nomes or n in nomes or any(n.startswith(k + "_") for k in nomes)
+		return not nomes or n in nomes
 
-	x = 0
-	for nome in cenario.PROPS:
-		if quer(nome):
-			r, b, pv = cenario.render_prop(nome)
-			img = R.compor(r, b, paleta.RAMPAS, paleta.CONTORNO)
-			itens.append(Item(nome, f"props/{nome}.png", [R.para_rgba(img)], [R.normal_map(r, img)], canvas_xy=(x, 2000), pivo=pv))
-		x += 140
-	for d, phi in cenario.CASA_DIRS:
-		if quer(f"casa_{d}") or quer("casa"):
-			r, b, pv = cenario.render_casa(phi)
-			img = R.compor(r, b, paleta.RAMPAS, paleta.CONTORNO)
-			it = Item(f"casa_{d}", f"props/casa_{d}.png", [R.para_rgba(img)], [R.normal_map(r, img)], canvas_xy=(x, 2000), pivo=pv)
-			itens.append(it)
-			x += 240
-	for i, nome in enumerate(chao.TILES):
-		if quer(nome):
-			t = chao.TILES[nome]()
-			itens.append(Item(nome, f"tiles/{nome}.png", [t.rgba()], [t.normal()], canvas_xy=(i * 140, 2300)))
 	if quer("fundo_serra"):
 		itens.append(Item("fundo_serra", "fundo/fundo_serra.png", [chao.fundo_serra()], canvas_xy=(0, 2500)))
 	if quer("fundo_mata"):

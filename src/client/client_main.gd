@@ -164,11 +164,15 @@ func _smoke_check(delta: float) -> void:
 ## Ferramenta de desenvolvimento: --screenshot=arquivo.png salva a tela após 3 s e sai.
 ## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes;
 ## --evolve-demo [--classe-demo=N] sobe ao nível de evolução (e evolui para a classe N).
+var _shot_setup: bool = false
+
+
 func _screenshot_check(delta: float) -> void:
 	var path: String = _arg_value("--screenshot=")
 	if path.is_empty():
 		return
-	if OS.is_debug_build() and multiplayer.is_server() and _bound_player and _shot_left == 3.0:
+	if OS.is_debug_build() and multiplayer.is_server() and _bound_player and not _shot_setup:
+		_shot_setup = true
 		var at: String = _arg_value("--spawn-at=")
 		if not at.is_empty():
 			_bound_player.position = Vector3(at.get_slice(",", 0).to_float(), 0, at.get_slice(",", 1).to_float())
@@ -179,7 +183,12 @@ func _screenshot_check(delta: float) -> void:
 			if demo_class.is_empty():
 				hud.open_dialog()
 			else:  # já evolui para a classe pedida (prévia da arte de cada classe)
+				var back: Vector3 = _bound_player.position
+				_bound_player.position = WorldLayout.mestre_position() + Vector3(0, 0, 1)
 				_bound_player.server_evolve(demo_class.to_int())
+				_bound_player.position = back
+	if _bound_player == null:
+		return  # só conta o tempo depois que o jogador existe
 	_shot_left -= delta
 	if _shot_left <= 0.0:
 		get_viewport().get_texture().get_image().save_png(path)

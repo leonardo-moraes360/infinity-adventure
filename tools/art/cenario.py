@@ -240,15 +240,21 @@ PROPS = {
 CASA = (casa, 104, 120, 88)
 
 
+K = 2  # densidade: 64 px por tile
+LIMIARES = (0.90, 0.80, 0.66, 0.50, 0.37, 0.24)
+
+
 def render_prop(nome: str):
 	fab, w, h, base_y, ang = PROPS[nome]
 	b = fab()
-	r = R.render(b, ang, w, h, base_y, elevacao=ELEV_ISO, orto=True, alcance=60.0, passo=0.3)
+	w, h, base_y = w * K, h * K, base_y * K + K - 1
+	r = R.render(b, ang, w, h, base_y, elevacao=ELEV_ISO, orto=True, alcance=60.0 * K, passo=0.3, escala=float(K), limiares=LIMIARES)
 	return r, b, (w // 2, base_y)
 
 
 def render_casa(phi: float):
 	fab, w, h, base_y = CASA
 	b = fab()
-	r = R.render(b, phi, w, h, base_y, elevacao=ELEV_ISO, orto=True, alcance=80.0, passo=0.35)
+	w, h, base_y = w * K, h * K, base_y * K + K - 1
+	r = R.render(b, phi, w, h, base_y, elevacao=ELEV_ISO, orto=True, alcance=80.0 * K, passo=0.35, escala=float(K), limiares=LIMIARES)
 	return r, b, (w // 2, base_y)

@@ -137,6 +137,7 @@ class Peca:
 	vies: float = 0.0  # clareia (+) ou escurece (-) a peça: rosto com sombra mais curta
 	textura: Callable | None = None  # f(P_modelo) -> deslocamento de valor (pelo, tecido)
 	pintura: Callable | None = None  # f(P_modelo) -> material de cada ponto ("" = o da peça)
+	camada: str = "corpo"  # corpo, cabeca ou arma (visual em camadas)
 
 
 @dataclass
@@ -144,8 +145,14 @@ class Boneco:
 	pecas: list[Peca] = field(default_factory=list)
 	fusao: float = 0.8  # raio de fusão suave entre peças do mesmo grupo
 
-	def add(self, nome, sdf, material, grupo="", vies=0.0, textura=None, pintura=None):
-		self.pecas.append(Peca(nome, sdf, material, grupo or nome, vies, textura, pintura))
+	def add(self, nome, sdf, material, grupo="", vies=0.0, textura=None, pintura=None, camada=None):
+		self.pecas.append(Peca(nome, sdf, material, grupo or nome, vies, textura, pintura, camada or self.camada_atual))
+
+	camada_atual: str = "corpo"
+
+	def so(self, camadas) -> "Boneco":
+		"""Cópia só com as peças dessas camadas."""
+		return Boneco([p for p in self.pecas if p.camada in camadas], self.fusao)
 
 	def avaliar(self, P):
 		"""Distância da união e índice da peça mais próxima."""
@@ -357,4 +364,32 @@ def para_rgba(img: np.ndarray) -> np.ndarray:
 			h = img[y, x]
 			if h:
 				out[y, x] = (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255)
+	return out
+
+
+def recortar_camada(img: np.ndarray, r: Render, boneco: Boneco, camada: str, contorno: str,
+		borda: float = 4.0) -> np.ndarray:
+	"""Da imagem composta (corpo + camada), fica só o que é da camada, mais o contorno dela.
+
+	O contorno entra fora da silhueta e também sobre o corpo, onde a camada está na frente.
+	"""
+	H, W = r.mat.shape
+	da_camada = np.array([p.camada == camada for p in boneco.pecas] + [False])
+	m = da_camada[r.mat]  # r.mat == -1 cai no último (False)
+	out = np.full((H, W), "", dtype=object)
+	out[m] = img[m]
+	anel = np.zeros_like(m)
+	for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+		viz = np.zeros_like(m)
+		pv = np.full((H, W), -np.inf)
+		ys = slice(max(dy, 0), H + min(dy, 0))
+		yd = slice(max(-dy, 0), H + min(-dy, 0))
+		xs = slice(max(dx, 0), W + min(dx, 0))
+		xd = slice(max(-dx, 0), W + min(-dx, 0))
+		viz[yd, xd] = m[ys, xs]
+		pv[yd, xd] = np.where(m[ys, xs], r.prof[ys, xs], -np.inf)
+		with np.errstate(invalid="ignore"):
+			atras = (r.mat < 0) | (pv - r.prof > borda)
+		anel |= viz & ~m & atras
+	out[anel] = contorno
 	return out

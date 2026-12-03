@@ -1,4 +1,14 @@
-# Guia de estilo da arte (v2)
+# Guia de estilo da arte
+
+> **Atualização (96 px, 64 px por tile):** personagens em 64×96 e em camadas (corpo por
+> classe e sexo, arma, cabeça), lobo, animais, árvores, arbustos e tiles no dobro de pixels.
+> Gerador: `python3 tools/art/arte_96.py [personagens npcs lobo animais props tiles]`
+> (paralelo; JSON com `pivot` e `pixelsPerUnit: 64`). Camadas:
+> `personagens/corpo/<classe>_<m|f>.png`, `personagens/arma/<arma>_<m|f>.png`,
+> `personagens/cabeca/<cabeça>_<m|f>.png`, empilhadas nessa ordem pelo cliente
+> (`SpriteSheet.apply_layers`). Rampas remapeáveis: metal e capa_vermelha (tier), pele e
+> cabelo (customização). Casas e poço em billboard isométrico deixam de ser o formato
+> final com a câmera frontal e o cenário 3D. As tabelas abaixo são da v2 (48 px).
 
 Fonte única: `tools/art/arte_v2.py` gera todos os PNGs de `assets/art/` (cor, normal map
 `_n.png` e JSON) e, com `--canvas`, envia cada um ao workspace Paprika

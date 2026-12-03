@@ -15,8 +15,12 @@ static var _meta_cache: Dictionary = {}
 static func load_frames(png_path: String) -> SpriteFrames:
 	if _cache.has(png_path):
 		return _cache[png_path]
-	var texture: Texture2D = load(png_path)
-	var meta: Dictionary = read_meta(png_path)
+	var frames: SpriteFrames = _frames_from(load(png_path), read_meta(png_path))
+	_cache[png_path] = frames
+	return frames
+
+
+static func _frames_from(texture: Texture2D, meta: Dictionary) -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
 	var rects: Array[Rect2] = []
@@ -42,7 +46,6 @@ static func load_frames(png_path: String) -> SpriteFrames:
 			atlas.atlas = texture
 			atlas.region = rects[i]
 			frames.add_frame(anim, atlas, durations[i] / base)
-	_cache[png_path] = frames
 	return frames
 
 
@@ -116,7 +119,7 @@ static func make_animated(png_path: String) -> AnimatedSprite3D:
 
 static func configure(sprite: SpriteBase3D, png_path: String) -> void:
 	# densidade da arte: 32 px por unidade, ou o "pixelsPerUnit" do JSON (ex.: 64 no teste de 96 px)
-	sprite.pixel_size = 1.0 / float(read_meta(png_path).get("pixelsPerUnit", 1.0 / Iso.PIXEL_SIZE))
+	sprite.pixel_size = 1.0 / float(read_meta(png_path).get("pixelsPerUnit", 1.0 / Iso.PIXEL_SIZE))  # densidade da arte
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -132,6 +135,62 @@ static func configure(sprite: SpriteBase3D, png_path: String) -> void:
 		sprite.material_override = null
 
 
+# --- Camadas (visual híbrido: corpo, arma, cabeça) ------------------------------
+
+static var _layer_cache: Dictionary = {}
+
+
+## Junta camadas de mesmo layout (corpo primeiro, depois arma e cabeça) numa sheet só,
+## com o normal map composto do mesmo jeito. Camadas que não existem são puladas.
+## Retorna {"frames", "texture", "normal", "meta"}; o resultado fica em cache.
+static func compose_layers(paths: Array) -> Dictionary:
+	var present: Array = paths.filter(func(p: String) -> bool: return exists(p))
+	var key: String = "|".join(present)
+	if _layer_cache.has(key):
+		return _layer_cache[key]
+	var color: Image = null
+	var normal: Image = null
+	for p: String in present:
+		var img: Image = (load(p) as Texture2D).get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		var n_path: String = normal_map_path(p)
+		var n_img: Image = (load(n_path) as Texture2D).get_image() if exists(n_path) else null
+		if n_img:
+			n_img.convert(Image.FORMAT_RGBA8)
+		if color == null:
+			color = img
+			normal = n_img
+			continue
+		var rect := Rect2i(Vector2i.ZERO, img.get_size())
+		color.blend_rect(img, rect, Vector2i.ZERO)
+		if normal and n_img:
+			normal.blend_rect(n_img, rect, Vector2i.ZERO)
+	var meta: Dictionary = read_meta(present[0])
+	var tex := ImageTexture.create_from_image(color)
+	var out: Dictionary = {
+		"frames": _frames_from(tex, meta), "texture": tex,
+		"normal": ImageTexture.create_from_image(normal) if normal else null, "meta": meta, "base": present[0],
+	}
+	_layer_cache[key] = out
+	return out
+
+
+## Aplica uma composição de camadas a um sprite animado (pivô e densidade da primeira camada).
+static func apply_layers(sprite: AnimatedSprite3D, paths: Array) -> void:
+	var c: Dictionary = compose_layers(paths)
+	sprite.sprite_frames = c["frames"]
+	configure(sprite, c["base"])
+	if c["normal"]:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = c["texture"]
+		mat.normal_enabled = true
+		mat.normal_texture = c["normal"]
+		_lit_settings(mat)
+		sprite.material_override = mat
+	else:
+		sprite.material_override = null
+
+
 ## Material iluminado com normal map. As UVs geradas pelo SpriteBase3D apontam para a
 ## sheet inteira, então o mesmo material serve para todos os frames.
 static func lit_material(png_path: String, normal_path: String) -> StandardMaterial3D:
@@ -139,6 +198,11 @@ static func lit_material(png_path: String, normal_path: String) -> StandardMater
 	mat.albedo_texture = load(png_path)
 	mat.normal_enabled = true
 	mat.normal_texture = load(normal_path)
+	_lit_settings(mat)
+	return mat
+
+
+static func _lit_settings(mat: StandardMaterial3D) -> void:
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	mat.alpha_scissor_threshold = 0.5
@@ -146,7 +210,6 @@ static func lit_material(png_path: String, normal_path: String) -> StandardMater
 	mat.billboard_keep_scale = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.roughness = 1.0
-	return mat
 
 
 ## Sombra de contato no chão. Usa fx/sombra.png se existir; senão uma elipse escura.
