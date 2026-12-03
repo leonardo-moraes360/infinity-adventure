@@ -316,4 +316,4 @@ Todos em `UiKit`/`ui_tokens`: as cores, tamanhos, espaços e tempos de 3.1; F1 (
 - **P4. Raridade.** **Decidido (Leonardo, 2026-12-03, V17):** tons apagados, só a Relíquia em vermelho (3.1; substitui a saída de C32).
 - **P5. Animação da UI.** **Decidido (Leonardo, 2026-12-03, V9):** expressiva, estilo cartum, com regras de leitura (3.1).
 - **P6. Registro de falas.** **Decidido (Leonardo, 2026-12-03; V31):** tecla própria agora; vira aba do chat quando o chat existir.
-- **P7. Matar segurado.** (a) segurar 0,8 s *(recomendado: impede o acidente, mantém o peso da escolha)*; (b) toque + confirmação "Tem certeza?"; (c) toque simples.
+- **P7 — Decidido (Leonardo, 2026-12-03; "concordo com o restante"):** Matar exige segurar 0,8 s (regra do bestiário §3.8).

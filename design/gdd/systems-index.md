@@ -18,7 +18,10 @@ Mapa dos sistemas que existem no código (`src/`), do GDD que é dono de cada um
 | `design/gdd/npcs.md` | aldeões, serviços (ferreiro, curandeira, barbeira, mercador, Mestre de Classes), diálogo |
 | `design/gdd/classes.md` | nascimento com/sem Graça, Vagante, evolução, armas por classe, Exposição como custo de classe |
 | `design/gdd/habilidades-e-efeitos.md` | combate, skills, ranks, barra, status, circuitos como ação |
-| `design/gdd/itens.md` | itens, raridade, feitios, qualidade de artesão, materiais, consumíveis, circuitos como item, valor, loja do Otávio, espólio de povos, proteção de clima |
+| `design/gdd/itens.md` | itens, raridade, feitios, qualidade de artesão, catálogo de materiais, consumíveis, circuitos como item, valor V, lista da loja, o que o espólio de povos entrega, proteção de clima |
+| `design/gdd/economia.md` | **dono** das fontes e sumidouros de ouro: moedas de abate (`k_ouro_abate`), venda de materiais, preços da loja do Otávio, conserto (D16), tratamento da Ilsa (D22), tributo de rendição (τ), orçamentos de ouro de missões/ofícios/pets, alvo de R |
+| `design/gdd/oficios-e-producao.md` | coleta, pesca, forja, alquimia, desmonte, receitas, taxas de bancada (dentro do orçamento de economia) |
+| `design/gdd/pets.md` | doma (com o bestiário), fome, comida, combate do pet |
 | `design/gdd/bestiario-e-ecologia.md` | fauna, lobos, spawn por chunk, noite, pressão de caça, drops por criatura, doma |
 | `design/gdd/cenario-e-mapa.md` | Pedravale, floresta, zonas, chunks, dia e noite, pontos de coleta no mapa |
 | `design/gdd/construcoes.md` | estruturas de acampamento (D12), fogueira, bancada, baú, bolsas |
@@ -47,12 +50,12 @@ Mapa dos sistemas que existem no código (`src/`), do GDD que é dono de cada um
 | 15 | Raridade, feitios e qualidade de artesão | Feature | GDD rascunho | (só `BONUS_ROLLS`) | itens | 14, 19 |
 | 16 | Exposição (a Queima) | Feature | Implementado | `shared/exposure.gd` | classes | 7 |
 | 17 | Circuitos e Carga | Feature | Implementado | `shared/circuits.gd` | habilidades-e-efeitos (ação), itens (objeto) | 9, 16, 5 |
-| 18 | Ofícios livres: coleta e pesca | Feature | Implementado | `shared/crafts.gd`, `gathering.gd` | **sem dono** → `oficios.md` (próxima rodada) | 3, 5 |
-| 19 | Ofícios de produção (forja, alquimia, construção) | Feature | Não iniciado | — | `oficios.md` + construcoes | 18, 5 |
+| 18 | Ofícios livres: coleta e pesca | Feature | Implementado | `shared/crafts.gd`, `gathering.gd` | oficios-e-producao | 3, 5 |
+| 19 | Ofícios de produção (forja, alquimia, construção) | Feature | GDD rascunho | — | oficios-e-producao + construcoes | 18, 5, 23 |
 | 20 | Construções de acampamento | Feature | Não iniciado | — | construcoes | 19, 3 |
-| 21 | Pets (doma, fome, combate) | Feature | Implementado | `shared/pets.gd`, `entities/pet.gd` | bestiario-e-ecologia (doma); **pets.md** depois | 12, 5 |
+| 21 | Pets (doma, fome, combate) | Feature | Implementado | `shared/pets.gd`, `entities/pet.gd` | pets (doma com bestiario-e-ecologia) | 12, 5, 23 |
 | 22 | Missões | Feature | Parcial (5 missões) | `shared/quests.gd` | missoes | 24, 12, 5 |
-| 23 | Economia de ouro e loja | Feature | Parcial (loja do Otávio desenhada em itens §3.12; sem código) | `character_stats.gd:315-327`, `items.gd:14-18` | itens (valor, loja) + seção 4 abaixo; **economia.md** depois | 5, 13, 24 |
+| 23 | Economia de ouro e loja | Feature | GDD rascunho (sem código da loja) | `character_stats.gd:315-327`, `items.gd:14-18` | **economia** (fluxos e preços); itens (V e lista) | 5, 13, 24 |
 | 24 | NPCs e serviços da vila | Feature | Implementado | `entities/villager.gd`, `player.gd` (serviços) | npcs | 3 |
 | 25 | História do mundo no jogo | Feature | Parcial (texto de NPC) | `villager.gd` | historia-e-progressao | 22, 24 |
 | 26 | Aparência e customização | Presentation | Implementado | `shared/appearance.gd`, `client/creation_window.gd` | personagens-e-animacao | 27 |
@@ -69,11 +72,11 @@ Nota: `quality.gd` é a qualidade **gráfica**; a qualidade de artesão (D13) é
 
 1. **Foundation** — já no código; só itens (5) ganha GDD agora, porque raridade, valor e materiais apoiam quase tudo que vem depois.
 2. **Core** — classes (6, 7, 16) → habilidades-e-efeitos (8, 9, 10, 17) → bestiario-e-ecologia (12, 13) → historia-e-progressao (11).
-3. **Feature** — itens (14, 15) → npcs (24, loja) → missoes (22) → `oficios.md` (18, 19) → construcoes (20) → pets e economia.
+3. **Feature** — itens (14, 15) → economia (23) → npcs (24, loja) → missoes (22) → oficios-e-producao (18, 19) → construcoes (20) → pets (21).
 4. **Presentation** — cenario-e-mapa, personagens-e-animacao, ux/interface-e-componentes, som.
 5. **Polish** — feedback de golpe, qualidade gráfica.
 
-Lacunas de dono: **ofícios** (coleta/pesca já no código, produção não), **pets** e **economia** não têm GDD nesta rodada; ficam com dono provisório indicado na tabela.
+Lacunas de dono fechadas na rodada 3 (2026-12-03): **ofícios** → `oficios-e-producao.md`, **pets** → `pets.md`, **economia** → `economia.md`, cada um GDD próprio.
 
 ## 4. Diagnóstico do loop e da economia
 
@@ -138,7 +141,9 @@ Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em ~6 h até o nível 
 
 Fica **acima** do alvo 0,25–0,45. Para fechar falta ≈ 70–100/h de sumidouro ou o mesmo tanto a menos de fonte. Alavancas consideradas: (a) moedas de abate ×0,8 → F ≈ 441, R ≈ 0,32–0,49 (ainda passa do teto); (b) retêmpera como sumidouro sem teto (cria laço de reforço com o poder, rejeitada); (c) preço da loja +20% (pune quem já gasta pouco).
 
-**Decisão (rodada 2, systems-designer): moedas de abate ×0,7** (knob `k_ouro_abate` = 0,7, faixa 0,6–0,8, dono `itens.md` §7). Moedas de abate ≈ 395/h dos 520 de F; tirar 30% = −118,5 → **F ≈ 401,5**. `R = 1 − S/F` = 1 − 300/401,5 … 1 − 225/401,5 ≈ **0,25–0,44**, dentro do alvo. Mexe só na fonte (não muda preço nem cria sumidouro novo) e não afeta tributo de rendição nem missões. A validar em simulação. Sem o equipamento na venda (V18), o drop de equipamento não entra em F, o que já tirou a maior fonte escondida da versão anterior.
+**Decisão (rodada 2, systems-designer): moedas de abate ×0,7** (knob `k_ouro_abate` = 0,7, faixa segura 0,6–0,75, dono `economia.md` §7). Moedas de abate ≈ 395/h dos 520 de F; tirar 30% = −118,5 → **F ≈ 401,5**. `R = 1 − S/F` = 1 − 300/401,5 … 1 − 225/401,5 ≈ **0,25–0,44**, dentro do alvo. Mexe só na fonte (não muda preço nem cria sumidouro novo) e não afeta tributo de rendição nem missões. A validar em simulação. Sem o equipamento na venda (V18), o drop de equipamento não entra em F, o que já tirou a maior fonte escondida da versão anterior.
+
+**Confirmado na rodada 3 (`economia.md` §4.7, dono a partir daqui).** Modelo por faixa de nível (1–5, 5–10, 10–15; 0,75 + 2 + 3,25 h = ~6 h, V19) com k = 0,7: R ≈ 0,38 / 0,42 / 0,38 e saldo ≈ 1 050 ao chegar ao 15 (alvo 700–1 300). A faixa 5–10 é a mais perto do teto. Duas correções entraram junto: venda de material **por lote** com `floor` por transação (a regra antiga pagava 50% em materiais de V 2) e **cota diária** de 40 unidades por material (acima, fator 0,10), para a coleta pura não virar a melhor fonte. As tabelas 4.2 e 4.3 acima ficam como histórico; os números vigentes são os de `economia.md`.
 
 ### 4.4 Ciclos de retroalimentação
 
@@ -149,8 +154,10 @@ Fica **acima** do alvo 0,25–0,45. Para fechar falta ≈ 70–100/h de sumidour
 
 ## 5. Perguntas abertas deste índice
 
-- Os GDDs de **ofícios**, **pets** e **economia** devem existir como documentos próprios na próxima rodada ou continuar dentro de itens/bestiário/construções? Padrão do rascunho: próprios (ofícios primeiro, porque é o elo que dá destino à coleta e aos drops).
-- **Alavanca para R** (4.3): qual combinação de (a) moedas ×0,8, (b) retêmpera, (c) loja +20% testar primeiro. Padrão: (a), por ser um único número em dados.
+- ~~GDDs próprios de ofícios, pets e economia?~~ **Fechado (rodada 3, 2026-12-03):** sim, `oficios-e-producao.md`, `pets.md` e `economia.md` (tabela §1).
+- ~~Alavanca para R~~ **Fechado (rodada 3):** moedas de abate ×0,7, confirmado em `economia.md` §4.7.
+- ~~Musgo-de-veio~~ **Fechado (rodada 3):** ingrediente do Unguento de resina, sem tratar Exposição (`bestiario-e-ecologia.md` §3.10, `itens.md` §3.9).
+- ~~Corte de materiais do slice (C13)~~ **Fechado (rodada 3):** `itens.md` §3.8.
 
 ## 6. Status da rodada 2 (2026-12-03)
 

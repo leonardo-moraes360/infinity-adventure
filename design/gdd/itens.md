@@ -122,30 +122,37 @@ Cada uma: base tier 2, 2 feitios fixos e um traço. Caem só de urso (dentro do 
 
 ### 3.8 Materiais: todo material tem saída
 
-| Material | Saídas (ofício dono no GDD indicado) | V *(provisório)* | Venda ao Otávio |
+| Material | Saídas (ofício dono no GDD indicado) | V *(provisório)* | Venda por unidade |
 |---|---|---|---|
-| Pele de lobo | Forja/armeiro: forro de gibão (2), Capuz de pele de lobo (3.14) | 6 | 2 |
-| Couro | Forja: gibão encerado (3), Capa encerada (3.14), bainha; construção: bolsa (+slots) | 6 | 2 |
+| Pele de lobo | Forja/armeiro: forro de gibão (2), Capuz de pele de lobo (3.14) | 6 | 1,5 |
+| Couro | Forja: gibão encerado (3), Capa encerada (3.14), bainha; construção: bolsa (+slots) | 6 | 1,5 |
 | Pele de urso | Forja: couraça de pele (tier 2); construção: saco de dormir | 16 | 4 |
-| Pena | Alquimia: penacho de rastreio (consumível); flechas se houver munição (fora de escopo) | 2 | 1 |
-| Carne, peixe | Pet (D25), cozinha na fogueira (construções.md) | 3 | 1 |
-| Frutas | Pet, alquimia | 2 | 1 |
-| Erva | Alquimia (poções) | 4 | 1 |
-| Madeira | Forja (cabos), construção (fogueira, bancada) | 2 | 1 |
+| Pele de raposa (*novo*; raposa, zonas 2/3/5) | Forja: forro do Capuz de pele de lobo (alternativa à pele de lobo); entrega da missão da Marta (V21) | 5 | 1,25 |
+| Presa de javali (*novo*; javali 30%) | Forja: Porrete cravejado e cabo cravejado (tier 1) | 5 | 1,25 |
+| Pena | Alquimia: penacho de rastreio (consumível); flechas se houver munição (fora de escopo) | 2 | 0,5 |
+| Carne, peixe | Pet (D25), cozinha na fogueira (construções.md) | 3 | 0,75 |
+| Frutas, bolota (*bolota nova*; carvalho 30%) | Pet; bolota também isca de javali | 2 | 0,5 |
+| Erva | Alquimia (poção de vida) | 4 | 1 |
+| Raiz-de-bruxa (*novo*; zona 3, perto de amuletos) | Alquimia (poção de estamina) | 4 | 1 |
+| Flor-da-lua (*novo*; Clareira da Lua, noite) | Alquimia (poção de mana) | 6 | 1,5 |
+| Madeira | Forja (cabos), construção (fogueira, bancada) | 2 | 0,5 |
 | Resina de pinheiro (*novo*; onde e quanto: `bestiario-e-ecologia.md` §3.10, pinheiro da zona 4, 30%) | Isolante de circuito, Unguento de resina, cera da Capa encerada | 8 | 2 |
+| Musgo-de-veio (*novo*; nó raro onde a Corrente aflora, bestiário §3.10) | Ingrediente do Unguento de resina, no lugar da resina (3.9); **não** trata Exposição | 8 | 2 |
 | Cristal de Corrente | Carga (D24); acumulador de circuito | 12 | 3 |
 | Sucata de trincheira (*novo*, drop na zona 4, de autômatos e dos restos de guerra do mapa; nome único, revisão C15) | Condutor e nó de circuito; conserto feito por jogador | 4 | 1 |
 
-A coluna "Venda" aplica 4.5 (`max(1, round(0,25·V))`).
+A coluna "Venda por unidade" é 0,25·V; o Otávio paga **por lote**, com `floor` uma vez por transação e saturação diária por material (`economia.md` §3.6 e §4.2, dono do fator de venda).
 
-**Este GDD é o dono do catálogo de materiais** (revisão C13): o bestiário só pode soltar o que está nesta tabela, e construções só pode custar o que está nela (revisão C16). Os materiais novos citados no bestiário (§3.5–3.7) entram aqui, com saída, antes de poderem cair. **Pergunta aberta (escopo, revisão C13):** quais entram no slice; a recomendação é um material próprio por espécie jogável até o 15, todos vendáveis, e os de autômatos e ecos só na região 15–22.
+**Este GDD é o dono do catálogo de materiais** (revisão C13): o bestiário só pode soltar o que está nesta tabela, e construções só pode custar o que está nela (revisão C16).
 
-**Decidido (Leonardo, 2026-12-03, V18):** o Otávio compra **todo material** a 25% do valor (4.5); é a válvula para o jogador travado por peso. Ele **não compra** equipamento, circuito nem consumível: equipamento que não serve vai para troca entre jogadores ou para o desmonte na forja (devolve material; receita no futuro `oficios.md`). Assim o drop de equipamento não vira fonte direta de ouro.
+**Decidido (economy-designer, rodada 3, 2026-12-03; revisão C13, corte do slice):** entram no slice (níveis 1–15) só os materiais acima, cada um com receita ou entrega declarada e venda. **Ficam fora do slice** (sem receita até o 15; entram com a região 15–22 ou com o GDD de alquimia avançada): pele de coelho, pena negra, olho de coruja, galhada, glândula de veneno (não há antídoto no slice), veia de Corrente, cardo-cinza, mel, junco, cogumelo-de-trincheira, arame, engrenagem, núcleo de andador e cristal rachado. No slice, essas fontes soltam o material de catálogo mais próximo (substituições em `bestiario-e-ecologia.md` §3.11). Livro de skill não é material e não entra nesta regra.
+
+**Decidido (Leonardo, 2026-12-03, V18):** o Otávio compra **todo material** a 25% do valor (fórmula por lote em `economia.md` §4.2); é a válvula para o jogador travado por peso. Ele **não compra** equipamento, circuito nem consumível: equipamento que não serve vai para troca entre jogadores ou para o desmonte na forja (devolve material; receita no futuro `oficios.md`). Assim o drop de equipamento não vira fonte direta de ouro.
 
 ### 3.9 Consumíveis
 
 - Poções continuam (vida 50, mana 40, estamina 40, recarga 1 s). As chances de drop são do bestiário (`bestiario-e-ecologia.md` §3.11, dono; revisão C12); passam a ser vendidas e feitas na alquimia.
-- **Unguento de resina** (novo): por 10 min, −30% de Exposição ganha. Não trata Exposição (o roteiro diz: controlável, sem cura; a cura em ouro de D22 continua só na Curandeira Ilsa).
+- **Unguento de resina** (novo): por 10 min, −30% de Exposição ganha. Receita (alquimia, `oficios-e-producao.md`): erva + **resina ou musgo-de-veio** (ambos Fixidez; o musgo deixa fazer o unguento antes da zona 4). **Decidido (economy-designer, rodada 3):** o musgo-de-veio é só ingrediente; o "tira 3 de Exposição" do bestiário foi cortado, porque a Ilsa é o único tratamento (D22) e é um sumidouro de `economia.md` §4.4. Não trata Exposição (o roteiro diz: controlável, sem cura; a cura em ouro de D22 continua só na Curandeira Ilsa).
 - **Carne assada / peixe na brasa** (novos, fogueira): +2 vida/s por 20 s fora de combate; o pet come com +25% de fome.
 - **Atadura de couro** (nova): canalizada 3 s, cura 30; interrompida por dano.
 
@@ -161,7 +168,7 @@ Estados pelo percentual de durabilidade: Novo (≥80%), Gasto (40–79%), Avaria
 
 ### 3.12 Loja do Otávio (V18)
 
-**Decidido (Leonardo, 2026-12-03, V18):** o Otávio vende poções, ferramentas e itens de tier 1, e compra materiais a 25%. Preço de venda = V (4.5), com o desconto de reputação da Vila de `npcs.md` (0/0/5/10%). Estoque infinito; sem flutuação de preço nesta rodada.
+**Decidido (Leonardo, 2026-12-03, V18):** o Otávio vende poções, ferramentas e itens de tier 1, e compra materiais a 25%. **Dono dos preços, do desconto e da venda: `economia.md` §3.3 e §4.5** (a tabela abaixo é cópia de leitura; em conflito vale economia). Estoque infinito; sem flutuação de preço nesta rodada.
 
 | Grupo | Itens | Preço (V) |
 |---|---|---|
@@ -257,7 +264,7 @@ Mínimo 0,25 (Obra-prima Isolado), máximo 1,0 (Comum, igual a D24). Nunca zero:
 
 ### 4.5 Valor de item (compra e venda)
 
-`V = round(V_base · T · g · (1 + 0,4·M))`; compra no Otávio = V · (1 − d); venda ao Otávio (só materiais, V18) = `max(1, round(0,25·V))`
+`V = round(V_base · T · g · (1 + 0,4·M))`; compra no Otávio = `round(V · (1 − d))`; venda ao Otávio (só materiais, V18) por lote: `floor(Σ V_m · (s·a_m + s_sat·b_m))`. **Compra e venda são de `economia.md` §4.2 e §4.5** (a venda por unidade `max(1, round(0,25·V))` foi substituída na rodada 3: pagava 50% em materiais de V 2). Este GDD fica dono só de V.
 
 | Símbolo | Tipo | Faixa | Descrição |
 |---|---|---|---|
@@ -268,7 +275,7 @@ Mínimo 0,25 (Obra-prima Isolado), máximo 1,0 (Comum, igual a D24). Nunca zero:
 | d | float | 0–0,10 | desconto de reputação (`npcs.md`) |
 | V | int | 2–176 | valor de referência do item |
 
-`round` arredonda meio para cima. V mínimo 2 (frutas, madeira, pena), máximo 176 (Relíquia T2, M = 3: 40·2·1,0·2,2). Venda mínima 1, máxima 4 (pele de urso). Topo feito por jogador: circuito Obra-prima com feitio 60·1·1,3·1,4 ≈ 109; arma tier 2 Obra-prima com 1 feitio 40·2·1,3·1,4 ≈ 146 (V aqui só ordena a troca entre jogadores; o Otávio não compra). Exemplos: Gibão encerado Simples na loja, reputação "De casa" → 35 · 0,95 = 33,25 → 33; pele de urso vendida → round(4,0) = 4.
+`round` arredonda meio para cima. V mínimo 2 (frutas, madeira, pena), máximo 176 (Relíquia T2, M = 3: 40·2·1,0·2,2). Venda por unidade de 0,5 (V 2) a 4 (pele de urso), paga por lote (`economia.md` §4.2). Topo feito por jogador: circuito Obra-prima com feitio 60·1·1,3·1,4 ≈ 109; arma tier 2 Obra-prima com 1 feitio 40·2·1,3·1,4 ≈ 146 (V aqui só ordena a troca entre jogadores; o Otávio não compra). Exemplos: Gibão encerado Simples na loja, reputação "De casa" → 35 · 0,95 = 33,25 → 33; pele de urso vendida → round(4,0) = 4.
 
 ### 4.6 Proteção de clima
 
@@ -298,6 +305,8 @@ Mínimo 0,25·Pen (proteção no teto), máximo Pen (sem proteção). Nunca zero
 Velada não empilha (uma peça basta; duas não dão v = 0). Exemplo com b_G = 1,0 (hipotético): com Graça ×2,0; com Velada ×1,5; sem Graça ×1,0. O sem Graça nunca ganha peso por causa de item.
 
 ### 4.8 Tributo de povo poupado
+
+**Dono: `economia.md` §4.6** (τ e a fórmula; cópia de leitura abaixo, em conflito vale economia). Este GDD fica dono só do que o tributo entrega (3.13: material do povo, sem equipamento, sem Relíquia).
 
 `EV_corpo = ḡ + c_eq · V̄_eq + Σ_m p_m · V_m`; `G_trib = max(0, round(τ · EV_corpo) − V_mat)`
 
@@ -343,7 +352,9 @@ Saída com piso 0 (se o material garantido já cobre τ·EV, o tributo é só o 
 - `missoes.md` — recompensas nomeadas e Relíquias de missão.
 - `personagens-e-animacao.md` — escurecer rampa `metal` por desgaste; camada por tipo de arma.
 - `design/ux/interface-e-componentes.md` — tooltip com procedência, feitios, grau, artesão, estado.
-- Ofícios de produção (forja, alquimia) — ainda sem GDD; receitas citadas aqui são o contrato mínimo.
+- `oficios-e-producao.md` (forja, alquimia, desmonte) — receitas citadas aqui (3.8, 3.9, 3.10) são o contrato mínimo; lá vivem as receitas e a qualidade em uso.
+- `economia.md` — dono dos preços da loja do Otávio, da venda de materiais (por lote, saturação), do conserto (D16), do tratamento da Ilsa (D22) e do tributo (τ); usa daqui o catálogo de materiais, os V e a lista da loja.
+- `pets.md` — comida de pet (carne, peixe, frutas, bolota de 3.8).
 
 ## 7. Tuning Knobs
 
@@ -356,14 +367,12 @@ Saída com piso 0 (se o material garantido já cobre τ·EV, o tributo é só o 
 | Drop de poção | ver `bestiario-e-ecologia.md` §7 (dono) | — | demanda na loja e alquimia |
 | Mult. dos graus | 1,00–1,30 | 1,0–1,4 | quanto o artesão importa |
 | Corte de nível em Q | +20 | 10–30 | nível vs sorte |
-| Fator de venda | 0,25 | 0,15–0,35 | fonte de ouro pela venda |
+| Fator de venda, preços da loja, τ, `k_ouro_abate` | — | — | movidos para `economia.md` §7 (dono) |
 | Chance de partir ao desencaixar | 10% | 0–25% | risco de mexer no circuito |
-| Preços da loja (V_base) | 3.12 | ±30% | sumidouro principal de ouro (systems-index §4.3) |
-| V dos materiais | tabela 3.8 | 2–20 | fonte de ouro pela venda |
+| V dos materiais | tabela 3.8 | 2–20 | fonte de ouro pela venda (o fator é de `economia.md`) |
 | P_max (teto de proteção de clima) | 0,75 | 0,5–0,9 | quanto o equipamento apaga o clima |
 | p da Capa encerada | 0,50 | 0,3–0,6 | valor da capa contra a defesa perdida |
 | v com Velada | 0,5 | 0,25–0,75 | alívio do com Graça contra autômatos |
-| τ (tributo / corpo) | 0,8 | 0,6–1,2 | <1 tenta a matar; >1 premia poupar |
 
 Todos ficam em dados (`Items`/recurso externo), não no código.
 
@@ -379,7 +388,7 @@ Todos ficam em dados (`Items`/recurso externo), não no código.
 8. Item antigo com `bonus` carrega e mostra o feitio equivalente, sem perder valor.
 9. Tooltip mostra procedência, raridade, feitios (inertes em cinza), grau, artesão e estado de desgaste (screenshot em `production/qa/evidence/`).
 10. Nome de Relíquia em vermelho de lacre aparece sempre com o selo; nenhuma outra raridade usa vermelho (screenshot).
-11. O Otávio aceita venda de todo material de 3.8 pelo valor da coluna "Venda" e recusa equipamento, circuito e consumível (teste por tabela).
+11. O Otávio aceita venda de todo material de 3.8 pela fórmula por lote de `economia.md` §4.2 e recusa equipamento, circuito e consumível (teste por tabela).
 12. A loja lista exatamente os itens de 3.12; nenhum tier 2, circuito ou Relíquia está à venda; preço com desconto bate com 4.5 para as 4 faixas de reputação.
 13. `Pen_ef` ≥ 0,25·Pen para qualquer combinação de peças e feitios (teste com todas as combinações de 3.14).
 14. Com b_G fixo, `W_alvo` de um com Graça com Velada = W_base·(1 + 0,5·b_G); duas peças Veladas dão o mesmo valor; sem Graça com Velada = W_base.
@@ -390,4 +399,4 @@ Todos ficam em dados (`Items`/recurso externo), não no código.
 - **G1. Poupar ou matar rende mais?** **Decidido (Leonardo, 2026-12-03; V22):** matar rende um pouco mais agora (tributo do poupado τ = 0,8) e dá Vila +5 (`npcs.md` §4); poupar dá reputação com o povo.
 - **G2. Capa é peça de corpo ou slot próprio?** **Decidido (Leonardo, 2026-12-03; V30):** a Capa encerada é peça de corpo e troca defesa por proteção; não há slot "capa".
 - Armas de fogo: **Decidido (Leonardo, 2026-12-03; V20)**, ver 3.1.
-- Corte de materiais para o slice (revisão C13): ver 3.8.
+- Corte de materiais para o slice (revisão C13): **fechado** na rodada 3, ver 3.8.
