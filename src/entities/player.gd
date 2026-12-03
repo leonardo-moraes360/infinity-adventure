@@ -11,8 +11,8 @@ signal inventory_changed
 ## Visual em camadas (corpo da classe por sexo, arma, cabeça), compostas no cliente.
 const LAYER_DIR: String = "res://assets/art/personagens/"
 const SHEET: String = LAYER_DIR + "corpo/vagante_m.png"
-## Cabeça sem nada equipado: cabelo por sexo (a customização, D18, vai escolher o estilo).
-const DEFAULT_HAIR: Dictionary = {"m": "cabelo_curto", "f": "cabelo_longo"}
+## Cabeça sem nada equipado: o estilo de cabelo da aparência (D18).
+const DEFAULT_HAIR: String = "cabelo_curto"
 const RESPAWN_TIME: float = 3.0
 ## Quanto cada ponto de defesa tira do dano recebido.
 const DEFENSE_FACTOR: float = 0.5
@@ -150,6 +150,13 @@ func rpc_equip(inv_slot: int) -> void:
 func rpc_unequip(equip_slot: int, to_slot: int) -> void:
 	if _from_owner():
 		server_unequip(equip_slot, to_slot)
+
+
+## Criação (grátis, uma vez) ou mudança de aparência no NPC (paga). D2, D18.
+@rpc("any_peer", "call_local", "reliable")
+func rpc_customize(look: Dictionary) -> void:
+	if _from_owner():
+		server_customize(look)
 
 
 ## Conserto no ferreiro. container: 0 inventário, 1 equipamento; slot -1 = tudo.
@@ -450,6 +457,43 @@ func wear(eq: int, amount: int) -> void:
 		send_inventory()
 
 
+## NPC de um tipo ao alcance?
+func near_villager_kind(kind: String) -> bool:
+	var v: Villager = World.find(self).nearest_villager(position, WorldLayout.INTERACT_RADIUS)
+	return v != null and v.kind == kind
+
+
+## Aplica a aparência. A primeira vez (criação) é grátis e em qualquer lugar; depois só
+## com a barbeira, por ouro (sexo 50, o resto 20). Grava ouro e aparência juntos.
+func server_customize(look: Dictionary) -> String:
+	var reason: String = Appearance.validate(look)
+	if reason != "":
+		notify(reason)
+		return reason
+	var cost: int = 0
+	if stats.customized:
+		if not near_villager_kind("barbeira"):
+			notify("Procure a barbeira da vila para mudar a aparência.")
+			cue(&"ui_erro")
+			return "longe"
+		cost = Appearance.price(stats.appearance, look)
+		if cost == 0:
+			return ""
+		if not stats.spend_gold(cost):
+			notify("Custa %d de ouro; você tem %d." % [cost, stats.gold])
+			cue(&"ui_erro")
+			return "sem ouro"
+	stats.appearance = look.duplicate()
+	stats.customized = true
+	stats.progressed.emit()  # uma linha só: ouro e aparência gravados juntos
+	if cost > 0:
+		notify("Rosa: Ficou ótimo! (%d de ouro)" % cost)
+	cue(&"ui_clique")
+	_publish_state()
+	send_inventory()
+	return ""
+
+
 ## Ferreiro da vila ao alcance?
 func near_blacksmith() -> bool:
 	var v: Villager = World.find(self).nearest_villager(position, WorldLayout.INTERACT_RADIUS)
@@ -711,32 +755,35 @@ func server_take_damage(amount: float) -> void:
 
 ## Camadas do visual: corpo, arma e cabeça (nessa ordem de empilhamento). `weapon` é o
 ## tipo de arma equipada ("" = sem arma) e `head` a camada da cabeça ("" = cabelo).
-static func layers_for(id: int, sex: String = "m", weapon: String = "", head: String = "") -> Array:
+static func layers_for(id: int, sex: String = "m", weapon: String = "", head: String = "", hair: String = DEFAULT_HAIR) -> Array:
 	var cls: String = String(GameClasses.Id.keys()[id]).to_lower()
 	var out: Array = [LAYER_DIR + "corpo/%s_%s.png" % [cls, sex]]
 	if weapon != "":
 		out.append(LAYER_DIR + "arma/%s_%s.png" % [weapon, sex])
-	out.append(LAYER_DIR + "cabeca/%s_%s.png" % [head if head != "" else DEFAULT_HAIR.get(sex, "cabelo_curto"), sex])
+	out.append(LAYER_DIR + "cabeca/%s_%s.png" % [head if head != "" else hair, sex])
 	return out
 
 
 var _sprite_look: String = ""
+## Cliente: aparência mostrada só localmente enquanto a janela de criação está aberta.
+var preview_look: Dictionary = {}
 
 
 ## Recompõe as camadas quando a classe, o sexo ou o equipamento visível muda.
 func _apply_class_sprite() -> void:
-	var sex: String = str(state.get("sexo", "m"))
+	var app: Dictionary = preview_look if not preview_look.is_empty() else Appearance.sanitize(state.get("aparencia", {}))
+	var sex: String = app["sexo"]
 	var weapon: String = str(state.get("arma", ""))
 	var head: String = str(state.get("cabeca", ""))
-	var look: String = "%d_%s_%s_%s" % [class_id(), sex, weapon, head]
+	var look: String = "%d_%s_%s_%s" % [class_id(), weapon, head, Appearance.key(app)]
 	if look == _sprite_look:
 		return
 	_sprite_look = look
-	var paths: Array = layers_for(class_id(), sex, weapon, head)
+	var paths: Array = layers_for(class_id(), sex, weapon, head, app["cabelo"])
 	paths = paths.filter(func(p: String) -> bool: return p == paths[0] or SpriteSheet.exists(p))
 	if not SpriteSheet.exists(paths[0]):
 		paths[0] = SHEET
-	SpriteSheet.apply_layers(_sprite, paths)
+	SpriteSheet.apply_layers(_sprite, paths, Appearance.recolor_map(app), Appearance.key(app))
 
 
 func _build_visuals() -> void:

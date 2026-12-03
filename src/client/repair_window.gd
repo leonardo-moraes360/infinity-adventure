@@ -12,13 +12,7 @@ var _all: Button
 
 func _ready() -> void:
 	visible = false
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.05, 0.08, 0.92)
-	style.border_color = Color(0.72, 0.58, 0.32)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(14)
-	add_theme_stylebox_override(&"panel", style)
+	add_theme_stylebox_override(&"panel", UiKit.panel())
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -26,12 +20,13 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Ferreiro Bruno — conserto"
-	title.add_theme_font_size_override(&"font_size", 18)
-	box.add_child(title)
+	box.add_child(UiKit.title_label("Ferreiro Bruno — conserto"))
+	var gold_row := HBoxContainer.new()
+	gold_row.add_child(UiKit.item_icon("ouro", 28))
 	_gold = Label.new()
-	box.add_child(_gold)
+	_gold.add_theme_color_override(&"font_color", UiKit.TEXT_GOLD)
+	gold_row.add_child(_gold)
+	box.add_child(gold_row)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override(&"separation", 4)
 	box.add_child(_list)
@@ -39,10 +34,12 @@ func _ready() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	_all = Button.new()
 	_all.pressed.connect(func() -> void: repair_requested.emit(0, -1))
+	UiKit.style_button(_all)
 	buttons.add_child(_all)
 	var close := Button.new()
 	close.text = "Fechar (Esc)"
 	close.pressed.connect(func() -> void: visible = false)
+	UiKit.style_button(close)
 	buttons.add_child(close)
 	box.add_child(buttons)
 
@@ -78,6 +75,7 @@ func update(inventory_view: Array, equipment_view: Array, gold: int) -> void:
 			btn.text = "%d ouro" % cost
 			btn.disabled = cost > gold
 			btn.pressed.connect(func() -> void: repair_requested.emit(container, slot))
+			UiKit.style_button(btn)
 			row.add_child(btn)
 			_list.add_child(row)
 	if total == 0:

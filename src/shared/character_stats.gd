@@ -18,6 +18,9 @@ var hp: float = 0.0
 var mana: float = 0.0
 var stamina: float = 0.0
 var gold: int = 0
+## Aparência (Appearance) e se a criação já foi feita (D2, D18).
+var appearance: Dictionary = Appearance.default_look()
+var customized: bool = false
 var potion_cooldown: float = 0.0
 var attack_cooldown: float = 0.0
 
@@ -192,6 +195,9 @@ func to_dict() -> Dictionary:
 		"stamina": int(stamina),
 		"max_stamina": max_stamina(),
 		"potion_cd": snappedf(potion_cooldown, 0.1),
+		"aparencia": appearance.duplicate(),
+		"sexo": appearance["sexo"],
+		"criado": customized,
 	}
 
 
@@ -220,6 +226,8 @@ func to_save() -> Dictionary:
 		"mana": mana,
 		"stamina": stamina,
 		"gold": gold,
+		"appearance_json": JSON.stringify(appearance),
+		"customized": 1 if customized else 0,
 	}
 
 
@@ -234,5 +242,7 @@ func apply_save(data: Dictionary) -> void:
 	mana = clampf(float(data.get("mana", mana)), 0.0, max_mana())
 	stamina = clampf(float(data.get("stamina", stamina)), 0.0, max_stamina())
 	gold = clampi(int(data.get("gold", gold)), 0, MAX_GOLD)
+	appearance = Appearance.sanitize(JSON.parse_string(str(data.get("appearance_json", "{}"))))
+	customized = int(data.get("customized", 0)) != 0
 	if is_dead():  # caiu morto: volta inteiro, como no renascer
 		refill()

@@ -143,9 +143,10 @@ static var _layer_cache: Dictionary = {}
 ## Junta camadas de mesmo layout (corpo primeiro, depois arma e cabeça) numa sheet só,
 ## com o normal map composto do mesmo jeito. Camadas que não existem são puladas.
 ## Retorna {"frames", "texture", "normal", "meta"}; o resultado fica em cache.
-static func compose_layers(paths: Array) -> Dictionary:
+## `recolor` = {cor RGBA8 (int): cor nova} aplicado à imagem composta (Appearance.recolor_map).
+static func compose_layers(paths: Array, recolor: Dictionary = {}, recolor_key: String = "") -> Dictionary:
 	var present: Array = paths.filter(func(p: String) -> bool: return exists(p))
-	var key: String = "|".join(present)
+	var key: String = "|".join(present) + "#" + recolor_key
 	if _layer_cache.has(key):
 		return _layer_cache[key]
 	var color: Image = null
@@ -165,6 +166,8 @@ static func compose_layers(paths: Array) -> Dictionary:
 		color.blend_rect(img, rect, Vector2i.ZERO)
 		if normal and n_img:
 			normal.blend_rect(n_img, rect, Vector2i.ZERO)
+	if not recolor.is_empty():
+		color = _recolor(color, recolor)
 	var meta: Dictionary = read_meta(present[0])
 	var tex := ImageTexture.create_from_image(color)
 	var out: Dictionary = {
@@ -175,9 +178,20 @@ static func compose_layers(paths: Array) -> Dictionary:
 	return out
 
 
+## Troca cores exatas (pixel art quantizada na paleta): rápido o bastante para uma sheet
+## por aparência, e o resultado fica no cache de composição.
+static func _recolor(img: Image, recolor: Dictionary) -> Image:
+	var px: PackedInt32Array = img.get_data().to_int32_array()
+	for i: int in px.size():
+		var c: int = px[i]
+		if c != 0 and recolor.has(c):
+			px[i] = recolor[c]
+	return Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, px.to_byte_array())
+
+
 ## Aplica uma composição de camadas a um sprite animado (pivô e densidade da primeira camada).
-static func apply_layers(sprite: AnimatedSprite3D, paths: Array) -> void:
-	var c: Dictionary = compose_layers(paths)
+static func apply_layers(sprite: AnimatedSprite3D, paths: Array, recolor: Dictionary = {}, recolor_key: String = "") -> void:
+	var c: Dictionary = compose_layers(paths, recolor, recolor_key)
 	sprite.sprite_frames = c["frames"]
 	configure(sprite, c["base"])
 	if c["normal"]:

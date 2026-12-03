@@ -19,6 +19,7 @@
     {"tipo": "ferreiro", "casa": [4, 5], "rota": []},
     {"tipo": "camponesa", "casa": [6, 3], "rota": []},
     {"tipo": "mercador", "casa": [16, 9], "rota": []},
+    {"tipo": "barbeira", "casa": [8, 11], "rota": []},
     {"tipo": "crianca", "casa": [12, 11], "rota": []},
     {"tipo": "guarda", "casa": [18, 8], "rota": [[18, 8], [23, 8], [23, 7], [18, 7]]}
   ],

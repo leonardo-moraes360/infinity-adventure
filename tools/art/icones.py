@@ -27,6 +27,7 @@ EXTRA = {
 	"osso": ["#f4f0e4", "#d4ccb8", "#a8a090"],
 	"aco": ["#ffffff", "#c8d4dc", "#8a96a2"],
 	"runa": ["#f4d8ff"],
+	"ouro2": ["#f8e890", "#e0b848", "#a87a28"],
 }
 
 
@@ -316,6 +317,16 @@ def orbe(arcano=False):
 	return i
 
 
+def ouro():
+	"""Pilha de moedas com uma moeda de pé na frente (materiais alternados marcam as bordas)."""
+	i = Icone()
+	for k, y in enumerate((13, 11, 9, 7)):
+		i.disco(6.0, y, 4.6, "ouro" if k % 2 == 0 else "ouro2", 1.7)
+	i.disco(11.5, 10.0, 3.6, "ouro2", 4.2).disco(11.5, 10.0, 2.0, "ouro", 2.6)
+	i.ponto(11, 9, "aco_claro")
+	return i
+
+
 ICONES = {
 	"carne": carne, "couro": couro, "pele_lobo": pele_lobo, "pele_urso": pele_urso, "pena": pena,
 	"porrete": porrete, "porrete_cravejado": lambda: porrete(True),
@@ -331,6 +342,7 @@ ICONES = {
 	"besta_leve": besta, "besta_pesada": lambda: besta(True),
 	"adagas_ferro": adagas, "adagas_aco": lambda: adagas(True),
 	"orbe_cristal": orbe, "orbe_arcano": lambda: orbe(True),
+	"ouro": ouro,
 }
 
 
