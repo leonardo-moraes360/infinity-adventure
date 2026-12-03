@@ -155,6 +155,12 @@ def catalogo(nomes: list[str]) -> list[Item]:
 		itens.append(Item("relogio_lua", "ui/relogio_lua.png", [Rl.lua()], canvas_xy=(560, 3100)))
 		itens.append(Item("relogio_paisagem", "ui/relogio_paisagem.png", [Rl.paisagem()], canvas_xy=(700, 3100)))
 		itens.append(Item("relogio_moldura", "ui/relogio_moldura.png", [Rl.moldura()], canvas_xy=(980, 3100)))
+	if quer("minimapa"):
+		import minimapa as Mm
+		itens.append(Item("minimapa_mascara", "ui/minimapa_mascara.png", [Mm.mascara()]))
+		itens.append(Item("minimapa_moldura", "ui/minimapa_moldura.png", [Mm.moldura()], canvas_xy=(0, 3300)))
+		itens.append(Item("minimapa_seta", "ui/minimapa_seta.png", Mm.seta(), canvas_xy=(280, 3300), duracao=1000))
+		itens.append(Item("minimapa_icones", "ui/minimapa_icones.png", Mm.icones(), canvas_xy=(560, 3300), duracao=1000))
 	return itens
 
 

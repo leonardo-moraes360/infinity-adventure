@@ -1,0 +1,55 @@
+{
+	"frameSize": {
+		"w": 5,
+		"h": 5
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 5,
+			"h": 5,
+			"duration": 1000
+		},
+		{
+			"frame": 1,
+			"x": 5,
+			"y": 0,
+			"w": 5,
+			"h": 5,
+			"duration": 1000
+		},
+		{
+			"frame": 2,
+			"x": 10,
+			"y": 0,
+			"w": 5,
+			"h": 5,
+			"duration": 1000
+		},
+		{
+			"frame": 3,
+			"x": 15,
+			"y": 0,
+			"w": 5,
+			"h": 5,
+			"duration": 1000
+		},
+		{
+			"frame": 4,
+			"x": 20,
+			"y": 0,
+			"w": 5,
+			"h": 5,
+			"duration": 1000
+		}
+	],
+	"image": "minimapa_icones.png",
+	"scale": 1,
+	"size": {
+		"w": 25,
+		"h": 5
+	},
+	"tags": []
+}
