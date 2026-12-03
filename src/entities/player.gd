@@ -977,11 +977,6 @@ func _apply_class_sprite() -> void:
 		return
 	_sprite_look = look
 	var paths: Array = layers_for(class_id(), sex, weapon, head, app["cabelo"])
-	if OS.is_debug_build() and Network.has_flag("--corpo-esguio"):
-		# proposta de corpo esguio (teste de arte): Vagante com cabelo e porrete
-		var dir: String = LAYER_DIR + "esguio/"
-		paths = [dir + "corpo/vagante_%s.png" % sex, dir + "arma/porrete_%s.png" % sex,
-			dir + "cabeca/%s_%s.png" % ["cabelo_curto" if sex == "m" else "cabelo_longo", sex]]
 	paths = paths.filter(func(p: String) -> bool: return p == paths[0] or SpriteSheet.exists(p))
 	if not SpriteSheet.exists(paths[0]):
 		paths[0] = SHEET

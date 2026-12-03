@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cyaw1718fyow3"
-path="res://.godot/imported/porrete_m_n.png-cff401296cca7017a8994f6bcba378e4.ctex"
+uid="uid://mwg5o0gfdu6w"
+path="res://.godot/imported/barbeira.png-aaf4989e8d3765fa7b3fc7685d8e0cc4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/personagens/esguio/arma/porrete_m_n.png"
-dest_files=["res://.godot/imported/porrete_m_n.png-cff401296cca7017a8994f6bcba378e4.ctex"]
+source_file="res://docs/arte/previas/barbeira.png"
+dest_files=["res://.godot/imported/barbeira.png-aaf4989e8d3765fa7b3fc7685d8e0cc4.ctex"]
 
 [params]
 

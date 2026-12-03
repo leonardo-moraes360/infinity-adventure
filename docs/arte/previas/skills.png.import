@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxwh2h6l86pt4"
-path="res://.godot/imported/vagante_f_n.png-3c8be86e10a3e00f6931e04e8ebb847c.ctex"
+uid="uid://m2aq3bnuokcf"
+path="res://.godot/imported/skills.png-bdc4a8d49680b0952a53209a619c9a18.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/personagens/esguio/corpo/vagante_f_n.png"
-dest_files=["res://.godot/imported/vagante_f_n.png-3c8be86e10a3e00f6931e04e8ebb847c.ctex"]
+source_file="res://docs/arte/previas/skills.png"
+dest_files=["res://.godot/imported/skills.png-bdc4a8d49680b0952a53209a619c9a18.ctex"]
 
 [params]
 
