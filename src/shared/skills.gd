@@ -296,13 +296,28 @@ static func cooldown(id: String, rank: int) -> float:
 	return maxf(0.5, float(d["cooldown"]) - float(d.get("cooldown_per_rank", 0.0)) * (rank - 1))
 
 
+## Código do básico no campo `action`; skills usam code(id) (≥ 2).
+const CODE_BASIC: int = 1
+
+
+## Código compacto da skill no campo `action` (ordem de DEFS; igual nos dois lados).
+static func code(id: String) -> int:
+	return DEFS.keys().find(id) + 2
+
+
+## Id da skill de um código, ou "" (básico/desconhecido).
+static func id_of(action_code: int) -> String:
+	var i: int = action_code - 2
+	return DEFS.keys()[i] if i >= 0 and i < DEFS.size() else ""
+
+
 ## Fases da ação da skill (habilidades §3.1, §3.7; ADR-0004): windup/active/recover em s,
 ## cancel, move, recover_locked, hitstop (peso), knockback (m base), telegraph.
 ## Sem campo: sem preparo, golpe de 1 tick, sem recuperação, sem cancelamento no preparo.
 static func action(id: String) -> Dictionary:
 	var d: Dictionary = DEFS[id]
 	return {
-		"id": id, "windup": float(d.get("windup", 0.0)), "active": float(d.get("active", 0.0)),
+		"id": id, "code": code(id), "windup": float(d.get("windup", 0.0)), "active": float(d.get("active", 0.0)),
 		"recover": float(d.get("recover", 0.0)), "cancel": String(d.get("cancel", "none")),
 		"move": bool(d.get("move", false)), "recover_locked": bool(d.get("recover_locked", false)),
 		"hitstop": d.get("hitstop", &"medio"), "knockback": float(d.get("knockback", 0.0)),

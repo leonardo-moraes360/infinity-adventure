@@ -21,6 +21,8 @@ var deliver_local: bool = false
 ## Testes: quantos lotes cada peer recebeu (peer -> int) e o último lote por peer.
 var sent_batches: Dictionary = {}
 var last_batch: Dictionary = {}
+## Medição de banda: bytes de lote por peer (sem cabeçalho do RPC).
+var sent_bytes: Dictionary = {}
 
 
 ## Servidor: registra um evento e escolhe os destinatários. Devolve os peers.
@@ -57,6 +59,7 @@ func flush() -> void:
 	for p: int in _pending:
 		var bytes: PackedByteArray = HitEvent.pack_batch(_pending[p])
 		sent_batches[p] = int(sent_batches.get(p, 0)) + 1
+		sent_bytes[p] = int(sent_bytes.get(p, 0)) + bytes.size()
 		last_batch[p] = _pending[p]
 		if p == me:
 			_receive(tick, bytes)
@@ -70,7 +73,22 @@ func _rpc_batch(server_tick: int, bytes: PackedByteArray) -> void:
 	_receive(server_tick, bytes)
 
 
+## Cliente: último server_tick recebido e o quadro local em que chegou.
+var _seen_tick: int = 0
+var _seen_frame: int = 0
+
+
+## Cliente: estimativa do tick do servidor que este cliente vê agora (ADR-0004 decisão 6).
+func view_tick() -> int:
+	if multiplayer.is_server():
+		return Ticks.now()
+	return _seen_tick + (Engine.get_physics_frames() - _seen_frame) if _seen_tick > 0 else 0
+
+
 func _receive(server_tick: int, bytes: PackedByteArray) -> void:
+	if server_tick > _seen_tick:
+		_seen_tick = server_tick
+		_seen_frame = Engine.get_physics_frames()
 	var world: World = get_parent() as World
 	for evt: Dictionary in HitEvent.unpack_batch(bytes):
 		evt["server_tick"] = server_tick

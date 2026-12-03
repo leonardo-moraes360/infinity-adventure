@@ -20,6 +20,7 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVER }
 const FLAG_CANCELLED: int = 1
 const FLAG_CLOSER: int = 2
 const FLAG_GRACE: int = 4
+const FLAG_CIRCUIT: int = 8
 
 ## Buffer de comando (habilidades §3.1 regra 1, knob 0,1–0,3 s).
 var buffer_s: float = 0.2
