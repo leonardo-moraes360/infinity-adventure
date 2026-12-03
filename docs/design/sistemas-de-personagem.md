@@ -276,6 +276,23 @@ descartadas e as implicações para o servidor autoritativo.
   até ter a própria (`assets/art/personagens/aldeao_curandeira.png`).
 - Leonardo concordou com os números em 2026-12-03 ("Concordo").
 
+### D23. Coleta e pesca (2026-12-03, números provisórios)
+
+- Implementa D10/D11 para os ofícios livres: **Coleta** e **Pesca**, níveis 1 a 100, XP para o
+  próximo nível = 50 × nível. Forja, alquimia e construção vêm depois.
+- Fontes são os objetos já pintados no mapa: carvalho e pinheiro dão **madeira** (machado de
+  lenhador), arbusto dá **erva**, arbusto frutífero dá **fruta silvestre** e árvore frutífera dá
+  **maçã** (foice); água dá peixe (vara de pesca): **truta** na floresta, **lambari** no resto.
+  Pedra e minério esperam objetos novos no mapa.
+- G perto de uma fonte começa a ação: 2 s (coleta) ou 4 s (pesca), cancelada ao andar ou levar
+  dano. Coleta dá 8 a 10 XP; pesca, 12.
+- Cada ponto tem 3 cargas, compartilhadas por todos, e enche de novo 90 s depois do primeiro
+  uso. As cargas vivem só em memória no servidor.
+- Ferramentas ficam no inventário (basta carregar). O mercador Otávio empresta as que faltam,
+  de graça, até existir loja.
+- Implementação: `src/shared/crafts.gd`, `src/shared/gathering.gd`, `World.gathering`,
+  `Player.server_start_gather`; XP dos ofícios em `crafts_json` (migração 9).
+
 ## Pendências
 
 - A definir na implementação: quantas cargas e tempos dos pontos de coleta, curva de XP dos

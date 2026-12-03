@@ -95,7 +95,7 @@ func _ready() -> void:
 			hud.show_message("Não foi possível abrir o servidor local.")
 			return
 		world = main.add_world(true)
-		hud.show_message("Bem-vindo a Pedravale, na periferia do Império! WASD move, Espaço ataca, G interage, Q/E/R/F skills (K livro), 1/2/3 poções, I inventário.")
+		hud.show_message("Pedravale, periferia do Império. WASD move, Espaço ataca, G interage, Q/E/R/F skills (K livro), 1/2/3 poções, I inventário.")
 	else:
 		Network.connection_failed.connect(func() -> void:
 			hud.show_message("Falha ao conectar em %s." % address)
@@ -150,11 +150,29 @@ func _process(delta: float) -> void:
 		hint = "G — consertar com %s" % villager.display_name()
 	elif villager and villager.kind == "barbeira":
 		hint = "G — mudar o visual com %s" % villager.display_name()
+	elif villager and villager.kind == "mercador":
+		hint = "G — pedir ferramentas a %s" % villager.display_name()
 	elif villager:
 		hint = "G — falar com %s" % villager.display_name()
+	else:
+		hint = _gather_hint(player)
 	hud.set_hint(hint if not hud.dialog.visible else "")
 	if not near_mestre and hud.dialog.visible:
 		hud.close_dialog()
+
+
+## Coleta em andamento ("Coletando: Madeira 40%") ou o ponto ao alcance ("G — pescar").
+func _gather_hint(player: Player) -> String:
+	var canal: Array = player.state.get("canal", [])
+	if not canal.is_empty():
+		return "%s %d%%" % [canal[0], roundi(float(canal[1]) * 100)]
+	var tile: Vector2i = Gathering.find_target(player.position)
+	if tile.x < 0:
+		return ""
+	var src: Dictionary = Gathering.source_at(tile)
+	if src["craft"] == Crafts.PESCA:
+		return "G — pescar %s" % Items.display_name(Gathering.item_at(tile)).to_lower()
+	return "G — coletar %s (%s)" % [Items.display_name(Gathering.item_at(tile)).to_lower(), src["name"]]
 
 
 func _physics_process(delta: float) -> void:
@@ -238,6 +256,9 @@ func _interact() -> void:
 			Sfx.play(&"ui_notificacao")
 			hud.show_message(villager.next_line())
 			p.rpc_treat_exposure.rpc_id(1)
+		elif villager and villager.kind == "mercador":
+			Sfx.play(&"ui_notificacao")
+			p.rpc_ask_tools.rpc_id(1)
 		elif villager and villager.kind == "ferreiro":
 			Sfx.play(&"ui_abrir")
 			hud.show_message(villager.next_line())
@@ -246,6 +267,8 @@ func _interact() -> void:
 		elif villager:
 			Sfx.play(&"ui_notificacao")
 			hud.show_message(villager.next_line())
+		else:
+			p.rpc_gather.rpc_id(1)
 		return
 	var level: int = int(p.state.get("level", 1))
 	if not GameClasses.is_start_class(p.class_id()):
@@ -329,7 +352,8 @@ func _smoke_check(delta: float) -> void:
 ## --inventory-demo abre o inventário com alguns materiais; --loot-demo põe itens no chão;
 ## --repair-demo abre o conserto do ferreiro com equipamento gasto; --equip-demo=<item> equipa;
 ## --look-demo=sexo,cabelo,cor_cabelo,pele,olhos aplica uma aparência;
-## --exposicao-demo=N soma a Exposição de N mortes.
+## --exposicao-demo=N soma a Exposição de N mortes; --coleta-demo dá as ferramentas e começa
+## a coletar no ponto mais perto (use com --spawn-at=).
 var _shot_setup: bool = false
 
 
@@ -402,6 +426,10 @@ func _screenshot_check(delta: float) -> void:
 			for i: int in demo_deaths.to_int():
 				_bound_player.stats.on_death()
 			_bound_player.stats.refill()
+		if Network.has_flag("--coleta-demo"):  # ferramentas e coleta no ponto mais perto
+			for tool: String in Gathering.TOOLS:
+				_bound_player.server_give_item(tool, 1)
+			_bound_player.server_start_gather()
 		var demo_gear: String = _arg_value("--equip-demo=")  # equipa um item (ex.: machado_ferro)
 		if Items.is_gear(demo_gear):
 			_bound_player.server_give_item(demo_gear, 1, Items.new_gear(demo_gear)["data"])

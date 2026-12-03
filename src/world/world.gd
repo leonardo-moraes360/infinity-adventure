@@ -32,6 +32,8 @@ var interest: Interest
 var streamer: ChunkStreamer
 ## Servidor: mobs nascidos por chunk a partir das âncoras do mapa (ADR 0003, etapa 4).
 var spawn_director: SpawnDirector
+## Servidor: cargas dos pontos de coleta e pesca, compartilhadas entre os jogadores (D11).
+var gathering: Gathering = Gathering.new()
 
 
 static func visuals_enabled() -> bool:

@@ -51,9 +51,9 @@ paredão; só se passa por escada (ver `entidades.json`).
 | --- | --- |
 | `#000000` | nenhuma |
 | `#e0c060` | Vila de Pedravale (zona segura) |
-| `#90d070` | Orla da Mata |
-| `#407030` | Mata dos Lobos |
-| `#204030` | Pinheiral Velho |
+| `#90d070` | Orla das Raízes |
+| `#407030` | Floresta das Bruxas |
+| `#204030` | Pinheiral das Cinzas |
 | `#d0b070` | Campos e Rio Claro |
 | `#a09080` | Colinas do Norte |
 
@@ -61,7 +61,7 @@ paredão; só se passa por escada (ver `entidades.json`).
 
 Canal vermelho de 0 a 255: máscara pintada à mão para o diretor de spawn (0 = nada nasce).
 O compilador sorteia as âncoras de spawn (Poisson disk por categoria) só onde há zona com
-tabela em `SpawnTables.ZONES` (Orla, Mata dos Lobos, Pinheiral) e densidade acima de 0;
+tabela em `SpawnTables.ZONES` (Orla das Raízes, Floresta das Bruxas, Pinheiral das Cinzas) e densidade acima de 0;
 quanto maior o valor, mais âncoras ficam. Ninhos e animais grandes ficam a 4+ tiles de
 trilha. Em Pedravale a vila, os campos e as colinas estão em 0 (nada nasce ali).
 

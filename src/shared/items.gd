@@ -6,7 +6,7 @@ extends RefCounted
 ## servidor (id da linha no banco, 0 enquanto não gravado), `def` é a chave em DEFS,
 ## `data` guarda o que for rolado por instância (durabilidade, bônus, artesão...).
 
-enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO, MOEDA, LIVRO }
+enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO, MOEDA, LIVRO, FERRAMENTA }
 
 ## Moedas no chão: ao pegar viram ouro do personagem, não item do inventário.
 const GOLD: String = "ouro"
@@ -89,6 +89,25 @@ const BASE_DEFS: Dictionary = {
 		"icon": "res://assets/art/itens/pele_urso.png"},
 	"pena": {"name": "Pena", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 50,
 		"icon": "res://assets/art/itens/pena.png"},
+	# Coleta e pesca (D23): materiais e ferramentas (basta carregar a ferramenta).
+	"madeira": {"name": "Madeira", "kind": Kind.MATERIAL, "weight": 1.0, "stack": 20,
+		"icon": "res://assets/art/itens/madeira.png"},
+	"erva": {"name": "Erva", "kind": Kind.MATERIAL, "weight": 0.1, "stack": 50,
+		"icon": "res://assets/art/itens/erva.png"},
+	"fruta_silvestre": {"name": "Fruta silvestre", "kind": Kind.MATERIAL, "weight": 0.1, "stack": 50,
+		"icon": "res://assets/art/itens/fruta_silvestre.png"},
+	"maca": {"name": "Maçã", "kind": Kind.MATERIAL, "weight": 0.2, "stack": 30,
+		"icon": "res://assets/art/itens/maca.png"},
+	"peixe_lambari": {"name": "Lambari", "kind": Kind.MATERIAL, "weight": 0.3, "stack": 20,
+		"icon": "res://assets/art/itens/peixe_lambari.png"},
+	"peixe_truta": {"name": "Truta", "kind": Kind.MATERIAL, "weight": 0.6, "stack": 20,
+		"icon": "res://assets/art/itens/peixe_truta.png"},
+	"machado_lenhador": {"name": "Machado de lenhador", "kind": Kind.FERRAMENTA, "weight": 2.0, "stack": 1,
+		"icon": "res://assets/art/itens/machado_lenhador.png"},
+	"foice": {"name": "Foice", "kind": Kind.FERRAMENTA, "weight": 1.0, "stack": 1,
+		"icon": "res://assets/art/itens/foice.png"},
+	"vara_pesca": {"name": "Vara de pesca", "kind": Kind.FERRAMENTA, "weight": 1.0, "stack": 1,
+		"icon": "res://assets/art/itens/vara_pesca.png"},
 }
 
 static func _build_defs() -> Dictionary:
