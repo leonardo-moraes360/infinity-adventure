@@ -29,6 +29,8 @@ var _potion_counts: Dictionary = {}  ## kind -> quantidade no inventário
 var _last_state: Dictionary = {}
 var hint: Label
 var dialog: PanelContainer
+var _dialog_intro: Label
+var _dialog_choices: VBoxContainer
 
 var _messages: VBoxContainer
 var minimap: Minimap
@@ -114,7 +116,9 @@ func set_hint(text: String) -> void:
 	hint.visible = text != ""
 
 
-func open_dialog() -> void:
+## Abre o diálogo do Mestre com as evoluções da classe de partida `from_class`.
+func open_dialog(from_class: int) -> void:
+	_fill_dialog(from_class)
 	if not dialog.visible:
 		Sfx.play(&"ui_abrir")
 	dialog.visible = true
@@ -426,6 +430,27 @@ func set_minimap_focus(player: Node3D) -> void:
 		minimap.focus = player
 
 
+## Põe no diálogo do Mestre só as classes do caminho de nascimento de `from_class`.
+func _fill_dialog(from_class: int) -> void:
+	_dialog_intro.text = "Você chegou longe, %s. Quem nasceu %s Graça escolhe entre estes caminhos. A escolha é definitiva." \
+		% [GameClasses.display_name(from_class), "com" if GameClasses.has_grace(from_class) else "sem"]
+	for child: Node in _dialog_choices.get_children():
+		_dialog_choices.remove_child(child)
+		child.queue_free()
+	for class_id: int in GameClasses.evolutions_of(from_class):
+		var def: Dictionary = GameClasses.get_def(class_id)
+		var button := Button.new()
+		var resource: String = "mana" if GameClasses.uses_mana(class_id) else "estamina"
+		button.text = "%s  (%s) — %s" % [def["name"], resource, def["description"]]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.pressed.connect(func() -> void:
+			Sfx.play(&"ui_clique")
+			evolve_requested.emit(class_id)
+			close_dialog())
+		_dialog_choices.add_child(button)
+
+
 func _build_dialog() -> void:
 	dialog = PanelContainer.new()
 	dialog.add_theme_stylebox_override(&"panel", _panel_style())
@@ -439,21 +464,12 @@ func _build_dialog() -> void:
 	var title := _label("Mestre de Classes", 22)
 	title.add_theme_color_override(&"font_color", Color("#f0d060"))
 	box.add_child(title)
-	var intro := _label("Você chegou longe, Vagante. Escolha seu caminho. A escolha é definitiva.", 15)
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(intro)
-	for class_id: int in GameClasses.EVOLUTIONS:
-		var def: Dictionary = GameClasses.get_def(class_id)
-		var button := Button.new()
-		var resource: String = "mana" if GameClasses.uses_mana(class_id) else "estamina"
-		button.text = "%s  (%s) — %s" % [def["name"], resource, def["description"]]
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.pressed.connect(func() -> void:
-			Sfx.play(&"ui_clique")
-			evolve_requested.emit(class_id)
-			close_dialog())
-		box.add_child(button)
+	_dialog_intro = _label("", 15)
+	_dialog_intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_dialog_intro)
+	_dialog_choices = VBoxContainer.new()
+	_dialog_choices.add_theme_constant_override(&"separation", 8)
+	box.add_child(_dialog_choices)
 	var cancel := Button.new()
 	cancel.text = "Ainda não"
 	cancel.pressed.connect(close_dialog)

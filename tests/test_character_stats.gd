@@ -12,7 +12,7 @@ func test_vagante_usa_estamina_e_nao_mana() -> void:
 func test_recursos_por_classe() -> void:
 	for id: int in [GameClasses.Id.GUERREIRO, GameClasses.Id.ARQUEIRO]:
 		check(GameClasses.uses_stamina(id) and not GameClasses.uses_mana(id), "%s usa só estamina" % GameClasses.display_name(id))
-	for id: int in [GameClasses.Id.MAGO, GameClasses.Id.CURADOR, GameClasses.Id.INVOCADOR]:
+	for id: int in [GameClasses.Id.INICIADO, GameClasses.Id.MAGO, GameClasses.Id.CURADOR, GameClasses.Id.INVOCADOR]:
 		check(GameClasses.uses_mana(id) and not GameClasses.uses_stamina(id), "%s usa só mana" % GameClasses.display_name(id))
 
 
@@ -80,18 +80,45 @@ func test_ataque_gasta_recurso_da_classe() -> void:
 	eq(s.attack_block_reason(), "Estamina insuficiente.")
 
 
-func test_evolucao_exige_nivel_10() -> void:
+func test_evolucao_exige_nivel_15_e_segue_o_nascimento() -> void:
 	var s := CharacterStats.new()
-	eq(s.evolve(GameClasses.Id.MAGO), "Volte quando chegar ao nível 10.")
+	eq(s.evolve(GameClasses.Id.GUERREIRO), "Volte quando chegar ao nível 15.")
 	s.add_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 	eq(s.level, Progression.EVOLUTION_LEVEL)
 	check(s.can_evolve())
 	eq(s.evolve(GameClasses.Id.VAGANTE), "Classe inválida.")
-	eq(s.evolve(GameClasses.Id.MAGO), "")
-	eq(s.class_id, GameClasses.Id.MAGO)
-	eq(s.max_stamina(), 0, "mago sem estamina")
-	eq(s.mana, float(s.max_mana()), "mana cheia ao evoluir")
-	eq(s.evolve(GameClasses.Id.GUERREIRO), "Você já escolheu sua classe.", "escolha definitiva")
+	eq(s.evolve(GameClasses.Id.MAGO), "Quem nasceu sem Graça não segue o caminho do Mago.")
+	eq(s.evolve(GameClasses.Id.GUERREIRO), "")
+	eq(s.class_id, GameClasses.Id.GUERREIRO)
+	eq(s.max_mana(), 0, "guerreiro sem mana")
+	eq(s.stamina, float(s.max_stamina()), "estamina cheia ao evoluir")
+	eq(s.evolve(GameClasses.Id.ARQUEIRO), "Você já escolheu sua classe.", "escolha definitiva")
+
+
+func test_nascido_com_graca_e_iniciado_e_evolui_para_classe_magica() -> void:
+	var s := CharacterStats.new()
+	eq(s.choose_birth(true), "")
+	eq(s.class_id, GameClasses.Id.INICIADO)
+	check(s.has_grace())
+	eq(s.max_stamina(), 0, "iniciado sem estamina")
+	eq(s.mana, float(s.max_mana()), "mana cheia ao nascer")
+	s.add_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
+	eq(s.evolve(GameClasses.Id.ARQUEIRO), "Quem nasceu com Graça não segue o caminho do Arqueiro.")
+	eq(s.choose_birth(false), "O nascimento só se escolhe na criação.", "graça não muda depois")
+	eq(s.evolve(GameClasses.Id.CURADOR), "")
+	check(s.has_grace(), "curador tem Graça")
+
+
+func test_caminhos_de_nascimento() -> void:
+	eq(GameClasses.start_class(false), GameClasses.Id.VAGANTE)
+	eq(GameClasses.start_class(true), GameClasses.Id.INICIADO)
+	eq(GameClasses.evolutions_of(GameClasses.Id.VAGANTE), [GameClasses.Id.GUERREIRO, GameClasses.Id.ARQUEIRO])
+	eq(GameClasses.evolutions_of(GameClasses.Id.INICIADO), [GameClasses.Id.MAGO, GameClasses.Id.CURADOR, GameClasses.Id.INVOCADOR])
+	for id: int in GameClasses.DEFS:
+		eq(GameClasses.has_grace(id), GameClasses.uses_mana(id), "%s: Graça usa mana, sem Graça usa estamina" % GameClasses.display_name(id))
+	var s := CharacterStats.new()
+	s.add_xp(Progression.xp_to_next(1))
+	eq(s.choose_birth(true), "O nascimento só se escolhe na criação.", "só no nível 1")
 
 
 func test_morte_e_regeneracao() -> void:

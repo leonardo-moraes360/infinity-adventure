@@ -55,9 +55,9 @@ func _ready() -> void:
 	creation_window.preview_changed.connect(func(look: Dictionary) -> void:
 		if _bound_player:
 			_bound_player.preview_look = look)
-	creation_window.confirmed.connect(func(look: Dictionary) -> void:
+	creation_window.confirmed.connect(func(look: Dictionary, grace: bool) -> void:
 		if _bound_player:
-			_bound_player.rpc_customize.rpc_id(1, look)
+			_bound_player.rpc_customize.rpc_id(1, look, grace)
 			_bound_player.preview_look = {})
 	creation_window.cancelled.connect(func() -> void:
 		if _bound_player:
@@ -244,14 +244,14 @@ func _interact() -> void:
 			hud.show_message(villager.next_line())
 		return
 	var level: int = int(p.state.get("level", 1))
-	if p.class_id() != GameClasses.Id.VAGANTE:
+	if not GameClasses.is_start_class(p.class_id()):
 		Sfx.play(&"ui_notificacao")
 		hud.show_message("Mestre: Siga firme no caminho do %s." % GameClasses.display_name(p.class_id()))
 	elif level < Progression.EVOLUTION_LEVEL:
 		Sfx.play(&"ui_notificacao")
 		hud.show_message("Mestre: Volte quando chegar ao nível %d. Os lobos da mata a leste são um bom começo." % Progression.EVOLUTION_LEVEL)
 	else:
-		hud.open_dialog()
+		hud.open_dialog(p.class_id())
 
 
 func _bind(player: Player) -> void:
@@ -320,7 +320,8 @@ func _smoke_check(delta: float) -> void:
 
 ## Ferramenta de desenvolvimento: --screenshot=arquivo.png salva a tela após 3 s e sai.
 ## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes;
-## --evolve-demo [--classe-demo=N] sobe ao nível de evolução (e evolui para a classe N);
+## --evolve-demo [--classe-demo=N] [--graca-demo] sobe ao nível de evolução (e evolui para a
+## classe N; com Graça, ou se N for classe com Graça, nasce Iniciado antes);
 ## --inventory-demo abre o inventário com alguns materiais; --loot-demo põe itens no chão;
 ## --repair-demo abre o conserto do ferreiro com equipamento gasto; --equip-demo=<item> equipa;
 ## --look-demo=sexo,cabelo,cor_cabelo,pele,olhos aplica uma aparência.
@@ -365,10 +366,14 @@ func _screenshot_check(delta: float) -> void:
 			world.drop_item(Items.new_instance("pele_lobo", 2), here + Vector3(0.6, 0, 0.5), PackedInt32Array([99]))
 			world.drop_item(Items.new_instance("carne", 3), here + Vector3(-0.5, 0, 0.7))
 		if Network.has_flag("--evolve-demo"):
-			_bound_player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 			var demo_class: String = _arg_value("--classe-demo=")
+			var demo_id: int = demo_class.to_int() if demo_class.is_valid_int() else -1
+			if Network.has_flag("--graca-demo") or (GameClasses.DEFS.has(demo_id) and GameClasses.has_grace(demo_id)):
+				_bound_player.stats.choose_birth(true)  # nasce com Graça (Iniciado) antes de subir
+				_bound_player.server_give_class_kit()
+			_bound_player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 			if demo_class.is_empty():
-				hud.open_dialog()
+				hud.open_dialog(_bound_player.class_id())
 			else:  # já evolui para a classe pedida (prévia da arte de cada classe)
 				var back: Vector3 = _bound_player.position
 				_bound_player.position = WorldLayout.mestre_position() + Vector3(0, 0, 1)
@@ -380,8 +385,8 @@ func _screenshot_check(delta: float) -> void:
 				"cor_cabelo": demo_look[2], "cor_pele": demo_look[3], "cor_olhos": demo_look[4]})
 			creation_window.visible = false
 			_creation_offered = true
-		if Network.has_flag("--class-skills-demo"):  # nível 20 com as 4 skills da classe e o livro aberto
-			_bound_player.server_grant_xp(Progression.total_xp_for_level(20))
+		if Network.has_flag("--class-skills-demo"):  # nível 26 com as 4 skills da classe e o livro aberto
+			_bound_player.server_grant_xp(Progression.total_xp_for_level(26))
 			for id: String in Skills.for_class(_bound_player.stats.class_id):
 				if int(Skills.DEFS[id]["class"]) != GameClasses.Id.VAGANTE:
 					_bound_player.server_skill_up(id)

@@ -32,11 +32,11 @@ func after_each() -> void:
 	Session.stop_server()
 
 
-## Vira a classe, sobe ao nível 20 e aprende a skill (rank 1). Retorna o slot.
+## Vira a classe, sobe ao nível 26 e aprende a skill (rank 1). Retorna o slot.
 func _learn(class_id: int, id: String) -> int:
 	player.stats.class_id = class_id
 	player.server_give_class_kit()
-	player.stats.level = 20
+	player.stats.level = 26
 	player.stats.refill()
 	eq(player.stats.rank_up(id), "", "aprende %s" % id)
 	return player.stats.skill_bar.find(id)
@@ -62,8 +62,13 @@ func test_todas_as_skills_tem_efeito_e_classe_valida() -> void:
 		var d: Dictionary = Skills.DEFS[id]
 		check(d["effect"] in ["golpe", "esquiva", "recupera", "investida", "buff", "projetil", "area",
 			"armadilha", "recuo", "teleporte", "cura", "purificar", "pacto", "invocar"], "efeito de %s" % id)
-	for c: int in GameClasses.EVOLUTIONS:
-		eq(Skills.for_class(c).size(), 7, "3 básicas + 4 de %s" % GameClasses.display_name(c))
+	for from: int in GameClasses.EVOLUTIONS:
+		eq(Skills.for_class(from).size(), 3, "%s só tem as 3 básicas" % GameClasses.display_name(from))
+		for c: int in GameClasses.evolutions_of(from):
+			eq(Skills.for_class(c).size(), 7, "3 básicas + 4 de %s" % GameClasses.display_name(c))
+			for id: String in Skills.for_class(c):
+				if int(Skills.DEFS[id]["class"]) == c:
+					check(int(Skills.DEFS[id]["level"]) >= Progression.EVOLUTION_LEVEL, "%s libera depois da evolução" % id)
 
 
 func test_investida_avanca_e_atordoa() -> void:
@@ -167,7 +172,7 @@ func test_cura_e_bencao() -> void:
 	player.stats.hp = 10
 	eq(player.server_cast(slot, Vector2.ZERO), "")
 	eq(player.stats.hp, 50.0, "curou 40")
-	player.stats.level = 20
+	player.stats.level = 26
 	var b: int = player.stats.skill_bar.find("bencao")
 	player.stats.rank_up("bencao")
 	b = player.stats.skill_bar.find("bencao")

@@ -3,8 +3,9 @@ extends RefCounted
 ## Curva de experiência e regra de evolução de classe.
 
 const MAX_LEVEL: int = 50
-## Nível em que o Vagante pode escolher uma nova classe com o Mestre de Classes.
-const EVOLUTION_LEVEL: int = 10
+## Nível em que a classe de partida (Vagante ou Iniciado) escolhe a classe definitiva
+## com o Mestre de Classes (design/game-brief.md: nível 15).
+const EVOLUTION_LEVEL: int = 15
 
 
 ## XP necessária para sair de `level` e chegar ao próximo.

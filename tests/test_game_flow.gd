@@ -184,7 +184,7 @@ func test_evolucao_com_o_mestre() -> void:
 	player.position = WorldLayout.wolf_dens()[0]
 	eq(player.server_evolve(GameClasses.Id.ARQUEIRO), "longe", "longe do mestre")
 	player.position = WorldLayout.mestre_position() + Vector3(0, 0, 1)
-	eq(player.server_evolve(GameClasses.Id.ARQUEIRO), "Volte quando chegar ao nível 10.")
+	eq(player.server_evolve(GameClasses.Id.ARQUEIRO), "Volte quando chegar ao nível 15.")
 	player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 	eq(player.stats.level, Progression.EVOLUTION_LEVEL)
 	check(messages.any(func(m: String) -> bool: return m.contains("Mestre de Classes")), "avisou da evolução")

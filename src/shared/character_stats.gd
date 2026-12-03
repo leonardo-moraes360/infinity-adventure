@@ -166,18 +166,36 @@ func spend_attack() -> void:
 	attack_cooldown = d["cooldown"]
 
 
+## Se nasceu com Graça (deriva da classe; a Graça não muda).
+func has_grace() -> bool:
+	return GameClasses.has_grace(class_id)
+
+
+## Define o nascimento na criação: com Graça vira Iniciado, sem Graça fica Vagante.
+## Só vale no nível 1 e antes de evoluir; retorna "" ou o motivo.
+func choose_birth(grace: bool) -> String:
+	if not GameClasses.is_start_class(class_id) or level > 1:
+		return "O nascimento só se escolhe na criação."
+	class_id = GameClasses.start_class(grace)
+	refill()
+	return ""
+
+
 func can_evolve() -> bool:
-	return class_id == GameClasses.Id.VAGANTE and level >= Progression.EVOLUTION_LEVEL
+	return GameClasses.is_start_class(class_id) and level >= Progression.EVOLUTION_LEVEL
 
 
 ## Motivo pelo qual não pode evoluir para `target`, ou "" se pode.
 func evolve_block_reason(target: int) -> String:
-	if class_id != GameClasses.Id.VAGANTE:
+	if not GameClasses.is_start_class(class_id):
 		return "Você já escolheu sua classe."
 	if level < Progression.EVOLUTION_LEVEL:
 		return "Volte quando chegar ao nível %d." % Progression.EVOLUTION_LEVEL
 	if not GameClasses.is_evolution(target):
 		return "Classe inválida."
+	if not target in GameClasses.evolutions_of(class_id):
+		return "Quem nasceu %s Graça não segue o caminho do %s." \
+			% ["com" if has_grace() else "sem", GameClasses.display_name(target)]
 	return ""
 
 

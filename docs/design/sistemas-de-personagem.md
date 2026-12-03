@@ -1,7 +1,7 @@
 # Sistemas de personagem e progressão
 
 - **Status:** aprovado em 2026-12-02 (rodadas 1 a 4)
-- **Atualizado:** 2026-12-02
+- **Atualizado:** 2026-12-03 (D21: classes por nascimento, universo Magicless)
 - **Escopo:** ofícios (construção, forja, alquimia, pesca, coleta), skills e seu gerenciamento,
   slots rápidos, inventário, drop no chão, pets, equipamento visível, sexo, customização e armas.
 
@@ -96,13 +96,13 @@ descartadas e as implicações para o servidor autoritativo.
   ação validada no servidor (NPC ao alcance, item consumido, missão concluída).
 
 - Lista aprovada em 2026-12-03:
-  - Vagante (básicas de todos, D6): Golpe firme, Rolamento, Fôlego (níveis 1, 3 e 6).
+  - Básicas de todos (D6), também do Iniciado: Golpe firme, Rolamento, Fôlego (níveis 1, 3 e 6).
   - Guerreiro: Investida, Giro, Grito de guerra, Golpe esmagador.
   - Arqueiro: Tiro perfurante, Chuva de flechas, Armadilha, Recuo.
   - Mago: Bola de fogo, Raio gélido, Teleporte curto, Escudo arcano.
   - Curador: Cura, Luz sagrada, Bênção, Purificar.
   - Invocador: Espírito lobo, Correntes sombrias, Drenar vida, Pacto.
-  - Skills das classes nos níveis 10, 12, 15 e 20. Especial de exemplo: "Fúria do Urso", por
+  - Skills das classes nos níveis 15, 18, 22 e 26 (eram 10, 12, 15 e 20; mudou com D21). Especial de exemplo: "Fúria do Urso", por
     livro raro do urso. Refazer os pontos no Mestre de Classes custa 100 de ouro.
 - Implementação: pontos = nível; ranks 1 a 5; dados em `src/shared/skills.gd`. Efeitos no
   servidor: atordoar, prender e deixar lento valem para lobos e animais (cor no sprite);
@@ -241,6 +241,22 @@ descartadas e as implicações para o servidor autoritativo.
   - Construção: estruturas de acampamento, ou bolsas e baús.
 - Coleta e pesca não têm ramo, só nível.
 - Implicação: receitas acima do nível 50 exigem o ramo; o servidor valida ao craftar.
+
+### D21. Classes por nascimento: com Graça × sem Graça (2026-12-03, provisório)
+
+- Fonte: `design/game-brief.md` (universo Magicless). A Graça é de nascimento e não muda.
+- Na criação o jogador escolhe o nascimento:
+  - **Sem Graça:** começa **Vagante** (estamina), evolui para Guerreiro ou Arqueiro.
+  - **Com Graça:** começa **Iniciado** (mana, cajado), evolui para Mago, Curador ou Invocador.
+- A evolução é no **nível 15** (era 10), com o Mestre de Classes, e só para as classes do
+  próprio caminho. Quem tem Graça usa mana; quem não tem usa estamina (e, depois, circuitos).
+- Iniciado: vida 90 (+9/nível), mana 80 (+6), ataque 8 (+1), alcance 5, recarga 0,8 s,
+  custo 6, armas cajado e orbe. Usa o corpo do Vagante até ter arte própria.
+- Personagens antigos: Vagantes contam como sem Graça; quem já evoluiu fica como está.
+- Implicação: o id da classe gravado no banco já diz a Graça (sem coluna nova); o servidor
+  recusa evolução fora do caminho e escolha de nascimento depois da criação.
+- Pendente de confirmação do Leonardo: classe de partida com Graça, travar a evolução ao
+  caminho e os níveis das skills de classe.
 
 ## Pendências
 

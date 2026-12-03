@@ -4,9 +4,12 @@ extends PanelContainer
 ##
 ## Cada linha troca uma opção com ‹ e ›; o personagem do jogador mostra a prévia na hora
 ## (Player.preview_look, só no cliente). Confirmar pede ao servidor, que valida e cobra.
+## Na criação há também o nascimento: com ou sem Graça (design/game-brief.md), que não
+## muda depois e não aparece na barbeira.
 
 signal preview_changed(look: Dictionary)
-signal confirmed(look: Dictionary)
+## `grace` só vale na criação: true = nasceu com Graça (Iniciado).
+signal confirmed(look: Dictionary, grace: bool)
 signal cancelled
 
 ## [chave, título, opções {id: nome}]
@@ -16,6 +19,10 @@ var _original: Dictionary = {}
 var _paid: bool = false
 var _gold: int = 0
 var _labels: Dictionary = {}
+var _grace: bool = false
+var _grace_line: HBoxContainer
+var _grace_label: Label
+var _grace_hint: Label
 var _title: PanelContainer
 var _price: Label
 var _confirm: Button
@@ -41,28 +48,16 @@ func _ready() -> void:
 	add_child(box)
 	_title = UiKit.title_label("Crie seu personagem")
 	box.add_child(_title)
+	_grace_line = _option_line("Nascimento", _step_grace, box)
+	_grace_label = _grace_line.get_child(2)
+	_grace_hint = Label.new()
+	_grace_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_grace_hint.custom_minimum_size = Vector2(300, 0)
+	box.add_child(_grace_hint)
 	for row: Array in _rows:
-		var line := HBoxContainer.new()
-		var caption := Label.new()
-		caption.text = row[1]
-		caption.custom_minimum_size = Vector2(110, 0)
-		line.add_child(caption)
-		var prev := Button.new()
-		prev.text = "‹"
-		prev.pressed.connect(_step.bind(row[0], -1))
-		UiKit.style_button(prev)
-		line.add_child(prev)
-		var value := Label.new()
-		value.custom_minimum_size = Vector2(110, 0)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		line.add_child(value)
-		_labels[row[0]] = value
-		var next := Button.new()
-		next.text = "›"
-		next.pressed.connect(_step.bind(row[0], 1))
-		UiKit.style_button(next)
-		line.add_child(next)
-		box.add_child(line)
+		var key: String = row[0]
+		var line: HBoxContainer = _option_line(row[1], func(dir: int) -> void: _step(key, dir), box)
+		_labels[key] = line.get_child(2)
 	_price = Label.new()
 	_price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_price)
@@ -78,7 +73,7 @@ func _ready() -> void:
 	_confirm = Button.new()
 	_confirm.pressed.connect(func() -> void:
 		visible = false
-		confirmed.emit(_look.duplicate()))
+		confirmed.emit(_look.duplicate(), _grace and not _paid))
 	UiKit.style_button(_confirm)
 	buttons.add_child(_confirm)
 	box.add_child(buttons)
@@ -92,6 +87,9 @@ func open(current: Dictionary, paid: bool, gold: int) -> void:
 	_gold = gold
 	_set_title("Barbeira Rosa — novo visual" if paid else "Crie seu personagem")
 	_cancel.visible = paid
+	_grace = false
+	_grace_line.visible = not paid
+	_grace_hint.visible = not paid
 	visible = true
 	_refresh()
 
@@ -99,6 +97,36 @@ func open(current: Dictionary, paid: bool, gold: int) -> void:
 func _set_title(text: String) -> void:
 	for l: Label in _title.find_children("*", "Label", true, false):
 		l.text = text
+
+
+## Linha "Título ‹ valor ›" em `box`; ‹ e › chamam `on_step` com -1 e 1. O valor é o filho 2.
+func _option_line(caption_text: String, on_step: Callable, box: Container) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	var caption := Label.new()
+	caption.text = caption_text
+	caption.custom_minimum_size = Vector2(110, 0)
+	line.add_child(caption)
+	var prev := Button.new()
+	prev.text = "‹"
+	prev.pressed.connect(on_step.bind(-1))
+	UiKit.style_button(prev)
+	line.add_child(prev)
+	var value := Label.new()
+	value.custom_minimum_size = Vector2(110, 0)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.add_child(value)
+	var next := Button.new()
+	next.text = "›"
+	next.pressed.connect(on_step.bind(1))
+	UiKit.style_button(next)
+	line.add_child(next)
+	box.add_child(line)
+	return line
+
+
+func _step_grace(_dir: int) -> void:
+	_grace = not _grace
+	_refresh()
 
 
 func _step(key: String, dir: int) -> void:
@@ -113,6 +141,10 @@ func _step(key: String, dir: int) -> void:
 
 
 func _refresh() -> void:
+	_grace_label.text = "Com Graça" if _grace else "Sem Graça"
+	var start: int = GameClasses.start_class(_grace)
+	_grace_hint.text = "Começa como %s: %s Evolui no nível %d. Não muda depois." \
+		% [GameClasses.display_name(start), GameClasses.get_def(start)["description"], Progression.EVOLUTION_LEVEL]
 	for row: Array in _rows:
 		_labels[row[0]].text = str(row[2].get(_look[row[0]], _look[row[0]]))
 	if not _paid:
