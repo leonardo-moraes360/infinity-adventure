@@ -10,9 +10,12 @@ MORPG 2.5D de ambientação medieval, feito com a [Godot Engine](https://godoten
 
 Abra a pasta no editor do Godot (`Importar` → selecione `project.godot`) e pressione **F5**.
 
-Pela linha de comando:
+Pela linha de comando, importe os recursos na primeira vez e depois de cada `git pull`
+(abrir no editor também importa; `godot --path .` sozinho não):
 
 ```bash
+godot --headless --import --path .
+
 # Jogar sozinho (abre um servidor local e entra nele)
 godot --path .
 

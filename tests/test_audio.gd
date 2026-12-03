@@ -13,6 +13,14 @@ const USED_IDS: Array[StringName] = [
 ]
 
 
+class WarningCounter extends Logger:
+	var count: int = 0
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String,
+			_editor_notify: bool, _error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if "amb_inexistente" in code + rationale:
+			count += 1
+
+
 func before_each() -> void:
 	World.force_visuals = true
 
@@ -55,3 +63,12 @@ func test_ambiente_troca_e_loops_do_cenario() -> void:
 	Sfx.set_ambience(&"amb_vila")
 	eq(Sfx.current_ambience(), &"amb_vila")
 	world.queue_free()
+
+
+func test_ambiente_desconhecido_avisa_uma_vez_so() -> void:
+	var counter := WarningCounter.new()
+	OS.add_logger(counter)
+	for i: int in 5:
+		Sfx.set_ambience(&"amb_inexistente")
+	OS.remove_logger(counter)
+	eq(counter.count, 1)
