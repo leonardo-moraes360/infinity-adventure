@@ -63,6 +63,10 @@ static func _generate(name: String) -> Texture2D:
 			return _roof()
 		"pedra":
 			return _stone()
+		"paredao":
+			return _cliff()
+		"beirada":
+			return load("res://assets/art/tiles/grama.png")
 		"capim":
 			return _blades(false, 11)
 		"flores":
@@ -124,6 +128,17 @@ static func _roof() -> ImageTexture:
 		if ly == 7:
 			v = 0
 		return v + int(_at(n, x, y) * 1.2))
+
+
+## Paredão de terra: listras verticais irregulares, camadas mais escuras a cada 16 px.
+static func _cliff() -> ImageTexture:
+	var n := _seamless(0.12, 3, 64, 64)
+	var fine := _seamless(0.5, 9, 64, 64)
+	var ramp := ["#2a1d14", "#3e2c1e", "#5a4029", "#76583a", "#8f7250"]
+	return _ramp_image(64, 64, ramp, func(x: int, y: int) -> int:
+		var v: float = _at(n, x * 3, y / 3) * 0.9 + _at(fine, x, y) * 0.35
+		var streak: float = 0.5 if (x + int(_at(n, x, y) * 3.0)) % 5 == 0 else 0.0
+		return int((v + 1.0) * 2.0 - streak - (0.7 if y % 16 < 2 else 0.0)))
 
 
 static func _stone() -> ImageTexture:

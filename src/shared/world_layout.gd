@@ -35,6 +35,47 @@ const MAP: Array[String] = [
 	"OO.O..O..~~~~.O..O..O..TTTTTTTTTTTTTTTTT",
 ]
 
+## Nível de altura de cada tile (0, 1, 2...), mesmo tamanho de MAP. Entre níveis
+## diferentes há um paredão que bloqueia a passagem; só se troca de nível por escada.
+## A vila de cima (norte) e a Mata dos Lobos ficam no nível 1; praça e vila de baixo no 0.
+const HEIGHTS: Array[String] = [
+	"1111111111111111111111111111111111111111",
+	"1111111111111111111111111111111111111111",
+	"1111111111111111111111111111111111111111",
+	"1111111111111111111111111111111111111111",
+	"1111111111100011111111111111111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000011111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000111111111111111",
+	"0000000000000000000000000111111111111111",
+]
+
+## Altura em unidades de mundo de um nível.
+const LEVEL_HEIGHT: float = 1.0
+
+## Escadas: tile → lado para onde ela SOBE ("n" = -Z, "s" = +Z, "l" = +X, "o" = -X).
+## O tile fica no nível de baixo (HEIGHTS) e sobe um nível ao longo do próprio tile.
+const STAIRS: Dictionary = {
+	Vector2i(11, 4): "n", Vector2i(12, 4): "n", Vector2i(13, 4): "n",
+	Vector2i(25, 10): "l",
+}
+
+## Maior diferença de altura que um passo pode vencer (degraus, rampa da escada).
+const MAX_STEP: float = 0.35
+
+const STAIR_DIRS: Dictionary = {
+	"n": Vector2(0, -1), "s": Vector2(0, 1), "l": Vector2(1, 0), "o": Vector2(-1, 0),
+}
+
 const BLOCKING: String = "~OTFHhPM"
 
 enum Ground { GRAMA, FLORESTA, TRILHA, PEDRA, AGUA }
@@ -91,9 +132,44 @@ static func house_facing(x: int, z: int) -> String:
 	return HOUSE_FACING.get(Vector2i(x, z), "s")
 
 
-## Centro do tile (x, z) em coordenadas de mundo.
+## Centro do tile (x, z) em coordenadas de mundo, na altura do chão.
 static func cell_center(x: int, z: int) -> Vector3:
-	return Vector3(x + 0.5, 0.0, z + 0.5)
+	var c := Vector3(x + 0.5, 0.0, z + 0.5)
+	c.y = height_at(c)
+	return c
+
+
+## Nível do tile (x, z). Fora do mapa, o do tile mais próximo da borda.
+static func level(x: int, z: int) -> int:
+	var cz: int = clampi(z, 0, HEIGHTS.size() - 1)
+	var cx: int = clampi(x, 0, HEIGHTS[cz].length() - 1)
+	return HEIGHTS[cz].unicode_at(cx) - 48
+
+
+static func is_stair(x: int, z: int) -> bool:
+	return STAIRS.has(Vector2i(x, z))
+
+
+## Altura do chão em `pos` (x, z do mundo). Na escada, sobe em rampa ao longo do tile.
+static func height_at(pos: Vector3) -> float:
+	var x: int = floori(pos.x)
+	var z: int = floori(pos.z)
+	var base: float = level(x, z) * LEVEL_HEIGHT
+	var stair: Variant = STAIRS.get(Vector2i(x, z))
+	if stair == null:
+		return base
+	var dir: Vector2 = STAIR_DIRS[stair]
+	var local := Vector2(pos.x - x - 0.5, pos.z - z - 0.5)
+	var t: float = clampf(local.dot(dir) + 0.5, 0.0, 1.0)
+	return base + t * LEVEL_HEIGHT
+
+
+## Dá para andar do tile a para o vizinho b sem atravessar paredão?
+static func can_step(a: Vector2i, b: Vector2i) -> bool:
+	var edge := Vector3((a.x + b.x) * 0.5 + 0.5, 0, (a.y + b.y) * 0.5 + 0.5)
+	var from_a := edge + Vector3(a.x - b.x, 0, a.y - b.y) * 0.01
+	var from_b := edge + Vector3(b.x - a.x, 0, b.y - a.y) * 0.01
+	return absf(height_at(from_a) - height_at(from_b)) <= MAX_STEP
 
 
 static func is_walkable(pos: Vector3) -> bool:
@@ -123,20 +199,24 @@ static func wolf_dens() -> Array[Vector3]:
 	return find_all("w")
 
 
-## Move `from` por `motion`, eixo a eixo, sem atravessar tiles bloqueados.
+## Move `from` por `motion`, eixo a eixo, sem atravessar tiles bloqueados nem
+## paredões. O resultado já vem na altura do chão (y).
 static func slide(from: Vector3, motion: Vector3, radius: float = 0.25) -> Vector3:
 	var pos: Vector3 = from
+	var h: float = height_at(from)
 	var try_x: Vector3 = pos + Vector3(motion.x, 0, 0)
-	if _free(try_x, radius):
+	if _free(try_x, radius, h):
 		pos = try_x
 	var try_z: Vector3 = pos + Vector3(0, 0, motion.z)
-	if _free(try_z, radius):
+	if _free(try_z, radius, height_at(pos)):
 		pos = try_z
+	pos.y = height_at(pos)
 	return pos
 
 
-static func _free(pos: Vector3, radius: float) -> bool:
+static func _free(pos: Vector3, radius: float, from_h: float) -> bool:
 	for offset: Vector3 in [Vector3(-radius, 0, -radius), Vector3(radius, 0, -radius), Vector3(-radius, 0, radius), Vector3(radius, 0, radius)]:
-		if not is_walkable(pos + offset):
+		var p: Vector3 = pos + offset
+		if not is_walkable(p) or absf(height_at(p) - from_h) > MAX_STEP + radius:
 			return false
 	return true

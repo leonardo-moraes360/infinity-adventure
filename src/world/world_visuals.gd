@@ -52,6 +52,7 @@ const FLOWER_CHANCE: float = 0.35
 
 static func build(world: Node3D) -> void:
 	_build_ground(world)
+	_build_cliffs_and_stairs(world)
 	_build_props(world)
 	_build_vegetation(world)
 
@@ -81,16 +82,18 @@ static func _build_ground(world: Node3D) -> void:
 	var cells: Dictionary = {}
 	for z: int in range(-BORDER_NORTH, WorldLayout.height() + BORDER_SOUTH):
 		for x: int in range(-BORDER_SIDES, WorldLayout.width() + BORDER_SIDES):
+			if WorldLayout.is_stair(x, z):
+				continue
 			var kind: int = ground_at(x, z)
 			var png: String = variant(GROUND_TEXTURES[kind], x, z)
 			if not cells.has(png):
 				cells[png] = []
 			var prio: int = GROUND_PRIORITY[kind]
 			var sides := Color(
-				1.0 if GROUND_PRIORITY[ground_at(x - 1, z)] < prio else 0.0,
-				1.0 if GROUND_PRIORITY[ground_at(x + 1, z)] < prio else 0.0,
-				1.0 if GROUND_PRIORITY[ground_at(x, z - 1)] < prio else 0.0,
-				1.0 if GROUND_PRIORITY[ground_at(x, z + 1)] < prio else 0.0)
+				1.0 if _covers(x, z, x - 1, z, prio) else 0.0,
+				1.0 if _covers(x, z, x + 1, z, prio) else 0.0,
+				1.0 if _covers(x, z, x, z - 1, prio) else 0.0,
+				1.0 if _covers(x, z, x, z + 1, prio) else 0.0)
 			var y: float = -0.03 if kind == WorldLayout.Ground.AGUA else 0.002 * prio
 			cells[png].append([WorldLayout.cell_center(x, z) + Vector3(0, y, 0), sides])
 	for png: String in cells:
@@ -118,6 +121,87 @@ static func _build_ground(world: Node3D) -> void:
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ground.add_child(mmi)
+
+
+## O tile (x, z) avança a borda sobre o vizinho (nx, nz)? Só no mesmo nível e sobre
+## tipo de chão de prioridade menor (paredões e escadas têm borda própria).
+static func _covers(x: int, z: int, nx: int, nz: int, prio: int) -> bool:
+	if WorldLayout.level(nx, nz) != WorldLayout.level(x, z) or WorldLayout.is_stair(nx, nz):
+		return false
+	return GROUND_PRIORITY[ground_at(nx, nz)] < prio
+
+
+# --- Paredões e escadas -------------------------------------------------------
+
+## Paredão de terra em toda borda entre tiles de níveis diferentes (com beirada de
+## grama em cima) e escadas de pedra nos tiles de WorldLayout.STAIRS.
+static func _build_cliffs_and_stairs(world: Node3D) -> void:
+	var node := Node3D.new()
+	node.name = "Relevo"
+	world.add_child(node)
+	var faces: Array[Transform3D] = []
+	var lips: Array[Transform3D] = []
+	var lh: float = WorldLayout.LEVEL_HEIGHT
+	for z: int in range(-BORDER_NORTH, WorldLayout.height() + BORDER_SOUTH):
+		for x: int in range(-BORDER_SIDES, WorldLayout.width() + BORDER_SIDES):
+			var top: int = WorldLayout.level(x, z)
+			for d: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+				var nx: int = x + d.x
+				var nz: int = z + d.y
+				var low: int = WorldLayout.level(nx, nz)
+				if low >= top:
+					continue
+				var stair: Variant = WorldLayout.STAIRS.get(Vector2i(nx, nz))
+				if stair != null and WorldLayout.STAIR_DIRS[stair] == Vector2(-d.x, -d.y):
+					continue  # é o topo da escada: sem paredão
+				var drop: float = (top - low) * lh
+				var edge := Vector3(x + 0.5 + d.x * 0.5, low * lh, z + 0.5 + d.y * 0.5)
+				var basis := Basis(Vector3.UP, atan2(float(d.x), float(d.y)))
+				faces.append(Transform3D(basis.scaled(Vector3(1.0, drop, 1.0)), edge + Vector3(0, drop * 0.5, 0)))
+				lips.append(Transform3D(basis, Vector3(edge.x, top * lh - 0.03, edge.z) + Vector3(d.x, 0, d.y) * 0.03))
+	node.add_child(_multimesh("Paredao", _quad(Vector2.ONE), PixelTextures.material("paredao"), faces, true))
+	var lip := BoxMesh.new()
+	lip.size = Vector3(1.0, 0.08, 0.14)
+	var grass_mat := PixelTextures.material("beirada")
+	node.add_child(_multimesh("Beirada", lip, grass_mat, lips, false))
+	var stone: Material = PixelTextures.material("pedra")
+	for cell: Vector2i in WorldLayout.STAIRS:
+		var dir: Vector2 = WorldLayout.STAIR_DIRS[WorldLayout.STAIRS[cell]]
+		var base: float = WorldLayout.level(cell.x, cell.y) * lh
+		var steps: int = 5
+		for i: int in steps:
+			var t0: float = float(i) / steps
+			var h: float = (i + 1) * lh / steps
+			var depth: float = 1.0 - t0
+			var center := Vector3(cell.x + 0.5, base + h * 0.5, cell.y + 0.5) + Vector3(dir.x, 0, dir.y) * (t0 * 0.5)
+			var box := MeshInstance3D.new()
+			var mesh := BoxMesh.new()
+			mesh.size = Vector3(1.0 if dir.x == 0.0 else depth, h, 1.0 if dir.y == 0.0 else depth)
+			box.mesh = mesh
+			box.material_override = stone
+			box.position = center
+			node.add_child(box)
+
+
+static func _quad(size: Vector2) -> QuadMesh:
+	var q := QuadMesh.new()
+	q.size = size
+	return q
+
+
+static func _multimesh(node_name: String, mesh: Mesh, mat: Material, transforms: Array[Transform3D], shadows: bool) -> MultiMeshInstance3D:
+	mesh.surface_set_material(0, mat)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = transforms.size()
+	for i: int in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mmi
 
 
 ## Escolhe, de forma fixa por tile, entre <base>.png, <base>_2.png, <base>_3.png...
@@ -232,7 +316,7 @@ static func _build_vegetation(world: Node3D) -> void:
 			var kind: int = ground_at(x, z)
 			if not GRASS_PER_TILE.has(kind):
 				continue
-			if in_map(x, z) and "HhPMOTF".contains(WorldLayout.cell(x, z)):
+			if (in_map(x, z) and "HhPMOTF".contains(WorldLayout.cell(x, z))) or WorldLayout.is_stair(x, z):
 				continue
 			for i: int in GRASS_PER_TILE[kind]:
 				grass.append(_tuft_transform(rng, x, z))
@@ -245,7 +329,7 @@ static func _build_vegetation(world: Node3D) -> void:
 static func _tuft_transform(rng: RandomNumberGenerator, x: int, z: int) -> Transform3D:
 	var s: float = rng.randf_range(0.8, 1.25)
 	var basis := Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)).scaled(Vector3(s * (1.0 if rng.randf() < 0.5 else -1.0), s, s))
-	return Transform3D(basis, Vector3(x + rng.randf_range(0.1, 0.9), 0.0, z + rng.randf_range(0.1, 0.9)))
+	return Transform3D(basis, Vector3(x + rng.randf_range(0.1, 0.9), WorldLayout.level(x, z) * WorldLayout.LEVEL_HEIGHT, z + rng.randf_range(0.1, 0.9)))
 
 
 static func _tuft_mesh(node_name: String, texture: String, transforms: Array[Transform3D]) -> MultiMeshInstance3D:

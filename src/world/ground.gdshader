@@ -11,7 +11,7 @@ render_mode cull_back;
 
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_nearest, repeat_enable;
-uniform float push = 1.5;     // unidades para longe da câmera
+uniform float push = 0.8;     // unidades para longe da câmera
 uniform float extend = 0.0;   // quanto o quad passa da célula em cada lado
 
 varying vec3 wpos;
