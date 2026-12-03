@@ -90,6 +90,11 @@ def planejar(grupos):
 				plano.append(_sheet(f"{cab}_{sexo}", f"personagens/cabeca/{cab}_{sexo}.png", P.tarefas("cabeca", cab, sexo), piv))
 			for arma in P.ARMAS:
 				plano.append(_sheet(f"{arma}_{sexo}", f"personagens/arma/{arma}_{sexo}.png", P.tarefas("arma", arma, sexo), piv))
+	for g in grupos:  # "arma:machado,lanca" exporta só essas camadas de arma
+		if g.startswith("arma:"):
+			for arma in g.split(":", 1)[1].split(","):
+				for sexo in ("m", "f"):
+					plano.append(_sheet(f"{arma}_{sexo}", f"personagens/arma/{arma}_{sexo}.png", P.tarefas("arma", arma, sexo), piv))
 	if "npcs" in grupos:
 		for npc in P.NPCS:
 			item, specs = _sheet(npc, f"personagens/{npc}.png", P.tarefas("npc", npc), piv)
