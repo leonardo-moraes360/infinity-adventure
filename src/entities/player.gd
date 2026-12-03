@@ -1608,6 +1608,15 @@ func server_take_damage(amount: float) -> void:
 
 # --- Visual (cliente) ---------------------------------------------------------
 
+## Ação da animação: atacar, andar ou parado. "parado" (pose em contraposto da arte de
+## 128 px) só quando a sheet tem as 8 direções dela; senão fica no quadro 0 de andar.
+static func anim_action(frames: SpriteFrames, is_moving: bool, is_attacking: bool) -> String:
+	if is_attacking:
+		return "atacar"
+	if not is_moving and DirAnim.has_eight_directions(frames, "parado"):
+		return "parado"
+	return "andar"
+
 ## Camadas do visual: corpo, arma e cabeça (nessa ordem de empilhamento). `weapon` é o
 ## tipo de arma equipada ("" = sem arma) e `head` a camada da cabeça ("" = cabelo).
 static func layers_for(id: int, sex: String = "m", weapon: String = "", head: String = "", hair: String = DEFAULT_HAIR) -> Array:
@@ -1669,7 +1678,7 @@ func _update_visuals() -> void:
 		_shown_fx = 0
 	_attack_anim_left -= get_physics_process_delta_time()
 	var attacking: bool = _attack_anim_left > 0.0
-	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "atacar" if attacking else "andar", facing, LEGACY_ANIMS)
+	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, anim_action(_sprite.sprite_frames, moving, attacking), facing, LEGACY_ANIMS)
 	var anim: StringName = pick[0]
 	if _sprite.animation != anim:
 		_sprite.play(anim)

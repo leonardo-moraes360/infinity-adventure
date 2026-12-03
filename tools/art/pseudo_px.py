@@ -2,23 +2,23 @@
 
 Personagem-base de teste: o Vagante (homem, cabelo curto) no corpo esguio já aprovado,
 vestido na diretriz medieval + dieselpunk (capote de trincheira, arreio, acumulador de
-Corrente, óculos de proteção, clava rebitada),, renderizado no dobro da densidade da arte de 96 px. O mundo não muda de tamanho:
+Corrente, óculos de proteção, clava rebitada), renderizado no dobro da densidade da arte de 96 px. O mundo não muda de tamanho:
 o JSON declara pixelsPerUnit = 128 e o cliente (`sprite_sheet.gd`) lê esse valor.
 
 Diferenças para a arte de 96 px (ver docs/arte/GUIA_DE_ESTILO.md):
 - frame 128×224, pivô (64, 208), homem com ~172 px de altura (cabeça ~23 px);
-- rampas de 11 tons por material, interpoladas das rampas de 4 tons de `paleta.py`
-  (mesmos matizes e hue-shift; a paleta deixa de ser fechada, as rampas não);
-- luz de forma pintada fraca (35 %) para o sprite se ler sem a luz do jogo; o volume forte
-  continua vindo do normal map;
+- rampas de 7 tons por material, interpoladas das rampas de 4 tons de `paleta.py` com um
+  brilho quente e uma sombra funda (pele e cabelo: paleta.rampas_hd(), remapeáveis);
+- luz de forma pintada a 85 % (planos grandes de luz e sombra), normal map para a luz do jogo;
 - contorno seletivo: do lado da luz, o tom mais escuro do próprio material; do lado da
   sombra e embaixo, o contorno escuro da paleta;
-- micro-textura por material (trama de tecido, fios de cabelo, veio de madeira, granulado
-  de couro) com dithering ordenado entre tons vizinhos da rampa;
+- textura só em dobras grandes, fios de cabelo, faixas e tinta lascada, sem dithering;
 - alfa continua binário (0 ou 255).
 
 Uso (Python com numpy e Pillow):
 	python3 tools/art/pseudo_px.py teste [saida_dir]   # vista s parada + 8 direções + andar_s
+	python3 tools/art/pseudo_px.py camadas [nome|tipo]  # camadas do jogo em assets/art/personagens
+	                                                    # (ex.: camadas corpo, camadas machado elmo)
 """
 from __future__ import annotations
 
@@ -84,8 +84,14 @@ def rampa_longa(r4: list[str], n: int = TONS) -> list[str]:
 	return out
 
 
+# pele e cabelo ficam nas rampas de 7 tons de paleta.rampas_hd(): o cliente troca a cor
+# delas na composição (Appearance.expand_ramp faz a mesma expansão) e só acha cores exatas
+REMAPEAVEIS = ("pele", "cabelo")
+
+
 def rampas() -> dict[str, list[str]]:
-	return {k: rampa_longa(v) for k, v in paleta.RAMPAS.items()}
+	hd = paleta.rampas_hd()
+	return {k: (hd[k] if k in REMAPEAVEIS else rampa_longa(v)) for k, v in paleta.RAMPAS.items()}
 
 
 # ---------------------------------------------------------------------------
@@ -191,10 +197,12 @@ def roupa_vagante_diesel(b, sexo, pose):
 
 
 def oculos(c):
-	"""Óculos de proteção na testa, com tira de couro em volta da cabeça (camada cabeça)."""
+	"""Óculos de proteção na testa, com tira de couro em volta da cabeça.
+
+	Ficam na camada corpo: a camada cabeça do Vagante é o cabelo escolhido na criação."""
 	from rig3d import ellipsoid, halfspace, intersect, sphere, subtract
 	b, k = c.b, c.k
-	b.camada_atual = "cabeca"
+	b.camada_atual = "corpo"
 	y0 = 84.4 * k
 	tira = intersect(ellipsoid((0, y0, -0.6), (5.25, 1.2, 5.75)), halfspace((0, 1, 0), y0 - 0.55), halfspace((0, -1, 0), -(y0 + 0.55)))
 	b.add("tira", c.T(subtract(tira, ellipsoid((0, y0, -0.6), (4.7, 2.0, 5.2)))), "couro_escuro", "tira")
@@ -219,7 +227,7 @@ def arma_chave(c):
 # parado em contraposto: peso na perna direita, esquerda solta com o joelho dobrado à frente
 PARADO = (-7.0, 16.0, 2.0, 3.0, -0.5, None)
 
-CABECA_CORPO = {"cranio", "mandibula", "nariz", "orelha"}
+CABECA_CORPO = {"cranio", "mandibula", "nariz", "orelha", "tira", "aro_oculos", "lente"}
 BRACO = ("deltoide", "braco", "antebraco", "mao")
 ANTEBRACO = {"antebraco", "mao"}
 ARMA = {"cabo", "cinta", "cabeca_clava", "cravo"}  # clava do Vagante (mão direita)
@@ -273,14 +281,21 @@ def relaxar(b: R.Boneco, k: float = 1.0, forca: float = 1.0, mao_quadril: bool =
 			_mover(p, pivot=(0.0, 71.0 * k, 0.0), rot_z=4.0 * forca, rot_y=-10.0 * forca, rot_x=1.5)  # cabeça um pouco baixa
 
 
-def montar(pose, sexo="m", classe="vagante"):
+def montar(pose, sexo="m", classe="vagante", cabelo=None, arma=None):
+	"""Boneco completo da classe. Só o Vagante troca cabelo e arma: é nele que as camadas
+	de cabelo e das armas extras (armas_diesel.py) são renderizadas."""
 	b = R.Boneco(fusao=1.2)
 	parado = pose[5] is None and pose == PARADO
 	if classe == "vagante":
 		c = roupa_vagante_diesel(b, sexo, pose)
-		P.cabeca_cabelo_curto(c)
+		cabelo = cabelo or ("cabelo_curto" if sexo == "m" else "cabelo_longo")
+		getattr(P, f"cabeca_{cabelo}")(c)
 		oculos(c)
-		arma_chave(c)
+		if arma is None:
+			arma_chave(c)
+		else:
+			import armas_diesel as AD
+			AD.ARMAS[arma](c)
 		quadril = True
 	else:
 		import classes_diesel as CD
@@ -347,7 +362,10 @@ def compor(r: R.Render, b: R.Boneco, rp: dict) -> np.ndarray:
 			vy, vx = viz[0]
 			nome = troca[vy, vx] or mats[r.mat[vy, vx]]
 			escuro = cache[nome][-1]
-			cor = escuro * 0.8 if lado_luz else escuro * 0.15 + cont * 0.85
+			if nome in REMAPEAVEIS:  # tom exato da rampa, para a troca de cor da pele/cabelo pegar
+				cor = escuro if lado_luz else cont
+			else:
+				cor = escuro * 0.8 if lado_luz else escuro * 0.15 + cont * 0.85
 			out[y, x, :3] = np.clip(cor, 0, 255)
 			out[y, x, 3] = 255
 	return out
@@ -364,7 +382,7 @@ def quadro(args):
 	sexo = args[3] if len(args) > 3 else "m"
 	b = montar(pose, sexo, classe)
 	r = R.render(b, ang, W, H, BASE_Y, escala=FATOR, elevacao=P.ELEV, limiares=LIMIARES,
-		ao_forca=0.8, luz_pintada=LUZ_FORMA, alcance=40.0 * FATOR, passo=0.25 * FATOR)
+		ao_forca=0.8, luz_pintada=LUZ_FORMA, alcance=40.0 * FATOR, passo=0.25 * FATOR, esfera=True)
 	cor = compor(r, b, rampas())
 	return cor, normal_map(r, cor)
 
@@ -396,7 +414,188 @@ def teste(pasta: Path):
 	sheet(res[8:], [{"name": "andar_s", "from": 0, "to": 3, "direction": "forward"}], "vagante_m_andar_s", pasta)
 
 
+# ---------------------------------------------------------------------------
+# Rosto: a passada à mão do teste vira regra, ancorada nos olhos e no nariz de cada quadro
+# ---------------------------------------------------------------------------
+
+ESCLERA, BRILHO_OLHO, CILIO = "#f1e6d6", "#fff8ec", "#2c1a1a"
+
+
+def rosto(img: np.ndarray, r: R.Render, b: R.Boneco) -> np.ndarray:
+	"""Cílios, esclera, brilho, pálpebra, sobrancelha, narinas e boca sobre a pele.
+
+	Âncoras: a íris (tom EYE_SOURCE da pintura do crânio) e a peça `nariz` do render, então
+	vale para qualquer direção e quadro em que o rosto aparece. Só pinta sobre pixels de
+	pele e usa tons das rampas de pele e cabelo, para a troca de cor da aparência pegar."""
+	out = img.copy()
+	hd = paleta.rampas_hd()
+	pele = [_hex2rgb(c) for c in hd["pele"]]
+	cab = _hex2rgb(hd["cabelo"][4])
+	Hh, Ww = img.shape[:2]
+	cor = img[..., :3].astype(int)
+	e_pele = np.zeros((Hh, Ww), bool)
+	for c in pele:
+		e_pele |= np.all(cor == c, -1)
+	e_pele &= img[..., 3] > 0
+
+	def pt(x, y, c):
+		if 0 <= y < Hh and 0 <= x < Ww and e_pele[y, x]:
+			out[y, x, :3] = c if not isinstance(c, str) else _hex2rgb(c)
+
+	iris = np.all(cor == _hex2rgb(paleta.RAMPAS["iris"][0]), -1) & (img[..., 3] > 0)
+	ys, xs = np.nonzero(iris)
+	olhos = []
+	if xs.size:
+		ordem = np.sort(np.unique(xs))
+		cortes = np.nonzero(np.diff(ordem) > 1)[0]
+		for grupo in np.split(ordem, cortes + 1):
+			sel = (xs >= grupo[0]) & (xs <= grupo[-1])
+			yy, xx = ys[sel], xs[sel]
+			er = int(np.argmax(np.bincount(yy)))
+			linha = xx[yy == er]
+			olhos.append((int(linha.min()), int(linha.max()), er))
+	# olhos: a íris continua no tom EYE_SOURCE no meio; esclera nas pontas, brilho no alto
+	for i, (x0, x1, er) in enumerate(olhos):
+		for x in range(x0 - 1, x1 + 1):
+			pt(x, er - 1, CILIO)
+		for x in range(x0 - 1, x1 + 2):
+			pt(x, er - 3, cab)  # sobrancelha (rampa do cabelo: troca com a cor do cabelo)
+		for x in range(x0, x1 + 1):
+			pt(x, er + 2, pele[3])  # pálpebra de baixo
+		if x1 - x0 >= 2:
+			out[er, x0, :3] = _hex2rgb(ESCLERA)
+			out[er, x1, :3] = _hex2rgb(ESCLERA) if i == 0 else pele[1]
+			out[er, x0 + 1, :3] = _hex2rgb(BRILHO_OLHO)
+	# nariz e boca a partir da peça nariz
+	ids = [k for k, p in enumerate(b.pecas) if p.nome == "nariz"]
+	cranio = [k for k, p in enumerate(b.pecas) if p.nome == "cranio"]
+	if not ids or not olhos:
+		return out
+	m = np.isin(r.mat, ids) & (img[..., 3] > 0)
+	if not m.any():
+		return out
+	ny, nx = np.nonzero(m)
+	cx = int(round(nx.mean()))
+	base = int(ny.max())
+	cy, cxs = np.nonzero(np.isin(r.mat, cranio))
+	centro = cxs.mean() if cxs.size else cx
+	pt(cx - 1, base + 1, pele[4])  # narinas
+	pt(cx + 1, base + 1, pele[5])
+	bx = int(round(cx + (centro - cx) * 0.3))  # de perfil a boca fica mais para trás que o nariz
+	by = base + 4
+	larg = 2 if len(olhos) > 1 else 1
+	for x in range(bx - larg, bx + larg):
+		pt(x, by, pele[6])
+	pt(bx - larg - 1, by, pele[4])
+	pt(bx + larg, by, pele[5])
+	pt(bx - 1, by + 1, pele[2])  # lábio de baixo pega luz
+	return out
+
+
+# ---------------------------------------------------------------------------
+# Camadas do jogo: corpo, cabeça e arma, todas no mesmo layout (assets/art/personagens)
+# ---------------------------------------------------------------------------
+
+CLASSES = ("vagante", "guerreiro", "mago", "arqueiro", "curador", "invocador")
+# camada cabeça: nome usado pelo jogo -> (classe em que é renderizada, opções de montar)
+CABECAS = {
+	"cabelo_curto": ("vagante", {"cabelo": "cabelo_curto"}), "cabelo_longo": ("vagante", {"cabelo": "cabelo_longo"}),
+	"elmo": ("guerreiro", {}), "chapeu_mago": ("mago", {}), "capuz_verde": ("arqueiro", {}), "capuz_roxo": ("invocador", {}),
+}
+ARMAS = {
+	"porrete": ("vagante", {}), "espada_escudo": ("guerreiro", {}), "cajado": ("mago", {}), "arco": ("arqueiro", {}),
+	"cajado_folha": ("curador", {}), "livro": ("invocador", {}),
+	**{n: ("vagante", {"arma": n}) for n in ("machado", "lanca", "besta", "adagas", "orbe")},
+}
+# parado (contraposto, 1 quadro), andar (P.ANDAR, o quadro 0 é o passo neutro) e atacar
+ACOES = (("parado", [PARADO]), ("andar", P.ANDAR), ("atacar", P.ATACAR))
+
+
+def cortar(img: np.ndarray, r: R.Render, b: R.Boneco, camada: str) -> np.ndarray:
+	"""Do quadro completo fica só o visível da camada, mais o contorno dela (fora da
+	silhueta e sobre o corpo onde a camada está na frente)."""
+	Hh, Ww = r.mat.shape
+	da = np.array([p.camada == camada for p in b.pecas] + [False])
+	m = da[r.mat]
+	out = np.zeros_like(img)
+	out[m] = img[m]
+	anel = np.zeros_like(m)
+	for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+		viz = np.zeros_like(m)
+		pv = np.full((Hh, Ww), -np.inf)
+		ys = slice(max(dy, 0), Hh + min(dy, 0))
+		yd = slice(max(-dy, 0), Hh + min(-dy, 0))
+		xs = slice(max(dx, 0), Ww + min(dx, 0))
+		xd = slice(max(-dx, 0), Ww + min(-dx, 0))
+		viz[yd, xd] = m[ys, xs]
+		pv[yd, xd] = np.where(m[ys, xs], r.prof[ys, xs], -np.inf)
+		with np.errstate(invalid="ignore"):
+			atras = (r.mat < 0) | (pv - r.prof > P.BORDA * FATOR)
+		anel |= viz & ~m & atras
+	fora = anel & (r.mat < 0) & (img[..., 3] > 0)  # já era contorno seletivo: mantém a cor
+	out[fora] = img[fora]
+	dentro = anel & ~fora
+	out[dentro, :3] = _hex2rgb(CONTORNO)
+	out[dentro, 3] = 255
+	return out
+
+
+def quadro_camada(spec):
+	"""spec = (tipo, nome, sexo, ang, pose) -> (cor RGBA, normal RGBA) de um quadro."""
+	tipo, nome, sexo, ang, pose = spec
+	kw = dict(escala=FATOR, elevacao=P.ELEV, limiares=LIMIARES, ao_forca=0.8, luz_pintada=LUZ_FORMA,
+		alcance=40.0 * FATOR, passo=0.25 * FATOR, esfera=True)
+	if tipo == "corpo":
+		b = montar(pose, sexo, nome).so({"corpo"})
+		r = R.render(b, ang, W, H, BASE_Y, **kw)
+		cor = rosto(compor(r, b, rampas()), r, b)
+		return cor, normal_map(r, cor)
+	classe, opc = (CABECAS if tipo == "cabeca" else ARMAS)[nome]
+	b = montar(pose, sexo, classe, **opc)
+	r = R.render(b, ang, W, H, BASE_Y, **kw)
+	cor = cortar(compor(r, b, rampas()), r, b, tipo)
+	return cor, normal_map(r, cor)
+
+
+def plano_camadas(filtro=None):
+	"""[(pasta, nome do arquivo, [spec])] de todas as camadas (ou só as de `filtro`)."""
+	itens = []
+	for sexo in ("m", "f"):
+		for tipo, nomes in (("corpo", CLASSES), ("cabeca", CABECAS), ("arma", ARMAS)):
+			for nome in nomes:
+				if filtro and nome not in filtro and tipo not in filtro:
+					continue
+				specs = [(tipo, nome, sexo, ang, pose) for _, poses in ACOES for _, ang in R.DIRECOES for pose in poses]
+				itens.append((tipo, f"{nome}_{sexo}", specs))
+	return itens
+
+
+def tags_camadas():
+	tags, i = [], 0
+	for acao, poses in ACOES:
+		for d, _ in R.DIRECOES:
+			tags.append({"name": f"{acao}_{d}", "from": i, "to": i + len(poses) - 1, "direction": "forward"})
+			i += len(poses)
+	return tags
+
+
+def camadas(destino: Path, filtro=None, nucleos=None):
+	import os
+	itens = plano_camadas(filtro)
+	todas = [s for _, _, specs in itens for s in specs]
+	print(f"{len(itens)} sheets, {len(todas)} quadros", flush=True)
+	with Pool(nucleos or os.cpu_count()) as pool:
+		res = iter(pool.imap(quadro_camada, todas, chunksize=1))
+		for tipo, nome, specs in itens:
+			frames = [next(res) for _ in specs]
+			sheet(frames, tags_camadas(), nome, destino / tipo)
+			print(f"{tipo}/{nome}.png ({len(frames)})", flush=True)
+
+
 if __name__ == "__main__":
+	if len(sys.argv) >= 2 and sys.argv[1] == "camadas":
+		camadas(Path(__file__).resolve().parents[2] / "assets/art/personagens", set(sys.argv[2:]) or None)
+		sys.exit(0)
 	if len(sys.argv) < 2 or sys.argv[1] != "teste":
 		print(__doc__)
 		sys.exit(1)
