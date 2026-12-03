@@ -293,6 +293,23 @@ descartadas e as implicações para o servidor autoritativo.
 - Implementação: `src/shared/crafts.gd`, `src/shared/gathering.gd`, `World.gathering`,
   `Player.server_start_gather`; XP dos ofícios em `crafts_json` (migração 9).
 
+### D24. Circuitos e Carga dos sem Graça (2026-12-03, proposta em teste)
+
+- Fonte: roteiro Magicless §1.2–1.3 (quem não tem núcleo absorve a Corrente; circuitos;
+  conduzir sem teia causa a Queima). Proposto ao Leonardo; implementado para teste.
+- **Carga** 0 a 100, só para quem nasceu sem Graça: +5 por abate, +25 por **Cristal de
+  Corrente** (item usado do inventário; cai de lobo 15%, javali 10%, urso 50%). Não volta sozinha.
+- **Circuitos** são itens; usar do inventário **encaixa** o circuito (1 encaixe, 2º no nível
+  15) e ele vira uma ação na barra, que gasta Carga em vez de estamina e soma **+1 de
+  Exposição** por uso. Ficam encaixados ao refazer os pontos.
+  - Lâmina carregada (lobo 4%): golpe de 200% do dano, 20 de Carga.
+  - Descarga (urso 25%): 150% do dano em volta, até 2,5 m, 35 de Carga.
+  - Vaso (javali 4%): recupera 30 de estamina, 25 de Carga.
+- O HUD mostra "Carga N/100" ao lado da classe. Quem tem Graça não absorve nem encaixa.
+- Implementação: `src/shared/circuits.gd`, skills `circuito_*` em `Skills.DEFS` (especiais com
+  `circuit` e `carga`), coluna `charge` (migração 10). Desencaixar e montar circuitos na forja
+  ficam para os ofícios de produção.
+
 ## Pendências
 
 - A definir na implementação: quantas cargas e tempos dos pontos de coleta, curva de XP dos

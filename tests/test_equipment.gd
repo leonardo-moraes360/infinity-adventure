@@ -160,7 +160,7 @@ func test_migracao_da_o_kit_a_quem_ja_existia() -> void:
 		"mana": 0.0, "stamina": 50.0, "pos_x": 10.0, "pos_z": 10.0}
 	var char_id: int = s.create_character(acc, "antigo", data)
 	s._db.query("DELETE FROM item")
-	for col: String in ["gold", "appearance_json", "customized", "skills_json", "skill_bar_json", "exposure", "burned", "crafts_json"]:  # volta ao formato da versão 2
+	for col: String in ["gold", "appearance_json", "customized", "skills_json", "skill_bar_json", "exposure", "burned", "crafts_json", "charge"]:  # volta ao formato da versão 2
 		s._db.query("ALTER TABLE character DROP COLUMN %s" % col)
 	s._db.query("UPDATE schema_version SET version = 2")
 	s.close()

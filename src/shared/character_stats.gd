@@ -22,6 +22,8 @@ var gold: int = 0
 var exposure: float = 0.0
 ## Queimado: chegou ao máximo de Exposição e ainda não baixou de Exposure.RECOVER_BELOW.
 var burned: bool = false
+## Carga de Corrente de quem nasceu sem Graça (0 a Circuits.MAX_CHARGE). Ver Circuits.
+var charge: float = 0.0
 ## Ofícios (D10): {ofício: [nível, xp]}. Ver Crafts.
 var crafts: Dictionary = Crafts.fresh()
 ## Aparência (Appearance) e se a criação já foi feita (D2, D18).
@@ -106,6 +108,24 @@ func treat_exposure() -> int:
 	_set_exposure(maxf(0.0, exposure - points))
 	progressed.emit()
 	return points
+
+
+## Carga máxima: só quem nasceu sem Graça absorve Corrente.
+func max_charge() -> int:
+	return 0 if has_grace() else int(Circuits.MAX_CHARGE)
+
+
+## Soma Carga (até o máximo). Retorna quanto entrou.
+func add_charge(amount: float) -> float:
+	var before: float = charge
+	charge = clampf(charge + amount, 0.0, max_charge())
+	return charge - before
+
+
+## Gasta Carga num circuito: conduzir a Corrente sem teia soma Exposição.
+func spend_charge(amount: float) -> void:
+	charge = maxf(0.0, charge - amount)
+	_set_exposure(exposure + Circuits.EXPOSURE_PER_USE)
 
 
 ## Soma XP no ofício. Retorna quantos níveis do ofício subiu.
@@ -274,6 +294,8 @@ func to_dict() -> Dictionary:
 		"exposicao": int(ceil(exposure)),
 		"queimado": burned,
 		"oficios": crafts.duplicate(true),
+		"carga": int(charge),
+		"max_carga": max_charge(),
 		"aparencia": appearance.duplicate(),
 		"sexo": appearance["sexo"],
 		"criado": customized,
@@ -335,8 +357,14 @@ func bind_skill(slot: int, id: String) -> String:
 
 ## Devolve todos os pontos (D5). Não cobra: quem chama cobra o ouro.
 func reset_skills() -> void:
-	skills.clear()
+	var kept: Dictionary = {}
+	for id: String in skills:  # especiais (livros, circuitos encaixados) continuam, no rank 1
+		if Skills.is_special(id) and int(skills[id]) > 0:
+			kept[id] = 1
+	skills = kept
 	skill_bar = Skills.empty_bar()
+	for id: String in kept:
+		skill_bar[skill_bar.find("")] = id
 	skill_cooldowns.clear()
 
 
@@ -353,6 +381,7 @@ func to_save() -> Dictionary:
 		"exposure": exposure,
 		"burned": 1 if burned else 0,
 		"crafts_json": JSON.stringify(crafts),
+		"charge": charge,
 		"appearance_json": JSON.stringify(appearance),
 		"customized": 1 if customized else 0,
 		"skills_json": JSON.stringify(skills),
@@ -369,6 +398,7 @@ func apply_save(data: Dictionary) -> void:
 	xp = clampi(int(data.get("xp", xp)), 0, maxi(0, Progression.xp_to_next(level) - 1))
 	exposure = 0.0 if has_grace() else clampf(float(data.get("exposure", 0.0)), 0.0, Exposure.MAX)
 	burned = int(data.get("burned", 0)) != 0 and Exposure.burned_after(exposure, true)
+	charge = clampf(float(data.get("charge", 0.0)), 0.0, max_charge())
 	crafts = Crafts.sanitize(JSON.parse_string(str(data.get("crafts_json", "{}"))))
 	hp = clampf(float(data.get("hp", hp)), 0.0, max_hp())
 	mana = clampf(float(data.get("mana", mana)), 0.0, max_mana())

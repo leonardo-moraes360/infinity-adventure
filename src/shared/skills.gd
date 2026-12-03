@@ -177,6 +177,25 @@ const DEFS: Dictionary = {
 		"effect": "pacto", "hp_cost": 0.15, "mana_gain": 2.0, "mana_gain_per_rank": 0.25,
 		"desc": "Troca 15% da vida por mana (2× o que perdeu, +25% por rank).",
 	},
+	# --- Circuitos (D24): só sem Graça; aprendidos ao encaixar o item; gastam Carga ---
+	"circuito_lamina": {
+		"name": "Lâmina carregada", "class": -1, "level": 1, "special": true, "circuit": true,
+		"book": "circuito_lamina", "cost": 0, "carga": 20, "cooldown": 6.0, "cooldown_per_rank": 0.4,
+		"effect": "golpe", "mult": 2.0, "mult_per_rank": 0.15,
+		"desc": "Descarrega a Corrente pela arma: 200% do dano (+15% por rank). 20 de Carga.",
+	},
+	"circuito_descarga": {
+		"name": "Descarga", "class": -1, "level": 1, "special": true, "circuit": true,
+		"book": "circuito_descarga", "cost": 0, "carga": 35, "cooldown": 12.0, "cooldown_per_rank": 0.8,
+		"effect": "area", "range": 0.0, "radius": 2.5, "delay": 0.1, "mult": 1.5, "mult_per_rank": 0.15,
+		"desc": "Solta a Carga em volta: 150% do dano até 2,5 m (+15% por rank). 35 de Carga.",
+	},
+	"circuito_vaso": {
+		"name": "Vaso", "class": -1, "level": 1, "special": true, "circuit": true,
+		"book": "circuito_vaso", "cost": 0, "carga": 25, "cooldown": 15.0, "cooldown_per_rank": 1.0,
+		"effect": "recupera", "amount": 30, "amount_per_rank": 8,
+		"desc": "Transborda a Carga para o corpo: recupera 30 de estamina (+8 por rank). 25 de Carga.",
+	},
 	# --- Especiais (D5): fora da árvore, aprendidas com livro, treinador ou missão ---
 	"furia_do_urso": {
 		"name": "Fúria do Urso", "class": -1, "level": 1, "special": true, "book": "livro_furia_do_urso",
