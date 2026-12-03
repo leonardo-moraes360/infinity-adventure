@@ -44,6 +44,7 @@ func _ready() -> void:
 	if visuals_enabled():
 		_build_ground()
 		_build_props()
+		_build_border()
 	if multiplayer.is_server():
 		_spawn_wolves()
 		_spawn_villagers()
@@ -154,6 +155,11 @@ func _build_ground() -> void:
 				cells[png] = []
 			var y: float = -0.03 if kind == WorldLayout.Ground.AGUA else 0.0
 			cells[png].append(WorldLayout.cell_center(x, z) + Vector3(0, y, 0))
+	_add_ground_meshes(ground, cells)
+
+
+## Um MultiMesh por textura de chão (tipo + variação).
+func _add_ground_meshes(parent: Node3D, cells: Dictionary) -> void:
 	for png: String in cells:
 		var quad := PlaneMesh.new()
 		quad.size = Vector2.ONE
@@ -175,7 +181,50 @@ func _build_ground() -> void:
 		mmi.name = png.get_file().get_basename()
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		ground.add_child(mmi)
+		parent.add_child(mmi)
+
+
+## Largura (em tiles) do anel de cenário em volta do mapa, só visual: esconde o vazio
+## na borda da tela. Fora do mapa nada é andável (WorldLayout.cell devolve "").
+const BORDER: int = 12
+
+
+## Chão e mata em volta do mapa, continuando o tipo de chão da borda mais próxima.
+func _build_border() -> void:
+	var border := Node3D.new()
+	border.name = "Borda"
+	add_child(border)
+	var w: int = WorldLayout.width()
+	var h: int = WorldLayout.height()
+	var cells: Dictionary = {}
+	for z: int in range(-BORDER, h + BORDER):
+		for x: int in range(-BORDER, w + BORDER):
+			if x >= 0 and x < w and z >= 0 and z < h:
+				continue
+			var cx: int = clampi(x, 0, w - 1)
+			var cz: int = clampi(z, 0, h - 1)
+			var kind: int = WorldLayout.ground(WorldLayout.cell(cx, cz))
+			if kind == WorldLayout.Ground.TRILHA or kind == WorldLayout.Ground.PEDRA:
+				kind = WorldLayout.Ground.GRAMA
+			var png: String = _variant(GROUND_TEXTURES[kind], x, z)
+			if not cells.has(png):
+				cells[png] = []
+			var y: float = -0.03 if kind == WorldLayout.Ground.AGUA else 0.0
+			cells[png].append(WorldLayout.cell_center(x, z) + Vector3(0, y, 0))
+			# mata fechando a borda: mais densa quanto mais longe do mapa
+			var dist: int = maxi(absi(x - cx), absi(z - cz))
+			var h_rand: int = absi(hash(Vector2i(x * 7, z * 13)))
+			if kind != WorldLayout.Ground.AGUA and dist >= 2 and h_rand % 100 < mini(20 + dist * 6, 70):
+				var tree: String = "props/arvore_pinheiro.png" if cx >= 23 or h_rand % 3 == 0 else "props/arvore_carvalho.png"
+				var png_tree: String = SpriteSheet.first_existing([ART + tree])
+				if not png_tree.is_empty():
+					var jitter := Vector3(float(h_rand % 7) / 10.0 - 0.3, 0, float(h_rand / 7 % 7) / 10.0 - 0.3)
+					var sprite: Sprite3D = SpriteSheet.make_billboard(_variant(png_tree, x, z))
+					sprite.position = WorldLayout.cell_center(x, z) + jitter
+					if dist > 4:
+						sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					border.add_child(sprite)
+	_add_ground_meshes(border, cells)
 
 
 ## Escolhe, de forma fixa por tile, entre <base>.png, <base>_2.png, <base>_3.png...

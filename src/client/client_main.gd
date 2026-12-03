@@ -26,6 +26,7 @@ func _ready() -> void:
 	print("[client] Infinity Adventure iniciado")
 	Controls.ensure_actions()
 	Atmosphere.setup(self, camera, $WorldEnvironment, $Sun)
+	Nameplates.setup(self, camera)
 	hud = Hud.new()
 	add_child(hud)
 	hud.potion_requested.connect(_use_potion)
