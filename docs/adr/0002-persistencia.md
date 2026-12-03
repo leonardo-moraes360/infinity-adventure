@@ -93,7 +93,13 @@ CREATE TABLE character (
 );
 ```
 
-Itens (definição + instância com id único) entram na migração do PR seguinte.
+### Itens (migração 2)
+
+Tabela `item (id, character_id, container, slot, def, qty, data_json, created_at)`: o `id`
+é o uid da instância. `container` = `inv` (baús e equipamento virão como outros valores).
+`Store.write_slots` grava só os slots que mudaram, dentro da transação da operação; se
+falhar, o servidor volta o inventário para o estado anterior. A migração converte o antigo
+`potions_json` em itens nos slots 0 a 2 e remove a coluna.
 
 ## Consequências
 

@@ -6,7 +6,7 @@ extends RefCounted
 ## com to_dict()/from_dict() para o cliente desenhar o HUD.
 
 signal leveled_up(new_level: int)
-## Mudou algo que precisa ser gravado na hora (XP, nível, classe, poções).
+## Mudou algo que precisa ser gravado na hora (XP, nível, classe).
 signal progressed
 
 var class_id: int = GameClasses.Id.VAGANTE
@@ -15,14 +15,11 @@ var xp: int = 0  ## XP dentro do nível atual (0 .. xp_to_next - 1)
 var hp: float = 0.0
 var mana: float = 0.0
 var stamina: float = 0.0
-var potions: Dictionary = {}
 var potion_cooldown: float = 0.0
 var attack_cooldown: float = 0.0
 
 
 func _init() -> void:
-	for kind: int in Items.POTIONS:
-		potions[kind] = Items.STARTING_POTIONS
 	refill()
 
 
@@ -48,14 +45,16 @@ func refill() -> void:
 	stamina = max_stamina()
 
 
-func tick(delta: float) -> void:
+## `regen_stamina` = false com carga pesada (D9).
+func tick(delta: float, regen_stamina: bool = true) -> void:
 	potion_cooldown = maxf(0.0, potion_cooldown - delta)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if is_dead():
 		return
 	hp = minf(max_hp(), hp + GameClasses.HP_REGEN * delta)
 	mana = minf(max_mana(), mana + GameClasses.MANA_REGEN * delta)
-	stamina = minf(max_stamina(), stamina + GameClasses.STAMINA_REGEN * delta)
+	if regen_stamina:
+		stamina = minf(max_stamina(), stamina + GameClasses.STAMINA_REGEN * delta)
 
 
 func take_damage(amount: float) -> void:
@@ -85,14 +84,13 @@ func add_xp(amount: int) -> int:
 	return gained
 
 
-## Motivo pelo qual a poção não pode ser usada, ou "" se pode.
+## Motivo pelo qual a poção não pode ser usada, ou "" se pode. A posse do item é
+## conferida no inventário (Player.server_use_potion).
 func potion_block_reason(kind: int) -> String:
 	if not Items.POTIONS.has(kind):
 		return "Item desconhecido."
 	if is_dead():
 		return "Você está caído."
-	if potions.get(kind, 0) <= 0:
-		return "Sem %s." % Items.potion_name(kind).to_lower()
 	if potion_cooldown > 0.0:
 		return "Aguarde a recarga."
 	match kind:
@@ -112,8 +110,8 @@ func potion_block_reason(kind: int) -> String:
 	return ""
 
 
-## Usa a poção se possível. Retorna "" em caso de sucesso ou o motivo da recusa.
-func use_potion(kind: int) -> String:
+## Aplica o efeito da poção se possível (sem gastar o item). Retorna "" ou o motivo.
+func drink_potion(kind: int) -> String:
 	var reason: String = potion_block_reason(kind)
 	if reason != "":
 		return reason
@@ -125,15 +123,8 @@ func use_potion(kind: int) -> String:
 			mana = minf(max_mana(), mana + amount)
 		Items.Potion.ESTAMINA:
 			stamina = minf(max_stamina(), stamina + amount)
-	potions[kind] -= 1
 	potion_cooldown = Items.POTION_COOLDOWN
-	progressed.emit()
 	return ""
-
-
-func add_potion(kind: int, count: int = 1) -> void:
-	potions[kind] = mini(Items.MAX_STACK, potions.get(kind, 0) + count)
-	progressed.emit()
 
 
 ## Custo e recurso do ataque básico. Retorna "" se pode atacar, ou o motivo.
@@ -197,7 +188,6 @@ func to_dict() -> Dictionary:
 		"max_mana": max_mana(),
 		"stamina": int(stamina),
 		"max_stamina": max_stamina(),
-		"potions": potions.duplicate(),
 		"potion_cd": snappedf(potion_cooldown, 0.1),
 	}
 
@@ -211,7 +201,6 @@ func to_save() -> Dictionary:
 		"hp": hp,
 		"mana": mana,
 		"stamina": stamina,
-		"potions": potions.duplicate(),
 	}
 
 
@@ -225,8 +214,5 @@ func apply_save(data: Dictionary) -> void:
 	hp = clampf(float(data.get("hp", hp)), 0.0, max_hp())
 	mana = clampf(float(data.get("mana", mana)), 0.0, max_mana())
 	stamina = clampf(float(data.get("stamina", stamina)), 0.0, max_stamina())
-	var saved: Dictionary = data.get("potions", {})
-	for kind: int in Items.POTIONS:
-		potions[kind] = clampi(int(saved.get(kind, potions.get(kind, 0))), 0, Items.MAX_STACK)
 	if is_dead():  # caiu morto: volta inteiro, como no renascer
 		refill()

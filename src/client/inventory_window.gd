@@ -1,0 +1,230 @@
+class_name InventoryWindow
+extends PanelContainer
+## Janela do inventário (tecla I): grade de slots, peso e lixeira.
+##
+## Só desenha e pede ações ao servidor (sinais); o estado real chega por update().
+## Arrastar move a pilha (Shift + arrastar leva metade), clique direito usa,
+## soltar na lixeira descarta.
+
+signal move_requested(from: int, to: int, qty: int)
+signal use_requested(slot: int)
+signal discard_requested(slot: int)
+
+const COLUMNS: int = 6
+const SLOT_SIZE: Vector2 = Vector2(52, 52)
+const COLOR_OK: Color = Color("#5cbc36")
+const COLOR_HEAVY: Color = Color("#e0a030")
+const COLOR_STUCK: Color = Color("#d8342c")
+
+var _grid: GridContainer
+var _weight_bar: ProgressBar
+var _weight_label: Label
+var _slots: Array[SlotView] = []
+var _view: Array = []
+
+
+func _ready() -> void:
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.06, 0.05, 0.08, 0.9)
+	style.border_color = Color(0.72, 0.58, 0.32)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(12)
+	add_theme_stylebox_override(&"panel", style)
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	grow_vertical = Control.GROW_DIRECTION_BOTH
+	offset_right = -24
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 8)
+	add_child(box)
+	var title := Label.new()
+	title.text = "Inventário  (I)"
+	title.add_theme_font_size_override(&"font_size", 18)
+	box.add_child(title)
+
+	var weight_box := Control.new()
+	weight_box.custom_minimum_size = Vector2(0, 20)
+	_weight_bar = ProgressBar.new()
+	_weight_bar.show_percentage = false
+	_weight_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	weight_box.add_child(_weight_bar)
+	_weight_label = Label.new()
+	_weight_label.add_theme_font_size_override(&"font_size", 12)
+	_weight_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_weight_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_weight_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	weight_box.add_child(_weight_label)
+	box.add_child(weight_box)
+
+	_grid = GridContainer.new()
+	_grid.columns = COLUMNS
+	_grid.add_theme_constant_override(&"h_separation", 4)
+	_grid.add_theme_constant_override(&"v_separation", 4)
+	box.add_child(_grid)
+	for i: int in Inventory.SIZE:
+		var slot := SlotView.new()
+		slot.index = i
+		slot.window = self
+		_grid.add_child(slot)
+		_slots.append(slot)
+
+	var trash := TrashView.new()
+	trash.window = self
+	box.add_child(trash)
+	var help := Label.new()
+	help.text = "Arraste para mover (Shift: metade) · botão direito usa"
+	help.add_theme_font_size_override(&"font_size", 11)
+	help.modulate = Color(1, 1, 1, 0.7)
+	box.add_child(help)
+
+
+func toggle() -> void:
+	visible = not visible
+
+
+## view = Inventory.to_view(); carry = (peso, máximo) em kg.
+func update(view: Array, carry: Vector2) -> void:
+	_view = view
+	for i: int in _slots.size():
+		_slots[i].show_item(view[i] if i < view.size() else null)
+	var ratio: float = carry.x / maxf(0.001, carry.y)
+	_weight_bar.max_value = Inventory.LOAD_STUCK
+	_weight_bar.value = minf(ratio, Inventory.LOAD_STUCK)
+	var color: Color = COLOR_OK
+	if ratio > Inventory.LOAD_STUCK:
+		color = COLOR_STUCK
+	elif ratio > Inventory.LOAD_HEAVY:
+		color = COLOR_HEAVY
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	_weight_bar.add_theme_stylebox_override(&"fill", fill)
+	var status: String = ""
+	if ratio > Inventory.LOAD_STUCK:
+		status = " · travado"
+	elif ratio > Inventory.LOAD_HEAVY:
+		status = " · pesado"
+	_weight_label.text = "Peso %s / %s kg%s" % [_kg(carry.x), _kg(carry.y), status]
+
+
+static func _kg(v: float) -> String:
+	return String.num(v, 1).replace(".", ",")
+
+
+func item_at(slot: int) -> Variant:
+	return _view[slot] if slot >= 0 and slot < _view.size() else null
+
+
+## Uma célula da grade.
+class SlotView extends PanelContainer:
+	var index: int = 0
+	var window: InventoryWindow
+	var _icon: TextureRect
+	var _fallback: Label
+	var _count: Label
+
+	func _ready() -> void:
+		custom_minimum_size = InventoryWindow.SLOT_SIZE
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.14, 0.12, 0.16, 0.95)
+		style.border_color = Color(0.35, 0.3, 0.25)
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(3)
+		style.set_content_margin_all(3)
+		add_theme_stylebox_override(&"panel", style)
+		_icon = TextureRect.new()
+		_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_icon)
+		_fallback = Label.new()  # sem arte ainda: iniciais do nome
+		_fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_fallback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_fallback.add_theme_font_size_override(&"font_size", 16)
+		_fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_fallback)
+		_count = Label.new()
+		_count.add_theme_font_size_override(&"font_size", 12)
+		_count.size_flags_horizontal = Control.SIZE_SHRINK_END
+		_count.size_flags_vertical = Control.SIZE_SHRINK_END
+		_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_count)
+
+	func show_item(it: Variant) -> void:
+		if it == null:
+			_icon.texture = null
+			_fallback.text = ""
+			_count.text = ""
+			tooltip_text = ""
+			return
+		var def: String = it[0]
+		var qty: int = int(it[1])
+		_icon.texture = Items.icon(def)
+		_fallback.text = "" if _icon.texture else _initials(Items.display_name(def))
+		_count.text = str(qty) if qty > 1 else ""
+		tooltip_text = "%s ×%d\n%s kg" % [Items.display_name(def), qty,
+			InventoryWindow._kg(Items.weight(def) * qty)]
+
+	static func _initials(name: String) -> String:
+		var parts: PackedStringArray = name.split(" ", false)
+		var out: String = ""
+		for p: String in parts:
+			if p.length() > 2:
+				out += p[0].to_upper()
+		return out.substr(0, 2)
+
+	func _gui_input(event: InputEvent) -> void:
+		var mb := event as InputEventMouseButton
+		if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and window.item_at(index) != null:
+			window.use_requested.emit(index)
+			accept_event()
+
+	func _get_drag_data(_at: Vector2) -> Variant:
+		var it: Variant = window.item_at(index)
+		if it == null:
+			return null
+		var qty: int = int(it[1])
+		if Input.is_key_pressed(KEY_SHIFT) and qty > 1:
+			qty = qty / 2
+		var preview := Label.new()
+		preview.text = "%s ×%d" % [Items.display_name(it[0]), qty]
+		set_drag_preview(preview)
+		return {"inv_slot": index, "qty": qty}
+
+	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+		return data is Dictionary and data.has("inv_slot") and int(data["inv_slot"]) != index
+
+	func _drop_data(_at: Vector2, data: Variant) -> void:
+		var qty: int = int(data["qty"])
+		var src: Variant = window.item_at(int(data["inv_slot"]))
+		if src != null and qty >= int(src[1]):
+			qty = -1  # pilha inteira (permite trocar com outro item)
+		window.move_requested.emit(int(data["inv_slot"]), index, qty)
+
+
+## Área para soltar e descartar.
+class TrashView extends PanelContainer:
+	var window: InventoryWindow
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(0, 34)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.3, 0.08, 0.06, 0.6)
+		style.set_corner_radius_all(3)
+		add_theme_stylebox_override(&"panel", style)
+		var label := Label.new()
+		label.text = "Solte aqui para descartar"
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override(&"font_size", 12)
+		add_child(label)
+
+	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+		return data is Dictionary and data.has("inv_slot")
+
+	func _drop_data(_at: Vector2, data: Variant) -> void:
+		window.discard_requested.emit(int(data["inv_slot"]))

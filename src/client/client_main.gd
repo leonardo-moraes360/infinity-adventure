@@ -13,6 +13,7 @@ const FOREST_START_X: float = 23.0
 @onready var camera: Camera3D = $Camera3D
 
 var hud: Hud
+var inventory_window: InventoryWindow
 var world: World
 var _last_dir: Vector2 = Vector2.ZERO
 var _resend_left: float = 0.0
@@ -30,6 +31,17 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.potion_requested.connect(_use_potion)
+	inventory_window = InventoryWindow.new()
+	hud.add_child(inventory_window)
+	inventory_window.move_requested.connect(func(from: int, to: int, qty: int) -> void:
+		if _bound_player:
+			_bound_player.rpc_move_item.rpc_id(1, from, to, qty))
+	inventory_window.use_requested.connect(func(slot: int) -> void:
+		if _bound_player:
+			_bound_player.rpc_use_item.rpc_id(1, slot))
+	inventory_window.discard_requested.connect(func(slot: int) -> void:
+		if _bound_player:
+			_bound_player.rpc_discard_item.rpc_id(1, slot))
 	hud.evolve_requested.connect(func(class_id: int) -> void:
 		if _bound_player:
 			_bound_player.rpc_evolve.rpc_id(1, class_id))
@@ -40,7 +52,7 @@ func _ready() -> void:
 			hud.show_message("Não foi possível abrir o servidor local.")
 			return
 		world = main.add_world(true)
-		hud.show_message("Bem-vindo a Pedravale! WASD move, Espaço ataca, E conversa, 1/2/3 poções.")
+		hud.show_message("Bem-vindo a Pedravale! WASD move, Espaço ataca, E conversa, 1/2/3 poções, I inventário.")
 	else:
 		Network.connection_failed.connect(func() -> void:
 			hud.show_message("Falha ao conectar em %s." % address)
@@ -102,6 +114,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_bound_player.rpc_attack.rpc_id(1)
 	elif event.is_action_pressed(&"interact"):
 		_interact()
+	elif event.is_action_pressed(&"inventory"):
+		inventory_window.toggle()
 	elif event.is_action_pressed(&"debug_xp") and OS.is_debug_build():
 		_bound_player.rpc_debug_xp.rpc_id(1)
 	else:
@@ -142,19 +156,30 @@ func _interact() -> void:
 func _bind(player: Player) -> void:
 	if _bound_player and is_instance_valid(_bound_player):
 		_bound_player.notified.disconnect(hud.show_message)
+		_bound_player.inventory_changed.disconnect(_on_inventory_changed)
 	_bound_player = player
 	if player == null:
 		return
 	player.notified.connect(hud.show_message)
+	player.inventory_changed.connect(_on_inventory_changed)
+	_on_inventory_changed()
 	camera.position = player.position + Iso.camera_offset()
+
+
+func _on_inventory_changed() -> void:
+	if _bound_player == null:
+		return
+	hud.update_inventory(_bound_player.inventory_view)
+	inventory_window.update(_bound_player.inventory_view, _bound_player.carry)
 
 
 func _smoke_check(delta: float) -> void:
 	_smoke_left -= delta
 	var ok: bool = _bound_player != null and not _bound_player.state.is_empty() \
+		and not _bound_player.inventory_view.is_empty() \
 		and get_tree().get_nodes_in_group("wolves").size() == WorldLayout.wolf_dens().size()
 	if ok:
-		print("[smoke] ok: peer %d com estado %s, %d lobos" % [multiplayer.get_unique_id(), _bound_player.state["level"], WorldLayout.wolf_dens().size()])
+		print("[smoke] ok: peer %d com estado %s, %d lobos, %d itens" % [multiplayer.get_unique_id(), _bound_player.state["level"], WorldLayout.wolf_dens().size(), _bound_player.inventory_view.filter(func(it: Variant) -> bool: return it != null).size()])
 		get_tree().quit(0)
 	elif _smoke_left <= 0.0:
 		print("[smoke] falhou: timeout")
@@ -164,7 +189,8 @@ func _smoke_check(delta: float) -> void:
 
 ## Ferramenta de desenvolvimento: --screenshot=arquivo.png salva a tela após 3 s e sai.
 ## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes;
-## --evolve-demo [--classe-demo=N] sobe ao nível de evolução (e evolui para a classe N).
+## --evolve-demo [--classe-demo=N] sobe ao nível de evolução (e evolui para a classe N);
+## --inventory-demo abre o inventário com alguns materiais.
 var _shot_setup: bool = false
 
 
@@ -178,6 +204,10 @@ func _screenshot_check(delta: float) -> void:
 		if not at.is_empty():
 			_bound_player.position = Vector3(at.get_slice(",", 0).to_float(), 0, at.get_slice(",", 1).to_float())
 			camera.position = _bound_player.position + Iso.camera_offset()
+		if Network.has_flag("--inventory-demo"):  # janela aberta com alguns materiais
+			for pair: Array in [["pele_lobo", 4], ["carne", 13], ["couro", 2], ["pena", 6]]:
+				_bound_player.server_give_item(pair[0], pair[1])
+			inventory_window.visible = true
 		if Network.has_flag("--evolve-demo"):
 			_bound_player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 			var demo_class: String = _arg_value("--classe-demo=")
