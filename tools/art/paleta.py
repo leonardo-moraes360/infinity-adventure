@@ -48,6 +48,12 @@ RAMPAS: dict[str, list[str]] = {
 	"pinho": ["#5a9a5a", "#3e7a46", "#2a5a36", "#1c4028"],  # novo
 	"maca": ["#ff7a6a", "#e0342c", "#a01e24"],  # novo
 	"amora": ["#a070d0", "#6a3aa0", "#40206a"],  # novo
+	# aldeões
+	"vestido": ["#e08a8a", "#c05a64", "#8e3a4c", "#5e2638"],  # novo: camponesa
+	"lenco": ["#f4ecd0", "#d8caa4", "#a8987a", "#786c58"],  # novo
+	"avental": ["#9a7a5a", "#7a5a3e", "#54402c", "#3a2a1e"],  # novo: ferreiro
+	"tunica_mercador": ["#d0a040", "#b07c28", "#80581c", "#563a14"],  # novo: mercador
+	"tunica_crianca": ["#7ab0d8", "#5a8cb8", "#3e6a92", "#2a4a6a"],  # novo
 	# lobo
 	"pelo": ["#b4b2bc", "#8a8898", "#626074", "#444256"],  # ajustado: lobo cinzento, não branco
 	"pelo_escuro": ["#5e5c6c", "#46445a", "#323044", "#232130"],

@@ -48,6 +48,16 @@ const HOUSE_FACING: Dictionary = {
 
 ## Raio em que o jogador pode falar com o Mestre de Classes.
 const INTERACT_RADIUS: float = 2.2
+const VILLAGER_TALK_RADIUS: float = 1.6
+
+## Aldeões: [tipo, célula de casa, rota de patrulha (células; vazia = passeio perto de casa)].
+const VILLAGERS: Array = [
+	["ferreiro", Vector2i(4, 5), []],
+	["camponesa", Vector2i(6, 3), []],
+	["mercador", Vector2i(16, 9), []],
+	["crianca", Vector2i(12, 11), []],
+	["guarda", Vector2i(18, 8), [Vector2i(18, 8), Vector2i(23, 8), Vector2i(23, 7), Vector2i(18, 7)]],
+]
 
 
 static func width() -> int:
