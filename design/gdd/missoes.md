@@ -185,19 +185,21 @@ na Orla (nível 3). Vira emenda de D26 quando o Leonardo confirmar.
 ### 3.9 Rendição de povos: poupar ou executar
 
 **Decidido (Leonardo, 2026-12-03, V5):** goblin, orc ou bruxa hostil (Filhas do Espinho)
-derrotado **se rende** e o jogador **decide** se mata ou poupa, com efeito na reputação. A regra
-de combate (o rendido sai dos alvos, XP igual, espólio no baú do acampamento) é de
-`bestiario-e-ecologia.md` P3; este GDD define a decisão e o ganho; as consequências por faixa
-são de `npcs.md` §3.5 e §4.
+derrotado **se rende** e o jogador **decide** se mata ou poupa, com efeito na reputação.
+**Donos (rodada 2):** regras (janela, omissão, como executar): `bestiario-e-ecologia.md` §3.8;
+reputação: `npcs.md` §4; espólio: `itens.md` §3.13; cartão/controles: `ux/interface-e-componentes.md`.
+Este GDD define só o texto da caixa, a fala de sabor e como a rendição conta nos objetivos.
 
-- Ao chegar a 0 de vida, o humanoide ajoelha e fica **20 s** rendido. Quem causou dano a ele
-  pode apertar G: abre a caixa com retrato do povo, uma fala de rendição e duas respostas:
-  **"Vá embora."** (poupar) e **"Não."** (executar; a janela avisa "Isso não tem volta").
+- O rendido fica ajoelhado pela janela do bestiário. Quem causou dano a ele pode apertar G:
+  abre a caixa com retrato do povo, uma fala de rendição e duas respostas: **"Vá embora."**
+  (poupar, um toque) e **"Não."** (executar, segurado `t_segurar` da UX; a janela avisa "Isso não
+  tem volta").
 - Decide **o primeiro** que confirmar; para os outros a caixa fecha com "Outro decidiu.". A
   reputação muda **só para quem decidiu**.
-- Sem decisão em 20 s, o rendido **foge** e ninguém ganha nem perde reputação.
-- Poupar e executar dão a **mesma XP e o mesmo espólio**: a diferença é só reputação e fala. O
-  poupado solta uma fala de sabor (rumor, rota, nome; entra no códex quando for nome novo).
+- Sem decisão na janela, conta como **poupar** (regra do bestiário) para quem deu o último golpe.
+- XP é a mesma nas duas escolhas; o espólio difere (tributo ao poupar, drop do corpo ao matar:
+  `itens.md` §3.13). O poupado solta uma fala de sabor (rumor, rota, nome; entra no códex quando
+  for nome novo).
 - Para objetivos, **rendição conta como derrota**: um `matar` contra um povo se cumpre com
   qualquer das duas escolhas e também com a fuga.
 
@@ -218,12 +220,7 @@ Ex.: L = 5, P = 12 → 1 − 0,45 = 0,55.
 **Reputação** (0 a 1000 por povo: `vila`, `raizes`, `espinho`, `goblins`, `orcs`): contrato
 +10, secundária +40, escolha +50, desfecho do Cinzento +150 (qualquer rota). Faixas em npcs.md §4.
 
-**Reputação de rendição** (§3.9) *(provisório)*:
-- Poupar: povo do rendido **+15**, teto de **+60 por povo por dia real**; se o povo é `espinho`,
-  também `raizes` +5 (dentro do mesmo teto).
-- Executar: povo do rendido **−30** (sem teto); `vila` **+5**, teto de **+20 por dia real** (o
-  Império paga por cabeça e a vila ouve falar).
-- Ex.: poupar 5 goblins num dia → +60 (o 5º não conta); executar 2 → goblins −60, vila +10.
+**Reputação de rendição** (§3.9): dono `npcs.md` §4 (rodada 2); não repetida aqui.
 - Atacar primeiro um povo em faixa Trégua: −50 nesse povo, uma vez por ocorrência.
 
 Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 (divisão por passos)
@@ -245,9 +242,9 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 - **Pista já coletada por outro jogador:** pistas são por personagem; não somem para os demais.
 - **Dois jogadores confirmam a rendição no mesmo tick:** vale o primeiro processado pelo
   servidor; o outro recebe "Outro decidiu." e nenhuma mudança.
-- **Rendido atingido por área (AoE) durante os 20 s:** não sofre dano (não é alvo); não há
+- **Rendido atingido por área (AoE) durante a janela:** não sofre dano (não é alvo); não há
   execução acidental.
-- **Quem decidiu morre ou desconecta antes de confirmar:** a caixa fecha; o rendido segue os 20 s.
+- **Quem decidiu morre ou desconecta antes de confirmar:** a caixa fecha; o rendido segue a janela (bestiário).
 - **Passo `matar` de povo com o jogador em Trégua com esse povo:** o passo oferece a variante
   `falar` com o chefe do acampamento (cumpre o passo sem combate). Até haver chefes com fala
   (depois do 15), nenhuma missão até o 15 pede abate de povo.
@@ -274,9 +271,8 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 | Vida do alvo de passo sem combate | 3 min | 1–5 | frustração |
 | Período de evento de área | 2–3 ciclos | 1–5 | vida do mundo |
 | Corte de XP fora de faixa | 4 níveis, 15%/nível | 3–6, 10–25% | farm de missão baixa |
-| Tempo de rendição | 20 s | 10–30 s | pressa da decisão |
-| Poupar / teto diário por povo | +15 / +60 | +5–30 / 30–150 | ritmo da trégua |
-| Executar: povo / vila / teto vila | −30 / +5 / +20 | −10–60 / 0–10 / 0–50 | custo e tentação da execução |
+
+Rendição (rodada 2): janela no bestiário §7, reputação em `npcs.md` §4/§7, tributo τ em `itens.md` §7.
 
 ## 8. Acceptance Criteria
 
@@ -289,8 +285,8 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 6. O quadro mostra 3 contratos, troca às 06:00 do servidor e recusa a 4ª entrega no mesmo dia.
 7. Dois jogadores em grupo com o mesmo passo `matar` contam o mesmo abate.
 8. Nenhuma missão de nível ≤ 3 exige ir a uma zona de faixa acima de 4.
-9. Um goblin a 0 de vida fica rendido 20 s; G abre a caixa com "Vá embora." e "Não."; poupar dá
-   goblins +15 e executar dá goblins −30 e vila +5, só para quem decidiu; sem resposta, ele foge
-   sem mudar reputação. XP e espólio são iguais nos três casos.
-10. O 5º goblin poupado no mesmo dia real não muda a reputação (teto +60).
+9. Com um goblin rendido, G abre a caixa com "Vá embora." (um toque) e "Não." (segurado); a
+   reputação muda só para quem decidiu, com os valores de `npcs.md` §4; sem resposta na janela
+   do bestiário, conta como poupar. A XP é igual nos três casos; o espólio segue `itens.md` §3.13.
+10. Um `matar` contra goblins se cumpre com poupar, executar ou omissão.
 11. G num NPC com missão abre a caixa com retrato; G num NPC sem missão nem serviço mostra balão.

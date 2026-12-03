@@ -195,7 +195,7 @@ Implementação: `UiKit.theme() -> Theme` cobre `Button`, `PanelContainer`, `Lab
 - Ao render-se, o inimigo ajoelha (animação de `personagens-e-animacao.md`), sai de alvo e ganha uma **etiqueta** de papel com o carimbo "RENDIDO" (batida) acima do nameplate, que muda de `carimbo` para `papel_100`. A súplica vem em balão.
 - Até 3 m e de frente, o nameplate mostra "[G] Decidir". G abre o cartão (não modal; o mundo segue): **Poupar** (botão principal, foco inicial) e **Matar** (borda `carimbo` + ícone de lâmina). Abaixo, uma linha `texto_mudo` com a facção afetada e a direção (▲/▼ + palavra, sem número), texto de `npcs.md`.
 - **Poupar** confirma com um toque (G, Enter ou clique). **Matar** exige **segurar** G, Enter ou o botão por `t_segurar` (0,8 s): um anel `carimbo` enche em volta do botão; soltar antes cancela sem efeito. Ação irreversível nunca sai de um toque só.
-- Prazo: se `bestiario-e-ecologia.md` definir um tempo até o rendido fugir sozinho, o barbante da etiqueta encurta como barra de tempo; o que acontece ao fim é regra de lá.
+- Prazo: a janela de `bestiario-e-ecologia.md` §3.8 (20 s na rodada 2); o barbante da etiqueta encurta como barra de tempo; ao fim conta como Poupar (regra de lá). `t_segurar` (0,8 s) é o tempo de executar que o bestiário cita.
 - Resultado: carimbo "POUPADO" (latão) e o rendido foge; ou "ABATIDO" (`carimbo`), sem número de dano. Em seguida, um toast de Sistema com a reputação ("Goblins ▲ lembram do seu gesto"), texto de `npcs.md`.
 - Vários rendidos: cada um tem sua etiqueta; G escolhe o da frente mais próximo (mesma regra de interação). Vários jogadores: vale a primeira decisão que o servidor aceitar; o cartão dos outros fecha mostrando o carimbo do resultado.
 

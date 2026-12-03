@@ -136,7 +136,9 @@ Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em ~6 h até o nível 
 - S ≈ 64 (conserto + morte) + 115 (loja) + 30 (forja/desencaixe) + 15 (pet) ≈ **225–300/h**.
 - R = 1 − S/F ≈ 1 − 300/520 … 1 − 225/520 ≈ **0,42–0,57**.
 
-Fica **acima** do alvo 0,25–0,45. Para fechar falta ≈ 70–100/h de sumidouro ou o mesmo tanto a menos de fonte. Alavancas, a validar em simulação (não decididas): (a) moedas de abate ×0,8 → F ≈ 441, R ≈ 0,32–0,49; (b) retêmpera como sumidouro sem teto; (c) preço da loja +20% (knob em itens §7). Sem o equipamento na venda (V18), o drop de equipamento não entra em F, o que já tirou a maior fonte escondida da versão anterior.
+Fica **acima** do alvo 0,25–0,45. Para fechar falta ≈ 70–100/h de sumidouro ou o mesmo tanto a menos de fonte. Alavancas consideradas: (a) moedas de abate ×0,8 → F ≈ 441, R ≈ 0,32–0,49 (ainda passa do teto); (b) retêmpera como sumidouro sem teto (cria laço de reforço com o poder, rejeitada); (c) preço da loja +20% (pune quem já gasta pouco).
+
+**Decisão (rodada 2, systems-designer): moedas de abate ×0,7** (knob `k_ouro_abate` = 0,7, faixa 0,6–0,8, dono `itens.md` §7). Moedas de abate ≈ 395/h dos 520 de F; tirar 30% = −118,5 → **F ≈ 401,5**. `R = 1 − S/F` = 1 − 300/401,5 … 1 − 225/401,5 ≈ **0,25–0,44**, dentro do alvo. Mexe só na fonte (não muda preço nem cria sumidouro novo) e não afeta tributo de rendição nem missões. A validar em simulação. Sem o equipamento na venda (V18), o drop de equipamento não entra em F, o que já tirou a maior fonte escondida da versão anterior.
 
 ### 4.4 Ciclos de retroalimentação
 

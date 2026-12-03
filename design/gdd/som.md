@@ -225,7 +225,7 @@ Novos na rodada 2 (faixa segura → o que afeta):
 | `ducking_rendicao_db` (música / `SFX_Outros` / ambiência) | -10 / -10 / -4 | -6 a -18 | peso dramático da escolha (V5) |
 | `silencio_pos_execucao_s` | 1,5 | 0,5–4 | quanto a execução "pesa" |
 | `aviso_automato_min_s` | 0,8 | 0,6–1,5 | justiça do V6 para quem tem Graça; abaixo de 0,6 vira punição sem reação |
-| `T_AVISO_CLIMA` | 30 s | 15–90 s | tempo para se preparar ao clima (V12) |
+| `T_AVISO_CLIMA` | 60 s (valor de `cenario-e-mapa.md`, dono do clima; não ajustar aqui) | — | tempo para se preparar ao clima (V12) |
 | `neblina_alerta_db` / `neblina_alcance` | +3 / ×1,25 | 0 a +6 / ×1,0–1,5 | compensação auditiva da visão curta |
 | `chuva_outros_db` / distância | -4 / 12 m | 0 a -8 / 8–20 m | quanto a chuva esconde o combate alheio |
 | `folego_ofegar` limiares | 50% / 25% / Exausto | ±10 pp | quando o sem Graça ouve o cansaço |

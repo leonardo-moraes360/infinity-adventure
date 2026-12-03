@@ -54,7 +54,7 @@ Quando um abate solta equipamento (chance por criatura, 3.6), a raridade é sort
 | Simples | 0 | texto claro | 55% |
 | Notável | 1 | ocre apagado | 35% |
 | Raro | 2 | aço azulado | 9% |
-| Relíquia | 2 + traço único | vermelho de lacre, sempre com selo/ícone próprio | 1% |
+| Relíquia | 2 + traço único | token `rar_reliquia` (vermelho lacre; valor de cor em `ux/interface-e-componentes.md`), sempre com selo/ícone próprio | 1% |
 
 **Decidido (Leonardo, 2026-12-03, V17):** raridade em tons apagados; **só a Relíquia é vermelha**. Isso substitui a solução `latao_300` da revisão C32. Para não ler como "hostil" (`carimbo` é perigo na UI), a Relíquia usa um vermelho de **lacre** (mais escuro e menos saturado que `carimbo`; token a criar em `ux`) e **nunca aparece sem o selo** ao lado do nome; o vermelho sozinho, sem selo, continua significando perigo. Ciano (`corrente`) segue fora da raridade. Relíquias são uma lista curta escrita à mão (3.7), não geradas.
 
@@ -176,7 +176,7 @@ Estados pelo percentual de durabilidade: Novo (≥80%), Gasto (40–79%), Avaria
 
 ### 3.13 Espólio de povos rendidos (V5)
 
-**Decidido (Leonardo, 2026-12-03, V5):** goblin, orc ou bruxa hostil que chega a 0 de vida **se rende**, e o jogador decide **matar ou poupar** (efeito na reputação: dono `npcs.md`/`missoes.md`; a rendição e a janela de escolha: dono `bestiario-e-ecologia.md`). Este GDD define o que cada escolha rende em itens:
+**Decidido (Leonardo, 2026-12-03, V5):** goblin, orc ou bruxa hostil que chega a 0 de vida **se rende**, e o jogador decide **matar ou poupar** (efeito na reputação: dono `npcs.md` §4; a rendição e a janela de escolha: dono `bestiario-e-ecologia.md`). Este GDD define o que cada escolha rende em itens:
 
 | Escolha | O que cai | Quando |
 |---|---|---|
@@ -195,7 +195,7 @@ Estados pelo percentual de durabilidade: Novo (≥80%), Gasto (40–79%), Avaria
 |---|---|---|---|---|
 | **Capa encerada** (nova, tier 1; couro + resina) | corpo | 0,50 | garoa, chuva | defesa de corpo −30% em relação ao Gibão encerado |
 | Gibão encerado | corpo | 0,25 | garoa, chuva | — |
-| **Capuz de pele de lobo** (novo, tier 1; pele de lobo) | cabeça | 0,40 vento; 0,15 chuva | vento, garoa, chuva | defesa de cabeça −30% em relação ao Elmo de chapa |
+| **Capuz de pele de lobo** (novo, tier 1; pele de lobo) | cabeça | 0,40 vento; 0,15 garoa | vento, garoa | defesa de cabeça −30% em relação ao Elmo de chapa |
 | Feitio Encerada | cabeça, corpo | +0,25 | garoa, chuva | ocupa um feitio |
 
 - **Neblina e cinza não têm proteção de item** nesta rodada: neblina é leitura do mundo (visão), e o penacho de rastreio (3.8) é a resposta; cinza só existe na cicatriz ≥ 0,55 (região 15–22).
@@ -282,7 +282,7 @@ Mínimo 0,25 (Obra-prima Isolado), máximo 1,0 (Comum, igual a D24). Nunca zero:
 | P_max | float | 0,75 | teto da proteção somada |
 | Pen_ef | float | 0,25·Pen – Pen | penalidade aplicada |
 
-Mínimo 0,25·Pen (proteção no teto), máximo Pen (sem proteção). Nunca zero: o clima sempre pesa. Exemplo (Pen de chuva hipotética = −20% de regeneração de estamina): Capa encerada 0,5 + Capuz de pele de lobo 0,15 → 0,65 → −20 · 0,35 = −7%. Com Encerada no capuz: 0,9 → teto 0,75 → −5%.
+Mínimo 0,25·Pen (proteção no teto), máximo Pen (sem proteção). Nunca zero: o clima sempre pesa. Exemplo (Pen de garoa hipotética = −20% de regeneração de estamina): Capa encerada 0,5 + Capuz de pele de lobo 0,15 → 0,65 → −20 · 0,35 = −7%. Com Encerada no capuz: 0,9 → teto 0,75 → −5%.
 
 ### 4.7 Feitio Velada (alvo dos autômatos)
 

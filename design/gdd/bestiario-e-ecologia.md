@@ -151,18 +151,19 @@ A **Mula de carga** continua neutra para todos: era transporte, não arma.
 
 - Bruxas, goblins e orcs **nunca** entram em `SpawnTables` como espécie. Só existem como **NPCs de facção**: acampamentos ligados a missões (D26), com nome, motivo e fala.
 - **Decidido (Leonardo, 2026-12-03), V5: o humanoide de um povo se rende e o jogador decide se mata ou poupa.**
-  - Ao chegar a 0 de vida, ele **se rende**: ajoelha, larga a arma, sai de "targets" e fica imune a dano. Aparece a escolha **Poupar / Executar** para quem deu o último golpe (interagir = poupar; o golpe pesado segurado por 1 s = executar, para não executar sem querer com um golpe comum).
-  - **Sem escolha em 15 s**, ou se quem deu o golpe se afastar mais de 12 tiles, conta como **poupar**.
+  - Ao chegar a 0 de vida, ele **se rende**: ajoelha, larga a arma, sai de "targets" e fica imune a dano. Aparece a escolha **Poupar / Executar** para quem deu o último golpe (G abre a caixa de rendição; "Poupar" confirma com um toque; "Executar" exige **segurar 0,8 s** na caixa (`t_segurar` de `ux/interface-e-componentes.md`), para não executar sem querer; golpe comum ou pesado não executa).
+  - **Sem escolha em 20 s**, ou se quem deu o golpe se afastar mais de 12 tiles, conta como **poupar** (com o ganho de reputação e o tributo de poupar). Ninguém mata por omissão.
+  - **Dono (rodada 2):** este GDD é dono das **regras** da rendição (quem rende, janela, omissão, como executar). Reputação: `npcs.md` §4. Espólio (tributo × drop do corpo): `itens.md` §3.13/§4.8. Aparência e controles: `ux/interface-e-componentes.md` (cartão de rendição).
   - **A XP é a mesma** nos dois casos, e o espólio principal vem do acampamento (baú), não do corpo. A escolha mexe em reputação e no que acontece depois, não na força do jogador:
 
   | | Poupar | Executar |
   | --- | --- | --- |
-  | Dá | +reputação com aquele povo; o rendido foge para o acampamento; 25% de chance de ele voltar mais tarde como contato (troca, pista ou aviso; conteúdo de `missoes.md`) | 1 objeto pessoal do corpo (amuleto, presa, insígnia: material de missão ou de troca, sem valor de combate) |
-  | Custa | o rendido avisa o acampamento: o próximo encontro **naquele** acampamento começa em alerta (raio de percepção ×1,3) | −reputação com aquele povo (o triplo do ganho de poupar); depois de 3 execuções no mesmo acampamento, os membros dele **param de se render** (lutam até a morte, sem objeto pessoal); a reputação na vila só muda se houver NPC da vila a até 15 tiles |
+  | Dá | +reputação com aquele povo (valor: `npcs.md` §4); tributo (`itens.md` §3.13, sem equipamento); o rendido foge para o acampamento; 25% de chance de ele voltar mais tarde como contato (troca, pista ou aviso; conteúdo de `missoes.md`) | drop do corpo (`itens.md` §3.13) + 1 objeto pessoal (amuleto, presa, insígnia: material de missão ou de troca, sem valor de combate) |
+  | Custa | o rendido avisa o acampamento: o próximo encontro **naquele** acampamento começa em alerta (raio de percepção ×1,3) | −reputação com aquele povo (valor: `npcs.md` §4); depois de 3 execuções no mesmo acampamento, os membros dele **param de se render** (lutam até a morte, sem objeto pessoal); a reputação na vila só muda se houver NPC da vila a até 15 tiles |
 
   - Valores de reputação ficam em `missoes.md` (ganho) e `npcs.md` (faixas); os daqui são proporções *(provisório)*.
   - Soldados desertores e saqueadores humanos seguem a regra normal de morte (não se rendem).
-- Hostis previstos: **Filhas do Espinho** (bruxas, Floresta 8–10, missões), goblins rancorosos (pântano), orcs que vendem rotas a contrabandistas (montanha). Os nomes de goblins e orcs ficam com o narrative-director.
+- Hostis previstos: **Filhas do Espinho** (bruxas; como inimigo, só **depois do nível 15**, seguindo `historia-e-progressao.md`; na Floresta 8–10 aparecem apenas rastros e sinais: teias de espinho, amuletos, marcas), goblins rancorosos (pântano), orcs que vendem rotas a contrabandistas (montanha). Os nomes de goblins e orcs ficam com o narrative-director.
 
 ### 3.9 Próximas regiões (esboço)
 
@@ -210,8 +211,9 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - Acerto no fim da preparação: `dist(alvo) ≤ attack_range × 1,15`.
 - **Gradiente da guerra (V2).** `c` = cicatriz do tile de nascimento (0–1). Peso de presa `× (1 − 0,6·c)`; peso de necrófago `× (1 + c)`; Marcado só se `c ≥ 0,55`; resto da guerra só se `c ≥ 0,75`. Exceção: o alvo de passo da zona 3 (lobo marcado da história) ignora o limiar. Exemplo: coelho num tile com c = 0,5 nasce com peso ×0,7; corvo ×1,5.
 - **Percepção dos autômatos (V6).** `p_graca = aggro_base + 3·[núcleo quente]`, núcleo quente = habilidade de Graça usada há ≤ 5 s; `p_sem = aggro_base × 0,7` (sem termo de Carga). Exemplo, sentinela (`aggro_base` 7): com Graça 7 tiles, ou 10 com núcleo quente; sem Graça 4,9 tiles. Teto de travamento: 2 autômatos de controle por alvo.
+- **Ordem de cálculo autômato × Graça (rodada 2; única descrição, os outros GDDs citam esta).** Cada modificador atua em **uma** etapa e nenhum multiplica outro: (1) **Percepção** — `p_graca` acima; o núcleo quente só soma +3 tiles aqui; Velada não mexe na percepção. (2) **Escolha de alvo** — `W_alvo = W_base · (1 + v · b_G)` (`itens.md` §4.7; `v` = 1, 0,5 com Velada, 0 sem Graça); o núcleo quente **não** entra em `W_alvo` (já pesou na etapa 1). (3) **Aviso** — runas acendem 0,8 s antes do ataque. (4) **Dano** — fórmula de `habilidades-e-efeitos.md` F1 → × 0,85 da Runa hesitante (`classes.md` F8, só com Graça, só autômatos) → mínimo 1. Flanco (`classes.md`) é bônus de dano **do** jogador, fora desta cadeia. Ex.: Mago com Velada, núcleo quente, sentinela: percebido a 10 tiles; `W_alvo` ×1,5 com `b_G` = 1,0; golpe de 40 → 34.
 - **Clima (V12)**, multiplicadores sobre o mob, aplicados depois dos de dia e noite: alarme garoa ×0,75, chuva ×0,5; percepção visual na neblina ×0,7 (faro ×1,0; autômatos ×0,6); medo das presas no vento ×1,2; percepção de Marcados e Estilhaçados na cinza ×1,2; preparo de autômato garoa +0,1 s, chuva +0,2 s. Exemplo: Lobo Marcado de noite na cinza, contra jogador sem Graça com Carga 100: `(aggro_base + 4) × 1,3 × 1,2`.
-- **Rendição (V5).** Janela de escolha 15 s; reputação: poupar `+r`, executar `−3r` (`r` em `missoes.md`); volta como contato: 25%; acampamento para de se render após 3 execuções.
+- **Rendição (V5).** Janela de escolha 20 s (omissão = poupar); executar = segurar 0,8 s na caixa; reputação e espólio: ver `npcs.md` §4 e `itens.md` §3.13 (não repetidos aqui); volta como contato: 25%; acampamento para de se render após 3 execuções.
 - **Marcado (V4).** Pausa entre golpes 0,6 s; abaixo de 25% de vida, prostrado por até 10 s.
 
 ## 5. Edge Cases
@@ -226,7 +228,7 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - **Domar a presa de um lobo em caçada:** permitido; a matilha desiste se a presa sumir.
 - **Grupo misto (com e sem Graça) e Marcado:** a atração usa a maior Carga do grupo em alcance.
 - **Rendição de povo (V5):** o humanoide rendido não é alvo (sai de "targets") e fica imune; só "Executar" o mata. Nada de golpe extra nem drop duplicado. Se dois jogadores escolherem ao mesmo tempo, vale a escolha de quem deu o último golpe; se ele cair ou desconectar, conta como poupar. Pet e efeitos de área não executam.
-- **Rendido no meio da luta do acampamento:** os companheiros dele continuam lutando; a escolha fica aberta pelos 15 s mesmo em combate.
+- **Rendido no meio da luta do acampamento:** os companheiros dele continuam lutando; a escolha fica aberta pelos 20 s mesmo em combate.
 - **Autômato sem alvo com Graça e jogador sem Graça parado fora de `p_sem`:** o autômato não o vê, mesmo com Carga 100.
 - **Jogador com Graça que também carrega circuito (Carga):** conta como "com Graça" para os autômatos e como "com Carga" para os Marcados (as duas regras valem; nenhuma soma com a outra).
 - **Três autômatos de controle e um só alvo com Graça:** dois miram nele, o terceiro vai para o próximo da prioridade; sem outro alvo, ele espera (patrulha) em vez de mirar o mesmo.
@@ -242,7 +244,7 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - Arte (outra frente): sprites para corvo, coruja, raposa, galinha e autômatos; tinta de Marcado no MVP.
 - `cenario-e-mapa.md` §3.2/§4.2 (cicatriz, para o gradiente V2) e §3.7/§4.4 (estado do clima, V12). O efeito do clima **no jogador** é dele e de `habilidades-e-efeitos.md`; este GDD só cobre mobs.
 - `missoes.md` (ganho de reputação e conteúdo do rendido que volta como contato) e `npcs.md` (faixas de reputação, testemunhas) para V5. `ux` para o prompt Poupar/Executar.
-- `som.md` e `personagens-e-animacao.md`: aviso de mira das runas (0,5 s), faíscas na chuva, pausa e morte silenciosa do Marcado.
+- `som.md` e `personagens-e-animacao.md`: aviso de mira das runas (0,8 s, valor deste GDD §7), faíscas na chuva, pausa e morte silenciosa do Marcado.
 - Para avisar o **game-designer**: atração pela Carga, rendição com escolha, prioridade de alvo por Graça e clima no comportamento são regras com efeito mecânico.
 
 ## 7. Tuning Knobs
@@ -262,8 +264,8 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 | autômato: bônus de núcleo quente; janela | +3 tiles; 5 s | +1 a +5; 3–10 s | pressão sobre quem usa Graça |
 | autômato: percepção do sem Graça | ×0,7 | ×0,5–1,0 | furtividade do sem Graça contra máquinas |
 | teto de travamento (controle por alvo) | 2 | 1–3 | risco de prisão em cadeia |
-| aviso de mira das runas | 0,5 s | 0,3–0,8 | leitura de quem tem Graça |
-| rendição: janela; reputação executar/poupar; volta como contato; execuções até parar de render | 15 s; 3:1; 25%; 3 | 8–30 s; 1:1–5:1; 0–50%; 1–5 | peso moral da escolha |
+| aviso de mira das runas (dono deste valor; som e animação citam) | 0,8 s | 0,5–1,0 | leitura de quem tem Graça |
+| rendição: janela; volta como contato; execuções até parar de render (reputação: `npcs.md` §4) | 20 s; 25%; 3 | 10–30 s; 0–50%; 1–5 | peso moral da escolha |
 | clima: alarme (garoa; chuva); neblina (visual; autômato); preparo de autômato na chuva | ×0,75; ×0,5; ×0,7; ×0,6; +0,2 s | ×0,4–1,0; ×0,4–1,0; +0–0,4 s | quanto o clima muda a caça |
 | gradiente: queda de presa; alta de necrófago | 0,6; 1,0 | 0–0,9; 0–2 | vazio a leste |
 | Marcado: pausa entre golpes; tempo prostrado | 0,6 s; 10 s | 0,3–1,0; 5–20 s | tristeza legível e janela de ataque |
@@ -280,8 +282,8 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 8. Um Lobo Marcado percebe um jogador sem Graça com Carga 100 a `aggro_base + 4` tiles e um jogador com Graça só a `aggro_base`.
 9. Nenhuma espécie de povo (bruxa, goblin, orc) aparece em `SpawnTables.SPECIES_CAT`.
 10. A flor-da-lua só pode ser coletada à noite; a bolota cai do carvalho e alimenta um javali domado.
-11. **(V6)** Com um jogador com Graça a 6 tiles e um sem Graça a 3 tiles de uma sentinela (`aggro_base` 7), ela mira o com Graça; as runas acendem para ele 0,5 s antes do arpão. Um sem Graça sozinho a 6 tiles com Carga 100 não a acorda; a 4 tiles, acorda. Com 3 sentinelas e um só alvo, no máximo 2 miram nele (teste unitário da função de alvo).
-12. **(V5)** Um goblin hostil a 0 de vida fica ajoelhado, não recebe dano de golpe comum, e some de "targets". Sem input por 15 s, foge (poupado) e a reputação com o povo sobe `r`; com "Executar" (golpe pesado segurado 1 s), morre, solta 1 objeto pessoal e a reputação cai `3r`. Após 3 execuções no mesmo acampamento, o 4º membro luta até a morte.
+11. **(V6)** Com um jogador com Graça a 6 tiles e um sem Graça a 3 tiles de uma sentinela (`aggro_base` 7), ela mira o com Graça; as runas acendem para ele 0,8 s antes do arpão. Um sem Graça sozinho a 6 tiles com Carga 100 não a acorda; a 4 tiles, acorda. Com 3 sentinelas e um só alvo, no máximo 2 miram nele (teste unitário da função de alvo).
+12. **(V5)** Um goblin hostil a 0 de vida fica ajoelhado, não recebe dano de golpe comum, e some de "targets". Sem input por 20 s, foge (poupado: reputação e tributo de poupar, valores em `npcs.md` §4 e `itens.md` §3.13); com "Executar" (segurar 0,8 s na caixa), morre, solta o drop do corpo + 1 objeto pessoal e a reputação cai (valor em `npcs.md` §4). Um golpe pesado no rendido não o mata. Após 3 execuções no mesmo acampamento, o 4º membro luta até a morte.
 13. **(V12)** Com `--clima=chuva --hora=0.3`, veados ficam parados no `home`, pássaros não voam e um coelho atacado faz fugir só as presas a até 3 tiles. Com `--clima=neblina`, um veado percebe o jogador a 70% do raio normal e um lobo a 100%. Nenhum estado encurta um preparo (teste unitário: preparo com clima ≥ preparo sem clima).
 14. **(V2)** Com RNG semeado, 1.000 nascimentos de presa num tile com cicatriz 0,5 dão ~70% (±5%) dos de um tile com cicatriz 0; nenhum Marcado nasce em tile com cicatriz < 0,55 (exceto o alvo de passo) e nenhum autômato em tile com cicatriz < 0,75.
 15. **(V4)** Um Marcado para 0,6 s entre dois golpes; com menos de 25% de vida fica prostrado e, sem novo golpe, volta a lutar em 10 s.

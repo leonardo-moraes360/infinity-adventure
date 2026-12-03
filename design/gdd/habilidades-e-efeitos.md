@@ -170,14 +170,14 @@ Valores de preparo/recuperação em s *(provisórios)*. "Mantém" = números atu
 | limpo, nublado | — | — | — | — |
 | neblina | percepção de inimigo ×0,75; nomes e barras de vida a mais de 8 m somem | alcance ×0,9 | — | — |
 | garoa | — | — | regen ×0,9 | Em brasa dura ×0,75 |
-| chuva | percepção de inimigo ×0,85 | arco/besta alcance ×0,85 | regen ×0,85 | Em brasa dura ×0,5; Descarga raio ×1,2 |
+| chuva | abafa o som: raio de percepção/alerta ×0,8 (jogador e inimigos) | — | — | — |
 | vento | — | velocidade de projétil ×0,9 | — | `calm_delay` +0,5 s |
 | cinza | percepção de inimigo ×0,85 | — | — | mana em Calma ×0,85; Lâmina carregada e Descarga efeito ×1,1 |
 
 Regras:
 1. **Simétrico:** valem para jogadores e inimigos (percepção, alcance e velocidade dos projéteis inimigos também).
 2. **Tetos:** nenhum multiplicador de penalidade abaixo de ×0,8 nem bônus acima de ×1,2 por eixo; o clima nunca muda preparo de inimigo, telegrafia (marcadores, poses, brilho de preparo e sons de aviso ficam sempre visíveis e audíveis), invulnerabilidade, custo ou recarga.
-3. **Equilíbrio de nascimento (V3, V6):** cada clima penaliza no máximo um dos dois recursos; garoa e chuva pesam na estamina, vento e cinza na Graça, para não empilhar castigo num lado só.
+3. **Equilíbrio de nascimento (V3, V6):** cada clima penaliza no máximo um dos dois recursos; garoa pesa na estamina, vento e cinza na Graça, e a **chuva abafa o som** (rodada 2: raio de percepção/alerta ×0,8 para jogador e inimigos, igual para os dois nascimentos), para não empilhar castigo num lado só. Clima vale para jogador e inimigos; a telegrafia (avisos, antecipações) nunca muda com o clima. Este GDD é dono dos números de efeito; estados, frequência, duração e aviso (60 s) são de `cenario-e-mapa.md`.
 4. O ícone do clima atual aparece no HUD com o efeito em uma linha (desenho: UX).
 5. Transição de clima (`T_TRANSICAO`, cenário §4.4): o efeito muda de uma vez no meio da transição, nunca no meio de uma ação já iniciada (a ação usa o valor do seu início).
 
@@ -196,7 +196,7 @@ Ex.: Guerreiro nível 20 (A = 52), Golpe esmagador rank 1 (m = 2,5, arma 1,0, g 
 
 **F5. Em brasa.** `dps = 0,15 × A_autor` por `3 × k_brasa` s (k_brasa do clima, §3.8) → 45% de A no total sem chuva. Bola de fogo rank 1 (m 1,4) + Em brasa = 1,85 A no alvo principal; sob chuva, 1,4 + 0,225 = 1,625 A (o Mago ainda tem gelo e Trinca, então a chuva muda a escolha sem anular a classe).
 
-**F6. Clima.** `valor_efetivo = valor_base × k_clima[estado][eixo]`, com `k ∈ [0,8; 1,2]` (§3.8 regra 2); aditivos (`calm_delay` +0,5 s) ficam fora do multiplicador e têm teto de +0,5 s. Ex.: percepção do lobo 8 tiles na neblina = 6 tiles; alcance de flecha 10 m na chuva = 8,5 m.
+**F6. Clima.** `valor_efetivo = valor_base × k_clima[estado][eixo]`, com `k ∈ [0,8; 1,2]` (§3.8 regra 2); aditivos (`calm_delay` +0,5 s) ficam fora do multiplicador e têm teto de +0,5 s. Ex.: percepção do lobo 8 tiles na neblina = 6 tiles; alcance de flecha 10 m na neblina = 9 m.
 
 ## 5. Edge Cases
 

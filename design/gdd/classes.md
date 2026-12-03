@@ -90,7 +90,7 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 
 **F3. Fluxo (com Graça).** `regen = calma ? 9 : 3` mana/s. Mago (100, custo 10/1,0 s): 10 magias seguidas, depois 1,5 s + 100/9 ≈ 12,6 s para encher do zero; reposição parcial típica de 3 s entre grupos de lobos rende ≈ 1,5×3 + 1,5×9 = 18 mana.
 
-**F1b/F3b. Clima no recurso (V12).** `regen_efetiva = regen × k_clima_recurso`, com `k_clima_recurso ∈ [0,8; 1,0]` dado por habilidades §3.8/F6 (estamina em garoa/chuva; mana em vento/cinza). Ex.: Vagante sem Graça sob chuva (×0,85): 14 × 0,85 = 11,9/s; respiro de 0 a 60 = 0,6 + 60/11,9 ≈ 5,6 s (razão 1:0,93, ainda dentro do alvo 1:0,6–1:1). Pior caso (×0,8): 0,6 + 60/11,2 ≈ 6,0 s = 1:1, o teto do alvo. O teto ×0,8 existe para isso.
+**F1b/F3b. Clima no recurso (V12).** `regen_efetiva = regen × k_clima_recurso`, com `k_clima_recurso ∈ [0,8; 1,0]` dado por habilidades §3.8/F6 (estamina em garoa; mana em vento/cinza; a chuva, desde a rodada 2, abafa o som e não toca recurso). Ex.: Vagante sem Graça sob garoa (×0,85): 14 × 0,85 = 11,9/s; respiro de 0 a 60 = 0,6 + 60/11,9 ≈ 5,6 s (razão 1:0,93, ainda dentro do alvo 1:0,6–1:1). Pior caso (×0,8): 0,6 + 60/11,2 ≈ 6,0 s = 1:1, o teto do alvo. O teto ×0,8 existe para isso.
 
 **F4. Ímpeto.** `dano × (1 + 0,06 × impeto)`; máx. +18%.
 
@@ -165,7 +165,7 @@ Funcionais (testes de unidade em `tests/unit/classes/`):
 - Com Graça: mana sobe 3/s até 1,5 s sem gastar e 9/s depois; gastar reinicia o contador.
 - Básico com Graça: dano aplicado 0,18 s após o comando; durante o preparo a velocidade é 80%.
 - 1º e 2º elos sem Graça: dano no tick do comando; fecho: dano 0,12 s após o comando.
-- Sob chuva (k = 0,85), a estamina sobe 11,9/s; nenhum clima leva `k_clima_recurso` abaixo de 0,8.
+- Sob garoa (k = 0,85), a estamina sobe 11,9/s; sob chuva, 14/s (chuva não toca recurso); nenhum clima leva `k_clima_recurso` abaixo de 0,8.
 - Autômato acerta um jogador com Graça: dano × 0,85; acerto num autômato cujo alvo é outro jogador tem +20% (Brecha) e não soma com outra Brecha.
 - Guerreiro com 3 Ímpetos causa 118% do dano; o Ímpeto zera 2,5 s após o último acerto; Giro com 4 acertos dá +1.
 - Arqueiro parado 0,5 s: próximo projétil com 130% de dano; andar antes de disparar cancela; Rolamento não cancela.

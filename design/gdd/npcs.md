@@ -58,7 +58,7 @@ chama pelo nome. Depois que eu devolvo às bruxas, o guarda fica desconfiado.
 | Passantes | rotação, notícias de fora | soldado dispensado, refugiado da fronteira, mascate (1 de cada vez, troca a cada 2 dias reais) |
 | Povo das raízes | arco do Cinzento, outra lente sobre a Corrente | bruxa da Clareira da Lua (neutra); Wenna só como evento depois do 15 |
 | Gente da mata | missões de campo | 2 lenhadores no posto de suprimento abandonado |
-| Povos hostis | acampamentos de missão; rendição (V5, `missoes.md` §3.9) | Filhas do Espinho (bruxas); goblins e orcs depois do 15. Retrato genérico por povo |
+| Povos hostis | acampamentos de missão; rendição (V5: regras no bestiário §3.8, texto da caixa em `missoes.md` §3.9, reputação aqui §4) | Filhas do Espinho (bruxas); goblins e orcs depois do 15. Retrato genérico por povo |
 
 Cada NPC tem uma **ficha de voz** de 3 linhas (o que quer, do que tem medo, como fala).
 Ex.: Bruno quer a forja acesa; teme voltar a forjar ponta de lança; fala curto, de ofício.
@@ -166,7 +166,8 @@ povos hostis 0. A desconfiança some em "Conhecido" (Vila 100), que um com Graç
 secundárias e dois contratos (40 + 40 + 10 + 10; missoes §4), em geral ainda no cap. 1–2.
 
 **Povos hostis e rendição (V5).** Cada povo hostil (`espinho`, `goblins`, `orcs`) tem
-reputação própria, começando em 0, que sobe ao poupar e cai ao executar (valores em missoes §4).
+reputação própria, começando em 0, que sobe ao poupar e cai ao executar (**dono dos valores:
+este GDD, §4 "Reputação de rendição"**; regras da rendição: bestiário §3.8).
 Faixas próprias (§4): **Hostil** (ataca à vista), **Tolerado** (a sentinela dá um bark de aviso e
 só ataca se o jogador chegar a 6 m do acampamento ou atacar), **Trégua** (não ataca o jogador; um
 membro do acampamento passa a ter fala em caixa, e passos `matar` desse povo ganham variante
@@ -208,6 +209,21 @@ noite) dura 1 ciclo e só acontece na **primeira queda do dia real**.
 De casa 300–599, Um dos nossos 600–1000. Povos hostis (`espinho`, `goblins`, `orcs`): Hostil
 0–99, Tolerado 100–299, Trégua 300–1000. Ex.: poupar 4 Filhas do Espinho por dia (teto +60) leva
 de 0 a Trégua em 5 dias reais; começando em 100 (rota das raízes), em 4.
+
+**Reputação de rendição (V5; dono deste valor desde a rodada 2)** *(provisório)*:
+`Δpovo = +p` ao poupar (omissão conta como poupar), limitado a `teto_p` por povo por dia real;
+`Δpovo = −e` ao executar (sem teto); `Δvila = +v` ao executar, limitado a `teto_v` por dia real.
+
+| Símbolo | Tipo | Padrão | Faixa | Descrição |
+|---|---|---|---|---|
+| p | int | 15 | 5–30 | ganho com o povo ao poupar (se `espinho`, também `raizes` +5 dentro do teto) |
+| teto_p | int | 60 | 30–150 | teto diário de ganho por poupar, por povo |
+| e | int | 30 | 10–60 | perda com o povo ao executar |
+| v | int | 5 | 0–10 | ganho com a Vila ao executar (o Império paga por cabeça) |
+| teto_v | int | 20 | 0–50 | teto diário do ganho de Vila por execução |
+
+Saída: reputação limitada a 0–1000 por povo (clamp). Ex.: poupar 5 goblins num dia → +60 (o 5º
+não conta); executar 2 → goblins −60, Vila +10.
 
 **Desconto de serviço:** `preço = base × (1 − d)`, `d` = 0 / 0 / 5% / 10% pela faixa.
 Ex.: tratar 40 pontos de Exposição (200 ouro, `Exposure.TREAT_PRICE_PER_POINT = 5`) em "Um dos

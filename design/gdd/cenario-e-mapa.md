@@ -176,7 +176,7 @@ sincronia, aviso). Os **números** de combate de cada estado são de `habilidade
 | `nublado` | todas | nenhum |
 | `garoa` | 1, 2, 3, 5 | nenhum (só visual e acampamento) |
 | `neblina` | 3, 4, 6 | **visão:** raio de detecção dos bichos e alcance de mira assistida menores |
-| `chuva` | 1, 2, 3, 5, 6 | **estamina:** regeneração de estamina menor fora de abrigo |
+| `chuva` | 1, 2, 3, 5, 6 | **som (rodada 2):** abafa o som; raio de alerta/percepção auditiva menor para jogador e inimigos (número em `habilidades-e-efeitos.md` §3.8). Não toca estamina nem mana |
 | `vento` | 2, 5, 6 | **projéteis:** alcance de flechas e magias de projétil menor contra o vento |
 | `cinza` | 4 (cicatriz ≥ 0,55) | **visão leve:** metade do efeito da neblina (é o estado mais comum do Pinheiral) |
 
@@ -348,7 +348,7 @@ para algum tile andável fora da vila.
     `habilidades-e-efeitos.md`).
 12. 60 s antes de uma virada para estado com efeito de combate, a captura mostra a transição em
     curso; o efeito de combate só muda no tick da virada (log do servidor com o tick).
-13. Sob `chuva`, um jogador debaixo de lona-abrigo não recebe o modificador de estamina; ao sair,
+13. Sob `chuva` ou `garoa`, um jogador debaixo de lona-abrigo não recebe o modificador de clima; ao sair,
     recebe no tick seguinte.
 14. O Círculo do Rito fica a ≥ 20 tiles da borda da arena e a ≥ 12 tiles de qualquer âncora de
     spawn, e a trilha de amuletos até ele não cruza trincheira (relatório do compilador).

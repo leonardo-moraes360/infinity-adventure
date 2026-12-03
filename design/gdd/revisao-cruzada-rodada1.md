@@ -283,3 +283,19 @@ Edições mínimas feitas pelo game-designer. Só entraram resoluções técnica
 ### Pendentes de decisão do Leonardo (não aplicados)
 
 C18 (tempo até o nível 15), P2 do bestiário (a quem os autômatos atacam), C20 (emenda de D26; Pergunta aberta em missoes e bestiario-e-ecologia), armas de fogo / "Baioneta" (Pergunta aberta em itens), C9 (cura da Queima; Pergunta aberta em bestiario-e-ecologia), C11 (adiar o transbordar), corte de materiais do C13 para o slice (Pergunta aberta em itens), teto do hit-stop (C3, P2), nomes finais (N1–N5) e as Pn já existentes.
+
+## Rodada 2 — reconciliação
+
+Regra: um dono por conceito; os outros GDDs citam o dono em vez de repetir números.
+
+| Item | Decisão | Dono | Arquivos alterados |
+|---|---|---|---|
+| 1. Rendição (V5) | janela 20 s; omissão = poupar; executar = segurar 0,8 s na caixa; reputação poupar +15 (teto 60/dia), executar −30 povo / +5 Vila (teto 20); poupar = tributo τ 0,8 sem equipamento, matar = drop do corpo; XP igual | regras: `bestiario-e-ecologia.md` §3.8; reputação: `npcs.md` §4; espólio: `itens.md` §3.13; UI: `ux/interface-e-componentes.md` | bestiario-e-ecologia, missoes (§3.9, §4, §5, §7, §8 sem números), npcs (§3, §4 com tabela), itens, ux/interface-e-componentes |
+| 2. Autômatos × Graça (V6) | aviso de mira 0,8 s; Runa hesitante ×0,85 e Velada `v`=0,5 mantidos; ordem de cálculo em 4 etapas (percepção → alvo → aviso → dano), cada modificador numa etapa só; núcleo quente só na percepção | `bestiario-e-ecologia.md` §4 (ordem de cálculo) | bestiario-e-ecologia |
+| 3. Clima (V12) | aviso 60 s; chuva passa a **abafar o som** (percepção/alerta ×0,8, jogador e inimigos), não toca estamina nem mana; vento nas Colinas 35% (já estava); clima vale para todos; telegrafia nunca muda | sistema: `cenario-e-mapa.md`; números de efeito: `habilidades-e-efeitos.md` | cenario-e-mapa, habilidades-e-efeitos, classes, som |
+| 4. Filhas do Espinho | inimigo só depois do 15; antes, só rastros e sinais na Floresta 8–10 | `historia-e-progressao.md` | bestiario-e-ecologia |
+| 5. Raridade Relíquia | token único `rar_reliquia`, vermelho lacre + selo | `ux/interface-e-componentes.md` | itens |
+| 6. Tempos de animação | conferido: Graça 0,18 s, fecho sem Graça 0,12 s, lobo 0,45 s (dono bestiário), ofegar 25%/volta 40% já batem entre classes e personagens-e-animacao; recuperação 0,22 s não é repetida nesses dois | `classes.md` (jogador), `bestiario-e-ecologia.md` (inimigos) | nenhum |
+| 7. Economia | alavanca: moedas de abate ×0,7 (`k_ouro_abate`, 0,6–0,8) → F ≈ 401,5, R ≈ 0,25–0,44, dentro do alvo | `systems-index.md` (conta), knob em `itens.md` §7 | systems-index |
+
+Pendências da rodada 2: incluir o knob `k_ouro_abate` na tabela de `itens.md` §7; conferir se `habilidades-e-efeitos.md` §3.8/F6 e `cenario-e-mapa.md` §8 (critério 13) ainda citam chuva → estamina e trocar pela redução de percepção; `itens.md` (capuz de pele de lobo, proteção contra chuva) precisa de novo sentido para a chuva.
