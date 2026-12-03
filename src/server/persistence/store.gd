@@ -82,6 +82,11 @@ const MIGRATIONS: Array = [
 		"ALTER TABLE character ADD COLUMN appearance_json TEXT NOT NULL DEFAULT '{}'",
 		"ALTER TABLE character ADD COLUMN customized INTEGER NOT NULL DEFAULT 0",
 	],
+	# 6: skills (D5) e barra de atalhos (D8)
+	[
+		"ALTER TABLE character ADD COLUMN skills_json TEXT NOT NULL DEFAULT '{}'",
+		"ALTER TABLE character ADD COLUMN skill_bar_json TEXT NOT NULL DEFAULT '[]'",
+	],
 ]
 
 ## Contêineres de item do personagem.
@@ -90,7 +95,7 @@ const EQUIPMENT: String = "equip"
 
 const CHARACTER_FIELDS: PackedStringArray = [
 	"class_id", "level", "xp", "hp", "mana", "stamina", "pos_x", "pos_z", "gold",
-	"appearance_json", "customized",
+	"appearance_json", "customized", "skills_json", "skill_bar_json",
 ]
 
 var _db: SQLite

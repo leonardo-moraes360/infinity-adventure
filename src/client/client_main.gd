@@ -16,6 +16,8 @@ var hud: Hud
 var inventory_window: InventoryWindow
 var repair_window: RepairWindow
 var creation_window: CreationWindow
+var skill_book: SkillBook
+var skill_bar_view: SkillBarView
 var _creation_offered: bool = false
 var world: World
 var _last_dir: Vector2 = Vector2.ZERO
@@ -60,6 +62,18 @@ func _ready() -> void:
 	creation_window.cancelled.connect(func() -> void:
 		if _bound_player:
 			_bound_player.preview_look = {})
+	skill_book = SkillBook.new()
+	hud.add_child(skill_book)
+	skill_book.rank_up_requested.connect(func(id: String) -> void:
+		if _bound_player:
+			_bound_player.rpc_skill_up.rpc_id(1, id))
+	skill_book.bind_requested.connect(func(slot: int, id: String) -> void:
+		if _bound_player and slot >= 0:
+			_bound_player.rpc_bind_skill.rpc_id(1, slot, id))
+	skill_book.respec_requested.connect(func() -> void:
+		if _bound_player:
+			_bound_player.rpc_respec.rpc_id(1))
+	skill_bar_view = SkillBarView.new(hud.skill_slots)
 	repair_window = RepairWindow.new()
 	hud.add_child(repair_window)
 	repair_window.repair_requested.connect(func(container: int, slot: int) -> void:
@@ -81,7 +95,7 @@ func _ready() -> void:
 			hud.show_message("Não foi possível abrir o servidor local.")
 			return
 		world = main.add_world(true)
-		hud.show_message("Bem-vindo a Pedravale! WASD move, Espaço ataca, E conversa, 1/2/3 poções, I inventário.")
+		hud.show_message("Bem-vindo a Pedravale! WASD move, Espaço ataca, G interage, Q/E/R/F skills (K livro), 1/2/3 poções, I inventário.")
 	else:
 		Network.connection_failed.connect(func() -> void:
 			hud.show_message("Falha ao conectar em %s." % address)
@@ -108,6 +122,8 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.update_state(player.state)
+	skill_bar_view.update(player.state, Input.is_key_pressed(KEY_SHIFT))
+	skill_book.update(player.state, player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS)
 	# Personagem ainda sem aparência escolhida: abre a criação uma vez.
 	if not player.state.is_empty() and not player.state.get("criado", true) and not _creation_offered \
 			and not Network.has_flag("--smoke-test"):
@@ -127,15 +143,15 @@ func _process(delta: float) -> void:
 	var hint: String = ""
 	var ground: GroundItem = world.nearest_ground_item(player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id())
 	if ground:  # pegar tem prioridade sobre conversar
-		hint = "E — pegar %s" % Items.display_name(ground.def)
+		hint = "G — pegar %s" % Items.display_name(ground.def)
 	elif near_mestre:
-		hint = "E — falar com o Mestre de Classes"
+		hint = "G — falar com o Mestre de Classes"
 	elif villager and villager.kind == "ferreiro":
-		hint = "E — consertar com %s" % villager.display_name()
+		hint = "G — consertar com %s" % villager.display_name()
 	elif villager and villager.kind == "barbeira":
-		hint = "E — mudar o visual com %s" % villager.display_name()
+		hint = "G — mudar o visual com %s" % villager.display_name()
 	elif villager:
-		hint = "E — falar com %s" % villager.display_name()
+		hint = "G — falar com %s" % villager.display_name()
 	hud.set_hint(hint if not hud.dialog.visible else "")
 	if not near_mestre and hud.dialog.visible:
 		hud.close_dialog()
@@ -173,9 +189,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			_interact()
 	elif event.is_action_pressed(&"inventory"):
 		inventory_window.toggle()
+	elif event.is_action_pressed(&"skill_book"):
+		skill_book.toggle()
 	elif event.is_action_pressed(&"debug_xp") and OS.is_debug_build():
 		_bound_player.rpc_debug_xp.rpc_id(1)
 	else:
+		for action: StringName in Controls.SKILL_ACTIONS:
+			if event.is_action_pressed(action):
+				var slot: int = Controls.SKILL_ACTIONS[action] + (4 if Input.is_key_pressed(KEY_SHIFT) else 0)
+				_bound_player.rpc_cast.rpc_id(1, slot, _cursor_dir())
+				return
 		for action: StringName in Controls.POTION_ACTIONS:
 			if event.is_action_pressed(action):
 				_use_potion(Controls.POTION_ACTIONS[action])
@@ -275,6 +298,8 @@ func _smoke_check(delta: float) -> void:
 				_smoke_item = _bound_player.inventory_view[first]
 				_bound_player.rpc_discard_item.rpc_id(1, first)
 				_bound_player.rpc_attack.rpc_id(1, Vector2(1, 0))  # golpe com mira pela rede
+				_bound_player.rpc_skill_up.rpc_id(1, "golpe_firme")
+				_bound_player.rpc_cast.rpc_id(1, 0, Vector2(1, 0))  # skill pela rede
 				_smoke_phase = 1
 		1:
 			if world.nearest_ground_item(_bound_player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id()):
@@ -326,6 +351,12 @@ func _screenshot_check(delta: float) -> void:
 			_bound_player.stats.add_gold(35)
 			_bound_player.send_inventory()
 			repair_window.open()
+		if Network.has_flag("--skills-demo"):  # nível 6 com as três básicas e o livro aberto
+			_bound_player.server_grant_xp(Progression.total_xp_for_level(6))
+			for id: String in ["golpe_firme", "golpe_firme", "rolamento", "folego"]:
+				_bound_player.server_skill_up(id)
+			_bound_player.server_cast(_bound_player.stats.skill_bar.find("folego"), Vector2.ZERO)
+			skill_book.toggle()
 		if Network.has_flag("--loot-demo"):  # itens no chão: meu, de outro (cinza) e livre
 			var here: Vector3 = _bound_player.position + Vector3(1.2, 0, 0.6)
 			world.drop_item(Items.new_instance("pocao_vida", 1), here, PackedInt32Array([1]))

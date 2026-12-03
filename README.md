@@ -40,7 +40,9 @@ godot --path . -- --hora=0.75
 | --- | --- |
 | WASD / setas | Andar |
 | Espaço / J / clique | Atacar o inimigo mais próximo ao alcance |
-| E | Pegar item do chão; falar com o Mestre de Classes ou aldeões |
+| G | Pegar item do chão; falar com o Mestre de Classes ou aldeões |
+| Q / E / R / F (Shift: 2ª página) | Skills da barra, na direção do cursor |
+| K | Livro de skills: subir rank e escolher o atalho |
 | 1 / 2 / 3 | Poção de vida / mana / estamina |
 | I | Inventário: arrastar move (Shift: metade), botão direito usa, área de baixo larga no chão |
 | F9 | (só em build de debug) +500 XP, para testar a evolução |

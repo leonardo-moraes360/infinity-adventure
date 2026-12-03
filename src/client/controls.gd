@@ -8,13 +8,21 @@ const BINDINGS: Dictionary = {
 	&"move_left": [KEY_A, KEY_LEFT],
 	&"move_right": [KEY_D, KEY_RIGHT],
 	&"attack": [KEY_SPACE, KEY_J],
-	&"interact": [KEY_E],
+	&"interact": [KEY_G],  # D8: E virou slot de skill
+	&"skill_q": [KEY_Q],
+	&"skill_e": [KEY_E],
+	&"skill_r": [KEY_R],
+	&"skill_f": [KEY_F],
+	&"skill_book": [KEY_K],
 	&"potion_vida": [KEY_1],
 	&"potion_mana": [KEY_2],
 	&"potion_estamina": [KEY_3],
 	&"inventory": [KEY_I],
 	&"debug_xp": [KEY_F9],
 }
+
+## Ação -> slot da barra de skills (Shift soma 4).
+const SKILL_ACTIONS: Dictionary = {&"skill_q": 0, &"skill_e": 1, &"skill_r": 2, &"skill_f": 3}
 
 const POTION_ACTIONS: Dictionary = {
 	&"potion_vida": Items.Potion.VIDA,

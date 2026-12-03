@@ -104,6 +104,31 @@ func rpc_input(dir: Vector2) -> void:
 	_input_dir = Iso.screen_to_world(dir.limit_length(1.0))
 
 
+## Skills (D5, D8): subir rank, pôr na barra, usar e refazer os pontos.
+@rpc("any_peer", "call_local", "reliable")
+func rpc_skill_up(id: String) -> void:
+	if _from_owner():
+		server_skill_up(id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_bind_skill(slot: int, id: String) -> void:
+	if _from_owner():
+		server_bind_skill(slot, id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_cast(slot: int, dir: Vector2) -> void:
+	if _from_owner():
+		server_cast(slot, dir)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_respec() -> void:
+	if _from_owner():
+		server_respec()
+
+
 ## Ataque na direção da mira (x, z no chão). Vector2.ZERO = mira assistida (tecla).
 @rpc("any_peer", "call_local", "reliable")
 func rpc_attack(dir: Vector2) -> void:
@@ -239,7 +264,12 @@ func _physics_process(delta: float) -> void:
 		_update_visuals()
 
 
+## Servidor: segundos restantes sem levar dano (Rolamento).
+var _invuln_left: float = 0.0
+
+
 func _server_tick(delta: float) -> void:
+	_invuln_left = maxf(0.0, _invuln_left - delta)
 	var carried: float = load_ratio()
 	stats.tick(delta, carried <= Inventory.LOAD_HEAVY)
 	if stats.is_dead():
@@ -268,9 +298,14 @@ func _server_tick(delta: float) -> void:
 	_publish_state()
 
 
+## Servidor: última direção em que o personagem se virou (no chão).
+var _facing_vec: Vector3 = Vector3(0, 0, 1)
+
+
 func _face(dir: Vector3) -> void:
 	if dir.length_squared() > 0.0001:
 		facing = Dir8.from_world(dir)
+		_facing_vec = Vector3(dir.x, 0, dir.z).normalized()
 
 
 func _publish_state() -> void:
@@ -294,23 +329,40 @@ func server_attack(dir: Vector2 = Vector2.ZERO) -> String:
 			notify(reason)
 			cue(&"ui_erro")
 		return reason
-	var pat: Dictionary = Combat.pattern(_look["arma"])
-	var world: World = World.find(self)
-	var aim: Vector3 = Combat.ground_dir(dir)
+	var aim: Vector3 = _aim(dir)
 	if aim == Vector3.ZERO:
-		var target: Node3D = world.nearest_target(position, pat["range"] + Combat.TARGET_RADIUS)
-		if target == null:
-			cue(&"ataque_erro")
-			return "Nenhum alvo ao alcance."
-		var to: Vector3 = target.position - position
-		to.y = 0
-		aim = to.normalized() if to.length() > 0.01 else Vector3(0, 0, 1)
+		cue(&"ataque_erro")
+		return "Nenhum alvo ao alcance."
 	stats.spend_attack()
-	_face(aim)
-	attack_seq += 1
 	var def: Dictionary = GameClasses.get_def(stats.class_id)
 	if def.has("heal_on_attack"):
 		stats.heal(def["heal_on_attack"])
+	_strike(aim, attack_power())
+	_publish_state()
+	return ""
+
+
+## Direção da mira no chão; com `dir` zero/inválido, mira no alvo mais próximo ao alcance
+## da arma. Vector3.ZERO se não houver para onde mirar.
+func _aim(dir: Vector2) -> Vector3:
+	var aim: Vector3 = Combat.ground_dir(dir)
+	if aim != Vector3.ZERO:
+		return aim
+	var pat: Dictionary = Combat.pattern(_look["arma"])
+	var target: Node3D = World.find(self).nearest_target(position, pat["range"] + Combat.TARGET_RADIUS)
+	if target == null:
+		return Vector3.ZERO
+	var to: Vector3 = target.position - position
+	to.y = 0
+	return to.normalized() if to.length() > 0.01 else Vector3(0, 0, 1)
+
+
+## Golpe com a arma na direção `aim` (padrão do tipo de arma), com `damage` por acerto.
+func _strike(aim: Vector3, damage: int) -> void:
+	var pat: Dictionary = Combat.pattern(_look["arma"])
+	var world: World = World.find(self)
+	_face(aim)
+	attack_seq += 1
 	var targets: Array = get_tree().get_nodes_in_group("targets")
 	if pat["kind"] == Combat.Kind.ARCO:
 		attack_target = position + aim * pat["range"]
@@ -318,14 +370,127 @@ func server_attack(dir: Vector2 = Vector2.ZERO) -> String:
 		if hits.is_empty():
 			cue(&"ataque_erro")
 		for t: Node3D in hits:
-			server_resolve_hit(t, attack_power())
+			server_resolve_hit(t, damage)
 	else:
 		var from: Vector3 = position + aim * 0.3
 		var end: Vector3 = from + aim * pat["range"]
 		var first: Node3D = Combat.first_on_segment(targets, from, end)
 		attack_target = first.position if first else end  # só para o desenho no cliente
-		world.shots.fire(self, from, aim, pat["speed"], pat["range"], attack_power())
+		world.shots.fire(self, from, aim, pat["speed"], pat["range"], damage)
+
+
+# --- Skills (servidor) --------------------------------------------------------
+
+func server_skill_up(id: String) -> String:
+	var reason: String = stats.rank_up(id)
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+	else:
+		notify("%s: rank %d." % [Skills.display_name(id), int(stats.skills[id])])
+		cue(&"ui_clique")
 	_publish_state()
+	return reason
+
+
+func server_bind_skill(slot: int, id: String) -> String:
+	var reason: String = stats.bind_skill(slot, id)
+	if reason != "":
+		notify(reason)
+	_publish_state()
+	return reason
+
+
+## Usa a skill do slot da barra na direção da mira. Retorna "" ou o motivo.
+func server_cast(slot: int, dir: Vector2) -> String:
+	if slot < 0 or slot >= Skills.BAR_SIZE or stats.skill_bar[slot] == "":
+		return "vazio"
+	var id: String = stats.skill_bar[slot]
+	var rank: int = int(stats.skills.get(id, 0))
+	var reason: String = _cast_block(id, rank)
+	if reason != "":
+		if reason != "cooldown":
+			notify(reason)
+			cue(&"ui_erro")
+		return reason
+	var def: Dictionary = Skills.DEFS[id]
+	match def["effect"]:
+		"golpe":
+			var aim: Vector3 = _aim(dir)
+			if aim == Vector3.ZERO:
+				cue(&"ataque_erro")
+				return "Nenhum alvo ao alcance."
+			_pay(def)
+			_strike(aim, roundi(attack_power() * Skills.value(id, "mult", rank)))
+		"esquiva":
+			var aim: Vector3 = Combat.ground_dir(dir)
+			if aim == Vector3.ZERO:
+				aim = _facing_vec  # sem mira: rola para onde está virado
+			_pay(def)
+			_dash(aim, Skills.value(id, "distance", rank))
+			_invuln_left = float(def["invuln"])
+			cue(&"passo_trilha")
+		"recupera":
+			_pay(def)
+			var amount: float = Skills.value(id, "amount", rank)
+			if GameClasses.uses_mana(stats.class_id):
+				stats.mana = minf(stats.max_mana(), stats.mana + amount)
+			else:
+				stats.stamina = minf(stats.max_stamina(), stats.stamina + amount)
+			cue(&"pocao_beber")
+	stats.skill_cooldowns[id] = Skills.cooldown(id, rank)
+	_publish_state()
+	return ""
+
+
+func _cast_block(id: String, rank: int) -> String:
+	if stats.is_dead():
+		return "Você está caído."
+	if rank <= 0:
+		return "Você ainda não aprendeu %s." % Skills.display_name(id)
+	if stats.skill_cooldowns.has(id):
+		return "cooldown"
+	var cost: float = float(Skills.DEFS[id]["cost"])
+	if GameClasses.uses_mana(stats.class_id) and stats.mana < cost:
+		return "Mana insuficiente."
+	if GameClasses.uses_stamina(stats.class_id) and stats.stamina < cost:
+		return "Estamina insuficiente."
+	return ""
+
+
+func _pay(def: Dictionary) -> void:
+	var cost: float = float(def["cost"])
+	if GameClasses.uses_mana(stats.class_id):
+		stats.mana -= cost
+	else:
+		stats.stamina -= cost
+
+
+## Desliza `distance` na direção, respeitando colisão (passos curtos).
+func _dash(dir: Vector3, distance: float) -> void:
+	var steps: int = ceili(distance / 0.25)
+	for i: int in steps:
+		position = WorldLayout.slide(position, dir * (distance / steps))
+	_face(dir)
+
+
+## Refaz os pontos com o Mestre de Classes, por ouro (D5). Ouro e skills na mesma linha.
+func server_respec() -> String:
+	if position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS + 0.5:
+		notify("Fale com o Mestre de Classes para refazer os pontos.")
+		cue(&"ui_erro")
+		return "longe"
+	if stats.skills.is_empty():
+		return "nada"
+	if not stats.spend_gold(Skills.RESPEC_PRICE):
+		notify("Refazer os pontos custa %d de ouro." % Skills.RESPEC_PRICE)
+		cue(&"ui_erro")
+		return "sem ouro"
+	stats.reset_skills()
+	stats.progressed.emit()
+	notify("Mestre: Seus pontos estão livres de novo. Escolha com sabedoria.")
+	_publish_state()
+	send_inventory()
 	return ""
 
 
@@ -768,7 +933,7 @@ static func mitigate(amount: float, def_points: int) -> float:
 
 
 func server_take_damage(amount: float) -> void:
-	if stats.is_dead():
+	if stats.is_dead() or _invuln_left > 0.0:
 		return
 	stats.take_damage(mitigate(amount, defense()))
 	wear(Items.Slot.CABECA, 1)
