@@ -81,7 +81,7 @@ Pré-requisito: **ADR-P1**. Validação: captura/vídeo em `production/qa/eviden
 | S1-B | [som/001 Manifesto v2: variação e anti-repetição](som-golpe-e-manifesto-v2/story-001-manifesto-v2-variacao-e-anti-repeticao.md) | Logic | — | — | Ready | M |
 | S1-C | [som/002 Prioridade, barramentos, limite de vozes](som-golpe-e-manifesto-v2/story-002-prioridade-e-limite-de-vozes.md) | Logic | — | S1-B | Ready | M |
 
-Caminho crítico: S1-00 → aceite do ADR → S1-01 → 02 → 03 → 04 → 05 → 06 → 07 → 12 (7 L/M em série). Totais: 7 Logic, 5 Integration (com o spike), 3 Visual/Feel, 1 UI; 4 Ready, 12 Blocked. Sem histórico de velocidade (`production/sprints/` vazio): estimativas não calibradas.
+Caminho crítico: S1-00 → S1-01 (ADR-0004 aceito em 2026-12-03) → 02 → 03 → 04 → 05 → 06 → 07 → 12 (7 L/M em série). Totais: 7 Logic, 5 Integration (com o spike), 3 Visual/Feel, 1 UI; 16 Ready. Sem histórico de velocidade (`production/sprints/` vazio): estimativas não calibradas.
 
 ## ADRs que faltam (pré-requisitos; nenhum foi escrito)
 
