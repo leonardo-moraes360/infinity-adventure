@@ -15,11 +15,11 @@ const PLANTS: Dictionary = {"maca": 30.0, "fruta_silvestre": 20.0, "erva": 10.0}
 ## Espécies domáveis: dieta, dano base e por nível, velocidade, alcance e recarga do ataque.
 const DEFS: Dictionary = {
 	"lobo": {"name": "Lobo", "art": "res://assets/art/monstros/lobo.png", "diet": Diet.CARNIVORO,
-		"damage": 5, "damage_per_level": 1, "speed": 4.4, "range": 1.2, "cooldown": 1.2},
+		"hp": 40, "hp_k": 1.0, "damage": 5, "damage_per_level": 1, "speed": 4.4, "range": 1.2, "cooldown": 1.2},
 	"javali": {"name": "Javali", "art": "res://assets/art/animais/javali.png", "diet": Diet.ONIVORO,
-		"damage": 6, "damage_per_level": 1, "speed": 4.0, "range": 1.1, "cooldown": 1.5},
+		"hp": 40, "hp_k": 1.4, "damage": 6, "damage_per_level": 1, "speed": 4.0, "range": 1.1, "cooldown": 1.5},
 	"veado": {"name": "Veado", "art": "res://assets/art/animais/veado.png", "diet": Diet.HERBIVORO,
-		"damage": 4, "damage_per_level": 1, "speed": 4.8, "range": 1.2, "cooldown": 1.1},
+		"hp": 30, "hp_k": 1.0, "damage": 4, "damage_per_level": 1, "speed": 4.8, "range": 1.2, "cooldown": 1.1},
 }
 ## Só se doma com a vida do animal até esta fração do máximo.
 const TAME_HP_RATIO: float = 0.3
@@ -57,8 +57,29 @@ static func xp_to_next(level: int) -> int:
 	return 60 * level
 
 
+## Estado gravado (pets.md §3.1): modos válidos, vínculo e nome.
+const MODES: Array[String] = ["segue", "ataca", "fica", "recolhe"]
+const BOND_MAX: int = 100
+## Nome do pet: mesmo filtro do nome de personagem, até 14 caracteres.
+const NAME_MIN: int = 3
+const NAME_MAX: int = 14
+## Vida por nível (F2): hp0 × k_esp × (1 + HP_PER_LEVEL·(L − 1)).
+const HP_PER_LEVEL: float = 0.10
+
+
 static func new_pet(species: String) -> Dictionary:
-	return {"species": species, "level": 1, "xp": 0, "hunger": HUNGER_MAX}
+	return sanitize({"species": species, "level": 1, "xp": 0, "hunger": HUNGER_MAX})
+
+
+## Vida máxima no nível (pets F2). Ex.: lobo nível 10 = 76.
+static func max_hp(species: String, level: int) -> int:
+	var d: Dictionary = DEFS[species]
+	return roundi(float(d["hp"]) * float(d["hp_k"]) * (1.0 + HP_PER_LEVEL * (level - 1)))
+
+
+## Nome válido? (letras, números e _, de NAME_MIN a NAME_MAX)
+static func valid_name(name: String) -> bool:
+	return RegEx.create_from_string("^[A-Za-z0-9_]{%d,%d}$" % [NAME_MIN, NAME_MAX]).search(name) != null
 
 
 static func display_name(pet: Dictionary) -> String:
@@ -98,7 +119,16 @@ static func species_of(target: Node) -> String:
 static func sanitize(raw: Variant) -> Dictionary:
 	if not raw is Dictionary or not DEFS.has(str(raw.get("species", ""))):
 		return {}
+	var species: String = str(raw["species"])
 	var level: int = clampi(int(raw.get("level", 1)), 1, MAX_LEVEL)
-	return {"species": str(raw["species"]), "level": level,
+	var hp_max: int = max_hp(species, level)
+	var name: String = str(raw.get("name", ""))
+	var mode: String = str(raw.get("mode", "segue"))
+	return {"species": species, "level": level,
 		"xp": 0 if level >= MAX_LEVEL else clampi(int(raw.get("xp", 0)), 0, xp_to_next(level) - 1),
-		"hunger": clampf(float(raw.get("hunger", HUNGER_MAX)), 0.0, HUNGER_MAX)}
+		"hunger": clampf(float(raw.get("hunger", HUNGER_MAX)), 0.0, HUNGER_MAX),
+		"name": name if valid_name(name) else str(DEFS[species]["name"]),
+		"hp": clampi(int(raw.get("hp", hp_max)), 0, hp_max),
+		"bond": clampi(int(raw.get("bond", 0)), 0, BOND_MAX),
+		"mode": mode if mode in MODES else "segue",
+		"loot_on": bool(raw.get("loot_on", true))}
