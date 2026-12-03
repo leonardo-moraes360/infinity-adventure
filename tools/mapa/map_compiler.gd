@@ -79,8 +79,54 @@ func compile(dir: String) -> MapData:
 	_place_objects(m, objs)
 	_place_entities(m, ent)
 	if errors.is_empty():
-		_check_reachable(m, ent)
+		var reach: Dictionary = _check_reachable(m, ent)
+		m.anchors = generate_anchors(m, reach)
 	return m if errors.is_empty() else null
+
+
+## Âncoras de spawn (doc "Spawn e densidade de mobs"): Poisson disk por categoria sobre o
+## mapa inteiro, com semente fixa (mesmo mapa, mesmas âncoras). Um ponto vira âncora se:
+## o tile é andável e alcançável (`reach`; vazio = não confere), não é escada, a zona tem
+## tabela com alguma espécie da categoria e passa no sorteio da densidade (0 nunca, 255
+## sempre). Ninho e grande ficam a 4+ tiles de trilha.
+static func generate_anchors(m: MapData, reach: Dictionary) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if m.density.is_empty() or m.density.count(0) == m.density.size():
+		return out
+	var rect := Rect2(Vector2.ZERO, Vector2(m.size))
+	for cat: int in SpawnTables.CATEGORIES:
+		var zones_ok: Dictionary = {}
+		for zid: int in SpawnTables.ZONES:
+			for sp: String in SpawnTables.ZONES[zid]["weights"]:
+				if SpawnTables.SPECIES_CAT[sp] == cat:
+					zones_ok[zid] = true
+		if zones_ok.is_empty():
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7919 * (cat + 1)
+		var radius: float = SpawnTables.CATEGORIES[cat]["radius"]
+		for p: Vector2 in Poisson.sample(rect, radius, 104729 * (cat + 1)):
+			var t := Vector2i(p.floor())
+			var i: int = m.index(t.x, t.y)
+			var roll: int = rng.randi_range(1, 255)  # sempre sorteia: o resto não depende do filtro
+			if not zones_ok.has(int(m.zones[i])) or roll > m.density[i]:
+				continue
+			if WorldLayout.BLOCKING.contains(String.chr(m.cells[i])) or m.stairs.has(t):
+				continue
+			if not reach.is_empty() and not reach.has(t):
+				continue
+			if cat >= SpawnTables.Cat.NINHO and _near_trail(m, t, 4):
+				continue
+			out.append_array([t.x, t.y, cat])
+	return out
+
+
+static func _near_trail(m: MapData, t: Vector2i, r: int) -> bool:
+	for z: int in range(t.y - r, t.y + r + 1):
+		for x: int in range(t.x - r, t.x + r + 1):
+			if m.in_bounds(x, z) and String.chr(m.cells[m.index(x, z)]) == "=":
+				return true
+	return false
 
 
 ## Objetos por cima do chão; casas viram blocos 2×2 (H no canto, h no resto).
@@ -150,7 +196,8 @@ func _place_entities(m: MapData, ent: Dictionary) -> void:
 
 ## Ninhos, aldeões e o Mestre precisam ser alcançáveis a pé a partir do nascimento (erro).
 ## Outros tiles andáveis isolados (bolsões cercados) só geram aviso.
-func _check_reachable(m: MapData, ent: Dictionary) -> void:
+## Devolve os tiles alcançáveis (tile -> true).
+func _check_reachable(m: MapData, ent: Dictionary) -> Dictionary:
 	var previous: MapData = WorldLayout._map
 	WorldLayout.use(m)
 	var start: Vector2i = _tile(ent.get("nascimento"), "nascimento")
@@ -181,6 +228,7 @@ func _check_reachable(m: MapData, ent: Dictionary) -> void:
 				lost.append(Vector2i(x, z))
 	if not lost.is_empty():
 		warnings.append("%d tiles andáveis isolados (inalcançáveis a pé), ex.: %s" % [lost.size(), lost.slice(0, 5)])
+	return seen
 
 
 func _walkable(m: MapData, c: Vector2i) -> bool:
