@@ -24,6 +24,8 @@ var host_has_player: bool = false
 @onready var loot: Node3D = $Loot
 
 var _loot_seq: int = 0
+## Servidor: área de interesse por jogador (ADR 0003).
+var interest: Interest
 
 
 static func visuals_enabled() -> bool:
@@ -39,6 +41,10 @@ func _ready() -> void:
 	if visuals_enabled():
 		WorldVisuals.build(self)
 	if multiplayer.is_server():
+		interest = Interest.new()
+		interest.name = "Interest"
+		add_child(interest)
+		interest.setup([players, monsters, villagers, loot] as Array[Node], players)
 		_spawn_wolves()
 		_spawn_villagers()
 		_spawn_animals()
