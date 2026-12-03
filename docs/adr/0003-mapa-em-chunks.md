@@ -167,9 +167,9 @@ Testes: compilador (cada validação com um mapa pequeno inválido), `chunk_of`/
 interesse (entra a 3 × 3, sai só fora de 5 × 5, dono sempre visível), regressão de
 `test_world_layout` e `test_game_flow` com o mapa compilado.
 
-## Adendo A (proposto, 2026-12-03): marcas, tinta, cicatriz e tipos de construção
+## Adendo A (aceito, 2026-12-03): marcas, tinta, cicatriz e tipos de construção
 
-**Status do adendo:** proposto (pedido por `design/gdd/cenario-e-mapa.md` §6 e
+**Status do adendo:** aceito (Leonardo, 2026-12-03, "aceito"; pedido por `design/gdd/cenario-e-mapa.md` §6 e
 `design/gdd/construcoes.md` §3.3/§6; bloqueia as histórias 003 e 004 do épico
 `mapa-dados-e-relogio-do-mundo`). O resto do ADR continua aceito.
 
