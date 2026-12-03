@@ -52,13 +52,13 @@ Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Sl
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 000 | Spike de rede no Godot 4.7.2 (etapa 0) + captura "antes" | Integration | Ready | ADR-0004 (pré-condição) |
-| 001 | Base pura — Ticks, ActionRunner, HitEvent, F1–F3 | Logic | Blocked | ADR-0004 |
-| 002 | Acerto confirmado — CombatResolver e CombatFeed | Integration | Blocked | ADR-0004, ADR-0003 |
-| 003 | Deslocamento por ticks (dash e empurrão) | Logic | Blocked | ADR-0004 |
-| 004 | Fases do jogador no servidor e cadeia do básico | Logic | Blocked | ADR-0004 |
-| 005 | Campo action, predição e telegrafia até o impacto | Integration | Blocked | ADR-0004 |
-| 006 | Esquiva compensada (DodgeHistory, PendingHits) | Logic | Blocked | ADR-0004 |
-| 007 | Validação do slice — antes × depois e playtest | Integration | Blocked | ADR-0004 |
+| 001 | Base pura — Ticks, ActionRunner, HitEvent, F1–F3 | Logic | Ready | ADR-0004 |
+| 002 | Acerto confirmado — CombatResolver e CombatFeed | Integration | Ready | ADR-0004, ADR-0003 |
+| 003 | Deslocamento por ticks (dash e empurrão) | Logic | Ready | ADR-0004 |
+| 004 | Fases do jogador no servidor e cadeia do básico | Logic | Ready | ADR-0004 |
+| 005 | Campo action, predição e telegrafia até o impacto | Integration | Ready | ADR-0004 |
+| 006 | Esquiva compensada (DodgeHistory, PendingHits) | Logic | Ready | ADR-0004 |
+| 007 | Validação do slice — antes × depois e playtest | Integration | Ready | ADR-0004 |
 
 ## Definition of Done
 

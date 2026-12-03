@@ -44,8 +44,8 @@ Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Sl
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | SpriteMotion base — respiração, passo, virada, morte | Visual/Feel | Ready | N/A — não depende do acerto (ADR-0001 referência) |
-| 002 | Preparo segurado até windup_until e golpe do atacante | Visual/Feel | Blocked | ADR-0004 |
-| 003 | Reação ao acerto — hit-stop, vibração, flash, recuo, câmera | Visual/Feel | Blocked | ADR-0004 |
+| 002 | Preparo segurado até windup_until e golpe do atacante | Visual/Feel | Ready | ADR-0004 |
+| 003 | Reação ao acerto — hit-stop, vibração, flash, recuo, câmera | Visual/Feel | Ready | ADR-0004 |
 
 ## Definition of Done
 

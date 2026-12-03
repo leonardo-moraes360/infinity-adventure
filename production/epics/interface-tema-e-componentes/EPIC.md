@@ -43,7 +43,7 @@ Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Sl
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | Número flutuante por tipo (F2, F3) | UI | Blocked | ADR-0004 |
+| 001 | Número flutuante por tipo (F2, F3) | UI | Ready | ADR-0004 |
 
 ## Definition of Done
 

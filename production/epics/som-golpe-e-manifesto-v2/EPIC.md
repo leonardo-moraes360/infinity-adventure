@@ -46,7 +46,7 @@ Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Sl
 |---|-------|------|--------|-----|
 | 001 | Manifesto v2 — variação e anti-repetição | Logic | Ready | N/A — nenhum ADR cobre áudio |
 | 002 | Prioridade, barramentos e limite de vozes | Logic | Ready | N/A — nenhum ADR cobre áudio |
-| 003 | Acerto só na confirmação, por material; aviso e antecipação | Integration | Blocked | ADR-0004 |
+| 003 | Acerto só na confirmação, por material; aviso e antecipação | Integration | Ready | ADR-0004 |
 
 ## Definition of Done
 

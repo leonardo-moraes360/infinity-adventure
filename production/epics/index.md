@@ -58,24 +58,24 @@ Pré-requisito: **ADR-P1**. Validação: captura/vídeo em `production/qa/eviden
 
 ### Slice 1 — ordem de execução
 
-16 stories (`/create-stories`, modo autônomo, 2026-12-03; pedido do dono = aprovação). A espinha é o plano de migração do **ADR-0004** (`docs/adr/0004-acao-em-fases-e-confirmacao-de-acerto.md`, **Proposto**): toda story governada por ele está `Blocked` até o dono aceitar o ADR depois do spike S1-00. Três stories não dependem do ADR e formam uma frente paralela (S1-A..C). Testes: `tests/test_*.gd` no runner `tests/run_tests.gd` (ele não lê subpastas, por isso não `tests/unit/`). QL-STORY-READY pulado — modo solo.
+16 stories (`/create-stories`, modo autônomo, 2026-12-03; pedido do dono = aprovação). A espinha é o plano de migração do **ADR-0004** (`docs/adr/0004-acao-em-fases-e-confirmacao-de-acerto.md`, **aceito pelo Leonardo em 2026-12-03**): as stories governadas por ele estão `Ready` e seguem a ordem abaixo, com o spike S1-00 primeiro. Três stories não dependem do ADR e formam uma frente paralela (S1-A..C). Testes: `tests/test_*.gd` no runner `tests/run_tests.gd` (ele não lê subpastas, por isso não `tests/unit/`). QL-STORY-READY pulado — modo solo.
 
 | Passo | Story | Tipo | Etapa ADR-0004 | Depende de | Status | Est. |
 |---|---|---|---|---|---|---|
 | S1-00 | [combate/000 Spike de rede 4.7.2 + captura "antes"](combate-fases-e-impacto/story-000-spike-rede-godot-472.md) | Integration | 0 | — | Ready | S |
 | — | *Dono aceita (ou ajusta) o ADR-0004 com o resultado do spike; desbloqueia S1-01..S1-12* | — | — | S1-00 | decisão | — |
-| S1-01 | [combate/001 Base pura: Ticks, ActionRunner, HitEvent, F1–F3](combate-fases-e-impacto/story-001-base-pura-ticks-runner-formulas.md) | Logic | 1 | S1-00 + ADR aceito | Blocked | L |
-| S1-02 | [combate/002 Acerto confirmado: CombatResolver + CombatFeed](combate-fases-e-impacto/story-002-acerto-confirmado-combat-feed.md) | Integration | 2 | S1-01 | Blocked | L |
-| S1-03 | [combate/003 Deslocamento por ticks](combate-fases-e-impacto/story-003-deslocamento-por-ticks.md) | Logic | 3 | S1-02 | Blocked | M |
-| S1-04 | [combate/004 Fases do jogador + cadeia do básico](combate-fases-e-impacto/story-004-fases-do-jogador-e-cadeia-do-basico.md) | Logic | 4 (servidor) | S1-03 | Blocked | L |
-| S1-05 | [combate/005 Campo `action`, predição, telegrafia](combate-fases-e-impacto/story-005-campo-action-predicao-e-telegrafia.md) | Integration | 4 (cliente) | S1-04 | Blocked | L |
-| S1-06 | [fauna/001 Preparo publicado do lobo e animais](fauna-comportamento-e-aviso/story-001-preparo-publicado-lobo-e-animais.md) | Logic | 5 (mobs) | S1-05 | Blocked | M |
-| S1-07 | [combate/006 Esquiva compensada](combate-fases-e-impacto/story-006-esquiva-compensada.md) | Logic | 5 (jogador) | S1-06 | Blocked | L |
-| S1-08 | [interface/001 Número flutuante por tipo](interface-tema-e-componentes/story-001-numero-flutuante-por-tipo.md) | UI | 2 (consumidor) | S1-02 (pode subir para logo após S1-02) | Blocked | M |
-| S1-09 | [som/003 Acerto por material só na confirmação](som-golpe-e-manifesto-v2/story-003-acerto-por-material-so-na-confirmacao.md) | Integration | 2–5 (consumidor) | S1-C, S1-02, S1-05, S1-06 | Blocked | M |
-| S1-10 | [animação/002 Preparo segurado e golpe do atacante](animacao-cartum/story-002-preparo-segurado-e-golpe-do-atacante.md) | Visual/Feel | 6 | S1-A, S1-05, S1-06 | Blocked | M |
-| S1-11 | [animação/003 Reação ao acerto (hit-stop, flash, recuo)](animacao-cartum/story-003-reacao-ao-acerto-hitstop-flash-recuo.md) | Visual/Feel | 6 | S1-A, S1-02, S1-03 | Blocked | L |
-| S1-12 | [combate/007 Validação do slice (antes × depois, playtest)](combate-fases-e-impacto/story-007-validacao-do-slice.md) | Integration | Validação | todas | Blocked | M |
+| S1-01 | [combate/001 Base pura: Ticks, ActionRunner, HitEvent, F1–F3](combate-fases-e-impacto/story-001-base-pura-ticks-runner-formulas.md) | Logic | 1 | S1-00 (ADR aceito) | Ready | L |
+| S1-02 | [combate/002 Acerto confirmado: CombatResolver + CombatFeed](combate-fases-e-impacto/story-002-acerto-confirmado-combat-feed.md) | Integration | 2 | S1-01 | Ready | L |
+| S1-03 | [combate/003 Deslocamento por ticks](combate-fases-e-impacto/story-003-deslocamento-por-ticks.md) | Logic | 3 | S1-02 | Ready | M |
+| S1-04 | [combate/004 Fases do jogador + cadeia do básico](combate-fases-e-impacto/story-004-fases-do-jogador-e-cadeia-do-basico.md) | Logic | 4 (servidor) | S1-03 | Ready | L |
+| S1-05 | [combate/005 Campo `action`, predição, telegrafia](combate-fases-e-impacto/story-005-campo-action-predicao-e-telegrafia.md) | Integration | 4 (cliente) | S1-04 | Ready | L |
+| S1-06 | [fauna/001 Preparo publicado do lobo e animais](fauna-comportamento-e-aviso/story-001-preparo-publicado-lobo-e-animais.md) | Logic | 5 (mobs) | S1-05 | Ready | M |
+| S1-07 | [combate/006 Esquiva compensada](combate-fases-e-impacto/story-006-esquiva-compensada.md) | Logic | 5 (jogador) | S1-06 | Ready | L |
+| S1-08 | [interface/001 Número flutuante por tipo](interface-tema-e-componentes/story-001-numero-flutuante-por-tipo.md) | UI | 2 (consumidor) | S1-02 (pode subir para logo após S1-02) | Ready | M |
+| S1-09 | [som/003 Acerto por material só na confirmação](som-golpe-e-manifesto-v2/story-003-acerto-por-material-so-na-confirmacao.md) | Integration | 2–5 (consumidor) | S1-C, S1-02, S1-05, S1-06 | Ready | M |
+| S1-10 | [animação/002 Preparo segurado e golpe do atacante](animacao-cartum/story-002-preparo-segurado-e-golpe-do-atacante.md) | Visual/Feel | 6 | S1-A, S1-05, S1-06 | Ready | M |
+| S1-11 | [animação/003 Reação ao acerto (hit-stop, flash, recuo)](animacao-cartum/story-003-reacao-ao-acerto-hitstop-flash-recuo.md) | Visual/Feel | 6 | S1-A, S1-02, S1-03 | Ready | L |
+| S1-12 | [combate/007 Validação do slice (antes × depois, playtest)](combate-fases-e-impacto/story-007-validacao-do-slice.md) | Integration | Validação | todas | Ready | M |
 | **Frente paralela (sem ADR; começa já)** | | | | | | |
 | S1-A | [animação/001 SpriteMotion: respiração, passo, virada, morte](animacao-cartum/story-001-sprite-motion-vida-parada-passo-virada-morte.md) | Visual/Feel | — | — | Ready | L |
 | S1-B | [som/001 Manifesto v2: variação e anti-repetição](som-golpe-e-manifesto-v2/story-001-manifesto-v2-variacao-e-anti-repeticao.md) | Logic | — | — | Ready | M |

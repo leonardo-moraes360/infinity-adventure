@@ -44,7 +44,7 @@ Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Sl
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | Preparo publicado (windup_until) do lobo e dos animais | Logic | Blocked | ADR-0004, ADR-0003 |
+| 001 | Preparo publicado (windup_until) do lobo e dos animais | Logic | Ready | ADR-0004, ADR-0003 |
 
 ## Definition of Done
 

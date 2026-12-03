@@ -1,7 +1,7 @@
 # Story 003: Reação ao acerto confirmado — hit-stop, vibração, flash branco, recuo e tremor de câmera
 
 > **Epic**: Animação cartum (motor e gerador)
-> **Status**: Blocked — BLOQUEADA: ADR-0004 está Proposto — aceitar com `/architecture-decision accept ADR-0004` depois da story-000
+> **Status**: Ready — ADR-0004 aceito pelo Leonardo em 2026-12-03; segue a ordem do slice (a story-000 vem antes e pode reabrir o ADR se o spike falhar)
 > **Layer**: Presentation
 > **Type**: Visual/Feel
 > **Estimate**: L
