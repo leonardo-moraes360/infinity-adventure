@@ -321,7 +321,7 @@ func _smoke_check(delta: float) -> void:
 ## Ferramenta de desenvolvimento: --screenshot=arquivo.png salva a tela após 3 s e sai.
 ## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes;
 ## --evolve-demo [--classe-demo=N] [--graca-demo] sobe ao nível de evolução (e evolui para a
-## classe N; com Graça, ou se N for classe com Graça, nasce Iniciado antes);
+## classe N; com Graça, ou se N for classe com Graça, nasce Vagante com Graça antes);
 ## --inventory-demo abre o inventário com alguns materiais; --loot-demo põe itens no chão;
 ## --repair-demo abre o conserto do ferreiro com equipamento gasto; --equip-demo=<item> equipa;
 ## --look-demo=sexo,cabelo,cor_cabelo,pele,olhos aplica uma aparência.
@@ -369,7 +369,7 @@ func _screenshot_check(delta: float) -> void:
 			var demo_class: String = _arg_value("--classe-demo=")
 			var demo_id: int = demo_class.to_int() if demo_class.is_valid_int() else -1
 			if Network.has_flag("--graca-demo") or (GameClasses.DEFS.has(demo_id) and GameClasses.has_grace(demo_id)):
-				_bound_player.stats.choose_birth(true)  # nasce com Graça (Iniciado) antes de subir
+				_bound_player.stats.choose_birth(true)  # nasce com Graça antes de subir
 				_bound_player.server_give_class_kit()
 			_bound_player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 			if demo_class.is_empty():
@@ -388,7 +388,7 @@ func _screenshot_check(delta: float) -> void:
 		if Network.has_flag("--class-skills-demo"):  # nível 26 com as 4 skills da classe e o livro aberto
 			_bound_player.server_grant_xp(Progression.total_xp_for_level(26))
 			for id: String in Skills.for_class(_bound_player.stats.class_id):
-				if int(Skills.DEFS[id]["class"]) != GameClasses.Id.VAGANTE:
+				if not Skills.is_basic(id):
 					_bound_player.server_skill_up(id)
 			_bound_player.server_cast(3, Vector2(2, 0))
 			skill_book.toggle()

@@ -3,9 +3,9 @@ extends RefCounted
 ## Skills (D5, D6, D8): definições estáticas, iguais no cliente e no servidor.
 ##
 ## Árvore por classe: cada nível do personagem dá 1 ponto; cada ponto sobe uma skill liberada
-## um rank (1 a MAX_RANK). As básicas (marcadas com a classe Vagante) valem para as duas
-## classes de partida, Vagante e Iniciado, e continuam depois da evolução (D6). As da classe
-## liberam a partir do nível de evolução (15, 18, 22 e 26).
+## um rank (1 a MAX_RANK). As básicas (classe VAGANTE) valem para todos; as magias básicas
+## (classe VAGANTE_GRACA) valem para quem nasceu com Graça. As duas continuam depois da
+## evolução (D6). As da classe liberam a partir do nível de evolução (15, 18, 22 e 26).
 ## O efeito é aplicado no servidor (Player.server_cast); aqui só ficam números e textos.
 
 const MAX_RANK: int = 5
@@ -36,6 +36,19 @@ const DEFS: Dictionary = {
 		"cost": 0, "cooldown": 20.0, "cooldown_per_rank": 1.0,
 		"effect": "recupera", "amount": 20, "amount_per_rank": 10,
 		"desc": "Recupera estamina ou mana na hora (20, +10 por rank).",
+	},
+	# --- Magias básicas: só de quem nasceu com Graça (Vagante de mana e suas evoluções) ---
+	"centelha": {
+		"name": "Centelha", "class": GameClasses.Id.VAGANTE_GRACA, "level": 1,
+		"cost": 8, "cooldown": 3.0, "cooldown_per_rank": 0.2,
+		"effect": "projetil", "speed": 14.0, "range": 6.0, "mult": 1.3, "mult_per_rank": 0.1,
+		"desc": "Faísca de Graça na direção da mira: 130% do dano (+10% por rank).",
+	},
+	"alento": {
+		"name": "Alento", "class": GameClasses.Id.VAGANTE_GRACA, "level": 4,
+		"cost": 12, "cooldown": 12.0, "cooldown_per_rank": 0.8,
+		"effect": "cura", "amount": 20, "amount_per_rank": 8, "radius": 0.0,
+		"desc": "Fecha as próprias feridas (20 de vida, +8 por rank).",
 	},
 	# --- Guerreiro ---
 	"investida": {
@@ -182,16 +195,25 @@ static func display_name(id: String) -> String:
 	return DEFS[id]["name"] if DEFS.has(id) else id
 
 
-## Skills que a classe pode aprender: as básicas do Vagante + as da própria classe.
+## Skills que a classe pode aprender: as básicas de todos, as magias básicas (se a classe
+## tem Graça) e as da própria classe.
 static func for_class(class_id: int) -> Array[String]:
 	var out: Array[String] = []
+	var grace: bool = GameClasses.has_grace(class_id)
 	for id: String in DEFS:
 		var c: int = int(DEFS[id]["class"])
-		if not is_special(id) and (c == GameClasses.Id.VAGANTE or c == class_id):
+		if is_special(id):
+			continue
+		if c == GameClasses.Id.VAGANTE or c == class_id or (grace and c == GameClasses.Id.VAGANTE_GRACA):
 			out.append(id)
 	out.sort_custom(func(a: String, b: String) -> bool:
-		return [int(DEFS[a]["class"]), int(DEFS[a]["level"])] < [int(DEFS[b]["class"]), int(DEFS[b]["level"])])
+		return [0 if is_basic(a) else 1, int(DEFS[a]["level"]), a] < [0 if is_basic(b) else 1, int(DEFS[b]["level"]), b])
 	return out
+
+
+## Básica (de todos ou magia básica de quem tem Graça): continua depois da evolução.
+static func is_basic(id: String) -> bool:
+	return DEFS.has(id) and int(DEFS[id]["class"]) in [GameClasses.Id.VAGANTE, GameClasses.Id.VAGANTE_GRACA]
 
 
 ## Pontos que o nível dá (1 por nível).

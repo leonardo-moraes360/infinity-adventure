@@ -54,6 +54,9 @@ func _lone_wolf(offset: Vector3) -> Wolf:
 func test_regras_de_rank() -> void:
 	var s := CharacterStats.new()
 	eq(Skills.for_class(GameClasses.Id.VAGANTE), ["golpe_firme", "rolamento", "folego"])
+	eq(Skills.for_class(GameClasses.Id.VAGANTE_GRACA), ["centelha", "golpe_firme", "rolamento", "alento", "folego"],
+		"com Graça: magias básicas Centelha e Alento")
+	eq(s.rank_up("centelha"), "Sua classe não aprende Centelha.", "sem Graça não usa magia")
 	eq(s.rank_up("rolamento"), "Rolamento libera no nível 3.")
 	eq(s.rank_up("golpe_firme"), "", "nível 1 dá 1 ponto")
 	eq(s.skill_bar[0], "golpe_firme", "foi para o primeiro slot vazio")

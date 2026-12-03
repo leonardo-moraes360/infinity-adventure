@@ -28,10 +28,10 @@ const ATTACK_SOUNDS: Dictionary = {
 	GameClasses.Id.MAGO: &"magia_fogo",
 	GameClasses.Id.CURADOR: &"magia_luz",
 	GameClasses.Id.INVOCADOR: &"magia_sombra",
-	GameClasses.Id.INICIADO: &"magia_luz",
+	GameClasses.Id.VAGANTE_GRACA: &"magia_luz",
 }
-## Corpo usado enquanto a classe não tem arte própria (o Iniciado veste o corpo do Vagante).
-const BODY_FALLBACK: Dictionary = {GameClasses.Id.INICIADO: "vagante"}
+## Corpo usado enquanto a classe não tem arte própria (o Vagante com Graça usa o corpo do Vagante).
+const BODY_FALLBACK: Dictionary = {GameClasses.Id.VAGANTE_GRACA: "vagante"}
 ## Tags dos placeholders antigos (4 direções, lado espelhado).
 const LEGACY_ANIMS: Dictionary = {
 	"andar": {"s": "walk_down", "so": "walk_down", "sl": "walk_down", "n": "walk_up",
@@ -901,7 +901,7 @@ func near_villager_kind(kind: String) -> bool:
 
 
 ## Aplica a aparência. A primeira vez (criação) é grátis e em qualquer lugar e também
-## define o nascimento (`grace`: com Graça vira Iniciado); depois só com a barbeira, por
+## define o nascimento (`grace`: com Graça vira Vagante de mana); depois só com a barbeira, por
 ## ouro (sexo 50, o resto 20), e `grace` é ignorado. Grava ouro e aparência juntos.
 func server_customize(look: Dictionary, grace: bool = false) -> String:
 	var reason: String = Appearance.validate(look)
@@ -923,7 +923,7 @@ func server_customize(look: Dictionary, grace: bool = false) -> String:
 			return "sem ouro"
 	var born: bool = not stats.customized
 	if born and grace and stats.choose_birth(true) == "":
-		server_give_class_kit()  # troca o porrete do Vagante pelo cajado do Iniciado
+		server_give_class_kit()  # troca o porrete pelo cajado de quem tem Graça
 	stats.appearance = look.duplicate()
 	stats.customized = true
 	stats.progressed.emit()  # uma linha só: ouro, classe e aparência gravados juntos
