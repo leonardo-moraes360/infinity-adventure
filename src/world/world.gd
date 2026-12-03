@@ -156,7 +156,7 @@ func nearest_villager(from: Vector3, max_range: float) -> Villager:
 
 func _spawn_animals() -> void:
 	var i: int = 0
-	for spot: Array in Fauna.SPOTS:
+	for spot: Array in WorldLayout.animals():
 		var a: Animal = AnimalScene.instantiate()
 		a.name = "Animal%d" % i
 		a.species = spot[0]

@@ -192,6 +192,14 @@ func _place_entities(m: MapData, ent: Dictionary) -> void:
 			if not _walkable(m, c):
 				_err("aldeão %s: tile %s não é andável" % [e.get("tipo", "?"), c])
 		m.villagers.append([e.get("tipo", ""), home, route])
+	for e: Variant in ent.get("animais", []):
+		var t: Vector2i = _tile(e.get("tile"), "animal")
+		var sp: String = e.get("especie", "")
+		if not Fauna.SPECIES.has(sp):
+			_err("animal %s: espécie \"%s\" desconhecida" % [t, sp])
+		elif not _walkable(m, t):
+			_err("animal %s %s: tile não é andável" % [sp, t])
+		m.animals.append([sp, t])
 
 
 ## Ninhos, aldeões e o Mestre precisam ser alcançáveis a pé a partir do nascimento (erro).

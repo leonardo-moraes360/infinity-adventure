@@ -16,6 +16,9 @@ extends RefCounted
 ##   F  árvore frutífera (bloqueia)  b  arbusto  B  arbusto frutífero (não bloqueiam)
 
 const DEFAULT_MAP: String = "res://data/mapa/pedravale.res"
+## Mapa carregado quando nenhum foi escolhido com use(). Os testes trocam pelo mapa
+## pequeno de tests/fixtures/mapas.
+static var default_path: String = DEFAULT_MAP
 
 ## Lado do chunk em tiles: unidade de visual, simulação e rede (não de arquivo).
 const CHUNK: int = 32
@@ -44,7 +47,7 @@ static var _map: MapData
 ## Mapa em uso (carrega o padrão na primeira chamada).
 static func data() -> MapData:
 	if _map == null:
-		_map = load(DEFAULT_MAP) as MapData
+		_map = load(default_path) as MapData
 	return _map
 
 
@@ -62,6 +65,11 @@ static func stairs() -> Dictionary:
 ## Aldeões: [tipo, célula de casa, rota de patrulha (células; vazia = passeio perto de casa)].
 static func villagers() -> Array:
 	return data().villagers
+
+
+## Animais de ponto fixo: [espécie, tile].
+static func animals() -> Array:
+	return data().animals
 
 
 static func width() -> int:

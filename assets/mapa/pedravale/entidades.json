@@ -1,38 +1,186 @@
 {
-  "nascimento": [12, 9],
-  "mestre": [14, 8],
+  "nascimento": [82, 214],
+  "mestre": [84, 213],
   "escadas": [
-    {"tile": [11, 4], "sobe": "n"},
-    {"tile": [12, 4], "sobe": "n"},
-    {"tile": [13, 4], "sobe": "n"},
-    {"tile": [25, 10], "sobe": "l"}
+    {
+      "tile": [81, 209],
+      "sobe": "n"
+    },
+    {
+      "tile": [82, 209],
+      "sobe": "n"
+    },
+    {
+      "tile": [83, 209],
+      "sobe": "n"
+    }
   ],
   "casas": [
-    {"tile": [2, 2], "fachada": "s"},
-    {"tile": [10, 2], "fachada": "s"},
-    {"tile": [18, 2], "fachada": "l"},
-    {"tile": [2, 13], "fachada": "l"},
-    {"tile": [10, 13], "fachada": "n"},
-    {"tile": [18, 13], "fachada": "o"}
+    {
+      "tile": [72, 207],
+      "fachada": "s"
+    },
+    {
+      "tile": [80, 207],
+      "fachada": "s"
+    },
+    {
+      "tile": [88, 207],
+      "fachada": "l"
+    },
+    {
+      "tile": [72, 218],
+      "fachada": "l"
+    },
+    {
+      "tile": [80, 218],
+      "fachada": "n"
+    },
+    {
+      "tile": [88, 218],
+      "fachada": "o"
+    },
+    {
+      "tile": [100, 191],
+      "fachada": "s"
+    },
+    {
+      "tile": [109, 191],
+      "fachada": "s"
+    },
+    {
+      "tile": [109, 200],
+      "fachada": "n"
+    },
+    {
+      "tile": [118, 191],
+      "fachada": "s"
+    },
+    {
+      "tile": [127, 191],
+      "fachada": "s"
+    },
+    {
+      "tile": [127, 200],
+      "fachada": "n"
+    },
+    {
+      "tile": [136, 191],
+      "fachada": "s"
+    },
+    {
+      "tile": [145, 191],
+      "fachada": "s"
+    },
+    {
+      "tile": [145, 200],
+      "fachada": "n"
+    },
+    {
+      "tile": [96, 222],
+      "fachada": "n"
+    },
+    {
+      "tile": [96, 236],
+      "fachada": "n"
+    },
+    {
+      "tile": [106, 222],
+      "fachada": "n"
+    },
+    {
+      "tile": [116, 222],
+      "fachada": "n"
+    },
+    {
+      "tile": [116, 236],
+      "fachada": "n"
+    },
+    {
+      "tile": [126, 222],
+      "fachada": "n"
+    },
+    {
+      "tile": [136, 222],
+      "fachada": "n"
+    },
+    {
+      "tile": [136, 236],
+      "fachada": "n"
+    },
+    {
+      "tile": [146, 222],
+      "fachada": "n"
+    },
+    {
+      "tile": [40, 230],
+      "fachada": "l"
+    },
+    {
+      "tile": [56, 230],
+      "fachada": "o"
+    },
+    {
+      "tile": [40, 242],
+      "fachada": "l"
+    },
+    {
+      "tile": [56, 242],
+      "fachada": "o"
+    },
+    {
+      "tile": [40, 254],
+      "fachada": "l"
+    },
+    {
+      "tile": [56, 254],
+      "fachada": "o"
+    },
+    {
+      "tile": [40, 266],
+      "fachada": "l"
+    },
+    {
+      "tile": [56, 266],
+      "fachada": "o"
+    }
   ],
   "aldeoes": [
-    {"tipo": "ferreiro", "casa": [4, 5], "rota": []},
-    {"tipo": "camponesa", "casa": [6, 3], "rota": []},
-    {"tipo": "mercador", "casa": [16, 9], "rota": []},
-    {"tipo": "barbeira", "casa": [8, 11], "rota": []},
-    {"tipo": "crianca", "casa": [12, 11], "rota": []},
-    {"tipo": "guarda", "casa": [18, 8], "rota": [[18, 8], [23, 8], [23, 7], [18, 7]]}
+    {
+      "tipo": "ferreiro",
+      "casa": [74, 210],
+      "rota": []
+    },
+    {
+      "tipo": "camponesa",
+      "casa": [76, 208],
+      "rota": []
+    },
+    {
+      "tipo": "mercador",
+      "casa": [86, 214],
+      "rota": []
+    },
+    {
+      "tipo": "barbeira",
+      "casa": [78, 216],
+      "rota": []
+    },
+    {
+      "tipo": "crianca",
+      "casa": [82, 216],
+      "rota": []
+    },
+    {
+      "tipo": "guarda",
+      "casa": [156, 212],
+      "rota": [
+        [156, 212],
+        [156, 215],
+        [152, 215],
+        [152, 212]
+      ]
+    }
   ],
-  "ninhos_lobo": [
-    [27, 2],
-    [36, 2],
-    [33, 4],
-    [26, 6],
-    [35, 7],
-    [32, 9],
-    [27, 12],
-    [36, 12],
-    [26, 15],
-    [35, 16]
-  ]
+  "animais": []
 }

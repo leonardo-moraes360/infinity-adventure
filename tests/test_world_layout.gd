@@ -47,7 +47,8 @@ func test_aldeoes_em_lugar_andavel() -> void:
 
 
 func test_animais_em_lugar_andavel() -> void:
-	for spot: Array in Fauna.SPOTS:
+	check(not WorldLayout.animals().is_empty(), "mapa de teste tem animais fixos")
+	for spot: Array in WorldLayout.animals():
 		check(Fauna.SPECIES.has(spot[0]), "espécie %s" % spot[0])
 		check(WorldLayout.is_walkable(WorldLayout.cell_center(spot[1].x, spot[1].y)), "%s em %s" % spot)
 	for sp: String in ["esquilo", "veado", "passaro", "coelho", "cobra", "javali", "urso"]:

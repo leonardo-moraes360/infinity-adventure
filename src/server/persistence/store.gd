@@ -87,6 +87,11 @@ const MIGRATIONS: Array = [
 		"ALTER TABLE character ADD COLUMN skills_json TEXT NOT NULL DEFAULT '{}'",
 		"ALTER TABLE character ADD COLUMN skill_bar_json TEXT NOT NULL DEFAULT '[]'",
 	],
+	# 7: região 600 × 480 (ADR 0003): as posições do mapa antigo não valem mais; posição fora
+	# do mapa faz o personagem nascer na praça (Session.attach)
+	[
+		"UPDATE character SET pos_x = -1, pos_z = -1",
+	],
 ]
 
 ## Contêineres de item do personagem.

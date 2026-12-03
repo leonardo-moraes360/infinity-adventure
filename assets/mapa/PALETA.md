@@ -63,8 +63,7 @@ Canal vermelho de 0 a 255: máscara pintada à mão para o diretor de spawn (0 =
 O compilador sorteia as âncoras de spawn (Poisson disk por categoria) só onde há zona com
 tabela em `SpawnTables.ZONES` (Orla, Mata dos Lobos, Pinheiral) e densidade acima de 0;
 quanto maior o valor, mais âncoras ficam. Ninhos e animais grandes ficam a 4+ tiles de
-trilha. Em Pedravale a camada está toda em 0 até a etapa 5 (o mapa pequeno usa os pontos
-fixos de lobos e animais).
+trilha. Em Pedravale a vila, os campos e as colinas estão em 0 (nada nasce ali).
 
 ## entidades.json
 
@@ -75,7 +74,17 @@ O que não é tile, com coordenadas `[x, z]`:
   baixo; o vizinho para onde sobe está 1 nível acima e o oposto no mesmo nível.
 - `casas`: `{"tile": [x, z], "fachada": "n" | "s" | "l" | "o"}` (canto superior esquerdo).
 - `aldeoes`: `{"tipo": "...", "casa": [x, z], "rota": [[x, z], ...]}` em tiles andáveis.
-- `ninhos_lobo`: em chão da floresta sem objeto (provisório, até o diretor de spawn).
+- `ninhos_lobo`: lobo de ponto fixo, em chão da floresta sem objeto. Pedravale não usa (os
+  lobos vêm do diretor de spawn); fica para o mapa de teste e para chefes.
+- `animais`: `{"especie": "...", "tile": [x, z]}`, animal de ponto fixo em tile andável. Mesmo
+  uso dos ninhos.
+
+## Pedravale (600 × 480)
+
+O primeiro blockout saiu de `tools/mapa/gerar_pedravale.py` (roteiro em
+`docs/design/regiao-inicial.md`); daqui em diante as camadas se editam à mão. Rodar o gerador
+de novo sobrescreve essas edições. O centro da vila (praça, casas, platô, lago) é o mapa
+antigo, que continua inteiro em `tests/fixtures/mapas/antigo/` como mapa dos testes de jogo.
 
 ## O que o compilador recusa
 

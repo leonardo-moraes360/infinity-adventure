@@ -1,6 +1,6 @@
 # Roteiro da região inicial: Pedravale e a floresta
 
-- **Status:** aprovado em 2026-12-03; ainda não implementado
+- **Status:** aprovado em 2026-12-03; blockout no jogo desde 2026-12-03 (ADR 0003, etapa 5)
 - **Base:** mapa atual em `src/shared/world_layout.gd` (main, 126177b), fauna em `src/shared/fauna.gd`,
   sistemas em `docs/design/sistemas-de-personagem.md`
 

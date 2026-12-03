@@ -17,6 +17,9 @@ extends Resource
 @export var house_facing: Dictionary = {}
 ## [tipo, casa: Vector2i, rota: Array[Vector2i]]
 @export var villagers: Array = []
+## Animais de ponto fixo: [espécie, tile: Vector2i]. O mapa novo usa o diretor de spawn;
+## ficam para o mapa de teste e para casos especiais (chefes).
+@export var animals: Array = []
 ## Âncoras do diretor de spawn, em triplas (x, z, categoria SpawnTables.Cat). Geradas pelo
 ## compilador (Poisson disk por categoria) a partir de zonas.png e densidade.png.
 @export var anchors: PackedInt32Array = PackedInt32Array()
@@ -35,7 +38,7 @@ func same_as(other: MapData) -> bool:
 	return (size == other.size and cells == other.cells and heights == other.heights
 		and zones == other.zones and density == other.density and stairs == other.stairs
 		and house_facing == other.house_facing and var_to_str(villagers) == var_to_str(other.villagers)
-		and anchors == other.anchors)
+		and var_to_str(animals) == var_to_str(other.animals) and anchors == other.anchors)
 
 
 func anchor_count() -> int:
