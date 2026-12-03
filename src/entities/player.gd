@@ -65,7 +65,6 @@ var _respawn_left: float = 0.0
 var _sprite: AnimatedSprite3D
 var _label: Label3D
 var _last_attack_seq: int = 0
-var _last_hp: int = -1
 var _attack_anim_left: float = 0.0
 var _step_left: float = 0.0
 var _last_sound_state: Dictionary = {}
@@ -482,7 +481,18 @@ func server_bind_skill(slot: int, id: String) -> String:
 
 
 ## Usa a skill do slot da barra na direção da mira. Retorna "" ou o motivo.
+## Servidor: true enquanto server_cast executa (o acerto da skill sai como SKILL).
+var _casting: bool = false
+
+
 func server_cast(slot: int, dir: Vector2) -> String:
+	_casting = true
+	var reason: String = _server_cast(slot, dir)
+	_casting = false
+	return reason
+
+
+func _server_cast(slot: int, dir: Vector2) -> String:
 	if slot < 0 or slot >= Skills.BAR_SIZE or stats.skill_bar[slot] == "":
 		return "vazio"
 	var id: String = stats.skill_bar[slot]
@@ -796,7 +806,11 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 		if fx.has("slow"):
 			st.apply(StatusEffects.Kind.LENTO, float(fx["slow"][1]), float(fx["slow"][0]))
 	last_hit_target = target
+	var hp_before: int = int(target.get("hp"))
 	var killed: bool = target.server_take_damage(damage, self)
+	var kind: int = int(fx.get("kind", HitEvent.Kind.SKILL if (_casting or fx.get("summon", false)) else HitEvent.Kind.BASICO))
+	CombatResolver.emit(self, target, hp_before - int(target.get("hp")), kind,
+		&"leve" if kind == HitEvent.Kind.BASICO else &"medio", killed)
 	if fx.has("lifesteal"):
 		stats.heal(damage * float(fx["lifesteal"]))
 	if not fx.get("summon", false):  # mordida do espírito não gasta a arma do dono
@@ -1583,11 +1597,15 @@ static func mitigate(amount: float, def_points: int) -> float:
 	return maxf(1.0, amount - def_points * DEFENSE_FACTOR)
 
 
-func server_take_damage(amount: float) -> void:
+## Aplica dano de inimigo (depois de defesa e escudo). Devolve o dano tirado da vida
+## (0 se invulnerável ou já caído). Chamado por CombatResolver, que gera o HitEvent.
+func server_take_damage(amount: float) -> int:
 	if stats.is_dead() or _invuln_left > 0.0:
-		return
+		return 0
 	_cancel_gather("Coleta interrompida pelo ataque.")
+	var hp_before: int = stats.hp
 	stats.take_damage(status.absorb(mitigate(amount, defense())))
+	var applied: int = hp_before - stats.hp
 	wear(Items.Slot.CABECA, 1)
 	wear(Items.Slot.CORPO, 1)
 	if stats.is_dead():
@@ -1604,6 +1622,7 @@ func server_take_damage(amount: float) -> void:
 		else:
 			notify("Você caiu! Voltando à vila... (equipamento desgastado)")
 	_publish_state()
+	return applied
 
 
 # --- Visual (cliente) ---------------------------------------------------------
@@ -1692,9 +1711,6 @@ func _update_visuals() -> void:
 	_sprite.visible = not is_dead()
 	_label.text = "J%d · %s Nv %d" % [peer_id, GameClasses.display_name(class_id()), int(state.get("level", 1))]
 	var hp: int = int(state.get("hp", 0))
-	if _last_hp >= 0 and hp < _last_hp:
-		FloatingText.spawn(self, "-%d" % (_last_hp - hp), Color(1, 0.4, 0.35))
-	_last_hp = hp
 	if attack_seq != _last_attack_seq:
 		_last_attack_seq = attack_seq
 		_play_attack_fx()
@@ -1763,5 +1779,4 @@ func _play_attack_fx() -> void:
 		var to: Vector3 = attack_target + Vector3(0, 0.4, 0)
 		Projectile.spawn(get_parent(), from, to, class_id(), pat["speed"])
 		hit_delay = Projectile.flight_time(from, to, pat["speed"])
-	var hit_at: Vector3 = attack_target
-	get_tree().create_timer(hit_delay).timeout.connect(func() -> void: Sfx.play(&"ataque_acerto", hit_at))
+	# O som do acerto vem só do acerto confirmado (CombatFeed → World._present_hit).

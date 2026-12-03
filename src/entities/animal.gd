@@ -219,8 +219,8 @@ func _tick_chase(delta: float) -> void:
 	if _attack_cd <= 0.0:
 		_attack_cd = _def["attack_cooldown"]
 		attack_seq += 1
-		if _target.has_method("server_take_damage"):
-			_target.server_take_damage(_def["damage"])
+		if _target is Player:
+			CombatResolver.mob_hits_player(self, _target, _def["damage"])
 
 
 func _wander(delta: float) -> void:
@@ -326,7 +326,6 @@ func _update_visuals() -> void:
 		_shown_mask = status_mask
 		_sprite.modulate = status_tint(status_mask)
 	if _last_hp >= 0 and hp < _last_hp:
-		FloatingText.spawn(self, "-%d" % (_last_hp - hp), Color(1, 0.9, 0.4))
 		var tween: Tween = create_tween()
 		_sprite.modulate = Color(1, 0.45, 0.45)
 		tween.tween_property(_sprite, "modulate", status_tint(status_mask), 0.2)
