@@ -27,3 +27,16 @@ static func resolve(frames: SpriteFrames, action: String, dir: int, legacy: Dict
 ## Indica se a sheet já segue o contrato de 8 direções.
 static func has_eight_directions(frames: SpriteFrames, action: String = "andar") -> bool:
 	return frames.has_animation(StringName("%s_s" % action))
+
+
+## Troca a animação do sprite. Se só mudou a direção (mesma ação), continua do mesmo
+## quadro: o bicho que vira enquanto anda não volta ao quadro 0 a cada curva.
+static func switch(sprite: AnimatedSprite3D, anim: StringName) -> void:
+	if sprite.animation == anim:
+		return
+	var same_action: bool = String(sprite.animation).get_slice("_", 0) == String(anim).get_slice("_", 0)
+	var frame: int = sprite.frame
+	var progress: float = sprite.frame_progress
+	sprite.play(anim)
+	if same_action and frame < sprite.sprite_frames.get_frame_count(anim):
+		sprite.set_frame_and_progress(frame, progress)
