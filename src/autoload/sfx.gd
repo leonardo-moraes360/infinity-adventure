@@ -30,6 +30,7 @@ var _voices: Array[AudioStreamPlayer3D] = []
 var _listener: AudioListener3D
 var _amb_players: Dictionary = {}  ## id -> AudioStreamPlayer
 var _amb_current: StringName = &""
+var _warned: Dictionary = {}  ## avisos já emitidos
 
 
 func _ready() -> void:
@@ -69,7 +70,7 @@ func play(id: StringName, at: Variant = null, volume_offset_db: float = 0.0) -> 
 	_ensure_loaded()
 	var def: Dictionary = _sfx.get(id, {})
 	if def.is_empty():
-		push_warning("Sfx: id desconhecido '%s'" % id)
+		_warn_once("Sfx: id desconhecido '%s'" % id)
 		return null
 	var now: float = Time.get_ticks_msec() / 1000.0
 	if now - float(_last_play.get(id, -100.0)) < float(MIN_GAP_BY_ID.get(id, MIN_GAP)):
@@ -116,7 +117,7 @@ func set_ambience(id: StringName) -> void:
 		return
 	_ensure_loaded()
 	if id != &"" and not _amb.has(id):
-		push_warning("Sfx: ambiente desconhecido '%s'" % id)
+		_warn_once("Sfx: ambiente desconhecido '%s'" % id)
 		return
 	if _amb_players.has(_amb_current):
 		var old: AudioStreamPlayer = _amb_players[_amb_current]
@@ -151,7 +152,7 @@ func attach_loop(parent: Node3D, id: StringName, at: Vector3) -> AudioStreamPlay
 		return null
 	_ensure_loaded()
 	if not _amb.has(id):
-		push_warning("Sfx: loop desconhecido '%s'" % id)
+		_warn_once("Sfx: loop desconhecido '%s'" % id)
 		return null
 	var p := AudioStreamPlayer3D.new()
 	p.stream = _amb[id]["stream"]
@@ -167,6 +168,13 @@ func attach_loop(parent: Node3D, id: StringName, at: Vector3) -> AudioStreamPlay
 
 
 # --- Interno -------------------------------------------------------------------
+
+## set_ambience roda a cada frame: sem isto, um id ausente inunda o terminal.
+func _warn_once(message: String) -> void:
+	if not _warned.has(message):
+		_warned[message] = true
+		push_warning(message)
+
 
 func _ensure_loaded() -> void:
 	if _loaded:
