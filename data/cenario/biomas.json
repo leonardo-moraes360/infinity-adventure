@@ -1,0 +1,21 @@
+{
+  "fonte": "design/gdd/cenario-e-mapa.md §3.1 (valores provisórios), §4.1, §4.2",
+  "r_mistura": 6,
+  "cicatriz": {"x0": 300, "x1": 580, "gama": 1.5},
+  "zonas": {
+    "0": {"nome": "fora", "tinta_chao": "#7a8a5a", "densidade_capim": 2.0, "chance_flor": 0.1,
+          "mistura_arvores": {"carvalho": 50, "pinheiro": 50}, "particulas": [], "cicatriz_min": 0.0, "clima_base": "limpo"},
+    "1": {"nome": "Vila de Pedravale", "tinta_chao": "#b8955c", "densidade_capim": 1.5, "chance_flor": 0.25,
+          "mistura_arvores": {"frutifera": 50, "carvalho": 50}, "particulas": ["poeira", "polen"], "cicatriz_min": 0.0, "clima_base": "limpo"},
+    "2": {"nome": "Orla das Raízes", "tinta_chao": "#7d8a52", "densidade_capim": 2.5, "chance_flor": 0.15,
+          "mistura_arvores": {"carvalho": 70, "pinheiro": 30}, "particulas": ["polen", "folhas"], "cicatriz_min": 0.0, "clima_base": "limpo"},
+    "3": {"nome": "Floresta das Bruxas", "tinta_chao": "#4e5f3c", "densidade_capim": 3.0, "chance_flor": 0.05,
+          "mistura_arvores": {"carvalho": 50, "pinheiro": 40, "seca": 10}, "particulas": ["folhas", "vaga_lume"], "cicatriz_min": 0.1, "clima_base": "neblina"},
+    "4": {"nome": "Pinheiral das Cinzas", "tinta_chao": "#837f6e", "densidade_capim": 1.0, "chance_flor": 0.0,
+          "mistura_arvores": {"pinheiro": 40, "seca": 35, "queimada": 25}, "particulas": ["cinza"], "cicatriz_min": 0.55, "clima_base": "cinza"},
+    "5": {"nome": "Campos e Rio Claro", "tinta_chao": "#bba467", "densidade_capim": 2.0, "chance_flor": 0.20,
+          "mistura_arvores": {"frutifera": 60, "salgueiro": 40}, "particulas": ["polen"], "cicatriz_min": 0.0, "clima_base": "limpo"},
+    "6": {"nome": "Colinas do Norte", "tinta_chao": "#8d8676", "densidade_capim": 1.0, "chance_flor": 0.05,
+          "mistura_arvores": {"pinheiro": 60, "seca": 40}, "particulas": ["poeira_pedra"], "cicatriz_min": 0.05, "clima_base": "vento"}
+  }
+}

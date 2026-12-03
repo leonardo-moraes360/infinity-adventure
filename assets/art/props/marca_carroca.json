@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 112,
+		"h": 72
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 112,
+			"h": 72,
+			"duration": 140
+		}
+	],
+	"image": "marca_carroca.png",
+	"scale": 1,
+	"size": {
+		"w": 112,
+		"h": 72
+	},
+	"tags": [],
+	"pivot": {
+		"x": 56,
+		"y": 66
+	},
+	"pixelsPerUnit": 64
+}

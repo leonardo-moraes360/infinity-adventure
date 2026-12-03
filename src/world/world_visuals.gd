@@ -44,6 +44,14 @@ const PROP_SPRITES: Dictionary = {
 	"M": ["personagens/mestre_de_classes.png"],
 }
 
+## Sprite de cada marca de marcas.png (ADR-0003 adendo A); provisórios de tools/art/marcas.py.
+const MARK_SPRITES: Dictionary = {
+	"estaca": "props/marca_estaca.png", "carroca": "props/marca_carroca.png",
+	"cerca_espinho": "props/marca_cerca_espinho.png", "cratera": "props/marca_cratera.png",
+	"estandarte": "props/marca_estandarte.png", "torre_vigia": "props/marca_torre_vigia.png",
+	"pinheiro_gigante": "props/marca_pinheiro_gigante.png",
+}
+
 ## Anel de cenário fora do mapa (em tiles), só visual: a câmera em perspectiva vê
 ## longe para o fundo (norte) e pouco para a frente (sul). Fora do mapa nada é andável.
 const BORDER_NORTH: int = 18
@@ -305,6 +313,10 @@ static func _build_props(world: Node3D, tiles: Rect2i) -> void:
 				props.add_child(house)
 				_decorate_house(props, house, absi(hash(Vector2i(x, z))))
 				_lantern(props, house.position + house.basis * House3D.LANTERN_LOCAL)
+			elif WorldLayout.data().mark_at(x, z) != "" and MARK_SPRITES.has(WorldLayout.data().mark_at(x, z)):
+				var mpng: String = ART + MARK_SPRITES[WorldLayout.data().mark_at(x, z)]
+				if SpriteSheet.exists(mpng):
+					_sprite(props, mpng, at)
 			elif PROP_SPRITES.has(ch):
 				var candidates: Array = PROP_SPRITES[ch].map(func(p: String) -> String: return ART + p)
 				var png: String = SpriteSheet.first_existing(candidates)
@@ -336,7 +348,7 @@ static func _build_border_trees(parent: Node3D, tiles: Rect2i) -> void:
 			var h: int = absi(hash(Vector2i(x * 7, z * 13)))
 			if dist < 2 or h % 100 >= mini(20 + dist * 5, 60):
 				continue
-			var png: String = pine if cx >= 23 or h % 3 == 0 else oak
+			var png: String = pine if Biomes.tree_for(WorldLayout.zone(cx, cz), h) == "pinheiro" else oak  # mistura da zona
 			var sprite: Sprite3D = SpriteSheet.make_billboard(variant(png, x, z))
 			sprite.position = WorldLayout.cell_center(x, z) + Vector3(float(h % 7) / 10.0 - 0.3, 0, float(h / 7 % 7) / 10.0 - 0.3)
 			if dist > 4:

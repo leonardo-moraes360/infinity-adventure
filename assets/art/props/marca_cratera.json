@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 96,
+		"h": 40
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 96,
+			"h": 40,
+			"duration": 140
+		}
+	],
+	"image": "marca_cratera.png",
+	"scale": 1,
+	"size": {
+		"w": 96,
+		"h": 40
+	},
+	"tags": [],
+	"pivot": {
+		"x": 48,
+		"y": 30
+	},
+	"pixelsPerUnit": 64
+}

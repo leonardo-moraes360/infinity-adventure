@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 192,
+		"h": 320
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 192,
+			"h": 320,
+			"duration": 140
+		}
+	],
+	"image": "marca_pinheiro_gigante.png",
+	"scale": 1,
+	"size": {
+		"w": 192,
+		"h": 320
+	},
+	"tags": [],
+	"pivot": {
+		"x": 96,
+		"y": 298
+	},
+	"pixelsPerUnit": 64
+}
