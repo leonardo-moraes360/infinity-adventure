@@ -18,6 +18,10 @@ var hp: float = 0.0
 var mana: float = 0.0
 var stamina: float = 0.0
 var gold: int = 0
+## Exposição (a Queima) de quem nasceu sem Graça: 0 a Exposure.MAX. Ver Exposure.
+var exposure: float = 0.0
+## Queimado: chegou ao máximo de Exposição e ainda não baixou de Exposure.RECOVER_BELOW.
+var burned: bool = false
 ## Aparência (Appearance) e se a criação já foi feita (D2, D18).
 var appearance: Dictionary = Appearance.default_look()
 var customized: bool = false
@@ -35,7 +39,7 @@ func _init() -> void:
 
 
 func max_hp() -> int:
-	return GameClasses.max_hp(class_id, level)
+	return floori(GameClasses.max_hp(class_id, level) * Exposure.hp_factor(burned))
 
 
 func max_mana() -> int:
@@ -43,7 +47,9 @@ func max_mana() -> int:
 
 
 func max_stamina() -> int:
-	return GameClasses.max_resource(class_id, level) if GameClasses.uses_stamina(class_id) else 0
+	if not GameClasses.uses_stamina(class_id):
+		return 0
+	return floori(GameClasses.max_resource(class_id, level) * Exposure.stamina_factor(exposure))
 
 
 func is_dead() -> bool:
@@ -66,6 +72,8 @@ func tick(delta: float, regen_stamina: bool = true) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if is_dead():
 		return
+	if exposure > 0.0:
+		_set_exposure(Exposure.after_decay(exposure, delta))
 	hp = minf(max_hp(), hp + GameClasses.HP_REGEN * delta)
 	mana = minf(max_mana(), mana + GameClasses.MANA_REGEN * delta)
 	if regen_stamina:
@@ -74,6 +82,36 @@ func tick(delta: float, regen_stamina: bool = true) -> void:
 
 func take_damage(amount: float) -> void:
 	hp = maxf(0.0, hp - amount)
+
+
+## Morte: quem nasceu sem Graça ganha Exposição. Retorna quanto ganhou.
+func on_death() -> float:
+	if has_grace():
+		return 0.0
+	var before: float = exposure
+	_set_exposure(Exposure.after_death(exposure))
+	progressed.emit()
+	return exposure - before
+
+
+## Trata a Exposição com o ouro que der (Exposure.TREAT_PRICE_PER_POINT por ponto).
+## Retorna quantos pontos tratou (0 se não havia o que tratar ou faltou ouro).
+func treat_exposure() -> int:
+	var points: int = mini(Exposure.treat_points(exposure), gold / Exposure.TREAT_PRICE_PER_POINT)
+	if points <= 0:
+		return 0
+	gold -= points * Exposure.TREAT_PRICE_PER_POINT
+	_set_exposure(maxf(0.0, exposure - points))
+	progressed.emit()
+	return points
+
+
+## Muda a Exposição, atualiza o estado Queimado e corta vida e estamina aos máximos novos.
+func _set_exposure(value: float) -> void:
+	exposure = clampf(value, 0.0, Exposure.MAX)
+	burned = Exposure.burned_after(exposure, burned)
+	hp = minf(hp, max_hp())
+	stamina = minf(stamina, max_stamina())
 
 
 func heal(amount: float) -> void:
@@ -223,6 +261,9 @@ func to_dict() -> Dictionary:
 		"stamina": int(stamina),
 		"max_stamina": max_stamina(),
 		"potion_cd": snappedf(potion_cooldown, 0.1),
+		"graca": has_grace(),
+		"exposicao": int(ceil(exposure)),
+		"queimado": burned,
 		"aparencia": appearance.duplicate(),
 		"sexo": appearance["sexo"],
 		"criado": customized,
@@ -299,6 +340,8 @@ func to_save() -> Dictionary:
 		"mana": mana,
 		"stamina": stamina,
 		"gold": gold,
+		"exposure": exposure,
+		"burned": 1 if burned else 0,
 		"appearance_json": JSON.stringify(appearance),
 		"customized": 1 if customized else 0,
 		"skills_json": JSON.stringify(skills),
@@ -313,6 +356,8 @@ func apply_save(data: Dictionary) -> void:
 		class_id = GameClasses.Id.VAGANTE
 	level = clampi(int(data.get("level", level)), 1, Progression.MAX_LEVEL)
 	xp = clampi(int(data.get("xp", xp)), 0, maxi(0, Progression.xp_to_next(level) - 1))
+	exposure = 0.0 if has_grace() else clampf(float(data.get("exposure", 0.0)), 0.0, Exposure.MAX)
+	burned = int(data.get("burned", 0)) != 0 and Exposure.burned_after(exposure, true)
 	hp = clampf(float(data.get("hp", hp)), 0.0, max_hp())
 	mana = clampf(float(data.get("mana", mana)), 0.0, max_mana())
 	stamina = clampf(float(data.get("stamina", stamina)), 0.0, max_stamina())

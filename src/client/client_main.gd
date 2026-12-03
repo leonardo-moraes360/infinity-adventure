@@ -234,6 +234,10 @@ func _interact() -> void:
 			Sfx.play(&"ui_abrir")
 			hud.show_message(villager.next_line())
 			creation_window.open(p.state.get("aparencia", {}), true, p.gold)
+		elif villager and villager.kind == "curandeira":
+			Sfx.play(&"ui_notificacao")
+			hud.show_message(villager.next_line())
+			p.rpc_treat_exposure.rpc_id(1)
 		elif villager and villager.kind == "ferreiro":
 			Sfx.play(&"ui_abrir")
 			hud.show_message(villager.next_line())
@@ -324,7 +328,8 @@ func _smoke_check(delta: float) -> void:
 ## classe N; com Graça, ou se N for classe com Graça, nasce Vagante com Graça antes);
 ## --inventory-demo abre o inventário com alguns materiais; --loot-demo põe itens no chão;
 ## --repair-demo abre o conserto do ferreiro com equipamento gasto; --equip-demo=<item> equipa;
-## --look-demo=sexo,cabelo,cor_cabelo,pele,olhos aplica uma aparência.
+## --look-demo=sexo,cabelo,cor_cabelo,pele,olhos aplica uma aparência;
+## --exposicao-demo=N soma a Exposição de N mortes.
 var _shot_setup: bool = false
 
 
@@ -392,6 +397,11 @@ func _screenshot_check(delta: float) -> void:
 					_bound_player.server_skill_up(id)
 			_bound_player.server_cast(3, Vector2(2, 0))
 			skill_book.toggle()
+		var demo_deaths: String = _arg_value("--exposicao-demo=")  # morre N vezes (Exposição)
+		if demo_deaths.is_valid_int():
+			for i: int in demo_deaths.to_int():
+				_bound_player.stats.on_death()
+			_bound_player.stats.refill()
 		var demo_gear: String = _arg_value("--equip-demo=")  # equipa um item (ex.: machado_ferro)
 		if Items.is_gear(demo_gear):
 			_bound_player.server_give_item(demo_gear, 1, Items.new_gear(demo_gear)["data"])

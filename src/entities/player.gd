@@ -190,6 +190,13 @@ func rpc_customize(look: Dictionary, grace: bool = false) -> void:
 		server_customize(look, grace)
 
 
+## Tratar a Exposição com a curandeira.
+@rpc("any_peer", "call_local", "reliable")
+func rpc_treat_exposure() -> void:
+	if _from_owner():
+		server_treat_exposure()
+
+
 ## Conserto no ferreiro. container: 0 inventário, 1 equipamento; slot -1 = tudo.
 @rpc("any_peer", "call_local", "reliable")
 func rpc_repair(container: int, slot: int) -> void:
@@ -935,6 +942,34 @@ func server_customize(look: Dictionary, grace: bool = false) -> String:
 	return ""
 
 
+## Trata a Exposição com a curandeira, com o ouro que houver. Retorna "" ou o motivo.
+func server_treat_exposure() -> String:
+	var reason: String = ""
+	if not near_villager_kind("curandeira"):
+		reason = "Procure a curandeira da vila."
+	elif stats.has_grace():
+		reason = "Curandeira: Você nasceu com Graça. A Corrente não deixa marca em você."
+	elif Exposure.treat_points(stats.exposure) <= 0:
+		reason = "Curandeira: Não há Queima em você. Volte se a mata te ferir."
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	var price: int = Exposure.treat_price(stats.exposure)
+	var points: int = stats.treat_exposure()
+	if points <= 0:
+		notify("Curandeira: O tratamento custa %d de ouro por ponto (tudo: %d). Você tem %d." \
+			% [Exposure.TREAT_PRICE_PER_POINT, price, stats.gold])
+		cue(&"ui_erro")
+		return "sem ouro"
+	notify("Curandeira: Pronto, tirei %d de Exposição (%d de ouro). Restam %d." \
+		% [points, points * Exposure.TREAT_PRICE_PER_POINT, ceili(stats.exposure)])
+	cue(&"pocao_beber")
+	_publish_state()
+	send_inventory()  # o ouro aparece no inventário
+	return ""
+
+
 ## Lê um livro de skill especial (D14): consome o livro e a skill fica no personagem.
 func server_read_book(slot: int, skill_id: String) -> String:
 	if int(stats.skills.get(skill_id, 0)) > 0:
@@ -1216,7 +1251,13 @@ func server_take_damage(amount: float) -> void:
 			var it: Variant = equipment.slots[eq]
 			if it != null:
 				wear(eq, ceili(Items.max_durability(it["def"]) * Items.DEATH_WEAR))
-		notify("Você caiu! Voltando à vila... (equipamento desgastado)")
+		var exposed: float = stats.on_death()
+		if exposed > 0.0:
+			notify("Você caiu! Voltando à vila... (equipamento desgastado, Exposição %d)" % ceili(stats.exposure))
+			if stats.burned:
+				notify("A Queima tomou seu corpo. Procure a curandeira da vila.")
+		else:
+			notify("Você caiu! Voltando à vila... (equipamento desgastado)")
 	_publish_state()
 
 

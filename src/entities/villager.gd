@@ -25,6 +25,10 @@ const KINDS: Dictionary = {
 		"Guarda: A trilha a leste leva à Mata dos Lobos. Vá preparado.",
 		"Guarda: Fique na vila se estiver ferido. Aqui os lobos não entram.",
 		"Guarda: Fale com o Mestre de Classes quando ficar mais forte."]],
+	"curandeira": ["aldeao_curandeira", "Curandeira Ilsa", [
+		"Ilsa: Quem nasce sem Graça e cai muitas vezes acaba marcado pela Queima.",
+		"Ilsa: Traga ouro e eu tiro a Exposição do seu corpo, ponto a ponto.",
+		"Ilsa: Do campo de batalha ainda chegam feridos. Nem todos voltam inteiros."]],
 	"crianca": ["aldeao_crianca", "Lia", [
 		"Lia: Você é um aventureiro de verdade?",
 		"Lia: Quando crescer vou ser maga!",

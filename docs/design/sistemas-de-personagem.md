@@ -263,6 +263,19 @@ descartadas e as implicações para o servidor autoritativo.
   vira algo."; concordou com o caminho travado e com os níveis das skills. Números das magias
   básicas são provisórios.
 
+### D22. Exposição (a Queima) de quem nasceu sem Graça (aprovado em 2026-12-03)
+
+- Escala de 0 a 100. Cada morte soma 10; cai 1 ponto por minuto vivo (caído não cai).
+- A partir de 50 (**Exposto**): estamina máxima -10%.
+- Em 100 fica **Queimado**: vida máxima -25% até a Exposição baixar de 75.
+- A **Curandeira Ilsa**, na praça de Pedravale, trata por 5 de ouro por ponto, com o ouro que
+  o jogador tiver. Quem nasceu com Graça não acumula Exposição.
+- O HUD mostra "Exposição N (Estável/Exposto/Queimado)" ao lado da classe quando há Exposição.
+- Implementação: lógica pura em `src/shared/exposure.gd`; estado em `CharacterStats`
+  (`exposure`, `burned`), gravado no banco (migração 8). A curandeira usa a arte da camponesa
+  até ter a própria (`assets/art/personagens/aldeao_curandeira.png`).
+- Leonardo concordou com os números em 2026-12-03 ("Concordo").
+
 ## Pendências
 
 - A definir na implementação: quantas cargas e tempos dos pontos de coleta, curva de XP dos

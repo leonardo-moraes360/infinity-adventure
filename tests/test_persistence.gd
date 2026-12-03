@@ -63,6 +63,8 @@ func test_migracao_7_manda_personagens_do_mapa_antigo_para_a_praca() -> void:
 	var s: Store = _open()
 	var acc: int = s.create_account("Dora", PackedByteArray([1]), PackedByteArray([2]), 10)
 	s.create_character(acc, "Dora", _sample())
+	for col: String in ["exposure", "burned"]:  # volta ao formato da versão 6 (colunas da 8)
+		s._db.query("ALTER TABLE character DROP COLUMN %s" % col)
 	s.transaction(func() -> bool: return s._db.query("UPDATE schema_version SET version = 6"))
 	s.close()
 	s = _open()

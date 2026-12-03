@@ -167,6 +167,11 @@
       "rota": []
     },
     {
+      "tipo": "curandeira",
+      "casa": [80, 212],
+      "rota": []
+    },
+    {
       "tipo": "crianca",
       "casa": [82, 216],
       "rota": []
