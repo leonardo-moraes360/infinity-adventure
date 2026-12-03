@@ -12,6 +12,12 @@ const AnimalScene: PackedScene = preload("res://scenes/entities/animal.tscn")
 const VillagerScene: PackedScene = preload("res://scenes/entities/villager.tscn")
 const GroundItemScene: PackedScene = preload("res://scenes/entities/ground_item.tscn")
 
+## Hit-stop pela metade acima deste RTT próprio (habilidades §5).
+const HITSTOP_HALF_RTT_MS: float = 150.0
+## Tremor de câmera: golpe que tira pelo menos isto da vida (habilidades §3.3 item 6).
+const CAMERA_SHAKE_HP_RATIO: float = 0.15
+const CAMERA_SHAKE_M: float = 0.04
+
 ## Força a criação dos visuais mesmo sem janela (usado em testes headless).
 static var force_visuals: bool = false
 
@@ -139,6 +145,48 @@ func _present_hit(evt: Dictionary) -> void:
 	var shown: Node3D = target if target and target.is_inside_tree() else null
 	FloatingText.pop(kind, int(evt["damage"]), _max_hp_of(target), shown, monsters, evt["pos"])
 	HitSound.play(evt, _max_hp_of(target), get_player(multiplayer.get_unique_id()))
+	_animate_hit(evt, target)
+
+
+## Hit-stop, vibração, flash e recuo no motor (story animacao/003); só com acerto
+## confirmado, um hit-stop por (atacante, ação) com o maior valor.
+func _animate_hit(evt: Dictionary, target: Node3D) -> void:
+	if int(evt["flags"]) & HitEvent.FLAG_ESQUIVOU:
+		return
+	var hs: float = int(evt["hitstop_ms"]) / 1000.0
+	if _own_rtt_ms() > HITSTOP_HALF_RTT_MS:
+		hs *= 0.5  # rede ruim: hit-stop pela metade para não parecer travado
+	var weight: int = 2 if int(evt["hitstop_ms"]) >= 100 else (1 if int(evt["hitstop_ms"]) >= 70 else 0)
+	var attacker: Node3D = evt.get("attacker_node")
+	var key: String = "%s|%d" % [String(evt["attacker"].get("name", "")), int(evt["action_seq"])]
+	if attacker and attacker.get("anim") is SpriteMotion:
+		(attacker.get("anim") as SpriteMotion).hit_as_attacker(hs, key)
+	if target and target.get("anim") is SpriteMotion:
+		var from: Vector3 = target.position - (attacker.position if attacker else evt["pos"])
+		(target.get("anim") as SpriteMotion).hit_as_target(hs, weight, from, key)
+	var me: Player = get_player(multiplayer.get_unique_id())
+	if me and target == me and weight >= 2 and int(evt["damage"]) >= CAMERA_SHAKE_HP_RATIO * _max_hp_of(me):
+		_shake_camera()
+
+
+## Tremor leve de câmera: só o jogador local, só em hit-stop pesado e golpe forte.
+func _shake_camera() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var tw: Tween = cam.create_tween()
+	for i: int in 4:
+		tw.tween_property(cam, "h_offset", CAMERA_SHAKE_M * (1.0 if i % 2 == 0 else -1.0), 0.03)
+	tw.tween_property(cam, "h_offset", 0.0, 0.03)
+
+
+func _own_rtt_ms() -> float:
+	var peer: MultiplayerPeer = multiplayer.multiplayer_peer
+	if peer is ENetMultiplayerPeer and not multiplayer.is_server():
+		var server: ENetPacketPeer = (peer as ENetMultiplayerPeer).get_peer(1)
+		if server:
+			return server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+	return 0.0
 
 
 ## Vida máxima do alvo, para o tamanho do número (F2 da UX); 0 = desconhecida.
