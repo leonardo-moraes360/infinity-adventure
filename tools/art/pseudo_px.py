@@ -48,7 +48,7 @@ CONTORNO = "#17100f"  # quase preto quente, como nas referências de pixel art
 TEXTURAS = {
 	"cabelo": "fios",
 	"lona": "faixa",
-	"tinta_vermelha": "lasca",
+	"tinta_vermelha": "lasca", "malha": "anel",
 }
 
 
@@ -126,7 +126,13 @@ def _lasca(Pm):
 	return np.where(h > 0.7, 3, np.where(h < -0.8, -1, 0))
 
 
-FUNCS = {"trama": _trama, "fios": _fios, "veio": _veio, "grao": _grao, "faixa": _faixa, "lasca": _lasca}
+def _anel(Pm):
+	# cota de malha: fileiras de elos alternadas (~0,6 unidade)
+	f = np.sin(Pm[:, 1] * 5.2) * np.sin((Pm[:, 0] + Pm[:, 2]) * 5.2 + np.floor(Pm[:, 1] * 1.65) * 1.57)
+	return np.where(f > 0.3, -1, np.where(f < -0.4, 1, 0))
+
+
+FUNCS = {"trama": _trama, "fios": _fios, "veio": _veio, "grao": _grao, "faixa": _faixa, "lasca": _lasca, "anel": _anel}
 LAMA_ATE = 16.0  # altura (unidades de modelo) até onde barro e poeira escurecem a roupa
 BAYER = np.array([[0, 2], [3, 1]]) / 4.0
 DITHER = 0.0  # referências de pixel art (ref5, ref6): planos limpos, sem dithering
@@ -213,12 +219,19 @@ def arma_chave(c):
 # parado em contraposto: peso na perna direita, esquerda solta com o joelho dobrado à frente
 PARADO = (-7.0, 16.0, 2.0, 3.0, -0.5, None)
 
-CABECA = {"cranio", "mandibula", "nariz", "orelha", "cabelo", "mechas", "tira", "aro_oculos", "lente"}
+CABECA_CORPO = {"cranio", "mandibula", "nariz", "orelha"}
 BRACO = ("deltoide", "braco", "antebraco", "mao")
 ANTEBRACO = {"antebraco", "mao"}
-ARMA = {"cabo", "cinta", "cabeca_clava", "cravo"}
-TRONCO = CABECA | set(BRACO) | ARMA | {"pescoco", "peito", "busto", "cintura", "trapezio", "gola", "lapela",
-	"ombreira", "rebite", "peitoral", "arreio", "fivela_peito", "capote"}
+ARMA = {"cabo", "cinta", "cabeca_clava", "cravo"}  # clava do Vagante (mão direita)
+# o que fica com o quadril no contraposto; o resto gira com o tronco
+QUADRIL = {"pelve", "cinto", "fivela", "cartucheira", "tampa", "acumulador", "aro", "janela", "mascara", "filtro",
+	"coxa", "joelho", "canela", "bota", "sola", "cano", "joelheira", "manto", "saia", "barra", "tassete", "avental_med"}
+
+
+def segura(b: R.Boneco, lado: int, desde: int):
+	"""Marca as peças adicionadas desde o índice `desde` como presas à mão `lado`."""
+	for p in b.pecas[desde:]:
+		p.lado = lado
 
 
 def _mover(p, **kw):
@@ -230,43 +243,51 @@ def _mover(p, **kw):
 		p.pintura = R.transformed(p.pintura, **kw)
 
 
-def relaxar(b: R.Boneco, k: float = 1.0, forca: float = 1.0):
+def relaxar(b: R.Boneco, k: float = 1.0, forca: float = 1.0, mao_quadril: bool = True):
 	"""Tira a rigidez do manequim: cotovelos dobrados, braços junto ao corpo, tronco
-	girado e inclinado contra o quadril (contraposto) e cabeça levemente virada."""
+	girado e inclinado contra o quadril (contraposto) e cabeça levemente virada.
+	mao_quadril: no parado, a mão esquerda vazia apoia no cinto."""
 	vistos: dict[str, int] = {}
 	for p in b.pecas:
-		lado = None
-		if p.nome in BRACO:
+		lado = getattr(p, "lado", None)
+		preso = lado is not None
+		if p.nome in BRACO and not preso:
 			lado = 1 if vistos.get(p.nome, 0) == 0 else -1
 			vistos[p.nome] = vistos.get(p.nome, 0) + 1
-		elif p.nome in ARMA:
-			lado = -1
+		elif p.nome in ARMA and not preso:
+			lado, preso = -1, True
 		if lado is not None:
 			sx = 9.2 * lado
-			mao_no_quadril = lado == 1 and forca >= 1.0
-			if p.nome in ANTEBRACO or p.nome in ARMA:
-				if mao_no_quadril:  # parado: mão esquerda apoiada no cinto, cotovelo para fora
+			no_quadril = mao_quadril and lado == 1 and forca >= 1.0
+			if p.nome in ANTEBRACO or preso:
+				if no_quadril:  # parado: mão esquerda apoiada no cinto, cotovelo para fora
 					_mover(p, pivot=(sx * 1.06, 53.5 * k, 0.2), rot_z=-62.0, rot_x=-14.0)
 				else:
 					dobra = (-22.0 if lado == 1 else -14.0) * forca
 					_mover(p, pivot=(sx * 1.06, 53.5 * k, 0.2), rot_x=dobra)
-			abre = 18.0 if mao_no_quadril else 3.5 * lado * forca
+			abre = 18.0 if no_quadril else 3.5 * lado * forca
 			_mover(p, pivot=(sx, 68.0 * k, 0.0), rot_z=abre, rot_x=-4.0 * forca)
-		if p.nome in TRONCO:
+		if p.nome not in QUADRIL:
 			_mover(p, pivot=(0.0, 44.0 * k, 0.0), rot_z=-2.5 * forca, rot_y=7.0 * forca, rot_x=4.0)  # ombros caídos à frente
-		if p.nome in CABECA:
+		if p.nome in CABECA_CORPO or (p.camada == "cabeca" and not preso):
 			_mover(p, pivot=(0.0, 71.0 * k, 0.0), rot_z=4.0 * forca, rot_y=-10.0 * forca, rot_x=1.5)  # cabeça um pouco baixa
 
 
-def montar(pose, sexo="m"):
+def montar(pose, sexo="m", classe="vagante"):
 	b = R.Boneco(fusao=1.2)
-	c = roupa_vagante_diesel(b, sexo, pose)
-	P.cabeca_cabelo_curto(c)
-	oculos(c)
-	arma_chave(c)
+	parado = pose[5] is None and pose == PARADO
+	if classe == "vagante":
+		c = roupa_vagante_diesel(b, sexo, pose)
+		P.cabeca_cabelo_curto(c)
+		oculos(c)
+		arma_chave(c)
+		quadril = True
+	else:
+		import classes_diesel as CD
+		c, quadril = CD.montar(b, classe, sexo, pose)
 	b.camada_atual = "corpo"
 	# na caminhada o balanço já solta o corpo: metade da torção
-	relaxar(b, c.k, 1.0 if pose[5] is None and pose == PARADO else 0.5)
+	relaxar(b, c.k, 1.0 if parado else 0.5, quadril)
 	return b
 
 
@@ -338,8 +359,10 @@ def normal_map(r: R.Render, rgba: np.ndarray) -> np.ndarray:
 
 
 def quadro(args):
-	ang, pose = args
-	b = montar(pose)
+	ang, pose = args[:2]
+	classe = args[2] if len(args) > 2 else "vagante"
+	sexo = args[3] if len(args) > 3 else "m"
+	b = montar(pose, sexo, classe)
 	r = R.render(b, ang, W, H, BASE_Y, escala=FATOR, elevacao=P.ELEV, limiares=LIMIARES,
 		ao_forca=0.8, luz_pintada=LUZ_FORMA, alcance=40.0 * FATOR, passo=0.25 * FATOR)
 	cor = compor(r, b, rampas())
