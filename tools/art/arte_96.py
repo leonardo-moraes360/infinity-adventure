@@ -44,6 +44,10 @@ def renderizar(spec):
 		import personagens as P
 		img, r = P.quadro(*spec[1:])
 		return R.para_rgba(img), R.normal_map(r, img)
+	if kind == "esguio":
+		import manequim as Mq
+		img, r = Mq.quadro(*spec[1:])
+		return R.para_rgba(img), R.normal_map(r, img)
 	if kind == "lobo":
 		import monstros as M
 		ang, (bal, bob, at) = spec[1:]
@@ -95,13 +99,21 @@ def planejar(grupos):
 			for arma in g.split(":", 1)[1].split(","):
 				for sexo in ("m", "f"):
 					plano.append(_sheet(f"{arma}_{sexo}", f"personagens/arma/{arma}_{sexo}.png", P.tarefas("arma", arma, sexo), piv))
+	if "esguio" in grupos:  # proposta de corpo esguio (teste): assets/art/personagens/esguio/
+		import manequim as Mq
+		piv_e = (Mq.W // 2, Mq.BASE_Y)
+		for sexo in ("m", "f"):
+			cab = "cabelo_curto" if sexo == "m" else "cabelo_longo"
+			for tipo, nome in (("corpo", "vagante"), ("arma", "porrete"), ("cabeca", cab)):
+				tags = [(t, [("esguio",) + spec for spec in lst]) for t, lst in Mq.tarefas(tipo, sexo)]
+				plano.append(_sheet(f"esguio_{nome}_{sexo}", f"personagens/esguio/{tipo}/{nome}_{sexo}.png", tags, piv_e))
 	if "npcs" in grupos:
 		for npc in P.NPCS:
 			item, specs = _sheet(npc, f"personagens/{npc}.png", P.tarefas("npc", npc), piv)
 			if npc == "mestre_de_classes":  # parado olhando para s
 				item.tags, specs = [], specs[:1]
 			plano.append((item, specs))
-	plano = [(it, [s if s[0] in ("pers", "lobo", "animal", "prop", "casa") else ("pers",) + s for s in sp]) for it, sp in plano]
+	plano = [(it, [s if s[0] in ("pers", "lobo", "animal", "prop", "casa", "esguio") else ("pers",) + s for s in sp]) for it, sp in plano]
 	if "lobo" in grupos:
 		tags = []
 		for acao, poses in (("andar", M.ANDAR), ("atacar", M.ATACAR)):
