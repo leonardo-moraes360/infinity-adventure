@@ -174,9 +174,8 @@ func _start_bite(to_target: Vector3) -> void:
 	attack.start(WINDUP, Vector2(to_target.x, to_target.z).normalized(),
 		func() -> void: _attack_cd = ATTACK_COOLDOWN,
 		func() -> void:
-			if is_instance_valid(target) and not is_dead() and not target.stats.is_dead() \
-					and MobAttack.in_reach(Vector2(target.position.x - position.x, target.position.z - position.z).length(), ATTACK_RANGE):
-				CombatResolver.mob_hits_player(self, target, DAMAGE))
+			if is_instance_valid(target) and not is_dead():
+				target.server_incoming_bite(self, DAMAGE, ATTACK_RANGE))
 	action = attack.packed()
 
 

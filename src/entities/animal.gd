@@ -245,9 +245,8 @@ func _tick_chase(delta: float) -> void:
 		attack.start(float(_def.get("windup", Fauna.DEFAULT_WINDUP)), Vector2(to_target.x, to_target.z).normalized(),
 			func() -> void: _attack_cd = _def["attack_cooldown"],
 			func() -> void:
-				if is_instance_valid(target) and not is_dead() and not target.stats.is_dead() \
-						and MobAttack.in_reach(Vector2(target.position.x - position.x, target.position.z - position.z).length(), float(_def["attack_range"])):
-					CombatResolver.mob_hits_player(self, target, _def["damage"]))
+				if is_instance_valid(target) and not is_dead():
+					target.server_incoming_bite(self, _def["damage"], float(_def["attack_range"])))
 		action = attack.packed()
 
 

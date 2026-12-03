@@ -5,8 +5,10 @@ extends RefCounted
 
 
 ## Mordida de lobo ou animal num jogador. Devolve o dano aplicado (0 se não pegou).
-static func mob_hits_player(mob: Node3D, player: Player, amount: float) -> int:
-	var applied: int = player.server_take_damage(amount)
+## `checked_at_e`: a invulnerabilidade já foi testada no tick do fim do preparo (esquiva
+## compensada); o i-frame de agora não conta.
+static func mob_hits_player(mob: Node3D, player: Player, amount: float, checked_at_e: bool = false) -> int:
+	var applied: int = player.server_take_damage(amount, checked_at_e)
 	if applied > 0:
 		emit(mob, player, applied, HitEvent.Kind.INIMIGO, &"leve", player.stats.is_dead(),
 			1.0, 1.0, {}, material_of(mob))
@@ -16,7 +18,7 @@ static func mob_hits_player(mob: Node3D, player: Player, amount: float) -> int:
 ## Monta e entrega o evento de um dano já aplicado.
 static func emit(attacker: Node3D, target: Node3D, damage: int, kind: int,
 		weight: StringName = &"leve", killed: bool = false, m: float = 1.0, e: float = 1.0,
-		push: Dictionary = {}, material: int = -1) -> Dictionary:
+		push: Dictionary = {}, material: int = -1, extra_flags: int = 0) -> Dictionary:
 	var world: World = World.find(target)
 	if world == null:
 		return {}
@@ -31,7 +33,7 @@ static func emit(attacker: Node3D, target: Node3D, damage: int, kind: int,
 		"pos": target.position,
 		"knockback": push.get("vec", Vector2.ZERO),
 		"hitstop_ms": Combat.hitstop_ms(m, e, weight),
-		"flags": (HitEvent.FLAG_ABATE if killed else 0) | (HitEvent.FLAG_PAREDE if push.get("wall", false) else 0),
+		"flags": (HitEvent.FLAG_ABATE if killed else 0) | (HitEvent.FLAG_PAREDE if push.get("wall", false) else 0) | extra_flags,
 	}
 	world.combat_feed.server_emit(evt, attacker, target)
 	return evt

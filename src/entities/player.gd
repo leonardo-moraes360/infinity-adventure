@@ -71,6 +71,12 @@ var _view: ActionView = ActionView.new()
 var _pending_fx: Array = []
 ## Servidor: último view_tick mandado pelo dono (esquiva compensada, story combate/006).
 var last_view_tick: int = 0
+## Servidor: view_tick do comando de Rolamento em execução.
+var _roll_view_tick: int = 0
+## Servidor: histórico curto, i-frames de Rolamento e mordidas pendentes (ADR-0004 decisão 6).
+var dodge: DodgeHistory = DodgeHistory.new()
+## Testes: RTT fixo em ms (< 0 = medir no ENetPacketPeer).
+var rtt_override_ms: float = -1.0
 var _attack_anim_left: float = 0.0
 var _step_left: float = 0.0
 var _last_sound_state: Dictionary = {}
@@ -331,6 +337,9 @@ var _gather: Dictionary = {}
 func _server_tick(delta: float) -> void:
 	actions.advance()
 	_sync_action()
+	dodge.record(actions.tick, position, _invuln_left > 0.0)
+	for hit: Dictionary in dodge.due(actions.tick):
+		_resolve_bite(hit)
 	_invuln_left = maxf(0.0, _invuln_left - delta)
 	status.tick(delta)
 	if status.has(StatusEffects.Kind.REGENERA) and not stats.is_dead():
@@ -546,6 +555,8 @@ func server_cast(slot: int, dir: Vector2, client_seq: int = 0) -> String:
 			cue(&"ui_erro")
 		return reason
 	var cmd: Dictionary = Skills.action(id)
+	var view: int = last_view_tick
+	last_view_tick = 0
 	cmd["aim"] = dir
 	cmd["client_seq"] = client_seq
 	cmd["roll"] = Skills.DEFS[id]["effect"] == "esquiva"
@@ -557,7 +568,9 @@ func server_cast(slot: int, dir: Vector2, client_seq: int = 0) -> String:
 		if stats.is_dead():
 			return "Você está caído."
 		_casting = true
+		_roll_view_tick = view
 		var r: String = _server_cast(slot, dir)
+		_roll_view_tick = 0
 		_casting = false
 		return r
 	return _request(cmd)
@@ -605,8 +618,11 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 				aim = _facing_vec  # sem mira: rola para onde está virado
 			_pay(def)
 			var roll_ticks: int = Ticks.from_s(Combat.DASH_ACTIVE_S)
-			_dash(aim, Skills.value(id, "distance", rank))
-			_invuln_left = Ticks.to_s(roll_ticks + Ticks.from_s(Combat.ROLL_INVULN_EXTRA_S))
+			var invuln_ticks: int = roll_ticks + Ticks.from_s(Combat.ROLL_INVULN_EXTRA_S)
+			_dash(aim, Skills.value(id, "distance", rank))  # o corpo anda a partir de agora
+			_invuln_left = Ticks.to_s(invuln_ticks)
+			# O i-frame vale desde o tick que o cliente via (limitado a 150 ms; decisão 6).
+			dodge.add_roll(_roll_view_tick if _roll_view_tick > 0 else actions.tick, actions.tick, invuln_ticks)
 			cue(&"passo_trilha")
 		"recupera":
 			_pay(def)
@@ -1693,10 +1709,49 @@ static func mitigate(amount: float, def_points: int) -> float:
 	return maxf(1.0, amount - def_points * DEFENSE_FACTOR)
 
 
+## RTT do dono em ms (0 no próprio servidor).
+func rtt_ms() -> float:
+	if rtt_override_ms >= 0.0:
+		return rtt_override_ms
+	var peer: MultiplayerPeer = multiplayer.multiplayer_peer
+	if peer is ENetMultiplayerPeer and peer_id != multiplayer.get_unique_id():
+		var p: ENetPacketPeer = (peer as ENetMultiplayerPeer).get_peer(peer_id)
+		if p:
+			return p.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+	return 0.0
+
+
+## Mordida no fim do preparo de um bicho (ADR-0004 decisão 6): testa o alcance com a
+## posição do histórico no tick E e segura o dano por w = min(150 ms, RTT/2 + 1 tick),
+## para um Rolamento que o cliente mandou antes de E ainda chegar. Devolve se pegou.
+func server_incoming_bite(mob: Node3D, damage: float, attack_range: float) -> bool:
+	if stats.is_dead():
+		return false
+	var e: int = actions.tick
+	# O bicho chama isto no próprio tick E: a posição em E é a de agora (o histórico só
+	# serve para ticks passados).
+	var pos: Vector3 = position
+	if not MobAttack.in_reach(Vector2(pos.x - mob.position.x, pos.z - mob.position.z).length(), attack_range):
+		return false
+	dodge.add_pending({"mob": mob, "damage": damage}, e, e + DodgeHistory.wait_ticks(rtt_ms()))
+	return true
+
+
+func _resolve_bite(hit: Dictionary) -> void:
+	var mob: Node3D = hit["mob"]
+	if not is_instance_valid(mob) or stats.is_dead():
+		return
+	if dodge.invuln_at(int(hit["e"])):  # Rolamento cobriu o fim do preparo: anula
+		CombatResolver.emit(mob, self, 0, HitEvent.Kind.INIMIGO, &"leve", false, 1.0, 1.0, {},
+			CombatResolver.material_of(mob), HitEvent.FLAG_ESQUIVOU)
+		return
+	CombatResolver.mob_hits_player(mob, self, float(hit["damage"]), true)
+
+
 ## Aplica dano de inimigo (depois de defesa e escudo). Devolve o dano tirado da vida
 ## (0 se invulnerável ou já caído). Chamado por CombatResolver, que gera o HitEvent.
-func server_take_damage(amount: float) -> int:
-	if stats.is_dead() or _invuln_left > 0.0:
+func server_take_damage(amount: float, checked_at_e: bool = false) -> int:
+	if stats.is_dead() or (_invuln_left > 0.0 and not checked_at_e):
 		return 0
 	_cancel_gather("Coleta interrompida pelo ataque.")
 	var hp_before: int = stats.hp
@@ -1706,6 +1761,7 @@ func server_take_damage(amount: float) -> int:
 	wear(Items.Slot.CORPO, 1)
 	if stats.is_dead():
 		actions.abort()  # morrer no preparo cancela sem pagar (§5)
+		dodge.clear_pending()
 		_sync_action()
 		motion.stop()
 		_respawn_left = RESPAWN_TIME

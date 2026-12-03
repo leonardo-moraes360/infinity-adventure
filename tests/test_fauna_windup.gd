@@ -38,9 +38,11 @@ func after_each() -> void:
 	Session.stop_server()
 
 
+## Avança lobo e jogador juntos (a mordida é resolvida no relógio do jogador, depois de w).
 func _tick_wolf(n: int) -> void:
 	for i: int in n:
 		wolf._server_tick(1.0 / NetConfig.TICK_HZ)
+		player._server_tick(1.0 / NetConfig.TICK_HZ)
 
 
 func test_preparo_do_lobo_dura_0_45_s() -> void:
@@ -54,7 +56,7 @@ func test_preparo_do_lobo_dura_0_45_s() -> void:
 	eq(player.stats.hp, hp0, "um tick antes do fim: nada")
 	_tick_wolf(1)
 	eq(wolf.attack.tick, windup_until)
-	check(player.stats.hp < hp0, "mordeu no fim do preparo")
+	check(player.stats.hp < hp0, "mordeu no fim do preparo + w (host, RTT 0: 1 tick)")
 	await frames(1)
 	eq(events.size(), 1, "exatamente um HitEvent")
 	if not events.is_empty():
@@ -73,7 +75,7 @@ func test_sair_do_alcance_no_preparo_escapa() -> void:
 	player.position = wolf.position + Vector3(0.9, 0, 0)
 	_tick_wolf(1)
 	player.position = wolf.position + Vector3(Wolf.ATTACK_RANGE * 1.1, 0, 0)
-	_tick_wolf(Ticks.from_s(0.45))
+	_tick_wolf(Ticks.from_s(0.45) + 1)
 	check(player.stats.hp < hp0, "a ×1,1 do alcance ainda morde")
 
 
@@ -105,4 +107,5 @@ func test_animais_leem_o_preparo_da_especie() -> void:
 	eq(player.stats.hp, hp0, "ainda no preparo de 0,8 s")
 	for i: int in 2:
 		boar._server_tick(1.0 / NetConfig.TICK_HZ)
+		player._server_tick(1.0 / NetConfig.TICK_HZ)
 	check(player.stats.hp < hp0, "javali atacou no fim do preparo")
