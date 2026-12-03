@@ -1,6 +1,6 @@
 # ADR 0006 — Formato dos dados de conteúdo (ADR-P3)
 
-- **Status:** proposto (2026-12-03)
+- **Status:** aceito (Leonardo, 2026-12-03, "Aprovado segue"; aceito como está)
 - **Data:** 2026-12-03
 - **Decisores:** Leonardo (dono); technical-director (redação)
 - **Relacionado:** ADR 0001 (stack), ADR 0002 (persistência), ADR 0003 (mapa), ADR 0005 (clima em
