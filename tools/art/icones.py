@@ -260,6 +260,62 @@ def cota_malha():
 	return i.linha(4, 13, 12, 13, "couro", 1)
 
 
+def machado(aco=False):
+	lam = "aco" if aco else "metal"
+	i = Icone().linha(2, 15, 11, 5, "casca" if aco else "madeira", 1.6)
+	i.poli([(9, 2), (13, 1), (15, 5), (14, 9), (11, 7)], lam)
+	i.linha(13, 1, 15, 6, "aco_claro", 1)
+	if aco:
+		i.ponto(10, 6, "ouro").ponto(3, 14, "ouro")
+	return i
+
+
+def lanca(aco=False):
+	i = Icone().linha(1, 15, 11, 5, "madeira", 1.4)
+	i.poli([(10, 4), (14, 1), (12, 6)], "aco" if aco else "metal").poli([(10.5, 5.5), (15, 1), (11.5, 5)], "aco" if aco else "metal")
+	i.linha(9, 7, 7, 9, "capa_vermelha" if aco else "couro", 1.4)
+	if aco:
+		i.ponto(10, 6, "ouro")
+	return i
+
+
+def besta(pesada=False):
+	"""Besta vista de cima: coronha na diagonal, arco curvo atravessado na ponta."""
+	i = Icone().linha(2, 14, 10, 6, "casca" if pesada else "madeira", 2.4)
+	arco = "aco" if pesada else "madeira"
+	pts = [(5, 2), (8, 3), (10, 6), (13, 8), (14, 11)]
+	for a, b in zip(pts, pts[1:]):
+		i.linha(*a, *b, arco, 1.4)
+	i.linha(5, 2, 8, 8, "branco", 1).linha(14, 11, 8, 8, "branco", 1)
+	i.linha(9, 7, 13, 3, "metal", 1).ponto(13, 3, "aco_claro")  # virote
+	i.ponto(5, 11, "metal")  # gatilho
+	if pesada:
+		i.ponto(5, 2, "ouro").ponto(14, 11, "ouro").ponto(3, 13, "ouro")
+	return i
+
+
+def adagas(aco=False):
+	lam = "aco" if aco else "metal"
+	i = Icone()
+	for (x0, y0, x1, y1, gx, gy) in ((3, 13, 11, 5, 4.5, 11.5), (13, 13, 5, 5, 11.5, 11.5)):
+		i.linha(x0, y0, x1, y1, lam, 1.6)
+	for (x0, y0, x1, y1) in ((2, 14, 4, 12), (14, 14, 12, 12)):
+		i.linha(x0, y0, x1, y1, "couro", 1.6)
+	for (x0, y0, x1, y1) in ((3, 10, 6, 13), (13, 10, 10, 13)):
+		i.linha(x0, y0, x1, y1, "ouro" if aco else "metal", 1)
+	return i
+
+
+def orbe(arcano=False):
+	mat = "orbe_roxo" if arcano else "orbe"
+	i = Icone().disco(8, 7, 5, mat)
+	i.disco(8, 13.5, 4.5, "ouro" if arcano else "madeira", 1.6)
+	i.ponto(6, 4, "runa" if arcano else "aco_claro").ponto(5, 5, "aco_claro")
+	if arcano:
+		i.ponto(10, 9, "runa").ponto(8, 6, "runa")
+	return i
+
+
 ICONES = {
 	"carne": carne, "couro": couro, "pele_lobo": pele_lobo, "pele_urso": pele_urso, "pena": pena,
 	"porrete": porrete, "porrete_cravejado": lambda: porrete(True),
@@ -270,6 +326,11 @@ ICONES = {
 	"grimorio": grimorio, "grimorio_antigo": lambda: grimorio(True),
 	"elmo_ferro": elmo_ferro, "chapeu_mago": chapeu_mago, "capuz_cacador": capuz_cacador, "capuz_sombrio": capuz_sombrio,
 	"gibao_couro": gibao_couro, "cota_malha": cota_malha,
+	"machado_ferro": machado, "machado_aco": lambda: machado(True),
+	"lanca_ferro": lanca, "lanca_aco": lambda: lanca(True),
+	"besta_leve": besta, "besta_pesada": lambda: besta(True),
+	"adagas_ferro": adagas, "adagas_aco": lambda: adagas(True),
+	"orbe_cristal": orbe, "orbe_arcano": lambda: orbe(True),
 }
 
 
