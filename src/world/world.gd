@@ -38,10 +38,11 @@ func _ready() -> void:
 		_spawn_wolves()
 		_spawn_villagers()
 		_spawn_animals()
-		multiplayer.peer_connected.connect(spawn_player)
+		# O personagem só nasce depois do login (Session, ADR 0002).
+		Session.authenticated.connect(spawn_player)
 		multiplayer.peer_disconnected.connect(despawn_player)
 		if host_has_player:
-			spawn_player(multiplayer.get_unique_id())
+			Session.login_local(multiplayer.get_unique_id())
 
 
 func spawn_player(peer_id: int) -> Player:
@@ -49,6 +50,7 @@ func spawn_player(peer_id: int) -> Player:
 	player.name = str(peer_id)
 	player.position = WorldLayout.spawn_point() + Vector3(randf_range(-0.6, 0.6), 0, randf_range(0.4, 0.9))
 	players.add_child(player, true)
+	Session.attach(player)  # posição e progresso gravados
 	print("[world] jogador %d entrou" % peer_id)
 	return player
 
