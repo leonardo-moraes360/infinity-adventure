@@ -199,35 +199,28 @@ static func apply_layers(sprite: AnimatedSprite3D, paths: Array, recolor: Dictio
 	sprite.sprite_frames = c["frames"]
 	configure(sprite, c["base"])
 	if c["normal"]:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = c["texture"]
-		mat.normal_enabled = true
-		mat.normal_texture = c["normal"]
-		_lit_settings(mat)
-		sprite.material_override = mat
+		sprite.material_override = lit_material_from(c["texture"], c["normal"])
 	else:
 		sprite.material_override = null
 
 
-## Material iluminado com normal map. As UVs geradas pelo SpriteBase3D apontam para a
-## sheet inteira, então o mesmo material serve para todos os frames.
-static func lit_material(png_path: String, normal_path: String) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load(png_path)
-	mat.normal_enabled = true
-	mat.normal_texture = load(normal_path)
-	_lit_settings(mat)
+const LitShader: Shader = preload("res://src/client/sprite_lit.gdshader")
+
+
+## Material iluminado com normal map (src/client/sprite_lit.gdshader): luz com wrap e
+## terminador suave, sombra projetada com a silhueta inteira. As UVs geradas pelo
+## SpriteBase3D apontam para a sheet inteira, então o mesmo material serve para todos
+## os frames.
+static func lit_material(png_path: String, normal_path: String) -> ShaderMaterial:
+	return lit_material_from(load(png_path), load(normal_path))
+
+
+static func lit_material_from(albedo: Texture2D, normal: Texture2D) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = LitShader
+	mat.set_shader_parameter(&"albedo_tex", albedo)
+	mat.set_shader_parameter(&"normal_tex", normal)
 	return mat
-
-
-static func _lit_settings(mat: StandardMaterial3D) -> void:
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.5
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	mat.billboard_keep_scale = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = 1.0
 
 
 ## Sombra de contato no chão. Usa fx/sombra.png se existir; senão uma elipse escura.

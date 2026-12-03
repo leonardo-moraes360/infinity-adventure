@@ -73,6 +73,9 @@ static func setup(parent: Node3D, cam: Camera3D, env_node: WorldEnvironment, sun
 	sun.light_color = Color(1.0, 0.86, 0.62)
 	sun.light_energy = 1.5
 	sun.shadow_opacity = 0.9
+	# sombra com penumbra (PCSS): o sol tem tamanho aparente, a borda abre com a distância
+	sun.light_angular_distance = 1.2 if Quality.at_least(Quality.Level.MEDIA) else 0.0
+	sun.shadow_blur = 1.6
 	sun.directional_shadow_max_distance = 40.0 if Quality.at_least(Quality.Level.MEDIA) else 24.0
 	sun.light_volumetric_fog_energy = 1.5
 	sun.look_at_from_position(Vector3.ZERO, SUN_DIRECTION)

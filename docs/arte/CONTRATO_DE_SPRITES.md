@@ -67,6 +67,12 @@ avanço curto como efeito.
 - `<nome>_n.png` ao lado de qualquer PNG acima (sheet, prop ou tile), **mesmo tamanho e mesmo
   layout** da imagem colorida, com o mesmo alfa.
 - Convenção **OpenGL** (verde = Y para cima), a mesma do Godot. Se vier em DirectX, avisar.
+- Como a luz usa o normal map (`src/client/sprite_lit.gdshader`): "wrap" de 0,5 (a luz dá a
+  volta no volume) e terminador suave e quente. Para a transição luz → sombra ficar bonita,
+  o normal map precisa de **volume arredondado**: normais girando suavemente até a borda da
+  silhueta (quase horizontais no contorno), sem áreas grandes chapadas em (0, 0, 1). Braços,
+  pernas, cabeça e dobras de roupa como volumes separados. Não pintar sombra na cor além da
+  oclusão de junções; a sombra vem da luz.
 - Com normal map, o sprite passa a ser iluminado pelo sol e pelas lanternas das casas e do
   poço. Sem normal map, é desenhado sem sombreamento.
 
