@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Câmera frontal em perspectiva (estilo HD-2D): olha para -Z, inclinada CAMERA_PITCH_DEG
 ## para baixo, sem giro. Assim "direita" na tela é +X do mundo e "para cima" é -Z,
-## como no texto do mapa (WorldLayout.MAP).
+## como nas linhas do mapa (X para a direita, Z para baixo).
 
 ## Direção de mundo que aparece como "direita" na tela.
 const SCREEN_RIGHT: Vector3 = Vector3(1.0, 0.0, 0.0)

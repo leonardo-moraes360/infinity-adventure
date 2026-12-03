@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## Provisória até o kit modular da fase 4; as texturas vêm de PixelTextures.
 
-## Lado da fachada (como em WorldLayout.HOUSE_FACING) → rotação em Y. A casa é montada
+## Lado da fachada (como em WorldLayout.house_facing) → rotação em Y. A casa é montada
 ## com a porta para +Z (para baixo na tela) e girada.
 const FACING_ROTATION: Dictionary = {"s": 0.0, "l": PI / 2.0, "n": PI, "o": -PI / 2.0}
 

@@ -1,0 +1,59 @@
+class_name MapPalette
+extends RefCounted
+## Paleta fechada das camadas PNG do mapa (ADR 0003). 1 pixel = 1 tile.
+##
+## Documentação para quem pinta: assets/mapa/PALETA.md. Mudou aqui, mude lá também.
+## Cada cor vira o caractere usado por WorldLayout (o mesmo do antigo mapa ASCII).
+
+## chao.png: todo pixel opaco e com uma destas cores.
+const CHAO: Dictionary = {
+	"74a84a": ".",  # grama
+	"3e6630": ",",  # chão da floresta
+	"c8a064": "=",  # trilha de terra
+	"b8b4a8": "#",  # calçamento
+	"4a86c8": "~",  # água (bloqueia)
+}
+
+## objetos.png: transparente (alfa 0) = sem objeto.
+const OBJETOS: Dictionary = {
+	"2e5a2a": "O",  # carvalho (bloqueia)
+	"1e4a2a": "T",  # pinheiro (bloqueia)
+	"8a5a2a": "F",  # árvore frutífera (bloqueia)
+	"6a9a3a": "b",  # arbusto
+	"a04a7a": "B",  # arbusto frutífero
+	"2a4a8a": "P",  # poço (bloqueia)
+	"b04a36": "H",  # casa: bloco 2×2 alinhado (o compilador marca H no canto e h no resto)
+}
+
+## zonas.png: id de zona. Preto = sem zona.
+const ZONAS: Dictionary = {
+	"000000": 0,
+	"e0c060": 1,  # vila (zona segura)
+	"90d070": 2,  # Orla da Mata
+	"407030": 3,  # Mata dos Lobos
+	"204030": 4,  # Pinheiral Velho
+	"d0b070": 5,  # Campos e Rio Claro
+	"a09080": 6,  # Colinas do Norte
+}
+
+const ZONE_NAMES: Dictionary = {
+	0: "", 1: "Vila de Pedravale", 2: "Orla da Mata", 3: "Mata dos Lobos",
+	4: "Pinheiral Velho", 5: "Campos e Rio Claro", 6: "Colinas do Norte",
+}
+
+## altura.png: cinza puro (R = G = B) = nível × ALTURA_PASSO, níveis 0 a 7.
+const ALTURA_PASSO: int = 32
+const MAX_LEVEL: int = 7
+
+## densidade.png: canal vermelho 0–255 (máscara do diretor de spawn).
+
+
+static func hex(c: Color) -> String:
+	return c.to_html(false).to_lower()
+
+
+static func color_of(table: Dictionary, value: Variant) -> Color:
+	for key: String in table:
+		if table[key] == value:
+			return Color.html(key)
+	return Color(0, 0, 0, 0)
