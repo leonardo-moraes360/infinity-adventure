@@ -25,7 +25,6 @@ var hint: Label
 var dialog: PanelContainer
 
 var _messages: VBoxContainer
-var day_clock: DayClock
 var minimap: Minimap
 
 
@@ -365,21 +364,18 @@ func _build_hint() -> void:
 	add_child(hint)
 
 
-## Relógio de dia e noite com o minimapa preso embaixo, no canto de cima à direita.
+## Minimapa com o relógio de dia e noite dentro, no canto de cima à direita.
 func _build_day_clock() -> void:
-	var box := Control.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	box.position = Vector2(-Minimap.W * Minimap.SCALE - 12, 10)
-	add_child(box)
 	minimap = Minimap.new()
-	# o aro do mapa encosta na base do arco (3 px de arte de sobreposição)
-	minimap.position = Vector2(0, (DayClock.H - 3) * DayClock.SCALE)
-	box.add_child(minimap)
-	day_clock = DayClock.new()
-	day_clock.position = Vector2((Minimap.W - DayClock.W) / 2.0 * DayClock.SCALE, 0)
-	day_clock.label_y = (DayClock.H - 3 + Minimap.H) * DayClock.SCALE + 2
-	box.add_child(day_clock)
+	minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	minimap.position = Vector2(-Minimap.W * Minimap.SCALE - 12, 10)
+	add_child(minimap)
+
+
+## Fase do ciclo de dia e noite (Atmosphere.day_phase) para o relógio do minimapa.
+func set_day_phase(phase: float) -> void:
+	if minimap:
+		minimap.set_phase(phase)
 
 
 ## Liga o minimapa ao jogador local (posição e direção).
