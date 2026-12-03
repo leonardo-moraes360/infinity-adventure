@@ -548,6 +548,8 @@ func server_bind_skill(slot: int, id: String) -> String:
 
 ## Servidor: true enquanto o efeito de uma skill executa (o acerto sai como SKILL).
 var _casting: bool = false
+## Servidor: elo da cadeia da skill em execução (0 = fora da cadeia).
+var _cast_elo: int = 0
 ## Servidor: fases das ações, buffer e cadeia do básico (ADR-0004; habilidades §3.1).
 var actions: PlayerActions = PlayerActions.new(Engine.get_physics_frames())
 
@@ -572,6 +574,10 @@ func server_cast(slot: int, dir: Vector2, client_seq: int = 0) -> String:
 	cmd["aim"] = dir
 	cmd["client_seq"] = client_seq
 	cmd["roll"] = Skills.DEFS[id]["effect"] == "esquiva"
+	# Skill corpo a corpo de golpe conta como elo da cadeia (§3.2); o 3º vira fecho.
+	var melee_skill: bool = Skills.DEFS[id]["effect"] == "golpe" and Combat.pattern(_look["arma"])["kind"] == Combat.Kind.ARCO
+	cmd["elo"] = actions.next_elo(true) if melee_skill else 0
+	var elo_now: int = int(cmd["elo"])
 	if Circuits.is_circuit(id):
 		cmd["flags"] = ActionRunner.FLAG_CIRCUIT
 	elif stats.has_grace() and float(cmd["windup"]) > 0.0:
@@ -580,9 +586,11 @@ func server_cast(slot: int, dir: Vector2, client_seq: int = 0) -> String:
 		if stats.is_dead():
 			return "Você está caído."
 		_casting = true
+		_cast_elo = elo_now
 		_roll_view_tick = view
 		var r: String = _server_cast(slot, dir)
 		_roll_view_tick = 0
+		_cast_elo = 0
 		_casting = false
 		return r
 	return _request(cmd)
@@ -623,7 +631,13 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 				cue(&"ataque_erro")
 				return "Nenhum alvo ao alcance."
 			_pay(def)
-			_strike(aim, roundi(attack_power() * Skills.value(id, "mult", rank)), _skill_hit_fx(id, rank))
+			var gfx: Dictionary = _skill_hit_fx(id, rank)
+			var gdmg: float = attack_power() * Skills.value(id, "mult", rank)
+			if _cast_elo >= 3:  # skill como 3º elo vira fecho (§3.2)
+				gfx["e"] = float(Combat.BASIC_FECHO["e"])
+				gfx["unbalance"] = float(Combat.BASIC_FECHO["unbalance"])
+				gdmg *= float(Combat.BASIC_FECHO["e"])
+			_strike(aim, roundi(gdmg), gfx)
 		"esquiva":
 			var aim: Vector3 = Combat.ground_dir(dir)
 			if aim == Vector3.ZERO:
@@ -677,6 +691,10 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				return "Nenhum alvo ao alcance."
 			_pay(def)
 			var fx: Dictionary = _skill_hit_fx(id, rank)
+			if _cast_elo >= 3:  # skill como 3º elo vira fecho (§3.2)
+				fx["e"] = float(Combat.BASIC_FECHO["e"])
+				fx["unbalance"] = float(Combat.BASIC_FECHO["unbalance"])
+				dmg = roundi(dmg * float(Combat.BASIC_FECHO["e"]))
 			if def.has("stun"):
 				fx["stun"] = Skills.value(id, "stun", rank)
 			var arc: Array = [float(def["reach"]), float(def["angle"])] if def.has("angle") else []
@@ -727,7 +745,9 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 		"area":
 			var at: Vector3 = _point_in_range(dir, float(def["range"]))
 			_pay(def)
-			World.find(self).shots.drop_area(self, at, float(def["radius"]), float(def["delay"]), dmg, {})
+			var area_fx: Dictionary = (def.get("area_fx", {}) as Dictionary).duplicate()
+			area_fx["from"] = at
+			World.find(self).shots.drop_area(self, at, float(def["radius"]), float(def["delay"]), dmg, area_fx)
 			_show_fx(StringName(id), at, float(def["radius"]), float(def["delay"]))  # marcador até cair (§3.4)
 		"armadilha":
 			var at: Vector3 = _point_in_range(dir, float(def["range"]))
@@ -916,6 +936,11 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 	if target.is_dead():
 		return
 	var st: StatusEffects = target.get("status")
+	# Brecha (habilidades §3.3 item 7, F1 B): alvo já controlado antes deste acerto leva +20%.
+	var brecha: bool = st != null and (st.has(StatusEffects.Kind.ATORDOADO) or st.has(StatusEffects.Kind.PRESO)
+		or st.has(StatusEffects.Kind.DESEQUILIBRADO))
+	if brecha:
+		damage = roundi(damage * (1.0 + Combat.BRECHA_BONUS))
 	if st:
 		if fx.has("stun"):
 			st.apply(StatusEffects.Kind.ATORDOADO, float(fx["stun"]))
@@ -931,10 +956,11 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 	var kind: int = int(fx.get("kind", HitEvent.Kind.SKILL if (_casting or fx.get("summon", false)) else HitEvent.Kind.BASICO))
 	var push: Dictionary = {}
 	if not killed and float(fx.get("knockback", 0.0)) > 0.0:
-		push = CombatResolver.push(target, target.position - position, float(fx["knockback"]))
+		var from: Vector3 = fx.get("from", position)  # área empurra a partir do ponto de impacto
+		push = CombatResolver.push(target, target.position - from, float(fx["knockback"]))
 	var weight: StringName = fx.get("weight", &"leve" if kind == HitEvent.Kind.BASICO else &"medio")
 	CombatResolver.emit(self, target, hp_before - int(target.get("hp")), kind, weight, killed,
-		float(fx.get("m", 1.0)), float(fx.get("e", 1.0)), push)
+		float(fx.get("m", 1.0)), float(fx.get("e", 1.0)), push, -1, HitEvent.FLAG_BRECHA if brecha else 0)
 	if fx.has("lifesteal"):
 		stats.heal(damage * float(fx["lifesteal"]))
 	if not fx.get("summon", false):  # mordida do espírito não gasta a arma do dono
@@ -2004,6 +2030,19 @@ func _begin_action_fx(code: int, aim: Vector2, fire_in: float, flags: int) -> vo
 		if fam != "" and Sfx.has_sound(StringName("antecipa_" + fam)):  # 1º quadro da antecipação
 			_antecipa = Sfx.play(StringName("antecipa_" + fam), position, 0.0,
 				{"priority": 1 if is_local() else 3, "others": not is_local(), "source": self})
+	var skill_id: String = Skills.id_of(code)
+	if fire_in > 0.0 and skill_id != "" and Skills.action(skill_id)["telegraph"] == "ground":
+		# marcador no chão do início do preparo até o golpe (habilidades §3.4)
+		var dir := Vector3(aim.x, 0, aim.y)
+		if dir.length() < 0.01:
+			for t: Node3D in get_tree().get_nodes_in_group("targets"):
+				if not t.is_dead() and t.position.distance_to(position) < 3.0:
+					dir = t.position - position
+					break
+		dir.y = 0
+		var reach: float = float(Combat.pattern(str(state.get("arma", "")))["range"])
+		var center: Vector3 = position + (dir.normalized() * reach * 0.5 if dir.length() > 0.01 else Vector3.ZERO)
+		SkillFx.spawn(get_parent(), skill_id, center, reach * 0.5, fire_in)
 	if fire_in > 0.0 and flags & (ActionRunner.FLAG_GRACE | ActionRunner.FLAG_CIRCUIT):
 		var glow: Color = Color(1.6, 1.5, 1.0) if flags & ActionRunner.FLAG_GRACE else Color(1.0, 1.3, 1.8)
 		var tw: Tween = create_tween()
