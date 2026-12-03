@@ -3,6 +3,16 @@ extends Label3D
 ## Número de dano/cura que sobe e some acima de uma entidade.
 
 
+## Número solto num ponto do mundo (acerto confirmado de entidade que este cliente não
+## tem). `parent` recebe o rótulo; `at` é a posição dos pés.
+static func spawn_at(parent: Node, at: Vector3, text: String, color: Color) -> void:
+	var anchor := Node3D.new()
+	anchor.position = at
+	parent.add_child(anchor)
+	spawn(anchor, text, color)
+	anchor.get_tree().create_timer(1.0).timeout.connect(anchor.queue_free)
+
+
 static func spawn(owner_node: Node3D, text: String, color: Color) -> void:
 	var label := FloatingText.new()
 	label.text = text

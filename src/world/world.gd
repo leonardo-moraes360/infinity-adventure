@@ -32,6 +32,8 @@ var interest: Interest
 var streamer: ChunkStreamer
 ## Servidor: mobs nascidos por chunk a partir das âncoras do mapa (ADR 0003, etapa 4).
 var spawn_director: SpawnDirector
+## Servidor e cliente: acertos confirmados (ADR-0004); mesmo caminho nos dois lados.
+var combat_feed: CombatFeed
 ## Servidor: cargas dos pontos de coleta e pesca, compartilhadas entre os jogadores (D11).
 var gathering: Gathering = Gathering.new()
 
@@ -46,6 +48,11 @@ static func find(from: Node) -> World:
 
 func _ready() -> void:
 	add_to_group("world")
+	combat_feed = CombatFeed.new()
+	combat_feed.name = "CombatFeed"
+	add_child(combat_feed)
+	if visuals_enabled():
+		combat_feed.hit_confirmed.connect(_present_hit)
 	if visuals_enabled():
 		streamer = ChunkStreamer.new()
 		add_child(streamer)
@@ -66,6 +73,8 @@ func _ready() -> void:
 		# O personagem só nasce depois do login (Session, ADR 0002).
 		Session.authenticated.connect(spawn_player)
 		multiplayer.peer_disconnected.connect(despawn_player)
+		combat_feed.deliver_local = host_has_player
+		combat_feed.interest = interest
 		if host_has_player:
 			Session.login_local(multiplayer.get_unique_id())
 
@@ -114,6 +123,42 @@ func nearest_ground_item(from: Vector3, max_range: float, peer_id: int) -> Groun
 				best = g
 				best_d = d
 	return best
+
+
+## Cliente: número e som de um acerto confirmado (nunca por diferença de vida).
+func _present_hit(evt: Dictionary) -> void:
+	var target: Node3D = evt.get("target_node")
+	var on_player: bool = target is Player
+	var color: Color = Color(1, 0.4, 0.35) if on_player else Color(1, 0.9, 0.4)
+	var text: String = "-%d" % int(evt["damage"])
+	if target and target.is_inside_tree():
+		FloatingText.spawn(target, text, color)
+	else:
+		FloatingText.spawn_at(monsters, evt["pos"], text, color)
+	if int(evt["kind"]) != HitEvent.Kind.INIMIGO:
+		Sfx.play(&"ataque_acerto", evt["pos"])
+
+
+## Id de entidade do HitEvent: nome do nó + índice do root (nomes são únicos por root).
+## Fora dos roots (ou null): root 255.
+func entity_id(n: Node) -> Dictionary:
+	if n == null or not is_instance_valid(n):
+		return {"name": "", "root": 255}
+	var i: int = _entity_roots().find(n.get_parent())
+	return {"name": str(n.name), "root": i if i >= 0 else 255}
+
+
+## Nó de um id de entidade, ou null se não existe deste lado.
+func entity_from_id(id: Dictionary) -> Node3D:
+	var roots: Array[Node] = _entity_roots()
+	var i: int = int(id.get("root", 255))
+	if i < 0 or i >= roots.size() or String(id.get("name", "")).is_empty():
+		return null
+	return roots[i].get_node_or_null(NodePath(String(id["name"]))) as Node3D
+
+
+func _entity_roots() -> Array[Node]:
+	return [players, monsters, villagers, loot] as Array[Node]
 
 
 func get_player(peer_id: int) -> Player:

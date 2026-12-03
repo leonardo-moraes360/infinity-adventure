@@ -139,7 +139,7 @@ func _server_tick(delta: float) -> void:
 			if _attack_cd <= 0.0:
 				_attack_cd = ATTACK_COOLDOWN
 				attack_seq += 1
-				_target.server_take_damage(DAMAGE)
+				CombatResolver.mob_hits_player(self, _target, DAMAGE)
 	else:
 		_wander(delta)
 
@@ -274,7 +274,6 @@ func _update_visuals() -> void:
 		_sprite.frame = 0  # parado: pose em pé, não congelado no meio do passo
 	if hp < _last_hp:
 		Sfx.play(&"lobo_morte" if hp <= 0 else &"lobo_dano", position)
-		FloatingText.spawn(self, "-%d" % (_last_hp - hp), Color(1, 0.9, 0.4))
 		var tween: Tween = create_tween()
 		_sprite.modulate = Color(1, 0.45, 0.45)
 		tween.tween_property(_sprite, "modulate", status_tint(status_mask), 0.2)

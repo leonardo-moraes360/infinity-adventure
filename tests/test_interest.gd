@@ -106,3 +106,22 @@ func test_entidade_nova_aparece_no_proximo_frame() -> void:
 	var item := _entity(mobs, "Item", Vector2(41, 41))
 	await frames(2)
 	check(_sees(5, item), "item no chão visível sem esperar o ciclo de 4 Hz")
+
+
+func test_indice_reverso_quem_ve() -> void:
+	var a := _entity(players, "5", Vector2(40, 40))  # chunk (1, 1)
+	var b := _entity(players, "6", Vector2(200, 200))  # chunk (6, 6)
+	var lobo := _entity(mobs, "Lobo", Vector2(70, 10))  # perto de 5
+	interest.refresh()
+	eq(interest.peers_seeing(lobo), PackedInt32Array([5]), "só o 5 vê o lobo")
+	eq(Array(interest.peers_seeing(b)), [6], "o dono vê o próprio personagem")
+	b.position = Vector3(75, 0, 20)
+	interest.refresh()
+	var who: Array = Array(interest.peers_seeing(lobo))
+	who.sort()
+	eq(who, [5, 6], "o 6 chegou perto")
+	lobo.position = Vector3(250, 0, 250)
+	interest.refresh()
+	interest.refresh()
+	eq(interest.peers_seeing(lobo).size(), 0, "ninguém vê depois que saiu de 5 × 5")
+	check(a != null)
