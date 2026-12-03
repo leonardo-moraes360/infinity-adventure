@@ -183,6 +183,7 @@ func _build_props() -> void:
 				_prop(props, _variant(png, x, z), at)
 				if ch == "P":
 					_lantern(props, at + Vector3(0, 0.8, 0.6))
+					Sfx.attach_loop(props, &"poco_agua", at)
 				elif ch == "M":
 					props.add_child(_name_label("Mestre de Classes", at, SpriteSheet.frame_size(png).y))
 
@@ -216,3 +217,4 @@ func _lantern(parent: Node3D, at: Vector3) -> void:
 	light.omni_attenuation = 1.4
 	light.shadow_enabled = false
 	parent.add_child(light)
+	Sfx.attach_loop(parent, &"lanterna_crepitar", at)

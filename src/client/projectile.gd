@@ -24,7 +24,12 @@ static func spawn(parent: Node, from: Vector3, to: Vector3, class_id: int) -> vo
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.position = from
 	parent.add_child(p)
-	var time: float = clampf(from.distance_to(to) / 14.0, 0.05, 0.5)
+	var time: float = flight_time(from, to)
 	var tween: Tween = p.create_tween()
 	tween.tween_property(p, "position", to, time)
 	tween.tween_callback(p.queue_free)
+
+
+## Duração do voo do projétil (o som de acerto espera por ela).
+static func flight_time(from: Vector3, to: Vector3) -> float:
+	return clampf(from.distance_to(to) / 14.0, 0.05, 0.5)

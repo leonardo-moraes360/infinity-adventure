@@ -1,0 +1,276 @@
+{
+  "versao": 1,
+  "sample_rate": 44100,
+  "sfx": {
+    "passo_grama": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/passo_grama_01.wav",
+        "res://assets/audio/sfx/jogador/passo_grama_02.wav",
+        "res://assets/audio/sfx/jogador/passo_grama_03.wav",
+        "res://assets/audio/sfx/jogador/passo_grama_04.wav"
+      ],
+      "volume_db": -14.0,
+      "pitch_var": 0.08
+    },
+    "passo_trilha": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/passo_trilha_01.wav",
+        "res://assets/audio/sfx/jogador/passo_trilha_02.wav",
+        "res://assets/audio/sfx/jogador/passo_trilha_03.wav",
+        "res://assets/audio/sfx/jogador/passo_trilha_04.wav"
+      ],
+      "volume_db": -12.0,
+      "pitch_var": 0.08
+    },
+    "golpe_espada": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/golpe_espada_01.wav",
+        "res://assets/audio/sfx/jogador/golpe_espada_02.wav",
+        "res://assets/audio/sfx/jogador/golpe_espada_03.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.06
+    },
+    "ataque_acerto": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/ataque_acerto_01.wav",
+        "res://assets/audio/sfx/jogador/ataque_acerto_02.wav",
+        "res://assets/audio/sfx/jogador/ataque_acerto_03.wav"
+      ],
+      "volume_db": -4.0,
+      "pitch_var": 0.06
+    },
+    "ataque_erro": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/ataque_erro_01.wav",
+        "res://assets/audio/sfx/jogador/ataque_erro_02.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.05
+    },
+    "disparo_flecha": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/disparo_flecha_01.wav",
+        "res://assets/audio/sfx/jogador/disparo_flecha_02.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.05
+    },
+    "magia_fogo": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/magia_fogo_01.wav",
+        "res://assets/audio/sfx/jogador/magia_fogo_02.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.04
+    },
+    "magia_luz": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/magia_luz_01.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.03
+    },
+    "magia_sombra": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/magia_sombra_01.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.04
+    },
+    "dano_jogador": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/dano_jogador_01.wav",
+        "res://assets/audio/sfx/jogador/dano_jogador_02.wav",
+        "res://assets/audio/sfx/jogador/dano_jogador_03.wav"
+      ],
+      "volume_db": -4.0,
+      "pitch_var": 0.05
+    },
+    "morte_jogador": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/morte_jogador_01.wav"
+      ],
+      "volume_db": -3.0,
+      "pitch_var": 0.0
+    },
+    "retorno_vila": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/retorno_vila_01.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.0
+    },
+    "lobo_uivo": {
+      "categoria": "lobo",
+      "arquivos": [
+        "res://assets/audio/sfx/lobo/lobo_uivo_01.wav",
+        "res://assets/audio/sfx/lobo/lobo_uivo_02.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.05
+    },
+    "lobo_rosnado": {
+      "categoria": "lobo",
+      "arquivos": [
+        "res://assets/audio/sfx/lobo/lobo_rosnado_01.wav",
+        "res://assets/audio/sfx/lobo/lobo_rosnado_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06
+    },
+    "lobo_mordida": {
+      "categoria": "lobo",
+      "arquivos": [
+        "res://assets/audio/sfx/lobo/lobo_mordida_01.wav",
+        "res://assets/audio/sfx/lobo/lobo_mordida_02.wav",
+        "res://assets/audio/sfx/lobo/lobo_mordida_03.wav"
+      ],
+      "volume_db": -5.0,
+      "pitch_var": 0.06
+    },
+    "lobo_dano": {
+      "categoria": "lobo",
+      "arquivos": [
+        "res://assets/audio/sfx/lobo/lobo_dano_01.wav",
+        "res://assets/audio/sfx/lobo/lobo_dano_02.wav",
+        "res://assets/audio/sfx/lobo/lobo_dano_03.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.08
+    },
+    "lobo_morte": {
+      "categoria": "lobo",
+      "arquivos": [
+        "res://assets/audio/sfx/lobo/lobo_morte_01.wav",
+        "res://assets/audio/sfx/lobo/lobo_morte_02.wav"
+      ],
+      "volume_db": -5.0,
+      "pitch_var": 0.05
+    },
+    "pocao_beber": {
+      "categoria": "itens",
+      "arquivos": [
+        "res://assets/audio/sfx/itens/pocao_beber_01.wav",
+        "res://assets/audio/sfx/itens/pocao_beber_02.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.04
+    },
+    "pocao_vazia": {
+      "categoria": "itens",
+      "arquivos": [
+        "res://assets/audio/sfx/itens/pocao_vazia_01.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.0
+    },
+    "item_drop": {
+      "categoria": "itens",
+      "arquivos": [
+        "res://assets/audio/sfx/itens/item_drop_01.wav",
+        "res://assets/audio/sfx/itens/item_drop_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.05
+    },
+    "xp_ganho": {
+      "categoria": "itens",
+      "arquivos": [
+        "res://assets/audio/sfx/itens/xp_ganho_01.wav"
+      ],
+      "volume_db": -12.0,
+      "pitch_var": 0.05
+    },
+    "level_up": {
+      "categoria": "itens",
+      "arquivos": [
+        "res://assets/audio/sfx/itens/level_up_01.wav"
+      ],
+      "volume_db": -3.0,
+      "pitch_var": 0.0
+    },
+    "classe_escolhida": {
+      "categoria": "itens",
+      "arquivos": [
+        "res://assets/audio/sfx/itens/classe_escolhida_01.wav"
+      ],
+      "volume_db": -2.0,
+      "pitch_var": 0.0
+    },
+    "ui_clique": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_clique_01.wav"
+      ],
+      "volume_db": -12.0,
+      "pitch_var": 0.04
+    },
+    "ui_abrir": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_abrir_01.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.0
+    },
+    "ui_fechar": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_fechar_01.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.0
+    },
+    "ui_erro": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_erro_01.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.0
+    },
+    "ui_notificacao": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_notificacao_01.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.0
+    }
+  },
+  "amb": {
+    "amb_vila": {
+      "arquivo": "res://assets/audio/amb/amb_vila.ogg",
+      "volume_db": -14.0,
+      "loop": true
+    },
+    "amb_floresta": {
+      "arquivo": "res://assets/audio/amb/amb_floresta.ogg",
+      "volume_db": -12.0,
+      "loop": true
+    },
+    "lanterna_crepitar": {
+      "arquivo": "res://assets/audio/amb/lanterna_crepitar.ogg",
+      "volume_db": -16.0,
+      "loop": true
+    },
+    "poco_agua": {
+      "arquivo": "res://assets/audio/amb/poco_agua.ogg",
+      "volume_db": -18.0,
+      "loop": true
+    }
+  }
+}

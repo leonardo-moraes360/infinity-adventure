@@ -21,6 +21,7 @@ const LEGACY_ANIMS: Dictionary = {"andar": "walk", "atacar": "attack"}
 @export var facing: int = Dir8.SL  ## Dir8, relativo à tela
 @export var moving: bool = false
 @export var attack_seq: int = 0
+@export var aggro: bool = false  ## tem alvo (som de rosnado no cliente)
 
 var home: Vector3 = Vector3.ZERO
 var xp_reward: int = 40
@@ -36,6 +37,8 @@ var _bar_fill: MeshInstance3D
 var _last_hp: int = MAX_HP
 var _last_attack_seq: int = 0
 var _attack_anim_left: float = 0.0
+var _last_aggro: bool = false
+var _howl_left: float = randf_range(8.0, 40.0)
 
 
 func _ready() -> void:
@@ -63,6 +66,7 @@ func server_take_damage(amount: int, attacker: Player) -> bool:
 		_respawn_left = RESPAWN_TIME
 		moving = false
 		_target = null
+		aggro = false
 		return true
 	return false
 
@@ -84,6 +88,7 @@ func _server_tick(delta: float) -> void:
 			_wander_target = home
 		return
 	_pick_target()
+	aggro = _target != null
 	if _target:
 		var to_target: Vector3 = _target.position - position
 		to_target.y = 0
@@ -174,6 +179,7 @@ func _update_visuals() -> void:
 	if attack_seq != _last_attack_seq:
 		_last_attack_seq = attack_seq
 		_attack_anim_left = 0.4
+		Sfx.play(&"lobo_mordida", position)
 	_attack_anim_left -= get_physics_process_delta_time()
 	var attacking: bool = _attack_anim_left > 0.0
 	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "atacar" if attacking else "andar", facing, LEGACY_ANIMS)
@@ -187,11 +193,20 @@ func _update_visuals() -> void:
 	else:
 		_sprite.pause()
 	if hp < _last_hp:
+		Sfx.play(&"lobo_morte" if hp <= 0 else &"lobo_dano", position)
 		FloatingText.spawn(self, "-%d" % (_last_hp - hp), Color(1, 0.9, 0.4))
 		var tween: Tween = create_tween()
 		_sprite.modulate = Color(1, 0.45, 0.45)
 		tween.tween_property(_sprite, "modulate", Color.WHITE, 0.2)
 	_last_hp = hp
+	if aggro and not _last_aggro and not is_dead():
+		Sfx.play(&"lobo_rosnado", position)
+	_last_aggro = aggro
+	if not aggro and not is_dead():
+		_howl_left -= get_physics_process_delta_time()
+		if _howl_left <= 0.0:
+			_howl_left = randf_range(30.0, 75.0)
+			Sfx.play(&"lobo_uivo", position)
 	var ratio: float = float(hp) / MAX_HP
 	_bar.visible = ratio < 1.0 and not is_dead()
 	_bar_fill.scale.x = maxf(0.001, ratio)
