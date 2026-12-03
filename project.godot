@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 Network="*res://src/autoload/network.gd"
 Sfx="*res://src/autoload/sfx.gd"
+Session="*res://src/autoload/session.gd"
 
 [debug]
 
