@@ -318,6 +318,7 @@ var _gather: Dictionary = {}
 
 
 func _server_tick(delta: float) -> void:
+	actions.advance()
 	_invuln_left = maxf(0.0, _invuln_left - delta)
 	status.tick(delta)
 	if status.has(StatusEffects.Kind.REGENERA) and not stats.is_dead():
@@ -343,7 +344,9 @@ func _server_tick(delta: float) -> void:
 		var speed: float = GameClasses.get_def(stats.class_id)["speed"] * status.speed_factor()
 		if carried > Inventory.LOAD_HEAVY:
 			speed *= Inventory.HEAVY_SPEED
-		moving = _input_dir.length() > 0.05
+		var act_move: float = actions.move_factor()  # preparo sem `move` e recuperação travam
+		speed *= act_move
+		moving = _input_dir.length() > 0.05 and act_move > 0.0
 		if moving and carried > Inventory.LOAD_STUCK:
 			moving = false  # D9: travado até largar itens
 			if not _stuck_warned:
@@ -412,15 +415,35 @@ func server_attack(dir: Vector2 = Vector2.ZERO) -> String:
 	if aim == Vector3.ZERO:
 		cue(&"ataque_erro")
 		return "Nenhum alvo ao alcance."
-	stats.spend_attack()
-	var def: Dictionary = GameClasses.get_def(stats.class_id)
-	if def.has("heal_on_attack"):
-		stats.heal(def["heal_on_attack"])
-	var basic_pat: Dictionary = Combat.pattern(_look["arma"])
-	var kb: float = Combat.KNOCKBACK_BASIC * (Combat.PROJECTILE_K if basic_pat["kind"] == Combat.Kind.PROJETIL else 1.0)
-	_strike(aim, attack_power(), {"knockback": kb})
-	_publish_state()
-	return ""
+	var pat: Dictionary = Combat.pattern(_look["arma"])
+	var melee: bool = pat["kind"] == Combat.Kind.ARCO
+	var elo: int = actions.next_elo(melee)
+	var basic: Dictionary = Combat.basic_action(elo, stats.has_grace())
+	var cmd: Dictionary = basic.duplicate()
+	cmd["id"] = "basico"
+	cmd["elo"] = elo
+	cmd["aim"] = Vector2(aim.x, aim.z)
+	if elo >= 3:
+		cmd["flags"] = ActionRunner.FLAG_CLOSER
+	cmd["on_pay"] = func() -> void:
+		stats.spend_attack(float(basic["cooldown_mult"]))
+		var def: Dictionary = GameClasses.get_def(stats.class_id)
+		if def.has("heal_on_attack"):
+			stats.heal(def["heal_on_attack"])
+	cmd["on_fire"] = func() -> String:
+		if stats.is_dead():
+			return "Você está caído."
+		var e: float = float(basic["e"])
+		var k_arma: float = Combat.weapon_knockback_k(_look["arma"]) if basic.get("knockback_weapon", false) \
+			else (Combat.PROJECTILE_K if not melee else 1.0)
+		var fx: Dictionary = {"knockback": float(basic["knockback"]) * k_arma, "weight": basic["hitstop"], "e": e,
+			"kind": HitEvent.Kind.FECHO if elo >= 3 else HitEvent.Kind.BASICO}
+		if basic.has("unbalance"):
+			fx["unbalance"] = float(basic["unbalance"])
+		_strike(aim, roundi(attack_power() * e), fx)  # direção travada no comando (§5)
+		_publish_state()
+		return ""
+	return actions.request(cmd)
 
 
 ## Direção da mira no chão; com `dir` zero/inválido, mira no alvo mais próximo ao alcance
@@ -492,16 +515,37 @@ func server_bind_skill(slot: int, id: String) -> String:
 	return reason
 
 
-## Usa a skill do slot da barra na direção da mira. Retorna "" ou o motivo.
-## Servidor: true enquanto server_cast executa (o acerto da skill sai como SKILL).
+## Servidor: true enquanto o efeito de uma skill executa (o acerto sai como SKILL).
 var _casting: bool = false
+## Servidor: fases das ações, buffer e cadeia do básico (ADR-0004; habilidades §3.1).
+var actions: PlayerActions = PlayerActions.new(Engine.get_physics_frames())
 
 
+## Usa a skill do slot da barra na direção da mira. Retorna "" ou o motivo. A skill entra
+## na máquina de fases: o custo e o efeito saem no fim do preparo (sem preparo, na hora);
+## ocupado, vai para o buffer. Rolamento corta preparo/recuperação canceláveis.
 func server_cast(slot: int, dir: Vector2) -> String:
-	_casting = true
-	var reason: String = _server_cast(slot, dir)
-	_casting = false
-	return reason
+	if slot < 0 or slot >= Skills.BAR_SIZE or stats.skill_bar[slot] == "":
+		return "vazio"
+	var id: String = stats.skill_bar[slot]
+	var rank: int = int(stats.skills.get(id, 0))
+	var reason: String = _cast_block(id, rank)
+	if reason != "":
+		if reason != "cooldown":
+			notify(reason)
+			cue(&"ui_erro")
+		return reason
+	var cmd: Dictionary = Skills.action(id)
+	cmd["aim"] = dir
+	cmd["roll"] = Skills.DEFS[id]["effect"] == "esquiva"
+	cmd["on_fire"] = func() -> String:
+		if stats.is_dead():
+			return "Você está caído."
+		_casting = true
+		var r: String = _server_cast(slot, dir)
+		_casting = false
+		return r
+	return actions.request(cmd)
 
 
 func _server_cast(slot: int, dir: Vector2) -> String:
@@ -526,8 +570,7 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 				cue(&"ataque_erro")
 				return "Nenhum alvo ao alcance."
 			_pay(def)
-			_strike(aim, roundi(attack_power() * Skills.value(id, "mult", rank)),
-				{"knockback": Combat.KNOCKBACK_HEAVY * Combat.weapon_knockback_k(_look["arma"])})
+			_strike(aim, roundi(attack_power() * Skills.value(id, "mult", rank)), _skill_hit_fx(id, rank))
 		"esquiva":
 			var aim: Vector3 = Combat.ground_dir(dir)
 			if aim == Vector3.ZERO:
@@ -557,6 +600,13 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 	return ""
 
 
+## Peso, multiplicador e empurrão de um golpe de skill (F2/F3): knockback da skill × k_arma.
+func _skill_hit_fx(id: String, rank: int) -> Dictionary:
+	var act: Dictionary = Skills.action(id)
+	return {"knockback": float(act["knockback"]) * Combat.weapon_knockback_k(_look["arma"]),
+		"weight": act["hitstop"], "m": Skills.value(id, "mult", rank)}
+
+
 ## Efeitos das skills das classes e especiais. Paga o custo só quando a skill sai.
 ## Retorna "" ou o motivo de não sair.
 func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> String:
@@ -570,7 +620,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			if aim == Vector3.ZERO:
 				return "Nenhum alvo ao alcance."
 			_pay(def)
-			var fx: Dictionary = {"knockback": Combat.KNOCKBACK_HEAVY * Combat.weapon_knockback_k(_look["arma"])}
+			var fx: Dictionary = _skill_hit_fx(id, rank)
 			if def.has("stun"):
 				fx["stun"] = Skills.value(id, "stun", rank)
 			var arc: Array = [float(def["reach"]), float(def["angle"])] if def.has("angle") else []
@@ -823,6 +873,8 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 			st.apply(StatusEffects.Kind.PRESO, float(fx["root"]))
 		if fx.has("slow"):
 			st.apply(StatusEffects.Kind.LENTO, float(fx["slow"][1]), float(fx["slow"][0]))
+		if fx.has("unbalance"):
+			st.apply(StatusEffects.Kind.DESEQUILIBRADO, float(fx["unbalance"]))
 	last_hit_target = target
 	var hp_before: int = int(target.get("hp"))
 	var killed: bool = target.server_take_damage(damage, self)
@@ -830,8 +882,9 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 	var push: Dictionary = {}
 	if not killed and float(fx.get("knockback", 0.0)) > 0.0:
 		push = CombatResolver.push(target, target.position - position, float(fx["knockback"]))
-	CombatResolver.emit(self, target, hp_before - int(target.get("hp")), kind,
-		&"leve" if kind == HitEvent.Kind.BASICO else &"medio", killed, 1.0, 1.0, push)
+	var weight: StringName = fx.get("weight", &"leve" if kind == HitEvent.Kind.BASICO else &"medio")
+	CombatResolver.emit(self, target, hp_before - int(target.get("hp")), kind, weight, killed,
+		float(fx.get("m", 1.0)), float(fx.get("e", 1.0)), push)
 	if fx.has("lifesteal"):
 		stats.heal(damage * float(fx["lifesteal"]))
 	if not fx.get("summon", false):  # mordida do espírito não gasta a arma do dono
@@ -1630,6 +1683,8 @@ func server_take_damage(amount: float) -> int:
 	wear(Items.Slot.CABECA, 1)
 	wear(Items.Slot.CORPO, 1)
 	if stats.is_dead():
+		actions.abort()  # morrer no preparo cancela sem pagar (§5)
+		motion.stop()
 		_respawn_left = RESPAWN_TIME
 		for eq: int in Items.Slot.values():  # D16: morrer desgasta o equipamento
 			var it: Variant = equipment.slots[eq]

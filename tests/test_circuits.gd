@@ -55,6 +55,7 @@ func test_encaixar_e_usar_circuito() -> void:
 	player.stats.add_charge(30.0)
 	var stamina: float = player.stats.stamina
 	eq(player.server_cast(bar, Vector2(1, 0)), "")
+	act(player)
 	eq(player.stats.charge, 10.0, "gastou 20 de Carga")
 	eq(player.stats.stamina, stamina, "não gastou estamina")
 	eq(player.stats.exposure, Circuits.EXPOSURE_PER_USE, "conduzir sem teia soma Exposição")

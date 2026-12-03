@@ -86,11 +86,13 @@ func test_golpe_firme_da_mais_dano_e_tem_recarga() -> void:
 	player.server_skill_up("golpe_firme")
 	var w: Wolf = _lone_wolf(Vector3(1, 0, 0))
 	eq(player.server_cast(0, Vector2(1, 0)), "")
+	act(player)
 	eq(w.hp, Wolf.MAX_HP - roundi(player.attack_power() * 1.5), "150% do dano")
 	eq(player.server_cast(0, Vector2(1, 0)), "cooldown", "recarga")
 	check(player.state["skill_cd"].has("golpe_firme"), "recarga aparece no estado")
 	player.stats.tick(Skills.cooldown("golpe_firme", 1))
 	eq(player.server_cast(0, Vector2(1, 0)), "", "voltou")
+	act(player)
 
 
 func test_rolamento_anda_e_protege() -> void:
@@ -101,6 +103,7 @@ func test_rolamento_anda_e_protege() -> void:
 	var start: Vector3 = player.position
 	var slot: int = player.stats.skill_bar.find("rolamento")
 	eq(player.server_cast(slot, Vector2(0, 1)), "")
+	act(player)
 	eq(player.position, start, "o deslocamento anda por tick, não teleporta")
 	var active: int = Ticks.from_s(Combat.DASH_ACTIVE_S)
 	for i: int in active / 2:
@@ -127,6 +130,7 @@ func test_folego_recupera_estamina() -> void:
 	player.server_skill_up("folego")
 	player.stats.stamina = 0
 	eq(player.server_cast(player.stats.skill_bar.find("folego"), Vector2.ZERO), "")
+	act(player)
 	eq(player.stats.stamina, 20.0)
 
 
