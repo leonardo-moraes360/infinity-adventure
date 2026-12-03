@@ -160,6 +160,7 @@ func test_migracao_da_o_kit_a_quem_ja_existia() -> void:
 		"mana": 0.0, "stamina": 50.0, "pos_x": 10.0, "pos_z": 10.0}
 	var char_id: int = s.create_character(acc, "antigo", data)
 	s._db.query("DELETE FROM item")
+	s._db.query("ALTER TABLE character DROP COLUMN gold")  # volta ao formato da versão 2
 	s._db.query("UPDATE schema_version SET version = 2")
 	s.close()
 	s = Store.new()

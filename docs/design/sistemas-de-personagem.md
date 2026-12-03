@@ -174,7 +174,12 @@ descartadas e as implicações para o servidor autoritativo.
   200 na arma (−1 por golpe que acerta) e 150 na cabeça e no corpo (−1 por golpe recebido);
   morrer tira 10% da máxima de tudo. Cada ponto de defesa tira 0,5 do dano (mínimo 1). Lobo
   4%, javali 5% e urso 15% de soltar um equipamento de tier 1 com bônus (+1 a +3 de ataque
-  ou +1 a +2 de defesa). O conserto chega junto com o ouro (próximo sistema).
+  ou +1 a +2 de defesa).
+- Conserto (implementado): com o Ferreiro Bruno na vila (E perto dele), 0,2 de ouro por ponto
+  de durabilidade × tier, item a item ou tudo de uma vez; ouro e itens gravados na mesma
+  transação. O conserto por jogador forjador fica para os ofícios.
+- Ouro (implementado): moedas no chão ao abater (lobo 3 a 8, javali 5 a 12, urso 15 a 30,
+  veado 1 a 4, cobra 1 a 3), que viram ouro do personagem ao pegar e não pesam.
 
 ### D17. Pets: combate e utilidade, obtidos por doma (aprovado em 2026-12-02)
 

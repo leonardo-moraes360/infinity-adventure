@@ -73,6 +73,10 @@ const MIGRATIONS: Array = [
 				1, '{"dur":150}', updated_at
 			FROM character WHERE class_id IN (1, 2, 3, 5)""",
 	],
+	# 4: ouro
+	[
+		"ALTER TABLE character ADD COLUMN gold INTEGER NOT NULL DEFAULT 0",
+	],
 ]
 
 ## Contêineres de item do personagem.
@@ -80,7 +84,7 @@ const INVENTORY: String = "inv"
 const EQUIPMENT: String = "equip"
 
 const CHARACTER_FIELDS: PackedStringArray = [
-	"class_id", "level", "xp", "hp", "mana", "stamina", "pos_x", "pos_z",
+	"class_id", "level", "xp", "hp", "mana", "stamina", "pos_x", "pos_z", "gold",
 ]
 
 var _db: SQLite
@@ -193,7 +197,7 @@ func load_character(account_id: int) -> Dictionary:
 func create_character(account_id: int, name: String, data: Dictionary) -> int:
 	var values: Array = [account_id, name]
 	for f: String in CHARACTER_FIELDS:
-		values.append(data[f])
+		values.append(data.get(f, 0))
 	values.append(int(Time.get_unix_time_from_system()))
 	var ok: bool = _db.query_with_bindings(
 		"INSERT INTO character (account_id, name, %s, updated_at) VALUES (?, ?, %s, ?)"
@@ -207,7 +211,7 @@ func save_character(id: int, data: Dictionary) -> bool:
 	var values: Array = []
 	for f: String in CHARACTER_FIELDS:
 		sets.append("%s = ?" % f)
-		values.append(data[f])
+		values.append(data.get(f, 0))
 	sets.append("updated_at = ?")
 	values.append(int(Time.get_unix_time_from_system()))
 	values.append(id)

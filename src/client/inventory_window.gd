@@ -119,7 +119,7 @@ func toggle() -> void:
 
 ## view/equip_view = Inventory.to_view(); carry = (peso, máximo) em kg;
 ## attack/defense = totais do personagem (state).
-func update(view: Array, carry: Vector2, equip_view: Array = [], attack: int = 0, defense: int = 0) -> void:
+func update(view: Array, carry: Vector2, equip_view: Array = [], attack: int = 0, defense: int = 0, gold: int = 0) -> void:
 	_view = view
 	_equip_view = equip_view
 	for i: int in _slots.size():
@@ -143,7 +143,7 @@ func update(view: Array, carry: Vector2, equip_view: Array = [], attack: int = 0
 		status = " · travado"
 	elif ratio > Inventory.LOAD_HEAVY:
 		status = " · pesado"
-	_weight_label.text = "Peso %s / %s kg%s" % [_kg(carry.x), _kg(carry.y), status]
+	_weight_label.text = "Peso %s / %s kg%s · Ouro %d" % [_kg(carry.x), _kg(carry.y), status, gold]
 
 
 

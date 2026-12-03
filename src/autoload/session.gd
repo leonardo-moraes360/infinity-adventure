@@ -147,9 +147,10 @@ func commit_inventory(player: Player, changed: PackedInt32Array, snap: Array) ->
 
 ## Como commit_inventory, mas grava inventário e equipamento na mesma transação
 ## (equipar, desequipar, desgaste). Os snapshots são de antes da operação.
+## `with_character`: grava também o personagem (ouro gasto junto com o serviço).
 func commit_items(player: Player, inv_changed: PackedInt32Array, equip_changed: PackedInt32Array,
-		inv_snap: Array, equip_snap: Array) -> bool:
-	if inv_changed.is_empty() and equip_changed.is_empty():
+		inv_snap: Array, equip_snap: Array, with_character: bool = false) -> bool:
+	if inv_changed.is_empty() and equip_changed.is_empty() and not with_character:
 		return true
 	if not store or not _sessions.has(player.peer_id):
 		return true  # sem banco (não deveria acontecer no jogo): fica só na memória
@@ -165,7 +166,8 @@ func commit_items(player: Player, inv_changed: PackedInt32Array, equip_changed: 
 		# write_slots apaga por slot, e o UPDATE muda o contêiner pelo uid.
 		var moving: PackedInt64Array = _uids(inv_changes) + _uids(eq_changes)
 		return store.write_slots(char_id, Store.INVENTORY, inv_changes, moving) \
-			and store.write_slots(char_id, Store.EQUIPMENT, eq_changes, moving))
+			and store.write_slots(char_id, Store.EQUIPMENT, eq_changes, moving) \
+			and (not with_character or store.save_character(char_id, _character_data(player))))
 	if not ok:
 		if not inv_changed.is_empty():
 			player.inventory.restore(inv_snap)
@@ -190,9 +192,7 @@ func save_player(peer_id: int) -> bool:
 	var player: Player = world.get_player(peer_id) if world else null
 	if player == null or player.stats == null:
 		return false
-	var data: Dictionary = player.stats.to_save()
-	data["pos_x"] = player.position.x
-	data["pos_z"] = player.position.z
+	var data: Dictionary = _character_data(player)
 	var ok: bool = store.transaction(func() -> bool:
 		return store.save_character(int(_sessions[peer_id]["character_id"]), data))
 	if ok:
@@ -419,6 +419,13 @@ static func _starting_slots() -> Dictionary:
 		if inv.slots[i] != null:
 			out[i] = inv.slots[i]
 	return out
+
+
+static func _character_data(player: Player) -> Dictionary:
+	var data: Dictionary = player.stats.to_save()
+	data["pos_x"] = player.position.x
+	data["pos_z"] = player.position.z
+	return data
 
 
 static func _uids(changes: Dictionary) -> PackedInt64Array:
