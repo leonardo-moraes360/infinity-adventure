@@ -55,6 +55,8 @@ var _sprite: AnimatedSprite3D
 var _shadow: Node3D
 var _last_hp: int = -1
 var _view: ActionView = ActionView.new()
+## Servidor: estado da hora e do clima (Fauna.behaviour) do último tick.
+var _mood: Dictionary = {"asleep": false, "sheltered": false, "fear": 1.0, "alert": 1.0, "alarm": 1.0, "sneak": 1.0}
 ## Cliente: animação cartum no motor.
 var anim: SpriteMotion
 var _anim_last_pos: Vector3 = Vector3.ZERO
@@ -122,6 +124,9 @@ func _apply_level() -> void:
 func server_take_damage(amount: int, attacker: Node3D) -> bool:
 	if is_dead():
 		return false
+	if _mood["asleep"] and _target == null:  # golpe furtivo em quem dorme (bestiário §3.2)
+		amount = roundi(amount * float(_mood["sneak"]))
+		_mood["asleep"] = false
 	hp = maxi(0, hp - amount)
 	if is_dead():
 		_respawn_left = Fauna.RESPAWN_TIME
@@ -174,6 +179,15 @@ func _server_tick(delta: float) -> void:
 		return
 	_ignore_left = maxf(0.0, _ignore_left - delta)
 	_forget_target()
+	_mood = Fauna.behaviour(_def, WorldClock.day_phase(), Weather.state_at_pos(position, WorldClock.now()))
+	if (_mood["asleep"] or _mood["sheltered"]) and _target == null:
+		# dorme/abriga perto de casa: não vaga; só reage a quem chega muito perto (medo ×0,4)
+		moving = false
+		flying = false
+		if int(_def["temperament"]) == Fauna.Temperament.FOGE and _nearest_player(float(_def["fear_radius"]) * float(_mood["fear"])) != null:
+			_mood["asleep"] = false
+			_tick_flee(delta)
+		return
 	match int(_def["temperament"]):
 		Fauna.Temperament.FOGE:
 			_tick_flee(delta)
@@ -184,7 +198,7 @@ func _server_tick(delta: float) -> void:
 				_wander(delta)
 		Fauna.Temperament.AGRESSIVO:
 			if _target == null and _ignore_left <= 0.0:
-				_target = _nearest_player(_def["aggro_radius"], AGGRO_PATH)
+				_target = _nearest_player(float(_def["aggro_radius"]) * float(_mood["alert"]), AGGRO_PATH)
 			if _target:
 				_tick_chase(delta)
 			else:
@@ -216,8 +230,9 @@ func _nearest_player(radius: float, path_limit: int = 0) -> Node3D:
 
 
 func _tick_flee(delta: float) -> void:
-	var threat: Node3D = _target if _target else _nearest_player(_def["fear_radius"])
-	if threat and threat.position.distance_to(position) < _def["fear_radius"] * 2.0:
+	var fear_r: float = float(_def["fear_radius"]) * float(_mood["fear"])
+	var threat: Node3D = _target if _target else _nearest_player(fear_r)
+	if threat and threat.position.distance_to(position) < fear_r * 2.0:
 		var away: Vector3 = position - threat.position
 		away.y = 0
 		if away.length_squared() < 0.0001:
