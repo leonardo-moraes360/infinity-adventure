@@ -41,6 +41,9 @@ var recover_locked: bool = false
 var paid: bool = false
 var fired: bool = false
 
+## Comando corrente (o Dictionary recebido; callbacks do dono ficam nele).
+var current: Dictionary = {}
+
 var _buffer: Dictionary = {}
 var _buffer_until: int = -1
 
@@ -140,6 +143,11 @@ func has_buffered() -> bool:
 	return not _buffer.is_empty()
 
 
+## Comando no buffer (vazio se nenhum).
+func buffered() -> Dictionary:
+	return _buffer
+
+
 ## Campo replicado `action` (ADR-0004 decisão 3):
 ## [seq, action_id, start_tick, windup, active, recover, aim_x_cm, aim_z_cm, client_seq, flags]
 func to_packed() -> PackedInt32Array:
@@ -149,6 +157,7 @@ func to_packed() -> PackedInt32Array:
 
 func _begin(cmd: Dictionary, now: int) -> void:
 	seq += 1
+	current = cmd
 	id = String(cmd.get("id", "acao"))
 	code = int(cmd.get("code", 0))
 	start = now

@@ -84,6 +84,7 @@ func test_coelho_foge_e_da_xp() -> void:
 		player.stats.attack_cooldown = 0.0
 		player.stats.stamina = player.stats.max_stamina()
 		eq(player.server_attack(), "", "golpe")
+		act(player)
 		golpes += 1
 	check(c.is_dead(), "coelho abatido")
 	eq(player.stats.xp, xp0 + Fauna.SPECIES["coelho"]["xp"], "xp do coelho")
@@ -100,6 +101,7 @@ func test_javali_so_ataca_se_atacado() -> void:
 	player.position = j.position + Vector3(0.9, 0, 0)
 	player.stats.attack_cooldown = 0.0
 	eq(player.server_attack(), "", "ataca o javali")
+	act(player)
 	check(j.hp < j.max_hp(), "javali levou dano")
 	await frames(120)
 	check(player.stats.hp < hp0, "javali revidou")
@@ -135,6 +137,7 @@ func test_matar_lobo_da_xp() -> void:
 		player.stats.attack_cooldown = 0
 		player.stats.stamina = player.stats.max_stamina()
 		eq(player.server_attack(), "", "ataque %d" % hits)
+		act(player)
 		hits += 1
 	check(wolf.is_dead(), "lobo morreu")
 	var dmg: int = GameClasses.attack(GameClasses.Id.VAGANTE, 1) + Items.gear("porrete")["attack"]
@@ -202,5 +205,6 @@ func test_curador_cura_ao_atacar_e_gasta_mana() -> void:
 	var hp: float = player.stats.hp
 	var mana: float = player.stats.mana
 	eq(player.server_attack(), "")
+	act(player)
 	check(player.stats.hp > hp, "curou")
 	eq(player.stats.mana, mana - 8.0, "gastou mana")

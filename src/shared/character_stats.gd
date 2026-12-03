@@ -230,13 +230,13 @@ func attack_block_reason() -> String:
 
 
 ## Paga o custo do ataque e inicia a recarga. Chame só se attack_block_reason() == "".
-func spend_attack() -> void:
+func spend_attack(cooldown_mult: float = 1.0) -> void:
 	var d: Dictionary = GameClasses.get_def(class_id)
 	if GameClasses.uses_mana(class_id):
 		mana -= d["cost"]
 	else:
 		stamina -= d["cost"]
-	attack_cooldown = d["cooldown"]
+	attack_cooldown = d["cooldown"] * cooldown_mult
 
 
 ## Se nasceu com Graça (deriva da classe; a Graça não muda).
