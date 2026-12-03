@@ -22,8 +22,9 @@ Formato escolhido: MORPG no universo. Jogadores criam personagens próprios no I
 2. "Concordo, mas poderíamos designar que a vila e a floresta são próximas do principal campo de batalha."
 3. "Concordo, muda apenas o nível para 15." (morte aumenta a Exposição; sessão completa = evoluir de classe, agora no nível 15)
 4. "Sim, por hora só PvE"
+5. "Um ponto sobre design, muda o estilo do jogo para 2.5D com pseudo pixel art detalhada." (2026-12-03)
 
-**Pitch:** Um MORPG 2.5D em pixel art HD-2D no Império pós-guerra de Auralis, onde ter magia define quem manda, e cada jogador vive da Graça com que nasceu ou aprende a ler a Corrente com as próprias mãos. *(guessed)*
+**Pitch:** Um MORPG 2.5D em pseudo pixel art detalhada no Império pós-guerra de Auralis, onde ter magia define quem manda, e cada jogador vive da Graça com que nasceu ou aprende a ler a Corrente com as próprias mãos. *(guessed)*
 
 **Genre:** MORPG de ação 2.5D, só PvE, servidor autoritativo.
 
@@ -36,8 +37,8 @@ Formato escolhido: MORPG no universo. Jogadores criam personagens próprios no I
 **Intent:**
 
 ## Look and references
-- Look: pixel art em cenário 3D (HD-2D), personagens em sprite de 96 px, luz e pós-processamento quentes; marcas da guerra na paisagem perto do front. *(guessed)*
-- References: técnica HD-2D (sem copiar obras); cuidados de originalidade da §7 do roteiro (Fullmetal Alchemist, Witch Hat Atelier, Fate, Stormlight).
+- Look: 2.5D com pseudo pixel art detalhada: arte com leitura de pixel art, mas em alta resolução e rica em detalhe, sem a grade e a paleta restritas da pixel art estrita. Cenário 3D com personagens em sprite. *(você disse)* Luz e pós-processamento quentes; marcas da guerra na paisagem perto do front. *(guessed)*
+- References: técnica 2.5D com sprites sobre cenário 3D (sem copiar obras); cuidados de originalidade da §7 do roteiro (Fullmetal Alchemist, Witch Hat Atelier, Fate, Stormlight).
 - View: 2.5D · Camera: perspectiva frontal-isométrica, mais próxima.
 
 ## First minute
