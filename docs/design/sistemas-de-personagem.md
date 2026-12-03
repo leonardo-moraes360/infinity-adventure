@@ -1,0 +1,204 @@
+# Sistemas de personagem e progressão
+
+- **Status:** aprovado em 2026-12-02 (rodadas 1 a 4)
+- **Atualizado:** 2026-12-02
+- **Escopo:** ofícios (construção, forja, alquimia, pesca, coleta), skills e seu gerenciamento,
+  slots rápidos, inventário, drop no chão, pets, equipamento visível, sexo, customização e armas.
+
+Documento de design (não de implementação). Cada decisão registra a opção escolhida, as
+descartadas e as implicações para o servidor autoritativo.
+
+## Ponto de partida (código em `main`, a4864b9)
+
+- Sem persistência: o personagem some ao desconectar. Pré-requisito de quase tudo abaixo;
+  terá um ADR próprio.
+- Itens = 3 poções fixas em `src/shared/items.gd`; o drop do lobo entra direto no personagem.
+- Visual = um spritesheet por classe (32×48, 8 direções, `andar_*`/`atacar_*`).
+- Combate = um ataque básico por classe, alvo automático (lobo mais próximo no alcance).
+
+## Fundações necessárias
+
+1. **Modelo de item genérico:** definição (dados estáticos, compartilhados) + instância
+   (id único gerado pelo servidor, quantidade, atributos rolados, durabilidade). O id único
+   permite rastrear e impedir duplicação.
+2. **Persistência no servidor** (ADR a escrever): só o servidor grava; operações de item
+   (pegar, mover, trocar, craftar) são transações atômicas.
+
+## Decisões
+
+### D1. Equipamento visível: híbrido (aprovado em 2026-12-02)
+
+- Camadas: **corpo base** (por sexo), **cabeça** (cabelo ou elmo) e **arma**.
+- Armadura muda por **conjunto/tier**, com variação de cor por troca de paleta em shader.
+- Descartadas: paper-doll completo (custo de arte por peça × 8 direções × animações) e visual
+  fixo por classe (equipamento sem leitura visual).
+- Implicação: o contrato de sprites ganha camadas alinhadas pelo pivô nos pés, com as mesmas
+  tags e frames do corpo base; o cliente compõe as camadas, o servidor só replica ids.
+
+#### Formato das camadas (proposto pela arte, branch `feat/arte-96`)
+
+- Frame 64×96, pivô (32,89), `pixelsPerUnit` 64. Tags `andar_<dir>` e `atacar_<dir>`, 4 frames
+  cada, 8 direções, nos mesmos índices em todas as camadas.
+- `personagens/corpo/<classe>_<m|f>.png`: corpo com a roupa/armadura da classe, sem cabeça e sem
+  arma (6 classes × 2 sexos).
+- `personagens/cabeca/`: `cabelo_curto`, `cabelo_longo`, `elmo`, `chapeu_mago`, `capuz_verde`,
+  `capuz_roxo`, já recortadas para a oclusão.
+- `personagens/arma/`: `porrete`, `espada_escudo`, `cajado_orbe`, `arco_aljava`, `cajado_folha`,
+  `livro_orbe`.
+- Composição corpo → arma → cabeça, juntada pelo cliente numa sheet com cache
+  (`SpriteLayers.compose`), incluindo o normal map.
+- Tier por paleta: a armadura usa só as rampas `metal` e `capa_vermelha` (7 tons cada),
+  remapeadas por shader. NPCs continuam em sheet única.
+- Pontos de atenção do design:
+  - Ordem fixa: em `n`/`no`/`nl` a arma tende a ficar atrás do corpo; pode exigir ordem por
+    direção (ex.: arma antes do corpo nessas tags).
+  - Pele e cabelo também deveriam ser rampas remapeáveis, para a customização (rodada 4) não
+    multiplicar sheets.
+  - Armas viram itens (rodada 4): a camada deve ser por **tipo de arma**, não por classe, e
+    aceitar variação de tier por paleta como a armadura.
+  - Um conjunto de armadura com outro formato (não só cor) exige nova sheet de corpo por
+    classe × sexo.
+
+### D2. Sexo: escolhido na criação, alterável num NPC da vila (aprovado em 2026-12-02)
+
+- Troca paga em ouro num NPC da vila (barbeiro/espelho). Puramente cosmético, sem efeito em
+  atributos.
+- Implicação: dobra o corpo base por classe (6 classes × 2). Ouro passa a existir como moeda.
+
+### D3. Drop no chão com reserva temporária (aprovado em 2026-12-02)
+
+- O item cai no chão reservado para quem matou (ou o grupo) por ~30 s; depois fica livre;
+  some em ~2 min.
+- O servidor valida distância, posse e espaço no inventário ao pegar; o item é uma entidade
+  replicada com id único, removida atomicamente ao ser pego (sem duplicar com dois cliques).
+- Descartadas: livre desde o início (roubo de loot) e loot individual (menos mundo compartilhado).
+
+### D4. Inventário: slots + peso (aprovado em 2026-12-02)
+
+- Grade de slots com pilhas **e** limite de peso. Efeito do peso em D9.
+
+### D5. Aquisição de skills: árvore com pontos + skills especiais (aprovado em 2026-12-02)
+
+- Árvore por classe: skills liberam por nível; cada nível dá 1 ponto para subir rank (1 a 5).
+  Refazer os pontos custa ouro no Mestre de Classes.
+- Skills **especiais** fora da árvore, aprendidas só com um treinador específico, um livro ou
+  uma missão.
+- Implicação: o servidor guarda a lista de skills conhecidas e ranks; aprender é sempre uma
+  ação validada no servidor (NPC ao alcance, item consumido, missão concluída).
+
+### D6. Skills do Vagante permanecem após evoluir (aprovado em 2026-12-02)
+
+- 2 ou 3 skills básicas comuns a todas as classes; as da nova classe se somam.
+
+### D7. Mira livre na direção do cursor (aprovado em 2026-12-02)
+
+- Ataques e skills saem na direção do cursor (estilo action); corpo a corpo acerta em arco.
+- Implicações: o cliente envia a direção (não o alvo); o servidor simula projéteis e áreas e
+  decide os acertos. Com latência, o cliente prevê a animação e o servidor confirma; pode
+  exigir compensação de lag para projéteis rápidos. Substitui o alvo automático atual.
+
+### D8. Slots rápidos: letras para skills, números para troca rápida (aprovado em 2026-12-02)
+
+- Skills em Q, E, R, F, e Shift + a mesma tecla para mais 4. Números 1 a 0 para consumíveis e
+  troca do conjunto de arma. Preenchidos arrastando do livro de skills ou do inventário.
+- Interação com NPCs sai do E e passa para clique no NPC ou tecla G.
+- O slot só guarda uma referência; o servidor valida posse, recarga e recurso ao usar.
+
+### D9. Peso (aprovado em 2026-12-02)
+
+- Até 100%: normal. De 100% a 120%: mais lento e sem regenerar estamina. Acima de 120%: travado
+  no lugar até largar itens. Pegar um item pode levar acima de 120% (o jogador fica travado).
+
+### D10. Ofícios por uso, com especialização (aprovado em 2026-12-02)
+
+- Cada ação dá XP no ofício (nível 1 a 100). Coleta e pesca são livres; só 2 ofícios de
+  produção (forja, alquimia, construção) passam do nível 50.
+- Especializações dentro de cada ofício: ver D20.
+- Implicação: o servidor guarda XP por ofício e valida o limite ao ganhar XP.
+
+### D11. Pontos de coleta e pesca compartilhados (aprovado em 2026-12-02)
+
+- Cada ponto tem algumas cargas e renasce após um tempo. O servidor exige ferramenta,
+  distância e tempo de ação (canalização interrompida por movimento ou dano), o que também
+  dificulta bots.
+
+### D12. Construção: estruturas de acampamento (aprovado em 2026-12-02)
+
+- Fogueira, bancada, baú etc. em qualquer lugar permitido, temporárias. Casa própria e
+  construção permanente ficam fora por ora.
+- Implicação: o servidor valida o local (fora da vila, sem sobreposição) e limita quantas
+  estruturas por jogador; o baú de acampamento some com o conteúdo devolvido ao dono ou
+  dropado (a definir).
+
+### D13. Itens feitos por ofício com qualidade variável (aprovado em 2026-12-02)
+
+- Qualidade de comum a obra-prima, conforme o nível do ofício e os materiais; o item leva o
+  nome do artesão. A rolagem é feita no servidor.
+
+### D14. Livros de skill especial negociáveis (aprovado em 2026-12-02)
+
+- O livro é um item negociável; ao ser lido, é consumido e a skill fica presa ao personagem.
+
+### D15. Armas restritas por classe (aprovado em 2026-12-02)
+
+- Cada classe usa 2 ou 3 tipos de arma. O tipo define alcance e padrão do golpe (arco em
+  linha, espada em arco, cajado em projétil) e algumas skills exigem um tipo específico.
+- Exemplos iniciais (a balancear): Vagante com armas simples (porrete, adaga); Guerreiro com
+  espada e escudo, machado de duas mãos ou lança; Arqueiro com arco, besta ou adagas; Mago com
+  cajado ou orbe; Curador com cajado ou livro; Invocador com livro ou orbe.
+- Implicação: a camada visual de arma é por tipo de arma (não por classe); o servidor recusa
+  equipar tipo não permitido.
+
+### D16. Atributos por tier, bônus aleatórios e durabilidade (aprovado em 2026-12-02)
+
+- Base por tier; drops raros rolam bônus aleatórios; itens feitos por ofício usam a qualidade
+  do artesão (D13).
+- Durabilidade cai com uso e morte; conserto pago no ferreiro (NPC ou jogador forjador). Item
+  com durabilidade zero não quebra, mas perde os atributos até ser consertado.
+- Implicação econômica: o conserto é um sumidouro de ouro. Todas as rolagens no servidor.
+
+### D17. Pets: combate e utilidade, obtidos por doma (aprovado em 2026-12-02)
+
+- Pets lutam junto e têm utilidade (aumentam o peso máximo, recolhem loot do dono
+  respeitando a reserva de D3). Cada espécie tem habilidades próprias.
+- Obtidos só por doma no mundo: enfraquecer o animal e usar um item. Depois precisam ser
+  **treinados** (sobem de nível) e **alimentados** (fome afeta desempenho).
+- Diferença para o Invocador: o pet é único, persistente e cresce; as invocações são
+  temporárias e escalam com as skills da classe. Um pet ativo por vez.
+- Implicações: o pet é uma entidade do servidor com dono; dano do pet conta para o dono na
+  reserva de loot e na XP; comida vira demanda para pesca e alquimia/culinária.
+
+### D18. Customização por paleta (aprovado em 2026-12-02)
+
+- Na criação: estilo e cor do cabelo, cor da pele e cor dos olhos. Cores por troca de paleta
+  (pede rampas `pele`, `cabelo` e `olhos` no shader, além de `metal` e `capa_vermelha`).
+- Alterável depois no mesmo NPC da troca de sexo (D2), por ouro.
+
+### D19. Sem aparência separada (aprovado em 2026-12-02)
+
+- O que está equipado é o que aparece.
+
+### D20. Especializações dos ofícios (aprovado em 2026-12-02)
+
+- Ao passar do nível 50 num ofício de produção, o jogador escolhe um ramo:
+  - Forja: armeiro (armaduras) ou ferreiro de armas.
+  - Alquimia: poções e elixires, ou venenos e óleos para armas.
+  - Construção: estruturas de acampamento, ou bolsas e baús.
+- Coleta e pesca não têm ramo, só nível.
+- Implicação: receitas acima do nível 50 exigem o ramo; o servidor valida ao craftar.
+
+## Pendências
+
+- A definir na implementação: quantas cargas e tempos dos pontos de coleta, curva de XP dos
+  ofícios, valores de peso por item, regras de morte e fome do pet, o que acontece com o baú
+  de acampamento ao expirar.
+
+## Ordem sugerida de implementação
+
+1. ADR de persistência (servidor grava; transações de item).
+2. Modelo de item genérico (definição + instância com id) e inventário com slots e peso.
+3. Drop no chão com reserva (substitui o drop direto do lobo).
+4. Equipamento e armas (camadas visuais, D15, D16) e customização (D18, D2).
+5. Mira livre, skills e slots rápidos (D5 a D8).
+6. Ofícios: coleta e pesca, depois produção e especializações.
+7. Pets.
