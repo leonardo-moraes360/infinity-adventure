@@ -1,6 +1,6 @@
 # Sistemas de personagem e progressão
 
-- **Status:** proposto (rodadas 1 a 4 respondidas; Q16 em aberto)
+- **Status:** aprovado em 2026-12-02 (rodadas 1 a 4)
 - **Atualizado:** 2026-12-02
 - **Escopo:** ofícios (construção, forja, alquimia, pesca, coleta), skills e seu gerenciamento,
   slots rápidos, inventário, drop no chão, pets, equipamento visível, sexo, customização e armas.
@@ -113,7 +113,7 @@ descartadas e as implicações para o servidor autoritativo.
 
 - Cada ação dá XP no ofício (nível 1 a 100). Coleta e pesca são livres; só 2 ofícios de
   produção (forja, alquimia, construção) passam do nível 50.
-- Especializações específicas dentro de cada ofício (detalhe na rodada 4).
+- Especializações dentro de cada ofício: ver D20.
 - Implicação: o servidor guarda XP por ofício e valida o limite ao ganhar XP.
 
 ### D11. Pontos de coleta e pesca compartilhados (aprovado em 2026-12-02)
@@ -178,12 +178,17 @@ descartadas e as implicações para o servidor autoritativo.
 
 - O que está equipado é o que aparece.
 
+### D20. Especializações dos ofícios (aprovado em 2026-12-02)
+
+- Ao passar do nível 50 num ofício de produção, o jogador escolhe um ramo:
+  - Forja: armeiro (armaduras) ou ferreiro de armas.
+  - Alquimia: poções e elixires, ou venenos e óleos para armas.
+  - Construção: estruturas de acampamento, ou bolsas e baús.
+- Coleta e pesca não têm ramo, só nível.
+- Implicação: receitas acima do nível 50 exigem o ramo; o servidor valida ao craftar.
+
 ## Pendências
 
-- **Q16. Especializações dos ofícios.** Proposta: ao passar do nível 50 num ofício de
-  produção, escolher um ramo. Forja: armeiro (armaduras) ou ferreiro de armas. Alquimia:
-  poções e elixires, ou venenos e óleos. Construção: acampamento, ou bolsas e baús.
-  Aguardando confirmação.
 - A definir na implementação: quantas cargas e tempos dos pontos de coleta, curva de XP dos
   ofícios, valores de peso por item, regras de morte e fome do pet, o que acontece com o baú
   de acampamento ao expirar.
