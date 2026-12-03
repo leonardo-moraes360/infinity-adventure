@@ -7,7 +7,7 @@ extends RefCounted
 ## Objetivos: "matar" (espécie, contados a cada abate depois de aceitar) e "entregar" (item
 ## do inventário, conferido e tirado na entrega).
 ## Estado por personagem: {id: {"state": ACTIVE|DONE, "count": n}}, gravado como JSON.
-## Números e textos provisórios (docs/design/sistemas-de-personagem.md D26).
+## Aprovado em 2026-12-03 (docs/design/sistemas-de-personagem.md D26).
 
 const ACTIVE: String = "ativa"
 const DONE: String = "feita"

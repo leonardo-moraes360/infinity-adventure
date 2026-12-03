@@ -331,7 +331,7 @@ descartadas e as implicações para o servidor autoritativo.
 - Implementação: `src/shared/pets.gd`, `src/entities/pet.gd` (cena em `MonsterSpawner`),
   coluna `pet_json` (migração 11). Soltar o pet e o pet levar dano ficam para depois.
 
-### D26. Missões (2026-12-03, textos e números provisórios)
+### D26. Missões (aprovado em 2026-12-03)
 
 - Quem dá a missão é um aldeão. **G** com missão disponível aceita; com o objetivo cumprido,
   entrega. Enquanto houver missão a aceitar ou entregar, o G no aldeão é para a missão; depois
