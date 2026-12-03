@@ -148,6 +148,13 @@ def catalogo(nomes: list[str]) -> list[Item]:
 		for i, tipo in enumerate(("vida", "mana", "estamina", "xp")):
 			itens.append(Item(f"barra_{tipo}", f"ui/barra_{tipo}.png", [ui.barra_preenchimento(tipo)]))
 			itens.append(Item(f"icone_{tipo}", f"ui/icone_{tipo}.png", [ui.icone(tipo)], canvas_xy=(500 + i * 140, 2950)))
+	if quer("relogio"):
+		import relogio as Rl
+		itens.append(Item("relogio_ceu", "ui/relogio_ceu.png", Rl.ceus(), canvas_xy=(0, 3100), duracao=1000))
+		itens.append(Item("relogio_sol", "ui/relogio_sol.png", [Rl.sol()], canvas_xy=(420, 3100)))
+		itens.append(Item("relogio_lua", "ui/relogio_lua.png", [Rl.lua()], canvas_xy=(560, 3100)))
+		itens.append(Item("relogio_paisagem", "ui/relogio_paisagem.png", [Rl.paisagem()], canvas_xy=(700, 3100)))
+		itens.append(Item("relogio_moldura", "ui/relogio_moldura.png", [Rl.moldura()], canvas_xy=(980, 3100)))
 	return itens
 
 
