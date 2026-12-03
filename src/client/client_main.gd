@@ -163,7 +163,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		repair_window.visible = false
 		return
 	if event.is_action_pressed(&"attack"):
-		_bound_player.rpc_attack.rpc_id(1)
+		# Clique: mira na direção do cursor (D7). Tecla: mira assistida no alvo mais próximo.
+		var aim: Vector2 = _cursor_dir() if event is InputEventMouseButton else Vector2.ZERO
+		_bound_player.rpc_attack.rpc_id(1, aim)
 	elif event.is_action_pressed(&"interact"):
 		if world.nearest_ground_item(_bound_player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id()):
 			_bound_player.rpc_pick_up.rpc_id(1)
@@ -177,6 +179,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		for action: StringName in Controls.POTION_ACTIONS:
 			if event.is_action_pressed(action):
 				_use_potion(Controls.POTION_ACTIONS[action])
+
+
+## Direção (x, z) do jogador até o ponto do chão sob o cursor, na altura dos pés.
+func _cursor_dir() -> Vector2:
+	var mouse: Vector2 = get_viewport().get_mouse_position()
+	var origin: Vector3 = camera.project_ray_origin(mouse)
+	var normal: Vector3 = camera.project_ray_normal(mouse)
+	var hit: Variant = Plane(Vector3.UP, _bound_player.position.y).intersects_ray(origin, normal)
+	if hit == null:
+		return Vector2.ZERO
+	var d: Vector3 = (hit as Vector3) - _bound_player.position
+	return Vector2(d.x, d.z)
 
 
 func _use_potion(kind: int) -> void:
@@ -260,6 +274,7 @@ func _smoke_check(delta: float) -> void:
 				var first: int = _bound_player.inventory_view.find_custom(func(it: Variant) -> bool: return it != null)
 				_smoke_item = _bound_player.inventory_view[first]
 				_bound_player.rpc_discard_item.rpc_id(1, first)
+				_bound_player.rpc_attack.rpc_id(1, Vector2(1, 0))  # golpe com mira pela rede
 				_smoke_phase = 1
 		1:
 			if world.nearest_ground_item(_bound_player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id()):

@@ -11,7 +11,7 @@ const COLORS: Dictionary = {
 }
 
 
-static func spawn(parent: Node, from: Vector3, to: Vector3, class_id: int) -> void:
+static func spawn(parent: Node, from: Vector3, to: Vector3, class_id: int, speed: float = 14.0) -> void:
 	var p := Projectile.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.09
@@ -24,12 +24,12 @@ static func spawn(parent: Node, from: Vector3, to: Vector3, class_id: int) -> vo
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.position = from
 	parent.add_child(p)
-	var time: float = flight_time(from, to)
+	var time: float = flight_time(from, to, speed)
 	var tween: Tween = p.create_tween()
 	tween.tween_property(p, "position", to, time)
 	tween.tween_callback(p.queue_free)
 
 
 ## Duração do voo do projétil (o som de acerto espera por ela).
-static func flight_time(from: Vector3, to: Vector3) -> float:
-	return clampf(from.distance_to(to) / 14.0, 0.05, 0.5)
+static func flight_time(from: Vector3, to: Vector3, speed: float = 14.0) -> float:
+	return clampf(from.distance_to(to) / speed, 0.05, 1.0)

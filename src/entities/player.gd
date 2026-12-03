@@ -104,10 +104,11 @@ func rpc_input(dir: Vector2) -> void:
 	_input_dir = Iso.screen_to_world(dir.limit_length(1.0))
 
 
+## Ataque na direção da mira (x, z no chão). Vector2.ZERO = mira assistida (tecla).
 @rpc("any_peer", "call_local", "reliable")
-func rpc_attack() -> void:
+func rpc_attack(dir: Vector2) -> void:
 	if _from_owner():
-		server_attack()
+		server_attack(dir)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -282,30 +283,61 @@ func _publish_state() -> void:
 		state_changed.emit()
 
 
-func server_attack() -> String:
+## Ataque (D7): `dir` é a direção da mira no chão (x, z). Com Vector2.ZERO (tecla de
+## ataque) mira no alvo mais próximo ao alcance; sem alvo, não gasta nada.
+## O padrão vem do tipo de arma (Combat.PATTERNS): arco corpo a corpo acerta tudo dentro
+## do arco; armas à distância disparam um projétil simulado no ShotSystem.
+func server_attack(dir: Vector2 = Vector2.ZERO) -> String:
 	var reason: String = stats.attack_block_reason()
 	if reason != "":
 		if reason != "cooldown":
 			notify(reason)
 			cue(&"ui_erro")
 		return reason
-	var def: Dictionary = GameClasses.get_def(stats.class_id)
-	var target: Node3D = World.find(self).nearest_target(position, def["range"])
-	if target == null:
-		cue(&"ataque_erro")
-		return "Nenhum alvo ao alcance."
+	var pat: Dictionary = Combat.pattern(_look["arma"])
+	var world: World = World.find(self)
+	var aim: Vector3 = Combat.ground_dir(dir)
+	if aim == Vector3.ZERO:
+		var target: Node3D = world.nearest_target(position, pat["range"] + Combat.TARGET_RADIUS)
+		if target == null:
+			cue(&"ataque_erro")
+			return "Nenhum alvo ao alcance."
+		var to: Vector3 = target.position - position
+		to.y = 0
+		aim = to.normalized() if to.length() > 0.01 else Vector3(0, 0, 1)
 	stats.spend_attack()
-	_face(target.position - position)
-	attack_target = target.position
+	_face(aim)
 	attack_seq += 1
+	var def: Dictionary = GameClasses.get_def(stats.class_id)
 	if def.has("heal_on_attack"):
 		stats.heal(def["heal_on_attack"])
-	var killed: bool = target.server_take_damage(attack_power(), self)
+	var targets: Array = get_tree().get_nodes_in_group("targets")
+	if pat["kind"] == Combat.Kind.ARCO:
+		attack_target = position + aim * pat["range"]
+		var hits: Array = Combat.arc_targets(targets, position, aim, pat["range"], pat["angle"])
+		if hits.is_empty():
+			cue(&"ataque_erro")
+		for t: Node3D in hits:
+			server_resolve_hit(t, attack_power())
+	else:
+		var from: Vector3 = position + aim * 0.3
+		var end: Vector3 = from + aim * pat["range"]
+		var first: Node3D = Combat.first_on_segment(targets, from, end)
+		attack_target = first.position if first else end  # só para o desenho no cliente
+		world.shots.fire(self, from, aim, pat["speed"], pat["range"], attack_power())
+	_publish_state()
+	return ""
+
+
+## Aplica um acerto (golpe ou projétil) e as consequências: desgaste da arma e abate.
+func server_resolve_hit(target: Node3D, damage: int) -> void:
+	if target.is_dead():
+		return
+	var killed: bool = target.server_take_damage(damage, self)
 	wear(Items.Slot.ARMA, 1)
 	if killed:
 		server_on_kill(target)
 	_publish_state()
-	return ""
 
 
 ## Recompensa por abater um lobo ou animal (qualquer nó do grupo "targets").
@@ -884,13 +916,13 @@ func _play_attack_fx() -> void:
 	var lunge: Vector3 = dir.normalized() * 0.2 if dir.length() > 0.01 else Vector3.ZERO
 	tween.tween_property(_sprite, "position", lunge, 0.06)
 	tween.tween_property(_sprite, "position", Vector3.ZERO, 0.1)
-	var def: Dictionary = GameClasses.get_def(class_id())
 	Sfx.play(ATTACK_SOUNDS.get(class_id(), &"golpe_espada"), position)
 	var hit_delay: float = 0.06
-	if def["range"] > 3.0:
+	var pat: Dictionary = Combat.pattern(str(state.get("arma", "")))
+	if pat["kind"] == Combat.Kind.PROJETIL:
 		var from: Vector3 = position + Vector3(0, 0.6, 0)
 		var to: Vector3 = attack_target + Vector3(0, 0.4, 0)
-		Projectile.spawn(get_parent(), from, to, class_id())
-		hit_delay = Projectile.flight_time(from, to)
+		Projectile.spawn(get_parent(), from, to, class_id(), pat["speed"])
+		hit_delay = Projectile.flight_time(from, to, pat["speed"])
 	var hit_at: Vector3 = attack_target
 	get_tree().create_timer(hit_delay).timeout.connect(func() -> void: Sfx.play(&"ataque_acerto", hit_at))
