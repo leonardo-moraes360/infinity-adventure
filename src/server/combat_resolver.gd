@@ -8,7 +8,7 @@ extends RefCounted
 ## `checked_at_e`: a invulnerabilidade já foi testada no tick do fim do preparo (esquiva
 ## compensada); o i-frame de agora não conta.
 static func mob_hits_player(mob: Node3D, player: Player, amount: float, checked_at_e: bool = false) -> int:
-	var applied: int = player.server_take_damage(amount, checked_at_e)
+	var applied: int = player.server_take_damage(amount, checked_at_e, mob.position)
 	if applied > 0:
 		emit(mob, player, applied, HitEvent.Kind.INIMIGO, &"leve", player.stats.is_dead(),
 			1.0, 1.0, {}, material_of(mob))

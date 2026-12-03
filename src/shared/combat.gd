@@ -76,6 +76,20 @@ const BASIC_GRACE: Dictionary = {
 	"windup": 0.18, "active": 0.0, "recover": 0.10, "cancel": "any", "move": true,
 	"e": 1.0, "cooldown_mult": 1.0, "hitstop": &"leve", "knockback": KNOCKBACK_BASIC, "telegraph": "self",
 }
+## Cadência por tipo de arma (classes §3.4, F2; provisórios): recarga × c, dano × (0,6 + 0,4c).
+const CADENCE: Dictionary = {
+	"": 1.0, "adagas": 0.75, "espada_escudo": 1.0, "porrete": 1.05, "lanca": 1.1, "machado": 1.3,
+	"arco": 1.0, "besta": 1.35, "cajado": 1.0, "orbe": 0.85, "livro": 1.1, "cajado_folha": 0.95,
+}
+## Guarda (espada e escudo): parado e sem atacar por GUARD_TIME s, dano de frente × GUARD_FACTOR.
+const GUARD_TIME: float = 0.4
+const GUARD_FACTOR: float = 0.85
+
+
+static func cadence(weapon_type: String) -> float:
+	return float(CADENCE.get(weapon_type, 1.0))
+
+
 ## Velocidade ao andar no preparo de ação com `move` (postura de foco; classes §7).
 const FOCUS_MOVE: float = 0.8
 

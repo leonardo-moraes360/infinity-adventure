@@ -41,7 +41,7 @@ const DEFS: Dictionary = {
 		"resource": ResourceKind.STAMINA,
 		"max_hp": 150, "hp_per_level": 15,
 		"max_resource": 80, "resource_per_level": 5,
-		"attack": 14, "attack_per_level": 2,
+		"attack": 12, "attack_per_level": 1.5,
 		"range": 1.8, "cooldown": 0.7, "cost": 8,
 		"speed": 4.0,
 	},
@@ -63,7 +63,7 @@ const DEFS: Dictionary = {
 		"resource": ResourceKind.STAMINA,
 		"max_hp": 110, "hp_per_level": 10,
 		"max_resource": 90, "resource_per_level": 5,
-		"attack": 11, "attack_per_level": 1,
+		"attack": 11, "attack_per_level": 1.25,
 		"range": 7.0, "cooldown": 0.8, "cost": 7,
 		"speed": 4.4,
 	},
@@ -74,7 +74,7 @@ const DEFS: Dictionary = {
 		"resource": ResourceKind.MANA,
 		"max_hp": 100, "hp_per_level": 9,
 		"max_resource": 110, "resource_per_level": 9,
-		"attack": 8, "attack_per_level": 1,
+		"attack": 16, "attack_per_level": 1.5,
 		"range": 5.0, "cooldown": 0.8, "cost": 8,
 		"speed": 3.8,
 		"heal_on_attack": 6,
@@ -98,7 +98,7 @@ const DEFS: Dictionary = {
 		"max_hp": 90, "hp_per_level": 9,
 		"max_resource": 80, "resource_per_level": 6,
 		"attack": 8, "attack_per_level": 1,
-		"range": 5.0, "cooldown": 0.8, "cost": 6,
+		"range": 5.0, "cooldown": 0.75, "cost": 6,
 		"speed": 3.9,
 	},
 }
@@ -120,10 +120,24 @@ static func can_use_weapon(id: int, weapon_type: String) -> bool:
 	return weapon_type in WEAPONS.get(id, [])
 
 
-## Regeneração por segundo.
+## Regeneração por segundo (classes §3.1, F1, F3; provisórios).
 const HP_REGEN: float = 1.0
+## Mana: 3/s; em Calma (CALM_DELAY s sem gastar), 9/s.
 const MANA_REGEN: float = 3.0
-const STAMINA_REGEN: float = 10.0
+const MANA_REGEN_CALM: float = 9.0
+const CALM_DELAY: float = 1.5
+## Estamina: 14/s depois de STAMINA_REGEN_DELAY s sem gastar.
+const STAMINA_REGEN: float = 14.0
+const STAMINA_REGEN_DELAY: float = 0.6
+## Exausto (estamina a 0): dura isto, movimento ×EXHAUSTED_SPEED, próximo básico sem custo.
+const EXHAUSTED_TIME: float = 1.2
+const EXHAUSTED_SPEED: float = 0.7
+## Básico com Graça custa a metade com a mana abaixo desta fração.
+const GRACE_LOW_MANA: float = 0.2
+## Circuito usado com a Carga cheia: efeito ×(1 + isto) ("transbordar").
+const OVERFLOW_BONUS: float = 0.25
+## Piso do multiplicador de clima no recurso (F1b/F3b).
+const CLIMATE_RESOURCE_MIN: float = 0.8
 
 
 static func get_def(id: int) -> Dictionary:
@@ -152,9 +166,10 @@ static func max_resource(id: int, level: int) -> int:
 	return d["max_resource"] + d["resource_per_level"] * (level - 1)
 
 
+## Ataque no nível (classes F9): round(ataque_1 + por_nível × (L − 1)); por_nível pode ser fracionário.
 static func attack(id: int, level: int) -> int:
 	var d: Dictionary = DEFS[id]
-	return d["attack"] + d["attack_per_level"] * (level - 1)
+	return roundi(float(d["attack"]) + float(d["attack_per_level"]) * (level - 1))
 
 
 ## Se a classe é de quem nasceu com Graça.

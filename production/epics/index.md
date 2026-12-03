@@ -9,7 +9,7 @@ Fonte: os GDDs "aprovados em visão" de `design/gdd/` e `design/ux/interface-e-c
 | 1 | [estado-persistente-v2](estado-persistente-v2/EPIC.md) | Foundation | 2 | vários + ADR-0002 | 5 stories | Ready |
 | 2 | [mapa-dados-e-relogio-do-mundo](mapa-dados-e-relogio-do-mundo/EPIC.md) | Foundation | 3, 28 (dados) | cenario-e-mapa | 4 stories | Ready (ADR-0005 e adendo A do ADR-0003 aceitos) |
 | 3 | [combate-fases-e-impacto](combate-fases-e-impacto/EPIC.md) | Core | 8, 31 | habilidades-e-efeitos §3.1–3.4 | 8 stories (slice 1) | Ready (ADR-P1) |
-| 4 | [classes-ritmo-e-assinatura](classes-ritmo-e-assinatura/EPIC.md) | Core | 6, 7, 16 | classes | Not yet created | Ready |
+| 4 | [classes-ritmo-e-assinatura](classes-ritmo-e-assinatura/EPIC.md) | Core | 6, 7, 16 | classes | 4 stories | Ready |
 | 5 | [estados-e-catalogo-de-skills](estados-e-catalogo-de-skills/EPIC.md) | Core | 9, 10, 17 (ação) | habilidades-e-efeitos §3.5–3.8 | Not yet created | Ready |
 | 6 | [fauna-comportamento-e-aviso](fauna-comportamento-e-aviso/EPIC.md) | Core | 12, 13 | bestiario-e-ecologia §3.1–3.5, 3.11 | 1 story (slice 1) | Ready (§3.3: ADR-P1) |
 | 7 | [itens-raridade-e-feitios](itens-raridade-e-feitios/EPIC.md) | Feature | 5, 14, 15, 17 (objeto) | itens | Not yet created | Ready |

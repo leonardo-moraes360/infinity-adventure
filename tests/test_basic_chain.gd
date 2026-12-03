@@ -63,7 +63,7 @@ func test_tres_basicos_ate_0_8_s_fecham() -> void:
 	_ticks(Ticks.from_s(0.12))
 	eq(hp0 - w.hp, roundi(a * 1.4), "fecho ×1,4")
 	check(w.status.has(StatusEffects.Kind.DESEQUILIBRADO), "aplica Desequilibrado")
-	eq(player.stats.attack_cooldown, GameClasses.get_def(player.stats.class_id)["cooldown"] * 1.4, "recarga ×1,4")
+	check(is_equal_approx(player.stats.attack_cooldown, GameClasses.get_def(player.stats.class_id)["cooldown"] * 1.4 * Combat.cadence(player._look["arma"])), "recarga ×1,4 × cadência")
 
 
 func test_intervalo_de_1_s_zera_a_cadeia() -> void:
