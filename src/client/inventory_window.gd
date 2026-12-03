@@ -4,7 +4,7 @@ extends PanelContainer
 ##
 ## Só desenha e pede ações ao servidor (sinais); o estado real chega por update().
 ## Arrastar move a pilha (Shift + arrastar leva metade), clique direito usa,
-## soltar na lixeira descarta.
+## soltar na área de baixo larga no chão.
 
 signal move_requested(from: int, to: int, qty: int)
 signal use_requested(slot: int)
@@ -217,7 +217,7 @@ class TrashView extends PanelContainer:
 		style.set_corner_radius_all(3)
 		add_theme_stylebox_override(&"panel", style)
 		var label := Label.new()
-		label.text = "Solte aqui para descartar"
+		label.text = "Solte aqui para largar no chão"
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override(&"font_size", 12)

@@ -140,6 +140,12 @@ func rpc_use_item(slot: int) -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
+func rpc_pick_up() -> void:
+	if _from_owner():
+		server_pick_up()
+
+
+@rpc("any_peer", "call_local", "reliable")
 func rpc_discard_item(slot: int) -> void:
 	if _from_owner():
 		server_discard_item(slot)
@@ -222,7 +228,7 @@ func _server_tick(delta: float) -> void:
 			moving = false  # D9: travado até largar itens
 			if not _stuck_warned:
 				_stuck_warned = true
-				notify("Peso demais! Descarte itens no inventário (I) para andar.")
+				notify("Peso demais! Largue itens pelo inventário (I) para andar.")
 				cue(&"ui_erro")
 		elif carried <= Inventory.LOAD_STUCK:
 			_stuck_warned = false
@@ -279,11 +285,14 @@ func server_on_kill(target: Node3D) -> void:
 	for drop: Array in Items.DROPS.get(species, []):
 		if randf() < float(drop[2]):
 			loot.append([drop[0], int(drop[1])])
+	# D3: cai no chão, reservado para quem abateu.
+	var world: World = World.find(self)
 	for pair: Array in loot:
-		var got: int = server_give_item(pair[0], pair[1])
-		if got > 0:
-			notify("%s deixou cair: %s%s." % [target.display_name(), Items.display_name(pair[0]),
-				" ×%d" % got if got > 1 else ""])
+		world.drop_item(Items.new_instance(pair[0], pair[1]), target.position, PackedInt32Array([peer_id]))
+		notify("%s deixou cair: %s%s." % [target.display_name(), Items.display_name(pair[0]),
+			" ×%d" % pair[1] if pair[1] > 1 else ""])
+	if not loot.is_empty():
+		cue(&"item_drop")
 	_publish_state()
 
 
@@ -318,6 +327,43 @@ func server_move_item(from: int, to: int, qty: int) -> bool:
 	return ok
 
 
+## Pega o item do chão mais próximo ao alcance. Retorna "" ou o motivo da recusa.
+## Se só parte couber no inventário, o resto fica no chão.
+func server_pick_up() -> String:
+	if stats.is_dead():
+		return "caído"
+	var world: World = World.find(self)
+	var g: GroundItem = world.nearest_ground_item(position, GroundItem.PICKUP_RADIUS, peer_id)
+	if g == null:
+		var any: GroundItem = world.nearest_ground_item(position, GroundItem.PICKUP_RADIUS, 0)
+		var reason: String = "Nada para pegar aqui."
+		if any:
+			reason = "Reservado para quem abateu (por mais alguns segundos)."
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	var snap: Array = inventory.snapshot()
+	var res: Dictionary = inventory.add(g.def, g.qty, g.item.get("data", {}))
+	var added: int = res["added"]
+	if added <= 0:
+		notify("Inventário cheio.")
+		cue(&"ui_erro")
+		return "cheio"
+	if not Session.commit_inventory(self, res["changed"], snap):
+		return "erro"
+	if added >= g.qty:
+		g.taken = true  # pedidos seguintes no mesmo frame já veem o item como pego
+		g.queue_free()
+	else:
+		g.qty -= added
+		g.item["qty"] = g.qty
+		notify("Inventário cheio: sobrou %d no chão." % g.qty)
+	notify("Pegou %s%s." % [Items.display_name(g.def), " ×%d" % added if added > 1 else ""])
+	cue(&"item_drop")
+	send_inventory()
+	return ""
+
+
 ## Usa o item do slot (por enquanto, só poções).
 func server_use_item(slot: int) -> String:
 	if not inventory.is_valid_slot(slot) or inventory.slots[slot] == null:
@@ -330,15 +376,16 @@ func server_use_item(slot: int) -> String:
 	return server_use_potion(kind)
 
 
-## Destrói o item do slot (até existir o drop no chão).
+## Larga a pilha do slot no chão, aos pés do jogador (livre para qualquer um pegar).
 func server_discard_item(slot: int) -> bool:
 	if not inventory.is_valid_slot(slot) or inventory.slots[slot] == null:
 		return false
-	var def: String = inventory.slots[slot]["def"]
+	var instance: Dictionary = inventory.slots[slot].duplicate(true)
 	var snap: Array = inventory.snapshot()
 	var ok: bool = Session.commit_inventory(self, inventory.remove_at(slot), snap)
 	if ok:
-		notify("%s descartado." % Items.display_name(def))
+		World.find(self).drop_item(instance, position)
+		notify("%s largado no chão." % Items.display_name(instance["def"]))
 	send_inventory()
 	return ok
 

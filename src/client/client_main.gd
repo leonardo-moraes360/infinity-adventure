@@ -19,6 +19,8 @@ var _last_dir: Vector2 = Vector2.ZERO
 var _resend_left: float = 0.0
 var _bound_player: Player
 var _smoke_left: float = SMOKE_TIMEOUT
+var _smoke_phase: int = 0
+var _smoke_item: Array = []
 var _shot_left: float = 3.0
 
 
@@ -83,7 +85,10 @@ func _process(delta: float) -> void:
 	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
 	var villager: Villager = _near_villager(player) if not near_mestre else null
 	var hint: String = ""
-	if near_mestre:
+	var ground: GroundItem = world.nearest_ground_item(player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id())
+	if ground:  # pegar tem prioridade sobre conversar
+		hint = "E — pegar %s" % Items.display_name(ground.def)
+	elif near_mestre:
 		hint = "E — falar com o Mestre de Classes"
 	elif villager:
 		hint = "E — falar com %s" % villager.display_name()
@@ -113,7 +118,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"attack"):
 		_bound_player.rpc_attack.rpc_id(1)
 	elif event.is_action_pressed(&"interact"):
-		_interact()
+		if world.nearest_ground_item(_bound_player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id()):
+			_bound_player.rpc_pick_up.rpc_id(1)
+		else:
+			_interact()
 	elif event.is_action_pressed(&"inventory"):
 		inventory_window.toggle()
 	elif event.is_action_pressed(&"debug_xp") and OS.is_debug_build():
@@ -173,24 +181,45 @@ func _on_inventory_changed() -> void:
 	inventory_window.update(_bound_player.inventory_view, _bound_player.carry)
 
 
+## Fumaça: 0) personagem, lobos e inventário chegam; 1) larga o 1º item no chão e espera
+## ele aparecer replicado; 2) pega de volta e espera o inventário voltar ao que era.
 func _smoke_check(delta: float) -> void:
 	_smoke_left -= delta
-	var ok: bool = _bound_player != null and not _bound_player.state.is_empty() \
-		and not _bound_player.inventory_view.is_empty() \
-		and get_tree().get_nodes_in_group("wolves").size() == WorldLayout.wolf_dens().size()
-	if ok:
-		print("[smoke] ok: peer %d com estado %s, %d lobos, %d itens" % [multiplayer.get_unique_id(), _bound_player.state["level"], WorldLayout.wolf_dens().size(), _bound_player.inventory_view.filter(func(it: Variant) -> bool: return it != null).size()])
-		get_tree().quit(0)
-	elif _smoke_left <= 0.0:
-		print("[smoke] falhou: timeout")
+	if _smoke_left <= 0.0:
+		print("[smoke] falhou: timeout na fase %d" % _smoke_phase)
 		get_tree().quit(1)
-
+		return
+	if _bound_player == null:
+		return
+	match _smoke_phase:
+		0:
+			var ok: bool = not _bound_player.state.is_empty() and not _bound_player.inventory_view.is_empty() \
+				and get_tree().get_nodes_in_group("wolves").size() == WorldLayout.wolf_dens().size()
+			if ok:
+				print("[smoke] ok: peer %d com estado %s, %d lobos, %d itens" % [multiplayer.get_unique_id(), _bound_player.state["level"], WorldLayout.wolf_dens().size(), _bound_player.inventory_view.filter(func(it: Variant) -> bool: return it != null).size()])
+				var first: int = _bound_player.inventory_view.find_custom(func(it: Variant) -> bool: return it != null)
+				_smoke_item = _bound_player.inventory_view[first]
+				_bound_player.rpc_discard_item.rpc_id(1, first)
+				_smoke_phase = 1
+		1:
+			if world.nearest_ground_item(_bound_player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id()):
+				print("[smoke] ok: %s ×%d no chão" % _smoke_item)
+				_bound_player.rpc_pick_up.rpc_id(1)
+				_smoke_phase = 2
+		2:
+			var n: int = 0
+			for it: Variant in _bound_player.inventory_view:
+				if it != null and it[0] == _smoke_item[0]:
+					n += int(it[1])
+			if n == int(_smoke_item[1]) and world.loot.get_child_count() == 0:
+				print("[smoke] ok: pegou de volta")
+				get_tree().quit(0)
 
 
 ## Ferramenta de desenvolvimento: --screenshot=arquivo.png salva a tela após 3 s e sai.
 ## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes;
 ## --evolve-demo [--classe-demo=N] sobe ao nível de evolução (e evolui para a classe N);
-## --inventory-demo abre o inventário com alguns materiais.
+## --inventory-demo abre o inventário com alguns materiais; --loot-demo põe itens no chão.
 var _shot_setup: bool = false
 
 
@@ -208,6 +237,11 @@ func _screenshot_check(delta: float) -> void:
 			for pair: Array in [["pele_lobo", 4], ["carne", 13], ["couro", 2], ["pena", 6]]:
 				_bound_player.server_give_item(pair[0], pair[1])
 			inventory_window.visible = true
+		if Network.has_flag("--loot-demo"):  # itens no chão: meu, de outro (cinza) e livre
+			var here: Vector3 = _bound_player.position + Vector3(1.2, 0, 0.6)
+			world.drop_item(Items.new_instance("pocao_vida", 1), here, PackedInt32Array([1]))
+			world.drop_item(Items.new_instance("pele_lobo", 2), here + Vector3(0.6, 0, 0.5), PackedInt32Array([99]))
+			world.drop_item(Items.new_instance("carne", 3), here + Vector3(-0.5, 0, 0.7))
 		if Network.has_flag("--evolve-demo"):
 			_bound_player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 			var demo_class: String = _arg_value("--classe-demo=")
