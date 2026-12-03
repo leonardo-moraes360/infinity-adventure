@@ -2,20 +2,30 @@ class_name GameClasses
 extends RefCounted
 ## Definição das classes jogáveis: recursos usados, atributos e evolução.
 ##
-## Regra de recursos: classes físicas (Vagante, Guerreiro, Arqueiro) usam estamina;
-## classes arcanas (Mago, Curador, Invocador) usam mana. Nenhuma usa as duas.
+## Universo Magicless (design/game-brief.md): a Graça é de nascimento e não muda.
+## Sem Graça: começa Vagante e evolui para Guerreiro ou Arqueiro; usa estamina.
+## Com Graça: começa Iniciado e evolui para Mago, Curador ou Invocador; usa mana.
+## Nenhuma classe usa os dois recursos.
 
-enum Id { VAGANTE, GUERREIRO, MAGO, ARQUEIRO, CURADOR, INVOCADOR }
+## Os valores são gravados no banco: só acrescente no fim.
+enum Id { VAGANTE, GUERREIRO, MAGO, ARQUEIRO, CURADOR, INVOCADOR, INICIADO }
 enum ResourceKind { STAMINA, MANA }
 
-## Classes que o Vagante pode escolher ao evoluir, na ordem mostrada ao jogador.
-const EVOLUTIONS: Array[Id] = [Id.GUERREIRO, Id.MAGO, Id.ARQUEIRO, Id.CURADOR, Id.INVOCADOR]
+## Classe de partida de cada nascimento: false = sem Graça, true = com Graça.
+const START_CLASS: Dictionary = {false: Id.VAGANTE, true: Id.INICIADO}
+
+## Para quais classes cada classe de partida evolui, na ordem mostrada ao jogador.
+const EVOLUTIONS: Dictionary = {
+	Id.VAGANTE: [Id.GUERREIRO, Id.ARQUEIRO],
+	Id.INICIADO: [Id.MAGO, Id.CURADOR, Id.INVOCADOR],
+}
 
 ## Atributos por classe. Valores de nível 1; *_per_level soma a cada nível acima do 1.
 const DEFS: Dictionary = {
 	Id.VAGANTE: {
+		"grace": false,
 		"name": "Vagante",
-		"description": "Andarilho sem ofício. Luta com uma adaga e usa estamina.",
+		"description": "Nasceu sem Graça. Andarilho sem ofício, luta com o que tem e usa estamina.",
 		"resource": ResourceKind.STAMINA,
 		"max_hp": 100, "hp_per_level": 10,
 		"max_resource": 60, "resource_per_level": 4,
@@ -24,6 +34,7 @@ const DEFS: Dictionary = {
 		"speed": 4.0,
 	},
 	Id.GUERREIRO: {
+		"grace": false,
 		"name": "Guerreiro",
 		"description": "Corpo a corpo, muita vida e golpes fortes. Usa estamina.",
 		"resource": ResourceKind.STAMINA,
@@ -34,6 +45,7 @@ const DEFS: Dictionary = {
 		"speed": 4.0,
 	},
 	Id.MAGO: {
+		"grace": true,
 		"name": "Mago",
 		"description": "Ataca de longe com magia de alto dano. Usa mana.",
 		"resource": ResourceKind.MANA,
@@ -44,6 +56,7 @@ const DEFS: Dictionary = {
 		"speed": 3.8,
 	},
 	Id.ARQUEIRO: {
+		"grace": false,
 		"name": "Arqueiro",
 		"description": "Flechas de longa distância e boa mobilidade. Usa estamina.",
 		"resource": ResourceKind.STAMINA,
@@ -54,6 +67,7 @@ const DEFS: Dictionary = {
 		"speed": 4.4,
 	},
 	Id.CURADOR: {
+		"grace": true,
 		"name": "Curador",
 		"description": "Dano baixo, mas cada ataque cura a si mesmo. Usa mana.",
 		"resource": ResourceKind.MANA,
@@ -65,6 +79,7 @@ const DEFS: Dictionary = {
 		"heal_on_attack": 6,
 	},
 	Id.INVOCADOR: {
+		"grace": true,
 		"name": "Invocador",
 		"description": "Conjura espíritos para ferir à distância. Usa mana.",
 		"resource": ResourceKind.MANA,
@@ -73,6 +88,17 @@ const DEFS: Dictionary = {
 		"attack": 12, "attack_per_level": 2,
 		"range": 6.0, "cooldown": 0.9, "cost": 9,
 		"speed": 3.8,
+	},
+	Id.INICIADO: {
+		"grace": true,
+		"name": "Iniciado",
+		"description": "Nasceu com Graça e ainda aprende a usá-la. Ataca de longe e usa mana.",
+		"resource": ResourceKind.MANA,
+		"max_hp": 90, "hp_per_level": 9,
+		"max_resource": 80, "resource_per_level": 6,
+		"attack": 8, "attack_per_level": 1,
+		"range": 5.0, "cooldown": 0.8, "cost": 6,
+		"speed": 3.9,
 	},
 }
 
@@ -85,6 +111,7 @@ const WEAPONS: Dictionary = {
 	Id.ARQUEIRO: ["arco", "besta", "adagas"],
 	Id.CURADOR: ["cajado_folha", "cajado", "livro"],
 	Id.INVOCADOR: ["livro", "orbe"],
+	Id.INICIADO: ["cajado", "orbe"],
 }
 
 
@@ -129,5 +156,29 @@ static func attack(id: int, level: int) -> int:
 	return d["attack"] + d["attack_per_level"] * (level - 1)
 
 
+## Se a classe é de quem nasceu com Graça.
+static func has_grace(id: int) -> bool:
+	return bool(DEFS[id]["grace"])
+
+
+## Classe de partida para quem nasce com ou sem Graça.
+static func start_class(grace: bool) -> int:
+	return START_CLASS[grace]
+
+
+## Se é uma classe de partida (Vagante ou Iniciado), que ainda pode evoluir.
+static func is_start_class(id: int) -> bool:
+	return EVOLUTIONS.has(id)
+
+
+## Classes para as quais `from` pode evoluir (vazio se já evoluiu).
+static func evolutions_of(from: int) -> Array:
+	return EVOLUTIONS.get(from, [])
+
+
+## Se `id` é a evolução de alguma classe de partida.
 static func is_evolution(id: int) -> bool:
-	return id in EVOLUTIONS
+	for from: int in EVOLUTIONS:
+		if id in EVOLUTIONS[from]:
+			return true
+	return false

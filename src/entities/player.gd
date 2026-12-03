@@ -28,7 +28,10 @@ const ATTACK_SOUNDS: Dictionary = {
 	GameClasses.Id.MAGO: &"magia_fogo",
 	GameClasses.Id.CURADOR: &"magia_luz",
 	GameClasses.Id.INVOCADOR: &"magia_sombra",
+	GameClasses.Id.INICIADO: &"magia_luz",
 }
+## Corpo usado enquanto a classe não tem arte própria (o Iniciado veste o corpo do Vagante).
+const BODY_FALLBACK: Dictionary = {GameClasses.Id.INICIADO: "vagante"}
 ## Tags dos placeholders antigos (4 direções, lado espelhado).
 const LEGACY_ANIMS: Dictionary = {
 	"andar": {"s": "walk_down", "so": "walk_down", "sl": "walk_down", "n": "walk_up",
@@ -182,9 +185,9 @@ func rpc_unequip(equip_slot: int, to_slot: int) -> void:
 
 ## Criação (grátis, uma vez) ou mudança de aparência no NPC (paga). D2, D18.
 @rpc("any_peer", "call_local", "reliable")
-func rpc_customize(look: Dictionary) -> void:
+func rpc_customize(look: Dictionary, grace: bool = false) -> void:
 	if _from_owner():
-		server_customize(look)
+		server_customize(look, grace)
 
 
 ## Conserto no ferreiro. container: 0 inventário, 1 equipamento; slot -1 = tudo.
@@ -897,9 +900,10 @@ func near_villager_kind(kind: String) -> bool:
 	return v != null and v.kind == kind
 
 
-## Aplica a aparência. A primeira vez (criação) é grátis e em qualquer lugar; depois só
-## com a barbeira, por ouro (sexo 50, o resto 20). Grava ouro e aparência juntos.
-func server_customize(look: Dictionary) -> String:
+## Aplica a aparência. A primeira vez (criação) é grátis e em qualquer lugar e também
+## define o nascimento (`grace`: com Graça vira Iniciado); depois só com a barbeira, por
+## ouro (sexo 50, o resto 20), e `grace` é ignorado. Grava ouro e aparência juntos.
+func server_customize(look: Dictionary, grace: bool = false) -> String:
 	var reason: String = Appearance.validate(look)
 	if reason != "":
 		notify(reason)
@@ -917,9 +921,12 @@ func server_customize(look: Dictionary) -> String:
 			notify("Custa %d de ouro; você tem %d." % [cost, stats.gold])
 			cue(&"ui_erro")
 			return "sem ouro"
+	var born: bool = not stats.customized
+	if born and grace and stats.choose_birth(true) == "":
+		server_give_class_kit()  # troca o porrete do Vagante pelo cajado do Iniciado
 	stats.appearance = look.duplicate()
 	stats.customized = true
-	stats.progressed.emit()  # uma linha só: ouro e aparência gravados juntos
+	stats.progressed.emit()  # uma linha só: ouro, classe e aparência gravados juntos
 	if cost > 0:
 		notify("Rosa: Ficou ótimo! (%d de ouro)" % cost)
 	cue(&"ui_clique")
@@ -1149,7 +1156,7 @@ func server_grant_xp(amount: int) -> void:
 func _on_leveled_up(new_level: int) -> void:
 	notify("Nível %d!" % new_level)
 	send_inventory()  # a carga máxima cresce com o nível
-	if new_level == Progression.EVOLUTION_LEVEL and stats.class_id == GameClasses.Id.VAGANTE:
+	if new_level == Progression.EVOLUTION_LEVEL and GameClasses.is_start_class(stats.class_id):
 		notify("Você pode escolher uma classe. Fale com o Mestre de Classes na praça.")
 
 
@@ -1218,7 +1225,7 @@ func server_take_damage(amount: float) -> void:
 ## Camadas do visual: corpo, arma e cabeça (nessa ordem de empilhamento). `weapon` é o
 ## tipo de arma equipada ("" = sem arma) e `head` a camada da cabeça ("" = cabelo).
 static func layers_for(id: int, sex: String = "m", weapon: String = "", head: String = "", hair: String = DEFAULT_HAIR) -> Array:
-	var cls: String = String(GameClasses.Id.keys()[id]).to_lower()
+	var cls: String = BODY_FALLBACK.get(id, String(GameClasses.Id.keys()[id]).to_lower())
 	var out: Array = [LAYER_DIR + "corpo/%s_%s.png" % [cls, sex]]
 	if weapon != "":
 		out.append(LAYER_DIR + "arma/%s_%s.png" % [weapon, sex])
