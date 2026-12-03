@@ -99,3 +99,14 @@ static func perception_factor(pos: Vector3, now: float = -1.0) -> float:
 			return 1.0
 	var s: StringName = state_at(zone, now if now >= 0.0 else WorldClock.now())
 	return float(data()["percepcao"].get(String(s), 1.0))
+
+
+## Efeito do clima no recurso de quem está em `pos` (habilidades §3.8; classes F1b/F3b):
+## {estamina, mana_calma, calm_delay}. Vila e estados sem efeito: vazio.
+static func resource_factors(pos: Vector3, now: float = -1.0) -> Dictionary:
+	var zone: int = WorldLayout.zone(floori(pos.x), floori(pos.z))
+	for safe: Variant in data()["zonas_sem_efeito"]:
+		if int(safe) == zone:
+			return {}
+	var s: StringName = state_at(zone, now if now >= 0.0 else WorldClock.now())
+	return data().get("recurso", {}).get(String(s), {})

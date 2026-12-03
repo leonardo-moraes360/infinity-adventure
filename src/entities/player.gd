@@ -356,7 +356,7 @@ func _server_tick(delta: float) -> void:
 	if status.has(StatusEffects.Kind.REGENERA) and not stats.is_dead():
 		stats.heal(status.power(StatusEffects.Kind.REGENERA) * delta)
 	var carried: float = load_ratio()
-	stats.tick(delta, carried <= Inventory.LOAD_HEAVY)
+	stats.tick(delta, carried <= Inventory.LOAD_HEAVY, Weather.resource_factors(position))
 	if motion.active():
 		if stats.is_dead():
 			motion.stop()
@@ -374,6 +374,8 @@ func _server_tick(delta: float) -> void:
 			notify("Você despertou na vila.")
 	else:
 		var speed: float = GameClasses.get_def(stats.class_id)["speed"] * status.speed_factor()
+		if stats.is_exhausted():
+			speed *= GameClasses.EXHAUSTED_SPEED  # Exausto (classes §3.1)
 		if carried > Inventory.LOAD_HEAVY:
 			speed *= Inventory.HEAVY_SPEED
 		var act_move: float = actions.move_factor()  # preparo sem `move` e recuperação travam
@@ -390,6 +392,7 @@ func _server_tick(delta: float) -> void:
 		if moving:
 			position = WorldLayout.slide(position, _input_dir * speed * delta)
 			_face(_input_dir)
+		_still_time = 0.0 if (moving or actions.runner.is_busy()) else _still_time + delta
 	_tick_gather(delta)
 	_check_pet_hunger()
 	_publish_state()
@@ -460,7 +463,7 @@ func server_attack(dir: Vector2 = Vector2.ZERO, client_seq: int = 0) -> String:
 	cmd["flags"] = (ActionRunner.FLAG_CLOSER if elo >= 3 else 0) \
 		| (ActionRunner.FLAG_GRACE if stats.has_grace() and float(basic["windup"]) > 0.0 else 0)
 	cmd["on_pay"] = func() -> void:
-		stats.spend_attack(float(basic["cooldown_mult"]))
+		stats.spend_attack(float(basic["cooldown_mult"]) * Combat.cadence(_look["arma"]))  # cadência da arma (F2)
 		var def: Dictionary = GameClasses.get_def(stats.class_id)
 		if def.has("heal_on_attack"):
 			stats.heal(def["heal_on_attack"])
@@ -474,7 +477,8 @@ func server_attack(dir: Vector2 = Vector2.ZERO, client_seq: int = 0) -> String:
 			"kind": HitEvent.Kind.FECHO if elo >= 3 else HitEvent.Kind.BASICO}
 		if basic.has("unbalance"):
 			fx["unbalance"] = float(basic["unbalance"])
-		_strike(aim, roundi(attack_power() * e), fx)  # direção travada no comando (§5)
+		var arma: float = Combat.weapon_factor(Combat.cadence(_look["arma"]))  # classes F2
+		_strike(aim, roundi(attack_power() * arma * e), fx)  # direção travada no comando (§5)
 		_publish_state()
 		return ""
 	return _request(cmd)
@@ -548,6 +552,12 @@ func server_bind_skill(slot: int, id: String) -> String:
 
 ## Servidor: true enquanto o efeito de uma skill executa (o acerto sai como SKILL).
 var _casting: bool = false
+## Servidor: o circuito em execução saiu com a Carga cheia (transbordar).
+var _overflow: bool = false
+## Servidor: o Rolamento em execução saiu em Exausto (recarga cheia).
+var _roll_exhausted: bool = false
+## Servidor: tempo parado e sem atacar (Guarda da espada e escudo).
+var _still_time: float = 0.0
 ## Servidor: fases das ações, buffer e cadeia do básico (ADR-0004; habilidades §3.1).
 var actions: PlayerActions = PlayerActions.new(Engine.get_physics_frames())
 
@@ -614,6 +624,7 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 		return reason
 	var def: Dictionary = Skills.DEFS[id]
 	var effect: String = def["effect"]
+	_overflow = def.get("circuit", false) and stats.charge >= stats.max_charge()  # antes de pagar a Carga
 	if effect == "golpe" and (def.has("angle") or def.has("stun")):
 		effect = "golpe_especial"  # Giro e Golpe esmagador: tratados junto com as das classes
 	match effect:
@@ -623,7 +634,10 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 				cue(&"ataque_erro")
 				return "Nenhum alvo ao alcance."
 			_pay(def)
-			_strike(aim, roundi(attack_power() * Skills.value(id, "mult", rank)), _skill_hit_fx(id, rank))
+			var gmult: float = Skills.value(id, "mult", rank)
+			if def.get("circuit", false) and _overflow:
+				gmult *= 1.0 + GameClasses.OVERFLOW_BONUS  # transbordar (classes §3.1)
+			_strike(aim, roundi(attack_power() * gmult), _skill_hit_fx(id, rank))
 		"esquiva":
 			var aim: Vector3 = Combat.ground_dir(dir)
 			if aim == Vector3.ZERO:
@@ -651,7 +665,8 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 					notify(why)
 					cue(&"ui_erro")
 				return why
-	stats.skill_cooldowns[id] = Skills.cooldown(id, rank)
+	stats.skill_cooldowns[id] = float(Skills.DEFS[id]["cooldown"]) if _roll_exhausted else Skills.cooldown(id, rank)
+	_roll_exhausted = false
 	_publish_state()
 	return ""
 
@@ -668,6 +683,8 @@ func _skill_hit_fx(id: String, rank: int) -> Dictionary:
 func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> String:
 	var aim: Vector3 = Combat.ground_dir(dir)
 	var mult: float = Skills.value(id, "mult", rank)
+	if def.get("circuit", false) and _overflow:
+		mult *= 1.0 + GameClasses.OVERFLOW_BONUS  # transbordar: circuito com a Carga cheia (classes §3.1)
 	var dmg: int = roundi(attack_power() * mult)
 	match def["effect"]:
 		"golpe":  # Giro, Golpe esmagador
@@ -861,6 +878,9 @@ func _cast_block(id: String, rank: int) -> String:
 			return "Carga insuficiente. Abata criaturas ou use um cristal."
 		return ""
 	var cost: float = float(Skills.DEFS[id]["cost"])
+	var is_roll: bool = Skills.DEFS[id]["effect"] == "esquiva"
+	if GameClasses.uses_stamina(stats.class_id) and stats.is_exhausted():
+		return "" if is_roll else "Exausto."  # Exausto: só o Rolamento (sai sem custo; classes §5)
 	if GameClasses.uses_mana(stats.class_id) and stats.mana < cost:
 		return "Mana insuficiente."
 	if GameClasses.uses_stamina(stats.class_id) and stats.stamina < cost:
@@ -869,6 +889,9 @@ func _cast_block(id: String, rank: int) -> String:
 
 
 func _pay(def: Dictionary) -> void:
+	if def.get("effect", "") == "esquiva" and GameClasses.uses_stamina(stats.class_id) and stats.is_exhausted():
+		_roll_exhausted = true  # Rolamento em Exausto: custo zero, recarga cheia
+		return
 	if def.get("circuit", false):
 		stats.spend_charge(float(def["carga"]))
 		return
@@ -1728,6 +1751,14 @@ static func mitigate(amount: float, def_points: int) -> float:
 	return maxf(1.0, amount - def_points * DEFENSE_FACTOR)
 
 
+## Guarda: espada e escudo, parado e sem atacar há GUARD_TIME s, golpe vindo da frente.
+func _guarding(from: Vector3) -> bool:
+	if _look.get("arma", "") != "espada_escudo" or _still_time < Combat.GUARD_TIME:
+		return false
+	var to := Vector3(from.x - position.x, 0, from.z - position.z)
+	return to.length() > 0.01 and _facing_vec.dot(to.normalized()) > 0.0
+
+
 ## RTT do dono em ms (0 no próprio servidor).
 func rtt_ms() -> float:
 	if rtt_override_ms >= 0.0:
@@ -1769,9 +1800,11 @@ func _resolve_bite(hit: Dictionary) -> void:
 
 ## Aplica dano de inimigo (depois de defesa e escudo). Devolve o dano tirado da vida
 ## (0 se invulnerável ou já caído). Chamado por CombatResolver, que gera o HitEvent.
-func server_take_damage(amount: float, checked_at_e: bool = false) -> int:
+func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant = null) -> int:
 	if stats.is_dead() or (_invuln_left > 0.0 and not checked_at_e):
 		return 0
+	if from is Vector3 and _guarding(from):
+		amount *= Combat.GUARD_FACTOR  # Guarda (classes §3.4)
 	_cancel_gather("Coleta interrompida pelo ataque.")
 	var hp_before: int = stats.hp
 	stats.take_damage(status.absorb(mitigate(amount, defense())))

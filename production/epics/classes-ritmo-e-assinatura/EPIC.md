@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/classes.md
 > **Architecture Module**: `src/shared/game_classes.gd`, `src/shared/character_stats.gd`, `src/shared/combat.gd` (`PATTERNS`), `src/shared/exposure.gd`, `src/shared/skills.gd` (pontos)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories classes-ritmo-e-assinatura`
+> **Stories**: 4 (ver tabela)
 
 ## Overview
 
@@ -44,3 +44,14 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+`/create-stories` em 2026-12-03, modo autônomo (pedido do dono = aprovação). QL-STORY-READY pulado — modo solo. §3.2b (autômatos) fica para depois do épico bestiario-novas-familias.
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Ritmo por nascimento](story-001-ritmo-por-nascimento.md) | Logic | Ready | N/A (ADR-0004 para fases) |
+| 002 | [Cadência da arma e ataque por classe](story-002-cadencia-da-arma-e-ataque-por-classe.md) | Logic | Ready | N/A |
+| 003 | [Assinaturas de classe](story-003-assinaturas-de-classe.md) | Logic | Ready | N/A |
+| 004 | [Evolução custa ouro](story-004-evolucao-custa-ouro.md) | Logic | Ready | N/A |

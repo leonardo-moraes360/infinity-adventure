@@ -72,8 +72,28 @@ func refill() -> void:
 	stamina = max_stamina()
 
 
-## `regen_stamina` = false com carga pesada (D9).
-func tick(delta: float, regen_stamina: bool = true) -> void:
+## Ritmo por nascimento (classes §3.1): s desde o último gasto de estamina/mana e Exausto.
+var since_stamina_spend: float = 99.0
+var since_mana_spend: float = 99.0
+var exhausted_left: float = 0.0
+## O próximo básico sai sem custo (dado pelo Exausto).
+var free_basic: bool = false
+var _last_stamina: float = -1.0
+var _last_mana: float = -1.0
+
+
+func is_exhausted() -> bool:
+	return exhausted_left > 0.0
+
+
+## Em Calma (com Graça): CALM_DELAY s sem gastar mana (+ atraso do clima).
+func in_calm(extra_delay: float = 0.0) -> bool:
+	return since_mana_spend >= GameClasses.CALM_DELAY + extra_delay
+
+
+## `regen_stamina` = false com carga pesada (D9). `climate`: multiplicadores do clima no
+## recurso (habilidades §3.8): {estamina, mana_calma, calm_delay}.
+func tick(delta: float, regen_stamina: bool = true, climate: Dictionary = {}) -> void:
 	potion_cooldown = maxf(0.0, potion_cooldown - delta)
 	for id: String in skill_cooldowns.keys():
 		skill_cooldowns[id] -= delta
@@ -87,9 +107,26 @@ func tick(delta: float, regen_stamina: bool = true) -> void:
 	if exposure > 0.0:
 		_set_exposure(Exposure.after_decay(exposure, delta))
 	hp = minf(max_hp(), hp + GameClasses.HP_REGEN * delta)
-	mana = minf(max_mana(), mana + GameClasses.MANA_REGEN * delta)
-	if regen_stamina:
-		stamina = minf(max_stamina(), stamina + GameClasses.STAMINA_REGEN * delta)
+	# Gasto desde o último tick reinicia os contadores; zerar a estamina causa Exausto.
+	if _last_stamina >= 0.0 and stamina < _last_stamina - 0.0001:
+		since_stamina_spend = 0.0
+		if stamina <= 0.0001 and GameClasses.uses_stamina(class_id):
+			exhausted_left = GameClasses.EXHAUSTED_TIME
+			free_basic = true
+	if _last_mana >= 0.0 and mana < _last_mana - 0.0001:
+		since_mana_spend = 0.0
+	since_stamina_spend += delta
+	since_mana_spend += delta
+	exhausted_left = maxf(0.0, exhausted_left - delta)
+	var calm: bool = in_calm(float(climate.get("calm_delay", 0.0)))
+	var mana_rate: float = GameClasses.MANA_REGEN_CALM * maxf(GameClasses.CLIMATE_RESOURCE_MIN, float(climate.get("mana_calma", 1.0))) \
+		if calm else GameClasses.MANA_REGEN
+	mana = minf(max_mana(), mana + mana_rate * delta)
+	if regen_stamina and since_stamina_spend >= GameClasses.STAMINA_REGEN_DELAY:
+		var k: float = maxf(GameClasses.CLIMATE_RESOURCE_MIN, float(climate.get("estamina", 1.0)))
+		stamina = minf(max_stamina(), stamina + GameClasses.STAMINA_REGEN * k * delta)
+	_last_stamina = stamina
+	_last_mana = mana
 
 
 func take_damage(amount: float) -> void:
@@ -223,21 +260,31 @@ func attack_block_reason() -> String:
 		return "Você está caído."
 	if attack_cooldown > 0.0:
 		return "cooldown"
-	var cost: float = GameClasses.get_def(class_id)["cost"]
+	var cost: float = basic_cost()
 	if GameClasses.uses_mana(class_id) and mana < cost:
 		return "Mana insuficiente."
-	if GameClasses.uses_stamina(class_id) and stamina < cost:
+	if GameClasses.uses_stamina(class_id) and stamina < cost and not free_basic:
 		return "Estamina insuficiente."
 	return ""
+
+
+## Custo do básico agora: metade com Graça e mana baixa (§3.1 com Graça 3).
+func basic_cost() -> float:
+	var cost: float = float(GameClasses.get_def(class_id)["cost"])
+	if GameClasses.uses_mana(class_id) and mana < max_mana() * GameClasses.GRACE_LOW_MANA:
+		cost *= 0.5
+	return cost
 
 
 ## Paga o custo do ataque e inicia a recarga. Chame só se attack_block_reason() == "".
 func spend_attack(cooldown_mult: float = 1.0) -> void:
 	var d: Dictionary = GameClasses.get_def(class_id)
 	if GameClasses.uses_mana(class_id):
-		mana -= d["cost"]
+		mana -= basic_cost()
+	elif free_basic:
+		free_basic = false  # Exausto: este sai sem custo
 	else:
-		stamina -= d["cost"]
+		stamina = maxf(0.0, stamina - basic_cost())
 	attack_cooldown = d["cooldown"] * cooldown_mult
 
 
