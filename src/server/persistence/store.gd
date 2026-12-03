@@ -57,10 +57,27 @@ const MIGRATIONS: Array = [
 			WHERE j.key IN ('0', '1', '2') AND CAST(j.value AS INTEGER) > 0""",
 		"ALTER TABLE character DROP COLUMN potions_json",
 	],
+	# 3: kit da classe equipado (D15) para quem já existia; slot 0 arma, 1 cabeça
+	[
+		"""INSERT INTO item (character_id, container, slot, def, qty, data_json, created_at)
+			SELECT id, 'equip', 0,
+				CASE class_id WHEN 1 THEN 'espada_ferro' WHEN 2 THEN 'cajado_carvalho'
+					WHEN 3 THEN 'arco_curto' WHEN 4 THEN 'cajado_folha' WHEN 5 THEN 'grimorio'
+					ELSE 'porrete' END,
+				1, '{"dur":200}', updated_at
+			FROM character""",
+		"""INSERT INTO item (character_id, container, slot, def, qty, data_json, created_at)
+			SELECT id, 'equip', 1,
+				CASE class_id WHEN 1 THEN 'elmo_ferro' WHEN 2 THEN 'chapeu_mago'
+					WHEN 3 THEN 'capuz_cacador' ELSE 'capuz_sombrio' END,
+				1, '{"dur":150}', updated_at
+			FROM character WHERE class_id IN (1, 2, 3, 5)""",
+	],
 ]
 
-## Contêiner do inventário do personagem (baús e equipamento virão como outros).
+## Contêineres de item do personagem.
 const INVENTORY: String = "inv"
+const EQUIPMENT: String = "equip"
 
 const CHARACTER_FIELDS: PackedStringArray = [
 	"class_id", "level", "xp", "hp", "mana", "stamina", "pos_x", "pos_z",
@@ -206,7 +223,7 @@ func load_items(character_id: int, container: String = INVENTORY) -> Array:
 	for r: Dictionary in _select(
 			"SELECT id, slot, def, qty, data_json FROM item WHERE character_id = ? AND container = ? ORDER BY slot, id",
 			[character_id, container]):
-		var data: Variant = JSON.parse_string(str(r["data_json"]))
+		var data: Variant = _ints(JSON.parse_string(str(r["data_json"])))
 		out.append({"uid": int(r["id"]), "slot": int(r["slot"]), "def": str(r["def"]),
 			"qty": int(r["qty"]), "data": data if data is Dictionary else {}})
 	return out
@@ -214,9 +231,12 @@ func load_items(character_id: int, container: String = INVENTORY) -> Array:
 
 ## Grava o estado final dos slots mudados: `changes` = {slot: instância ou null}.
 ## Instâncias com uid 0 são inseridas e recebem o uid (o Dictionary é alterado).
+## `also_keep`: uids que estão mudando para outro contêiner na mesma transação (não apagar).
 ## Chame dentro de transaction(). Retorna false se algo falhou.
-func write_slots(character_id: int, container: String, changes: Dictionary) -> bool:
+func write_slots(character_id: int, container: String, changes: Dictionary, also_keep: PackedInt64Array = []) -> bool:
 	var keep: PackedStringArray = []
+	for uid: int in also_keep:
+		keep.append(str(uid))
 	for slot: int in changes:
 		var it: Variant = changes[slot]
 		if it != null and int(it["uid"]) > 0:
@@ -302,6 +322,20 @@ func _select(sql: String, bindings: Array) -> Array:
 			row[str(k)] = r[k]
 		rows.append(row)
 	return rows
+
+
+## O JSON devolve todo número como float; volta os inteiros a int (durabilidade, bônus).
+static func _ints(v: Variant) -> Variant:
+	if v is Dictionary:
+		var out: Dictionary = {}
+		for k: Variant in v:
+			out[k] = _ints(v[k])
+		return out
+	if v is Array:
+		return v.map(_ints)
+	if v is float and is_equal_approx(v, roundf(v)) and absf(v) < 9.0e15:
+		return int(v)
+	return v
 
 
 static func _placeholders(n: int) -> PackedStringArray:

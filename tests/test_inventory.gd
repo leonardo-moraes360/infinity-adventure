@@ -101,11 +101,13 @@ func test_peso_e_carga_maxima() -> void:
 	eq(Inventory.max_weight(1), 31.0)
 
 
-func test_to_view_nao_expoe_uid_nem_dados() -> void:
+func test_to_view_nao_expoe_uid() -> void:
 	var inv := Inventory.new()
-	inv.add("couro", 1, {"segredo": 1})
+	inv.add("couro", 1)
+	inv.add("couro", 1, {"dur": 5})
 	inv.slots[0]["uid"] = 77
 	eq(inv.to_view()[0], ["couro", 1])
+	eq(inv.to_view()[1], ["couro", 1, {"dur": 5}], "dados do próprio item vão para o dono")
 
 
 # --- No servidor ------------------------------------------------------------------

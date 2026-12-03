@@ -76,6 +76,22 @@ const DEFS: Dictionary = {
 	},
 }
 
+## Tipos de arma que cada classe pode usar (D15). Hoje só os que já têm arte em
+## personagens/arma/; machado, lança, besta, adagas e orbe entram quando a camada existir.
+const WEAPONS: Dictionary = {
+	Id.VAGANTE: ["porrete"],
+	Id.GUERREIRO: ["espada_escudo", "porrete"],
+	Id.MAGO: ["cajado"],
+	Id.ARQUEIRO: ["arco"],
+	Id.CURADOR: ["cajado_folha", "cajado"],
+	Id.INVOCADOR: ["livro"],
+}
+
+
+static func can_use_weapon(id: int, weapon_type: String) -> bool:
+	return weapon_type in WEAPONS.get(id, [])
+
+
 ## Regeneração por segundo.
 const HP_REGEN: float = 1.0
 const MANA_REGEN: float = 3.0

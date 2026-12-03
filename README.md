@@ -58,6 +58,9 @@ godot --path . -- --hora=0.75
   personagem fica lento e não recupera estamina; acima de 120%, travado até descartar algo.
   Animais e lobos soltam carne, couro, peles e penas no chão, reservados 30 s para quem abateu
   (nome em cinza para os outros); somem em 2 min.
+- **Equipamento:** arma, cabeça e corpo, na janela do inventário (arrastar ou botão direito).
+  Cada classe só usa certos tipos de arma; o que está equipado aparece no personagem. Arma e
+  armadura gastam com o uso e com a morte; quebradas ficam sem atributos até o conserto.
 
 Regras em `src/shared/` (`game_classes.gd`, `progression.gd`, `items.gd`, `inventory.gd`, `character_stats.gd`)
 e o mapa em `src/shared/world_layout.gd` (ASCII, editável à mão).

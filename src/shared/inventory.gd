@@ -174,8 +174,9 @@ func restore(snap: Array) -> void:
 ## Carrega linhas do banco: [{uid, slot, def, qty, data}]. Ignora slot inválido,
 ## item desconhecido e slot repetido (avisa no log).
 func load_rows(rows: Array) -> void:
+	var n: int = slots.size()
 	slots.clear()
-	slots.resize(SIZE)
+	slots.resize(n)
 	for r: Dictionary in rows:
 		var i: int = int(r["slot"])
 		if not is_valid_slot(i) or slots[i] != null or not Items.exists(str(r["def"])):
@@ -184,9 +185,19 @@ func load_rows(rows: Array) -> void:
 		slots[i] = {"uid": int(r["uid"]), "def": str(r["def"]), "qty": int(r["qty"]), "data": r.get("data", {})}
 
 
-## O que o dono vê: por slot, [def, qty] ou null. Sem uid nem dados internos.
+## O que o dono vê: por slot, [def, qty] (+ data, se houver) ou null. Sem uid.
 func to_view() -> Array:
 	var out: Array = []
 	for it: Variant in slots:
-		out.append([it["def"], int(it["qty"])] if it != null else null)
+		if it == null:
+			out.append(null)
+		elif it["data"].is_empty():
+			out.append([it["def"], int(it["qty"])])
+		else:
+			out.append([it["def"], int(it["qty"]), it["data"].duplicate(true)])
 	return out
+
+
+## Primeiro slot vazio, ou -1.
+func first_empty() -> int:
+	return slots.find(null)

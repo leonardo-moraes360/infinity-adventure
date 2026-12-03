@@ -45,6 +45,12 @@ func _ready() -> void:
 	inventory_window.discard_requested.connect(func(slot: int) -> void:
 		if _bound_player:
 			_bound_player.rpc_discard_item.rpc_id(1, slot))
+	inventory_window.equip_requested.connect(func(slot: int) -> void:
+		if _bound_player:
+			_bound_player.rpc_equip.rpc_id(1, slot))
+	inventory_window.unequip_requested.connect(func(eq: int, to: int) -> void:
+		if _bound_player:
+			_bound_player.rpc_unequip.rpc_id(1, eq, to))
 	hud.evolve_requested.connect(func(class_id: int) -> void:
 		if _bound_player:
 			_bound_player.rpc_evolve.rpc_id(1, class_id))
@@ -82,6 +88,8 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.update_state(player.state)
+	if inventory_window.visible:
+		inventory_window.set_stats(int(player.state.get("attack", 0)), int(player.state.get("defense", 0)))
 	camera.position = camera.position.lerp(player.position + Iso.camera_offset(), minf(1.0, delta * 8.0))
 	Sfx.set_listener(player.position, camera.global_transform.basis)
 	Sfx.set_ambience(&"amb_floresta" if player.position.x >= FOREST_START_X else &"amb_vila")
@@ -181,7 +189,8 @@ func _on_inventory_changed() -> void:
 	if _bound_player == null:
 		return
 	hud.update_inventory(_bound_player.inventory_view)
-	inventory_window.update(_bound_player.inventory_view, _bound_player.carry)
+	inventory_window.update(_bound_player.inventory_view, _bound_player.carry, _bound_player.equipment_view,
+		int(_bound_player.state.get("attack", 0)), int(_bound_player.state.get("defense", 0)))
 
 
 ## Fumaça: 0) personagem, lobos e inventário chegam; 1) larga o 1º item no chão e espera
@@ -197,6 +206,7 @@ func _smoke_check(delta: float) -> void:
 	match _smoke_phase:
 		0:
 			var ok: bool = not _bound_player.state.is_empty() and not _bound_player.inventory_view.is_empty() \
+				and not _bound_player.equipment_view.is_empty() and _bound_player.state.get("arma", "") != "" \
 				and get_tree().get_nodes_in_group("wolves").size() == WorldLayout.wolf_dens().size()
 			if ok:
 				print("[smoke] ok: peer %d com estado %s, %d lobos, %d itens" % [multiplayer.get_unique_id(), _bound_player.state["level"], WorldLayout.wolf_dens().size(), _bound_player.inventory_view.filter(func(it: Variant) -> bool: return it != null).size()])
@@ -239,6 +249,8 @@ func _screenshot_check(delta: float) -> void:
 		if Network.has_flag("--inventory-demo"):  # janela aberta com alguns materiais
 			for pair: Array in [["pele_lobo", 4], ["carne", 13], ["couro", 2], ["pena", 6]]:
 				_bound_player.server_give_item(pair[0], pair[1])
+			_bound_player.server_give_item("gibao_couro", 1, {"dur": 150, "bonus": {"defense": 2}})
+			_bound_player.server_give_item("espada_aco", 1, {"dur": 0})
 			inventory_window.visible = true
 		if Network.has_flag("--loot-demo"):  # itens no chão: meu, de outro (cinza) e livre
 			var here: Vector3 = _bound_player.position + Vector3(1.2, 0, 0.6)

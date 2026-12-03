@@ -137,7 +137,8 @@ func test_matar_lobo_da_xp() -> void:
 		eq(player.server_attack(), "", "ataque %d" % hits)
 		hits += 1
 	check(wolf.is_dead(), "lobo morreu")
-	eq(hits, ceili(float(Wolf.MAX_HP) / GameClasses.attack(GameClasses.Id.VAGANTE, 1)), "golpes")
+	var dmg: int = GameClasses.attack(GameClasses.Id.VAGANTE, 1) + Items.gear("porrete")["attack"]
+	eq(hits, ceili(float(Wolf.MAX_HP) / dmg), "golpes com o porrete inicial")
 	eq(player.stats.xp, wolf.xp_reward, "xp")
 	await frames(1)
 	eq(player.state["xp"], wolf.xp_reward, "estado replicável atualizado")
