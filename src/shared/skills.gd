@@ -21,14 +21,16 @@ const RESPEC_PRICE: int = 100
 const DEFS: Dictionary = {
 	"golpe_firme": {
 		"name": "Golpe firme", "class": GameClasses.Id.VAGANTE, "level": 1,
+		"windup": 0.12, "recover": 0.2, "cancel": "any", "hitstop": &"medio", "knockback": 1.0, "telegraph": "self",
 		"cost": 10, "cooldown": 4.0, "cooldown_per_rank": 0.3,
 		"effect": "golpe", "mult": 1.5, "mult_per_rank": 0.1,
 		"desc": "Golpe com a arma na direção da mira: 150% do dano (+10% por rank).",
 	},
 	"rolamento": {
 		"name": "Rolamento", "class": GameClasses.Id.VAGANTE, "level": 3,
+		"active": 0.18, "recover": 0.08, "recover_locked": true,
 		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.5,
-		"effect": "esquiva", "distance": 3.0, "distance_per_rank": 0.2, "invuln": 0.4,
+		"effect": "esquiva", "distance": 3.0, "distance_per_rank": 0.2,
 		"desc": "Rola para a direção da mira e não leva dano durante o rolamento.",
 	},
 	"folego": {
@@ -40,12 +42,14 @@ const DEFS: Dictionary = {
 	# --- Magias básicas: só de quem nasceu com Graça (Vagante de mana e suas evoluções) ---
 	"centelha": {
 		"name": "Centelha", "class": GameClasses.Id.VAGANTE_GRACA, "level": 1,
+		"windup": 0.18, "move": true, "cancel": "any", "hitstop": &"leve", "telegraph": "self",
 		"cost": 8, "cooldown": 3.0, "cooldown_per_rank": 0.2,
 		"effect": "projetil", "speed": 14.0, "range": 6.0, "mult": 1.3, "mult_per_rank": 0.1,
 		"desc": "Faísca de Graça na direção da mira: 130% do dano (+10% por rank).",
 	},
 	"alento": {
 		"name": "Alento", "class": GameClasses.Id.VAGANTE_GRACA, "level": 4,
+		"windup": 0.3, "move": true, "cancel": "windup", "telegraph": "self",
 		"cost": 12, "cooldown": 12.0, "cooldown_per_rank": 0.8,
 		"effect": "cura", "amount": 20, "amount_per_rank": 8, "radius": 0.0,
 		"desc": "Fecha as próprias feridas (20 de vida, +8 por rank).",
@@ -53,12 +57,14 @@ const DEFS: Dictionary = {
 	# --- Guerreiro ---
 	"investida": {
 		"name": "Investida", "class": GameClasses.Id.GUERREIRO, "level": 15,
+		"active": 0.2, "hitstop": &"medio",
 		"cost": 15, "cooldown": 8.0, "cooldown_per_rank": 0.5,
 		"effect": "investida", "distance": 4.0, "mult": 1.2, "mult_per_rank": 0.1, "stun": 1.0, "stun_per_rank": 0.2,
 		"desc": "Avança até 4 m na direção da mira e atordoa o primeiro alvo.",
 	},
 	"giro": {
 		"name": "Giro", "class": GameClasses.Id.GUERREIRO, "level": 18,
+		"windup": 0.2, "cancel": "windup", "hitstop": &"medio", "knockback": 1.2, "telegraph": "self",
 		"cost": 20, "cooldown": 7.0, "cooldown_per_rank": 0.4,
 		"effect": "golpe", "angle": 360.0, "reach": 2.0, "mult": 1.2, "mult_per_rank": 0.1,
 		"desc": "Gira a arma e acerta todos em volta (120% do dano, +10% por rank).",
@@ -71,6 +77,7 @@ const DEFS: Dictionary = {
 	},
 	"golpe_esmagador": {
 		"name": "Golpe esmagador", "class": GameClasses.Id.GUERREIRO, "level": 26,
+		"windup": 0.35, "cancel": "windup", "hitstop": &"pesado", "knockback": 2.0, "telegraph": "ground",
 		"cost": 30, "cooldown": 12.0, "cooldown_per_rank": 0.6,
 		"effect": "golpe", "mult": 2.5, "mult_per_rank": 0.25, "stun": 0.5,
 		"desc": "Golpe pesado: 250% do dano (+25% por rank) e atordoa um instante.",
@@ -78,6 +85,7 @@ const DEFS: Dictionary = {
 	# --- Arqueiro ---
 	"tiro_perfurante": {
 		"name": "Tiro perfurante", "class": GameClasses.Id.ARQUEIRO, "level": 15,
+		"windup": 0.25, "cancel": "windup", "hitstop": &"leve", "telegraph": "self",
 		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.4,
 		"effect": "projetil", "speed": 20.0, "range": 9.0, "mult": 1.3, "mult_per_rank": 0.1, "pierce": true,
 		"desc": "Flecha que atravessa todos os alvos na linha.",
@@ -96,6 +104,7 @@ const DEFS: Dictionary = {
 	},
 	"recuo": {
 		"name": "Recuo", "class": GameClasses.Id.ARQUEIRO, "level": 26,
+		"active": 0.18,
 		"cost": 15, "cooldown": 9.0, "cooldown_per_rank": 0.5,
 		"effect": "recuo", "distance": 3.0, "mult": 1.0, "mult_per_rank": 0.1,
 		"desc": "Salta para trás e dispara na direção da mira.",
@@ -103,12 +112,14 @@ const DEFS: Dictionary = {
 	# --- Mago ---
 	"bola_de_fogo": {
 		"name": "Bola de fogo", "class": GameClasses.Id.MAGO, "level": 15,
+		"windup": 0.2, "move": true, "cancel": "windup", "hitstop": &"medio", "knockback": 0.6, "telegraph": "self",
 		"cost": 15, "cooldown": 5.0, "cooldown_per_rank": 0.3,
 		"effect": "projetil", "speed": 12.0, "range": 7.0, "mult": 1.4, "mult_per_rank": 0.15, "splash": 1.6,
 		"desc": "Explode no primeiro alvo e queima tudo em volta.",
 	},
 	"raio_gelido": {
 		"name": "Raio gélido", "class": GameClasses.Id.MAGO, "level": 18,
+		"windup": 0.18, "move": true, "cancel": "windup", "hitstop": &"leve", "telegraph": "self",
 		"cost": 12, "cooldown": 6.0, "cooldown_per_rank": 0.3,
 		"effect": "projetil", "speed": 16.0, "range": 7.0, "mult": 1.0, "mult_per_rank": 0.1,
 		"slow": 0.5, "slow_time": 3.0, "slow_time_per_rank": 0.4,
@@ -116,6 +127,7 @@ const DEFS: Dictionary = {
 	},
 	"teleporte": {
 		"name": "Teleporte curto", "class": GameClasses.Id.MAGO, "level": 22,
+		"active": 0.18,
 		"cost": 20, "cooldown": 12.0, "cooldown_per_rank": 1.0,
 		"effect": "teleporte", "distance": 5.0, "distance_per_rank": 0.5,
 		"desc": "Some e aparece até 5 m à frente, na direção da mira.",
@@ -129,6 +141,7 @@ const DEFS: Dictionary = {
 	# --- Curador ---
 	"cura": {
 		"name": "Cura", "class": GameClasses.Id.CURADOR, "level": 15,
+		"windup": 0.25, "move": true, "cancel": "windup", "telegraph": "self",
 		"cost": 15, "cooldown": 5.0, "cooldown_per_rank": 0.3,
 		"effect": "cura", "amount": 40, "amount_per_rank": 12, "radius": 4.0,
 		"desc": "Cura você e quem estiver até 4 m (40, +12 por rank).",
@@ -180,6 +193,7 @@ const DEFS: Dictionary = {
 	# --- Circuitos (D24): só sem Graça; aprendidos ao encaixar o item; gastam Carga ---
 	"circuito_lamina": {
 		"name": "Lâmina carregada", "class": -1, "level": 1, "special": true, "circuit": true,
+		"windup": 0.1, "hitstop": &"pesado", "knockback": 1.5, "telegraph": "self",
 		"book": "circuito_lamina", "cost": 0, "carga": 20, "cooldown": 6.0, "cooldown_per_rank": 0.4,
 		"effect": "golpe", "mult": 2.0, "mult_per_rank": 0.15,
 		"desc": "Descarrega a Corrente pela arma: 200% do dano (+15% por rank). 20 de Carga.",
@@ -280,6 +294,35 @@ static func rank_up_block(id: String, class_id: int, level: int, ranks: Dictiona
 static func cooldown(id: String, rank: int) -> float:
 	var d: Dictionary = DEFS[id]
 	return maxf(0.5, float(d["cooldown"]) - float(d.get("cooldown_per_rank", 0.0)) * (rank - 1))
+
+
+## Código do básico no campo `action`; skills usam code(id) (≥ 2).
+const CODE_BASIC: int = 1
+
+
+## Código compacto da skill no campo `action` (ordem de DEFS; igual nos dois lados).
+static func code(id: String) -> int:
+	return DEFS.keys().find(id) + 2
+
+
+## Id da skill de um código, ou "" (básico/desconhecido).
+static func id_of(action_code: int) -> String:
+	var i: int = action_code - 2
+	return DEFS.keys()[i] if i >= 0 and i < DEFS.size() else ""
+
+
+## Fases da ação da skill (habilidades §3.1, §3.7; ADR-0004): windup/active/recover em s,
+## cancel, move, recover_locked, hitstop (peso), knockback (m base), telegraph.
+## Sem campo: sem preparo, golpe de 1 tick, sem recuperação, sem cancelamento no preparo.
+static func action(id: String) -> Dictionary:
+	var d: Dictionary = DEFS[id]
+	return {
+		"id": id, "code": code(id), "windup": float(d.get("windup", 0.0)), "active": float(d.get("active", 0.0)),
+		"recover": float(d.get("recover", 0.0)), "cancel": String(d.get("cancel", "none")),
+		"move": bool(d.get("move", false)), "recover_locked": bool(d.get("recover_locked", false)),
+		"hitstop": d.get("hitstop", &"medio"), "knockback": float(d.get("knockback", 0.0)),
+		"telegraph": String(d.get("telegraph", "none")),
+	}
 
 
 ## Valor do efeito no rank: base + por_rank × (rank - 1).

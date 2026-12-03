@@ -56,10 +56,7 @@ const PRESSURE_MAX_FACTOR: float = 3.0
 ## Fase do ciclo de dia (0..1) no servidor: mesma conta do cliente (Atmosphere.day_phase),
 ## com o mesmo --hora= para testes manuais.
 static func current_phase() -> float:
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--hora="):
-			return fposmod(arg.get_slice("=", 1).to_float(), 1.0)
-	return fposmod(Time.get_unix_time_from_system() / Atmosphere.DAY_LENGTH, 1.0)
+	return WorldClock.day_phase()
 
 
 ## Fator do cooldown pela pressão de caça `p`.
@@ -68,7 +65,7 @@ static func pressure_factor(p: float) -> float:
 
 
 static func is_night(phase: float) -> bool:
-	return phase >= NIGHT_FROM and phase < NIGHT_TO
+	return WorldClock.is_rule_night(phase)
 
 
 ## Pesos da zona já com o ajuste da hora (espécie -> peso).

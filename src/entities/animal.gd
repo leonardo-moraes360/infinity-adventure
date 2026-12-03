@@ -22,10 +22,13 @@ const FLEE_DETOURS: Array[float] = [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0
 @export var facing: int = Dir8.SL
 @export var moving: bool = false
 @export var flying: bool = false
-@export var attack_seq: int = 0
+## Golpe corrente com preparo (ADR-0004 decisão 3).
+@export var action: PackedInt32Array = PackedInt32Array()
 ## Efeitos de skills (atordoado, preso, lento); mask replicada para a cor no cliente.
 @export var status_mask: int = 0
 var status: StatusEffects = StatusEffects.new()
+## Servidor: empurrão em andamento (ADR-0004 decisão 8).
+var motion: Motion = Motion.new()
 var _shown_mask: int = 0
 
 var home: Vector3 = Vector3.ZERO
@@ -47,7 +50,19 @@ var _wander_wait: float = 0.0
 var _sprite: AnimatedSprite3D
 var _shadow: Node3D
 var _last_hp: int = -1
-var _last_attack_seq: int = 0
+var _view: ActionView = ActionView.new()
+## Cliente: animação cartum no motor.
+var anim: SpriteMotion
+var _anim_last_pos: Vector3 = Vector3.ZERO
+var _anim_speed: float = 0.0
+var _was_dead: bool = false
+var _bite_in: float = -1.0  # cliente: s até o golpe (fim do preparo)
+## Servidor: golpe com preparo.
+var attack: MobAttack = MobAttack.new(Engine.get_physics_frames())
+## Material do acerto (som por material).
+var hit_material: int:
+	get:
+		return int(_def.get("material", Fauna.DEFAULT_MATERIAL)) if not _def.is_empty() else Fauna.DEFAULT_MATERIAL
 var _attack_anim_left: float = 0.0
 var _blocked_for: float = 0.0
 var _ignore_left: float = 0.0
@@ -108,6 +123,20 @@ func _server_tick(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
 	status.tick(delta)
 	status_mask = status.mask()
+	if attack.busy() and (is_dead() or status.has(StatusEffects.Kind.ATORDOADO)):
+		attack.abort()  # morte ou atordoado no preparo: não ataca
+		action = attack.packed()
+	attack.advance()
+	if attack.busy() and not motion.active():
+		moving = false  # parado no preparo
+		return
+	if motion.active():  # empurrão em andamento: o corpo vai junto, a IA espera
+		if is_dead():
+			motion.stop()
+		else:
+			position = motion.step(position)
+			moving = false
+			return
 	if status.has(StatusEffects.Kind.ATORDOADO) and not is_dead():
 		moving = false
 		return
@@ -151,7 +180,7 @@ func _forget_target() -> void:
 ## dá para alcançar andando em até tantos tiles.
 func _nearest_player(radius: float, path_limit: int = 0) -> Node3D:
 	var best: Node3D = null
-	var best_d: float = radius
+	var best_d: float = radius * Weather.perception_factor(position)  # clima (habilidades §3.8)
 	for p: Player in get_tree().get_nodes_in_group("players"):
 		if p.stats == null or p.stats.is_dead():
 			continue
@@ -216,11 +245,14 @@ func _tick_chase(delta: float) -> void:
 		return
 	moving = false
 	facing = Dir8.from_world(to_target)
-	if _attack_cd <= 0.0:
-		_attack_cd = _def["attack_cooldown"]
-		attack_seq += 1
-		if _target.has_method("server_take_damage"):
-			_target.server_take_damage(_def["damage"])
+	if _attack_cd <= 0.0 and _target is Player:
+		var target: Player = _target
+		attack.start(float(_def.get("windup", Fauna.DEFAULT_WINDUP)), Vector2(to_target.x, to_target.z).normalized(),
+			func() -> void: _attack_cd = _def["attack_cooldown"],
+			func() -> void:
+				if is_instance_valid(target) and not is_dead():
+					target.server_incoming_bite(self, _def["damage"], float(_def["attack_range"])))
+		action = attack.packed()
 
 
 func _wander(delta: float) -> void:
@@ -318,22 +350,35 @@ func _build_visuals() -> void:
 	add_child(_sprite)
 	_shadow = SpriteSheet.make_shadow(_def["shadow"])
 	add_child(_shadow)
+	anim = SpriteMotion.new()
+	anim.profile = MotionProfile.for_kind("animal")
+	_sprite.add_child(anim)
 
 
 func _update_visuals() -> void:
-	visible = not is_dead()
+	visible = not is_dead() or (anim != null and anim.dying())
+	_update_anim_motion()
 	if status_mask != _shown_mask:  # cor do efeito de skill
 		_shown_mask = status_mask
 		_sprite.modulate = status_tint(status_mask)
-	if _last_hp >= 0 and hp < _last_hp:
-		FloatingText.spawn(self, "-%d" % (_last_hp - hp), Color(1, 0.9, 0.4))
-		var tween: Tween = create_tween()
-		_sprite.modulate = Color(1, 0.45, 0.45)
-		tween.tween_property(_sprite, "modulate", status_tint(status_mask), 0.2)
+		if anim:
+			anim.rest_modulate = status_tint(status_mask)
 	_last_hp = hp
-	if attack_seq != _last_attack_seq:
-		_last_attack_seq = attack_seq
-		_attack_anim_left = 0.45
+	var seen: Dictionary = _view.on_action(action)
+	if seen.get("event") == "start":
+		_bite_in = float(seen["fire_in"])
+		if anim:
+			anim.windup(_bite_in)
+	elif seen.get("event") == "cancel":
+		_bite_in = -1.0
+		if anim:
+			anim.cancel()
+	if _bite_in >= 0.0:
+		_bite_in -= get_physics_process_delta_time()
+		if _bite_in < 0.0:
+			_attack_anim_left = 0.45
+			if anim:
+				anim.strike(Vector3(float(action[ActionView.AIM_X]), 0, float(action[ActionView.AIM_Z])) / 100.0)
 	_attack_anim_left -= get_physics_process_delta_time()
 	var action: String = "andar"
 	if _attack_anim_left > 0.0:
@@ -360,3 +405,20 @@ static func status_tint(mask: int) -> Color:
 	if mask & StatusEffects.BIT[StatusEffects.Kind.LENTO]:
 		return Color(0.6, 0.8, 1.0)
 	return Color.WHITE
+
+
+## Ritmo do passo pela velocidade real e morte/renascer no motor (cliente).
+func _update_anim_motion() -> void:
+	if anim == null:
+		return
+	var dt: float = maxf(get_physics_process_delta_time(), 0.0001)
+	var measured: float = Vector2(position.x - _anim_last_pos.x, position.z - _anim_last_pos.z).length() / dt
+	_anim_last_pos = position
+	_anim_speed += (measured - _anim_speed) * (1.0 - exp(-12.0 * dt))
+	anim.walk_factor = _anim_speed / maxf(float(_def.get("chase_speed", _def["speed"])), 0.1) if moving else 1.0
+	var dead: bool = is_dead()
+	if dead and not _was_dead:
+		anim.die()
+	elif not dead and _was_dead:
+		anim.reset_alive()
+	_was_dead = dead

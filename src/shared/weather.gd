@@ -1,0 +1,101 @@
+class_name Weather
+extends RefCounted
+## Clima determinístico por zona (ADR-0005 decisão 2; cenario-e-mapa §3.7, §4.4): o
+## estado sai de hash(janela, zona, SEMENTE), igual no servidor e em todo cliente, sem
+## rede. Pesos, semente e efeitos em data/clima.json. O servidor aplica a regra por
+## entidade (zona do tile dela); o cliente usa o mesmo cálculo só para desenhar e avisar.
+
+const DATA: String = "res://data/clima.json"
+const FNV_OFFSET: int = 2166136261
+const FNV_PRIME: int = 16777619
+
+static var _data: Dictionary = {}
+## Clima fixo por --clima= (testes, capturas). "" = sorteado.
+static var forced: StringName = &""
+static var _forced_read: bool = false
+
+
+static func data() -> Dictionary:
+	if _data.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
+		_data = parsed if parsed is Dictionary else {}
+	return _data
+
+
+## FNV-1a de 32 bits sobre os inteiros (4 bytes cada, little-endian). Próprio, para não
+## depender do hash() do motor entre versões.
+static func fnv1a(values: Array) -> int:
+	var h: int = FNV_OFFSET
+	for v: Variant in values:
+		var n: int = int(v)
+		for b: int in 4:
+			h = h ^ ((n >> (8 * b)) & 0xFF)
+			h = (h * FNV_PRIME) & 0xFFFFFFFF
+	return h
+
+
+static func window_of(now: float) -> int:
+	return floori(now / float(data()["janela_s"]))
+
+
+## Próxima virada de janela (s) depois de `now`.
+static func next_change(now: float) -> float:
+	return float(window_of(now) + 1) * float(data()["janela_s"])
+
+
+## Sorteio bruto da janela (sem teto).
+static func raw_state(zone: int, window: int) -> StringName:
+	var w: Array = data()["pesos"].get(str(zone), [])
+	var states: Array = data()["estados"]
+	if w.is_empty():
+		return &"limpo"
+	var r: float = float(fnv1a([window, zone, int(data()["semente"])]) % 1000) / 1000.0
+	var acc: float = 0.0
+	for i: int in states.size():
+		acc += float(w[i])
+		if acc > r:
+			return StringName(states[i])
+	return StringName(states[states.size() - 1])
+
+
+## Estado da zona na janela, com o teto de repetição pelo sorteio bruto.
+static func state_in_window(zone: int, window: int) -> StringName:
+	var s: StringName = raw_state(zone, window)
+	if String(s) in data()["com_teto"]:
+		var n: int = int(data()["max_janelas_seguidas"])
+		var all_same: bool = true
+		for k: int in range(1, n + 1):
+			if raw_state(zone, window - k) != s:
+				all_same = false
+				break
+		if all_same:
+			return &"nublado"
+	return s
+
+
+## Estado agora numa zona (respeita --clima=).
+static func state_at(zone: int, now: float) -> StringName:
+	if not _forced_read:
+		_forced_read = true
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with("--clima="):
+				forced = StringName(arg.get_slice("=", 1))
+	if forced != &"":
+		return forced
+	return state_in_window(zone, window_of(now))
+
+
+## Estado no tile de uma posição de mundo.
+static func state_at_pos(pos: Vector3, now: float) -> StringName:
+	return state_at(WorldLayout.zone(floori(pos.x), floori(pos.z)), now)
+
+
+## Fator de percepção do clima (habilidades §3.8) para quem está em `pos`; zona segura e
+## estados sem efeito = 1.
+static func perception_factor(pos: Vector3, now: float = -1.0) -> float:
+	var zone: int = WorldLayout.zone(floori(pos.x), floori(pos.z))
+	for safe: Variant in data()["zonas_sem_efeito"]:  # JSON traz número como float
+		if int(safe) == zone:
+			return 1.0
+	var s: StringName = state_at(zone, now if now >= 0.0 else WorldClock.now())
+	return float(data()["percepcao"].get(String(s), 1.0))
