@@ -136,6 +136,7 @@ class Peca:
 	grupo: str = ""  # peças do mesmo grupo se fundem (pele com pele, etc.)
 	vies: float = 0.0  # clareia (+) ou escurece (-) a peça: rosto com sombra mais curta
 	textura: Callable | None = None  # f(P_modelo) -> deslocamento de valor (pelo, tecido)
+	pintura: Callable | None = None  # f(P_modelo) -> material de cada ponto ("" = o da peça)
 
 
 @dataclass
@@ -143,8 +144,8 @@ class Boneco:
 	pecas: list[Peca] = field(default_factory=list)
 	fusao: float = 0.8  # raio de fusão suave entre peças do mesmo grupo
 
-	def add(self, nome, sdf, material, grupo="", vies=0.0, textura=None):
-		self.pecas.append(Peca(nome, sdf, material, grupo or nome, vies, textura))
+	def add(self, nome, sdf, material, grupo="", vies=0.0, textura=None, pintura=None):
+		self.pecas.append(Peca(nome, sdf, material, grupo or nome, vies, textura, pintura))
 
 	def avaliar(self, P):
 		"""Distância da união e índice da peça mais próxima."""
@@ -269,7 +270,7 @@ def render(boneco: Boneco, phi_deg: float, W: int, H: int, base_y: int,
 				vies = vies.copy()
 				vies[sel] += p.textura(Pm[sel])
 	v = 0.5 + 0.5 * lam - ao_forca * ao * 0.35 + vies
-	tom = np.where(v > limiares[0], 0, np.where(v > limiares[1], 1, np.where(v > limiares[2], 2, 3)))
+	tom = np.sum([v <= lim for lim in limiares], axis=0)  # 0 = luz; um tom por limiar
 
 	mat = np.full(n, -1)
 	mat[ii] = idx
@@ -290,7 +291,7 @@ def render(boneco: Boneco, phi_deg: float, W: int, H: int, base_y: int,
 # ---------------------------------------------------------------------------
 
 def compor(r: Render, boneco: Boneco, rampas: dict[str, list[str]], contorno: str,
-		borda_interna: float = 2.5, contorno_luz: bool = True) -> np.ndarray:
+		borda_interna: float = 2.5, contorno_luz: bool = True, tom_borda: int = 2) -> np.ndarray:
 	"""Devolve imagem (H, W) de strings hex ('' = transparente)."""
 	H, W = r.mat.shape
 	img = np.full((H, W), "", dtype=object)
@@ -303,13 +304,19 @@ def compor(r: Render, boneco: Boneco, rampas: dict[str, list[str]], contorno: st
 		with np.errstate(invalid="ignore"):
 			dif = np.nan_to_num(viz - r.prof, nan=0.0, neginf=0.0, posinf=0.0)
 		atras = (r.mat >= 0) & (vm >= 0) & (dif > borda_interna)
-		tom = np.where(atras, np.maximum(tom, 2), tom)
+		tom = np.where(atras, np.maximum(tom, tom_borda), tom)
+	troca = np.full((H, W), "", dtype=object)
+	for k, p in enumerate(boneco.pecas):
+		if p.pintura is not None:
+			sel = r.mat == k
+			if sel.any():
+				troca[sel] = p.pintura(r.pos[sel])
 	for y in range(H):
 		for x in range(W):
 			m = r.mat[y, x]
 			if m < 0:
 				continue
-			rampa = rampas[mats[m]]
+			rampa = rampas[troca[y, x] or mats[m]]
 			img[y, x] = rampa[min(tom[y, x], len(rampa) - 1)]
 	# contorno externo de 1 px (fora da silhueta)
 	sil = r.mat >= 0

@@ -190,7 +190,7 @@ func server_attack() -> String:
 			cue(&"ui_erro")
 		return reason
 	var def: Dictionary = GameClasses.get_def(stats.class_id)
-	var target: Wolf = World.find(self).nearest_wolf(position, def["range"])
+	var target: Node3D = World.find(self).nearest_target(position, def["range"])
 	if target == null:
 		cue(&"ataque_erro")
 		return "Nenhum alvo ao alcance."
@@ -207,12 +207,13 @@ func server_attack() -> String:
 	return ""
 
 
-func server_on_kill(wolf: Wolf) -> void:
-	server_grant_xp(wolf.xp_reward)
-	if randf() < Wolf.POTION_DROP_CHANCE:
+## Recompensa por abater um lobo ou animal (qualquer nó do grupo "targets").
+func server_on_kill(target: Node3D) -> void:
+	server_grant_xp(target.xp_reward)
+	if randf() < float(target.potion_drop_chance):
 		var kind: int = Items.POTIONS.keys().pick_random()
 		stats.add_potion(kind)
-		notify("O lobo deixou cair: %s." % Items.potion_name(kind))
+		notify("%s deixou cair: %s." % [target.display_name(), Items.potion_name(kind)])
 	_publish_state()
 
 
@@ -266,7 +267,13 @@ func server_take_damage(amount: float) -> void:
 
 # --- Visual (cliente) ---------------------------------------------------------
 
+## Ferramenta de desenvolvimento: --vagante-hd usa o teste de 96 px (docs/arte/hd).
+const HD_TEST_SHEET: String = "res://docs/arte/hd/vagante.png"
+
+
 static func sheet_for(id: int) -> String:
+	if id == GameClasses.Id.VAGANTE and OS.is_debug_build() and Network.has_flag("--vagante-hd") and SpriteSheet.exists(HD_TEST_SHEET):
+		return HD_TEST_SHEET
 	var path: String = CLASS_SHEET % String(GameClasses.Id.keys()[id]).to_lower()
 	return path if SpriteSheet.exists(path) else SHEET
 

@@ -43,12 +43,20 @@ var _howl_left: float = randf_range(8.0, 40.0)
 
 func _ready() -> void:
 	add_to_group("wolves")
+	add_to_group("targets")
 	if multiplayer.is_server():
 		if home == Vector3.ZERO:
 			home = position
 		_wander_target = position
 	if World.visuals_enabled():
 		_build_visuals()
+
+
+var potion_drop_chance: float = POTION_DROP_CHANCE
+
+
+func display_name() -> String:
+	return "Lobo"
 
 
 func is_dead() -> bool:

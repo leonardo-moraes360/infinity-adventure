@@ -48,12 +48,30 @@ RAMPAS: dict[str, list[str]] = {
 	"pinho": ["#5a9a5a", "#3e7a46", "#2a5a36", "#1c4028"],  # novo
 	"maca": ["#ff7a6a", "#e0342c", "#a01e24"],  # novo
 	"amora": ["#a070d0", "#6a3aa0", "#40206a"],  # novo
+	"iris": ["#6a8a4a"],  # novo: rosto em 96 px
+	"sobrancelha": ["#4f2e1c"],
+	"labio": ["#a85a4c"],
+	"bochecha": ["#e8a88a", "#d08a6e", "#a8664a", "#7a4038"],
 	# aldeões
 	"vestido": ["#e08a8a", "#c05a64", "#8e3a4c", "#5e2638"],  # novo: camponesa
 	"lenco": ["#f4ecd0", "#d8caa4", "#a8987a", "#786c58"],  # novo
 	"avental": ["#9a7a5a", "#7a5a3e", "#54402c", "#3a2a1e"],  # novo: ferreiro
 	"tunica_mercador": ["#d0a040", "#b07c28", "#80581c", "#563a14"],  # novo: mercador
 	"tunica_crianca": ["#7ab0d8", "#5a8cb8", "#3e6a92", "#2a4a6a"],  # novo
+	# animais da floresta (novos)
+	"labio_animal": ["#e8a09a", "#c07a78", "#8e5458", "#5e3a40"],
+	"veado": ["#d8a468", "#b47e48", "#875834", "#5a3a28"],
+	"chifre": ["#ecdcb8", "#c8b088", "#94785a", "#645040"],
+	"urso": ["#96684a", "#704a36", "#4e3228", "#33211e"],
+	"urso_focinho": ["#d0a478", "#a87e58", "#7a5840", "#54402f"],
+	"javali": ["#8e7464", "#68544a", "#483a36", "#302728"],
+	"coelho": ["#e4d0b0", "#c0a684", "#927a60", "#665444"],
+	"esquilo": ["#ee9850", "#c46c30", "#8e4624", "#5e2e20"],
+	"penas": ["#8cc4f0", "#4e8cd0", "#345f9c", "#263f6c"],
+	"peito_ave": ["#ffc070", "#ea8a40", "#b05a2c", "#783a24"],
+	"bico": ["#f4c84c", "#c08a2c"],
+	"cobra": ["#b8cc58", "#869c3a", "#5a6e2e", "#3a4a26"],
+	"cobra_marca": ["#6a5a34", "#4e4028", "#382e20", "#28221a"],
 	# lobo
 	"pelo": ["#b4b2bc", "#8a8898", "#626074", "#444256"],  # ajustado: lobo cinzento, não branco
 	"pelo_escuro": ["#5e5c6c", "#46445a", "#323044", "#232130"],
@@ -63,6 +81,21 @@ RAMPAS: dict[str, list[str]] = {
 	"dente": ["#f4f0e4", "#c8c0ae"],
 	"lingua": ["#d85a5a", "#a83a40"],
 }
+
+
+def _meio(a: str, b: str) -> str:
+	return "#" + "".join("%02x" % ((int(a[i:i + 2], 16) + int(b[i:i + 2], 16)) // 2) for i in (1, 3, 5))
+
+
+def rampas_hd() -> dict[str, list[str]]:
+	"""Rampas para sprites de 96 px: um tom intermediário entre cada par (4 -> 7 tons)."""
+	saida = {}
+	for nome, r in RAMPAS.items():
+		hd = [r[0]]
+		for a, b in zip(r, r[1:]):
+			hd += [_meio(a, b), b]
+		saida[nome] = hd
+	return saida
 
 
 def todas() -> list[str]:

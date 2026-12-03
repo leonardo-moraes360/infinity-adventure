@@ -115,7 +115,8 @@ static func make_animated(png_path: String) -> AnimatedSprite3D:
 
 
 static func configure(sprite: SpriteBase3D, png_path: String) -> void:
-	sprite.pixel_size = Iso.PIXEL_SIZE
+	# densidade da arte: 32 px por unidade, ou o "pixelsPerUnit" do JSON (ex.: 64 no teste de 96 px)
+	sprite.pixel_size = 1.0 / float(read_meta(png_path).get("pixelsPerUnit", 1.0 / Iso.PIXEL_SIZE))
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD

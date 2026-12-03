@@ -54,6 +54,7 @@ def meta(item: Item) -> dict:
 		"size": {"w": w * len(item.frames), "h": h},
 		"tags": [{"name": n, "from": a, "to": b, "direction": "forward"} for n, a, b in item.tags],
 		**({"pivot": {"x": item.pivo[0], "y": item.pivo[1]}} if item.pivo else {}),
+		**({"pixelsPerUnit": 64} if item.nome.endswith("_hd") else {}),
 	}
 
 
@@ -61,7 +62,7 @@ def checar(item: Item) -> None:
 	"""Alfa binário e só cores da paleta mestre."""
 	if item.alfa_parcial:
 		return
-	cores = set(paleta.todas())
+	cores = set(paleta.todas()) | {c for r in paleta.rampas_hd().values() for c in r}
 	for i, f in enumerate(item.frames):
 		a = f[..., 3]
 		assert set(np.unique(a)) <= {0, 255}, f"{item.nome}[{i}]: alfa parcial"
@@ -96,7 +97,7 @@ def enviar_canvas(item: Item) -> None:
 	for f in item.frames:
 		for px in f[f[..., 3] == 255][:, :3]:
 			usadas.add("#%02x%02x%02x" % tuple(px))
-	cores = [c for c in paleta.todas() if c in usadas]  # paleta só com as cores do sprite
+	cores = sorted(usadas)  # paleta só com as cores do sprite
 	legend = {SIMBOLOS[i]: c for i, c in enumerate(cores)}
 	inv = {c: s for s, c in legend.items()}
 	h, w = item.frames[0].shape[:2]
@@ -151,11 +152,30 @@ def catalogo(nomes: list[str]) -> list[Item]:
 	for i, npc in enumerate(personagens.ALDEOES):
 		if not nomes or npc in nomes or "aldeoes" in nomes:
 			itens.append(_rig(personagens, npc, f"personagens/{npc}.png", (i * 200, 3200), (personagens.W // 2, personagens.BASE_Y)))
+	import animais
+	for i, (n, spec) in enumerate(animais.ANIMAIS.items()):
+		if not nomes or n in nomes or "animais" in nomes:
+			itens.append(_rig(animais, n, f"animais/{n}.png", (i * 260, 3800), (spec[1] // 2, spec[3])))
 	for i, m in enumerate(monstros.CLASSES):
 		if not nomes or m in nomes:
 			itens.append(_rig(monstros, m, f"monstros/{m}.png", (i * 260, 1700), (monstros.W // 2, monstros.BASE_Y)))
 	itens += catalogo_cenario(nomes)
+	if "vagante_hd" in nomes:
+		itens.append(vagante_hd())
 	return itens
+
+
+def vagante_hd() -> Item:
+	"""Teste em 96 px (64 px por tile). Fica em docs/arte/hd: ainda não é usado pelo jogo."""
+	import detalhado as D
+	import rig3d as R
+	frames, normais, tags = [], [], []
+	for tag, quadros in D.frames():
+		tags.append((tag, len(frames), len(frames) + len(quadros) - 1))
+		for img, r in quadros:
+			frames.append(R.para_rgba(img))
+			normais.append(R.normal_map(r, img))
+	return Item("vagante_hd", "../../docs/arte/hd/vagante.png", frames, normais, tags, 140, (0, 3500), (D.W // 2, D.BASE_Y))
 
 
 def catalogo_cenario(nomes: list[str]) -> list[Item]:
@@ -208,7 +228,7 @@ def main(argv: list[str]) -> None:
 	nomes = [a for a in argv if not a.startswith("--")]
 	for item in catalogo(nomes):
 		out = gravar(item)
-		print(f"{item.nome}: {out.relative_to(ROOT)} ({len(item.frames)} frames)", flush=True)
+		print(f"{item.nome}: {out.resolve().relative_to(ROOT)} ({len(item.frames)} frames)", flush=True)
 		if canvas and item.canvas_xy:
 			enviar_canvas(item)
 			print(f"  canvas: v2 · {item.nome}")
