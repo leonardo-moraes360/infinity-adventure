@@ -26,6 +26,8 @@ const FLEE_DETOURS: Array[float] = [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0
 ## Efeitos de skills (atordoado, preso, lento); mask replicada para a cor no cliente.
 @export var status_mask: int = 0
 var status: StatusEffects = StatusEffects.new()
+## Servidor: empurrão em andamento (ADR-0004 decisão 8).
+var motion: Motion = Motion.new()
 var _shown_mask: int = 0
 
 var home: Vector3 = Vector3.ZERO
@@ -108,6 +110,13 @@ func _server_tick(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
 	status.tick(delta)
 	status_mask = status.mask()
+	if motion.active():  # empurrão em andamento: o corpo vai junto, a IA espera
+		if is_dead():
+			motion.stop()
+		else:
+			position = motion.step(position)
+			moving = false
+			return
 	if status.has(StatusEffects.Kind.ATORDOADO) and not is_dead():
 		moving = false
 		return
