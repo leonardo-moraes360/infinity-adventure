@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqc031hafqd7q"
-path="res://.godot/imported/relogio_paisagem.png-997a6e7c034fee43155af61815f68c3d.ctex"
+uid="uid://d1ae1wqttpv30"
+path="res://.godot/imported/minimapa_sol.png-cc0751a1047ceac955d108f3cada3b82.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/ui/relogio_paisagem.png"
-dest_files=["res://.godot/imported/relogio_paisagem.png-997a6e7c034fee43155af61815f68c3d.ctex"]
+source_file="res://assets/art/ui/minimapa_sol.png"
+dest_files=["res://.godot/imported/minimapa_sol.png-cc0751a1047ceac955d108f3cada3b82.ctex"]
 
 [params]
 

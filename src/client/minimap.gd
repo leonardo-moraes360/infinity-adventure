@@ -1,6 +1,8 @@
 class_name Minimap
 extends Control
-## Minimapa redondo do HUD, preso embaixo do relógio de dia e noite.
+## Minimapa redondo do HUD com o relógio de dia e noite dentro: na metade de cima, uma
+## faixa curva mostra o céu do momento, e o sol (de dia) ou a lua (de noite) anda por
+## ela do nascer (esquerda) ao pôr (direita). A hora fica escrita embaixo do círculo.
 ##
 ## O terreno vem de uma fonte de dados (MinimapData) e é desenhado em blocos de
 ## CHUNK × CHUNK tiles (1 pixel por tile), gerados sob demanda e guardados em cache.
@@ -13,9 +15,11 @@ extends Control
 
 const ART: String = "res://assets/art/ui/"
 const SCALE: int = 3  ## pixels de tela por pixel de arte
-const W: int = 72
-const H: int = 68
-const CENTER := Vector2(36, 35)
+const W: int = 80
+const H: int = 80
+const CENTER := Vector2(40, 40)
+const MAP_RADIUS: float = 35.0
+const BODY_RADIUS: float = 31.5  ## trajeto do sol e da lua no meio da faixa
 const TILE_PX: float = 2.0  ## pixels de arte por tile no minimapa
 const CHUNK: int = 32
 const ICON_ALDEAO: int = 0
@@ -35,6 +39,11 @@ var _chunks: Dictionary = {}  ## Vector2i -> ImageTexture
 var _canvas: Control
 var _arrow: Texture2D
 var _icons: Texture2D
+var _sky_atlas: AtlasTexture
+var _sun: TextureRect
+var _moon: TextureRect
+var _label: Label
+var _phase: float = -1.0
 
 
 func _ready() -> void:
@@ -58,15 +67,54 @@ func _ready() -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_map)
 	mask.add_child(_canvas)
-	var frame := TextureRect.new()
-	frame.texture = _load("minimapa_moldura.png")
-	frame.size = mask.size
-	frame.stretch_mode = TextureRect.STRETCH_SCALE
-	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(frame)
+	_sky_atlas = AtlasTexture.new()
+	_sky_atlas.atlas = _load("minimapa_ceu.png")
+	_sky_atlas.region = Rect2(0, 0, W, H)
+	_layer(_sky_atlas if _sky_atlas.atlas else null)
+	_sun = _layer(_load("minimapa_sol.png"))
+	_moon = _layer(_load("minimapa_lua.png"))
+	_layer(_load("minimapa_moldura.png"))
+	custom_minimum_size.y += 26
+	_label = Label.new()
+	_label.position = Vector2(0, H * SCALE + 2)
+	_label.size = Vector2(W * SCALE, 22)
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.add_theme_font_size_override(&"font_size", 15)
+	_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.9))
+	_label.add_theme_constant_override(&"outline_size", 4)
+	add_child(_label)
 	_arrow = _load("minimapa_seta.png")
 	_icons = _load("minimapa_icones.png")
+
+
+func _layer(tex: Texture2D) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = tex
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if tex:
+		r.size = tex.get_size() * SCALE
+	add_child(r)
+	return r
+
+
+## Atualiza a faixa do céu, o sol ou a lua e a hora (só quando muda 1 minuto do jogo).
+func set_phase(phase: float) -> void:
+	if not visible or _label == null or absf(phase - _phase) < 1.0 / 1440.0:
+		return
+	_phase = phase
+	if _sky_atlas.atlas:
+		_sky_atlas.region = Rect2(W * DayClock.nearest_sky(phase), 0, W, H)
+	var day: bool = DayClock.is_day(phase)
+	var a: float = DayClock.body_angle(phase)
+	var body: TextureRect = _sun if day else _moon
+	_sun.visible = day
+	_moon.visible = not day
+	if body.texture:
+		var at: Vector2 = CENTER + Vector2(cos(a), -sin(a)) * BODY_RADIUS
+		body.position = (at - body.texture.get_size() / 2.0).round() * SCALE
+	_label.text = "%s · %s" % [DayClock.clock_text(phase), DayClock.period_name(phase)]
 
 
 func _load(file: String) -> Texture2D:
@@ -155,7 +203,7 @@ func _icon(pos: Vector3, frame: int) -> void:
 	if _icons == null:
 		return
 	var p: Vector2 = world_to_map(pos)
-	if p.distance_to(CENTER * SCALE) > 31.0 * SCALE:
+	if p.distance_to(CENTER * SCALE) > (MAP_RADIUS - 2.0) * SCALE:
 		return
 	var at: Vector2 = p - Vector2(5, 5) * SCALE / 2.0
 	_canvas.draw_texture_rect_region(_icons, Rect2(at.round(), Vector2(5, 5) * SCALE), Rect2(5 * frame, 0, 5, 5))

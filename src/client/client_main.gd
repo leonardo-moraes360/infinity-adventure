@@ -71,8 +71,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if atmosphere and hud.day_clock:
-		hud.day_clock.set_phase(atmosphere.day_phase())
+	if atmosphere:
+		hud.set_day_phase(atmosphere.day_phase())
 	var player: Player = world.get_player(multiplayer.get_unique_id()) if world else null
 	if player != _bound_player:
 		_bind(player)
