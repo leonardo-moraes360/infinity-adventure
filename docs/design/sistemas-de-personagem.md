@@ -95,6 +95,18 @@ descartadas e as implicações para o servidor autoritativo.
 - Implicação: o servidor guarda a lista de skills conhecidas e ranks; aprender é sempre uma
   ação validada no servidor (NPC ao alcance, item consumido, missão concluída).
 
+- Lista aprovada em 2026-12-03:
+  - Vagante (básicas de todos, D6): Golpe firme, Rolamento, Fôlego (níveis 1, 3 e 6).
+  - Guerreiro: Investida, Giro, Grito de guerra, Golpe esmagador.
+  - Arqueiro: Tiro perfurante, Chuva de flechas, Armadilha, Recuo.
+  - Mago: Bola de fogo, Raio gélido, Teleporte curto, Escudo arcano.
+  - Curador: Cura, Luz sagrada, Bênção, Purificar.
+  - Invocador: Espírito lobo, Correntes sombrias, Drenar vida, Pacto.
+  - Skills das classes nos níveis 10, 12, 15 e 20. Especial de exemplo: "Fúria do Urso", por
+    livro raro do urso. Refazer os pontos no Mestre de Classes custa 100 de ouro.
+- Implementação (parte 1): pontos = nível; ranks 1 a 5; as básicas do Vagante já funcionam
+  (dados em `src/shared/skills.gd`). As das classes e a especial vêm na parte 2.
+
 ### D6. Skills do Vagante permanecem após evoluir (aprovado em 2026-12-02)
 
 - 2 ou 3 skills básicas comuns a todas as classes; as da nova classe se somam.
@@ -116,6 +128,10 @@ descartadas e as implicações para o servidor autoritativo.
 - Skills em Q, E, R, F, e Shift + a mesma tecla para mais 4. Números 1 a 0 para consumíveis e
   troca do conjunto de arma. Preenchidos arrastando do livro de skills ou do inventário.
 - Interação com NPCs sai do E e passa para clique no NPC ou tecla G.
+- Implementação: G interage (pegar item e falar com NPC; o clique no NPC ainda não), Q/E/R/F
+  usam a barra e Shift + a tecla usa a segunda página; a skill sai na direção do cursor. O
+  livro de skills (K) sobe ranks e escolhe o atalho. Os números continuam com as 3 poções
+  fixas (1 a 3); arrastar consumíveis para 1 a 0 e a troca de arma ficam para depois.
 - O slot só guarda uma referência; o servidor valida posse, recarga e recurso ao usar.
 
 ### D9. Peso (aprovado em 2026-12-02)

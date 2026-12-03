@@ -21,6 +21,11 @@ var gold: int = 0
 ## Aparência (Appearance) e se a criação já foi feita (D2, D18).
 var appearance: Dictionary = Appearance.default_look()
 var customized: bool = false
+## Skills (D5): id -> rank; barra de atalhos (D8): ids por slot ("" = vazio).
+var skills: Dictionary = {}
+var skill_bar: Array = Skills.empty_bar()
+## Só no servidor: recarga restante por skill (s). Não é gravada.
+var skill_cooldowns: Dictionary = {}
 var potion_cooldown: float = 0.0
 var attack_cooldown: float = 0.0
 
@@ -54,6 +59,10 @@ func refill() -> void:
 ## `regen_stamina` = false com carga pesada (D9).
 func tick(delta: float, regen_stamina: bool = true) -> void:
 	potion_cooldown = maxf(0.0, potion_cooldown - delta)
+	for id: String in skill_cooldowns.keys():
+		skill_cooldowns[id] -= delta
+		if skill_cooldowns[id] <= 0.0:
+			skill_cooldowns.erase(id)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if is_dead():
 		return
@@ -198,6 +207,9 @@ func to_dict() -> Dictionary:
 		"aparencia": appearance.duplicate(),
 		"sexo": appearance["sexo"],
 		"criado": customized,
+		"skills": skills.duplicate(),
+		"bar": skill_bar.duplicate(),
+		"skill_cd": _cooldowns_view(),
 	}
 
 
@@ -216,6 +228,48 @@ func spend_gold(amount: int) -> bool:
 	return true
 
 
+func _cooldowns_view() -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in skill_cooldowns:
+		out[id] = snappedf(skill_cooldowns[id], 0.1)
+	return out
+
+
+## Sobe a skill um rank (D5). Retorna "" ou o motivo.
+func rank_up(id: String) -> String:
+	var reason: String = Skills.rank_up_block(id, class_id, level, skills)
+	if reason != "":
+		return reason
+	skills[id] = int(skills.get(id, 0)) + 1
+	if int(skills[id]) == 1 and not id in skill_bar:  # primeira vez: põe no primeiro slot vazio
+		var free: int = skill_bar.find("")
+		if free >= 0:
+			skill_bar[free] = id
+	progressed.emit()
+	return ""
+
+
+## Põe a skill (ou "" para limpar) no slot da barra (D8). Retorna "" ou o motivo.
+func bind_skill(slot: int, id: String) -> String:
+	if slot < 0 or slot >= Skills.BAR_SIZE:
+		return "Slot inválido."
+	if id != "" and int(skills.get(id, 0)) <= 0:
+		return "Aprenda a skill antes de colocar na barra."
+	var old: int = skill_bar.find(id) if id != "" else -1
+	if old >= 0:  # já estava em outro slot: troca de lugar
+		skill_bar[old] = skill_bar[slot]
+	skill_bar[slot] = id
+	progressed.emit()
+	return ""
+
+
+## Devolve todos os pontos (D5). Não cobra: quem chama cobra o ouro.
+func reset_skills() -> void:
+	skills.clear()
+	skill_bar = Skills.empty_bar()
+	skill_cooldowns.clear()
+
+
 ## Campos que o servidor grava (ver Store). Não inclui recargas.
 func to_save() -> Dictionary:
 	return {
@@ -228,6 +282,8 @@ func to_save() -> Dictionary:
 		"gold": gold,
 		"appearance_json": JSON.stringify(appearance),
 		"customized": 1 if customized else 0,
+		"skills_json": JSON.stringify(skills),
+		"skill_bar_json": JSON.stringify(skill_bar),
 	}
 
 
@@ -244,5 +300,17 @@ func apply_save(data: Dictionary) -> void:
 	gold = clampi(int(data.get("gold", gold)), 0, MAX_GOLD)
 	appearance = Appearance.sanitize(JSON.parse_string(str(data.get("appearance_json", "{}"))))
 	customized = int(data.get("customized", 0)) != 0
+	skills = {}
+	var saved_skills: Variant = JSON.parse_string(str(data.get("skills_json", "{}")))
+	if saved_skills is Dictionary:
+		for id: Variant in saved_skills:
+			if Skills.exists(str(id)):
+				skills[str(id)] = clampi(int(saved_skills[id]), 0, Skills.MAX_RANK)
+	skill_bar = Skills.empty_bar()
+	var saved_bar: Variant = JSON.parse_string(str(data.get("skill_bar_json", "[]")))
+	if saved_bar is Array:
+		for i: int in mini(saved_bar.size(), Skills.BAR_SIZE):
+			if Skills.exists(str(saved_bar[i])):
+				skill_bar[i] = str(saved_bar[i])
 	if is_dead():  # caiu morto: volta inteiro, como no renascer
 		refill()
