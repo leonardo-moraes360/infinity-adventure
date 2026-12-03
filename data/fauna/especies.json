@@ -105,7 +105,8 @@
       "papel": "controle",
       "tracos": [
         "territorial"
-      ]
+      ],
+      "territorio_raio": 2.5
     },
     "javali": {
       "nome": "Javali",
@@ -237,5 +238,27 @@
       "diurno",
       "crepuscular"
     ]
+  },
+  "tracos_cfg": {
+    "fonte": "bestiario-e-ecologia §3.1, §4 (provisórios)",
+    "alarme_raio": 6.0,
+    "manada_raio": 8.0,
+    "matilha_alfa_vida": 1.3,
+    "matilha_raio": 10.0,
+    "moral_vivos": 0.5,
+    "moral_sozinho_vida": 0.25,
+    "moral_sozinho_raio": 6.0,
+    "fome_intervalo": [
+      120,
+      240
+    ],
+    "fome_busca_s": 30.0,
+    "caca_raio": 10.0,
+    "comer_s": 20.0,
+    "comer_reage_raio": 2.0,
+    "territorio_raio": 3.0,
+    "territorio_aviso_s": 1.5,
+    "evita_raio": 8.0,
+    "evita_matilha_min": 4
   }
 }

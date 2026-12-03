@@ -22,6 +22,9 @@ const FLEE_DETOURS: Array[float] = [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0
 @export var facing: int = Dir8.SL
 @export var moving: bool = false
 @export var flying: bool = false
+## Avisando quem entrou no território (rosna/bufa; bestiário §3.1).
+@export var warning: bool = false
+var _warn_left: float = 0.0
 ## Golpe corrente com preparo (ADR-0004 decisão 3).
 @export var action: PackedInt32Array = PackedInt32Array()
 ## Efeitos de skills (atordoado, preso, lento); mask replicada para a cor no cliente.
@@ -192,17 +195,44 @@ func _server_tick(delta: float) -> void:
 		Fauna.Temperament.FOGE:
 			_tick_flee(delta)
 		Fauna.Temperament.REVIDA:
+			if _target == null and FaunaTraits.has(_def, "territorial"):
+				_target = _territory_check(delta)
 			if _target:
 				_tick_chase(delta)
 			else:
 				_wander(delta)
 		Fauna.Temperament.AGRESSIVO:
 			if _target == null and _ignore_left <= 0.0:
-				_target = _nearest_player(float(_def["aggro_radius"]) * float(_mood["alert"]), AGGRO_PATH)
+				if FaunaTraits.has(_def, "territorial"):
+					_target = _territory_check(delta, float(_def["aggro_radius"]) * float(_mood["alert"]))
+				else:
+					_target = _nearest_player(float(_def["aggro_radius"]) * float(_mood["alert"]), AGGRO_PATH)
 			if _target:
 				_tick_chase(delta)
 			else:
 				_wander(delta)
+
+
+## Território (bestiário §3.1): quem entra é avisado (rosna/bufa) por 1,5 s; se continuar
+## dentro, vira alvo. Devolve o alvo quando o aviso venceu.
+func _territory_check(delta: float, radius: float = -1.0) -> Node3D:
+	var c: Dictionary = FaunaTraits.cfg()
+	var r: float = radius if radius > 0.0 else float(_def.get("territorio_raio", c.get("territorio_raio", 3.0)))
+	var intruder: Node3D = _nearest_player(r)
+	if intruder == null:
+		warning = false
+		_warn_left = 0.0
+		return null
+	if not warning:
+		warning = true
+		_warn_left = float(c.get("territorio_aviso_s", 1.5))
+		facing = Dir8.from_world(intruder.position - position)
+		return null
+	_warn_left -= delta
+	if _warn_left > 0.0:
+		return null
+	warning = false
+	return intruder
 
 
 func _forget_target() -> void:
@@ -232,7 +262,11 @@ func _nearest_player(radius: float, path_limit: int = 0) -> Node3D:
 func _tick_flee(delta: float) -> void:
 	var fear_r: float = float(_def["fear_radius"]) * float(_mood["fear"])
 	var threat: Node3D = _target if _target else _nearest_player(fear_r)
+	if threat == null and FaunaTraits.has(_def, "presa"):  # presa foge também de predador
+		threat = FaunaTraits.nearest_predator(position, fear_r, get_tree())
 	if threat and threat.position.distance_to(position) < fear_r * 2.0:
+		if _target == null:  # começou a fugir: alarme e manada (bestiário §3.1)
+			FaunaTraits.alarm(self, threat, float(_mood["alarm"]), get_tree())
 		var away: Vector3 = position - threat.position
 		away.y = 0
 		if away.length_squared() < 0.0001:
