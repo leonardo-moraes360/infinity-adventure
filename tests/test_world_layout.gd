@@ -50,7 +50,7 @@ func test_floresta_alcancavel_a_pe() -> void:
 		var c: Vector2i = queue.pop_front()
 		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var n: Vector2i = c + d
-			if not seen.has(n) and WorldLayout.is_walkable(WorldLayout.cell_center(n.x, n.y)):
+			if not seen.has(n) and WorldLayout.is_walkable(WorldLayout.cell_center(n.x, n.y)) and WorldLayout.can_step(c, n):
 				seen[n] = true
 				queue.append(n)
 	for den: Vector3 in WorldLayout.wolf_dens():
@@ -77,3 +77,30 @@ func test_iso_direcoes() -> void:
 	check(right.is_equal_approx(Iso.SCREEN_RIGHT), "direita")
 	var back: Vector2 = Iso.world_to_screen(Iso.screen_to_world(Vector2(0.3, -0.8)))
 	check(back.is_equal_approx(Vector2(0.3, -0.8)), "ida e volta %s" % back)
+
+
+func test_alturas_do_mapa() -> void:
+	eq(WorldLayout.HEIGHTS.size(), WorldLayout.height(), "linhas de altura")
+	for z: int in WorldLayout.height():
+		eq(WorldLayout.HEIGHTS[z].length(), WorldLayout.width(), "linha de altura %d" % z)
+	for cell: Vector2i in WorldLayout.STAIRS:
+		var up: Vector2 = WorldLayout.STAIR_DIRS[WorldLayout.STAIRS[cell]]
+		var top := cell + Vector2i(up)
+		var bottom := cell - Vector2i(up)
+		eq(WorldLayout.level(top.x, top.y), WorldLayout.level(cell.x, cell.y) + 1, "topo da escada %s" % cell)
+		eq(WorldLayout.level(bottom.x, bottom.y), WorldLayout.level(cell.x, cell.y), "pé da escada %s" % cell)
+
+
+func test_paredao_bloqueia_e_escada_passa() -> void:
+	# praça (nível 0) logo abaixo do paredão da vila de cima: andar para o norte trava
+	var pos := Vector3(8.5, 0, 5.5)
+	for i: int in 30:
+		pos = WorldLayout.slide(pos, Vector3(0, 0, -0.1))
+	check(pos.z > 5.0, "não subiu o paredão: %s" % pos)
+	eq(pos.y, 0.0, "continua no nível 0")
+	# pela escada (11..13, 4) sobe até o nível 1
+	pos = Vector3(12.5, 0, 5.5)
+	for i: int in 30:
+		pos = WorldLayout.slide(pos, Vector3(0, 0, -0.1))
+	check(pos.z < 4.0, "subiu a escada: %s" % pos)
+	check(is_equal_approx(pos.y, WorldLayout.LEVEL_HEIGHT), "chegou no nível 1: %s" % pos)
