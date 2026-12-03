@@ -89,6 +89,10 @@ static func basic_action(elo: int, grace: bool) -> Dictionary:
 
 ## Fator do empurrão em alvo atordoado ou preso (habilidades §3.3 item 2).
 const CONTROLLED_KNOCKBACK: float = 0.5
+## Esquiva compensada (ADR-0004 decisão 6; habilidades §3.1 regra 5d): quanto o servidor
+## volta no tempo para o i-frame (e teto de `w`) e o tamanho do histórico por jogador.
+const R_ESQUIVA_S: float = 0.15
+const DODGE_HISTORY_TICKS: int = 12
 ## Teleporte percorrido ao longo do ativo (escolha do dono no ADR-0004) ou instantâneo.
 const TELEPORT_TRAVERSE: bool = true
 

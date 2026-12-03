@@ -131,6 +131,9 @@ func _present_hit(evt: Dictionary) -> void:
 	var on_player: bool = target is Player
 	var color: Color = Color(1, 0.4, 0.35) if on_player else Color(1, 0.9, 0.4)
 	var text: String = "-%d" % int(evt["damage"])
+	if int(evt["flags"]) & HitEvent.FLAG_ESQUIVOU:
+		text = "Esquivou"
+		color = Color(0.85, 0.9, 1.0)
 	if target and target.is_inside_tree():
 		FloatingText.spawn(target, text, color)
 	else:
