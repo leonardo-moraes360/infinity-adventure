@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://q83mvn4kiy8k"
-path="res://.godot/imported/relogio_lua.png-e079a864042f438330b8c0339bff9ac1.ctex"
+uid="uid://c2nxbffd40wo1"
+path="res://.godot/imported/minimapa_lua.png-162eb483fe417285e5cbaa884bd1278e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/ui/relogio_lua.png"
-dest_files=["res://.godot/imported/relogio_lua.png-e079a864042f438330b8c0339bff9ac1.ctex"]
+source_file="res://assets/art/ui/minimapa_lua.png"
+dest_files=["res://.godot/imported/minimapa_lua.png-162eb483fe417285e5cbaa884bd1278e.ctex"]
 
 [params]
 

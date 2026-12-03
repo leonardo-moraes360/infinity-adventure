@@ -148,17 +148,13 @@ def catalogo(nomes: list[str]) -> list[Item]:
 		for i, tipo in enumerate(("vida", "mana", "estamina", "xp")):
 			itens.append(Item(f"barra_{tipo}", f"ui/barra_{tipo}.png", [ui.barra_preenchimento(tipo)]))
 			itens.append(Item(f"icone_{tipo}", f"ui/icone_{tipo}.png", [ui.icone(tipo)], canvas_xy=(500 + i * 140, 2950)))
-	if quer("relogio"):
-		import relogio as Rl
-		itens.append(Item("relogio_ceu", "ui/relogio_ceu.png", Rl.ceus(), canvas_xy=(0, 3100), duracao=1000))
-		itens.append(Item("relogio_sol", "ui/relogio_sol.png", [Rl.sol()], canvas_xy=(420, 3100)))
-		itens.append(Item("relogio_lua", "ui/relogio_lua.png", [Rl.lua()], canvas_xy=(560, 3100)))
-		itens.append(Item("relogio_paisagem", "ui/relogio_paisagem.png", [Rl.paisagem()], canvas_xy=(700, 3100)))
-		itens.append(Item("relogio_moldura", "ui/relogio_moldura.png", [Rl.moldura()], canvas_xy=(980, 3100)))
 	if quer("minimapa"):
 		import minimapa as Mm
 		itens.append(Item("minimapa_mascara", "ui/minimapa_mascara.png", [Mm.mascara()]))
 		itens.append(Item("minimapa_moldura", "ui/minimapa_moldura.png", [Mm.moldura()], canvas_xy=(0, 3300)))
+		itens.append(Item("minimapa_ceu", "ui/minimapa_ceu.png", Mm.ceus(), canvas_xy=(0, 3500), duracao=1000))
+		itens.append(Item("minimapa_sol", "ui/minimapa_sol.png", [Mm.sol()], canvas_xy=(280, 3500)))
+		itens.append(Item("minimapa_lua", "ui/minimapa_lua.png", [Mm.lua()], canvas_xy=(420, 3500)))
 		itens.append(Item("minimapa_seta", "ui/minimapa_seta.png", Mm.seta(), canvas_xy=(280, 3300), duracao=1000))
 		itens.append(Item("minimapa_icones", "ui/minimapa_icones.png", Mm.icones(), canvas_xy=(560, 3300), duracao=1000))
 	return itens
