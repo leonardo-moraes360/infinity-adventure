@@ -328,7 +328,7 @@ def cabeca_capuz_verde(c: Corpo):
 
 def cabeca_capuz_roxo(c: Corpo):
 	_capuz(c, "roxo")
-	c.b.add("sombra_rosto", c.T(intersect(ellipsoid((0, 37.8, 0.2), (8.2, 8.0, 7.9)), halfspace((0, 1, 0), 39.2))), "cabelo", "cabelo")
+	c.b.add("sombra_rosto", c.T(intersect(ellipsoid((0, 37.8, 0.2), (8.2, 8.0, 7.9)), halfspace((0, 1, 0), 39.2))), "pelo_escuro", "sombra")
 
 
 # ---------------------------------------------------------------------------
@@ -545,10 +545,28 @@ def npc_crianca(b, pose):
 	cabeca_cabelo_longo(c, "loiro")
 
 
+def npc_barbeira(b, pose):
+	"""Barbeira Rosa: vestido lilás, avental com bolso, coque ruivo, tesoura e pente."""
+	c = Corpo(b, "f", pose, {"tronco": "roxo", "braco": "camisa", "manto_longo": True, "cinto": "lenco", "fivela": False,
+		"braco_fator": {-1: 0.3, 1: 0.3}, "braco_base": {1: -25.0}})
+	cabeca_cabelo_curto(c, "esquilo")
+	b.add("coque", c.T(sphere((0, 44.6, -4.8), 3.4)), "esquilo", "cabelo", textura=_fios)
+	b.add("grampo", c.T(round_cone((-3.0, 45.6, -4.2), (3.2, 46.6, -5.0), 0.45, 0.45)), "ouro", "grampo")
+	b.add("avental", c.T(intersect(round_cone((0, 19.5, 1.4), (0, 4.5, 2.2), 4.8, 6.6), halfspace((0, 0, 1), 3.0))), "lenco", "avental", textura=_dobras)
+	b.add("bolso", c.T(box((2.2, 12.0, 6.0), (1.8, 1.6, 0.5), 0.3)), "lenco", "bolso", vies=-0.15)
+	mx, my, mz = c.mao(-1)
+	for dx in (-0.5, 0.5):  # tesoura aberta
+		b.add("lamina", c.na_mao(-1, round_cone((mx, my - 0.5, mz + 1.4), (mx + dx * 3.0, my - 1.0, mz + 5.6), 0.4, 0.2)), "aco_claro", "tesoura", vies=0.1)
+	b.add("argola", c.na_mao(-1, sphere((mx, my - 0.3, mz + 0.9), 0.9)), "metal", "tesoura")
+	ex, ey, ez = c.mao(1)
+	b.add("pente", c.na_mao(1, box((ex + 0.3, ey + 0.8, ez + 2.6), (0.4, 0.9, 2.2), 0.2)), "madeira", "pente", textura=_faixa(0.5, 0.15))
+
+
 NPCS = {
 	"mestre_de_classes": (npc_mestre, 1.0), "aldeao_ferreiro": (npc_ferreiro, 1.0),
 	"aldeao_camponesa": (npc_camponesa, 1.0), "aldeao_mercador": (npc_mercador, 1.0),
 	"aldeao_guarda": (npc_guarda, 1.0), "aldeao_crianca": (npc_crianca, 0.66),
+	"aldeao_barbeira": (npc_barbeira, 1.0),
 }
 
 

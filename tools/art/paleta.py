@@ -11,7 +11,7 @@ CONTORNO = "#1a1420"
 RAMPAS: dict[str, list[str]] = {
 	# pele
 	"pele": ["#f2c9a0", "#d9a07a", "#a8664a", "#7a4038"],  # novo: sombra profunda
-	"olho": ["#1a1420"],
+	"olho": ["#1a1420"],  # pupila e pálpebra
 	"olho_branco": ["#f4ecdc"],  # novo
 	"boca": ["#8a3a34"],  # novo
 	# cabelo castanho
@@ -49,7 +49,7 @@ RAMPAS: dict[str, list[str]] = {
 	"pinho": ["#5a9a5a", "#3e7a46", "#2a5a36", "#1c4028"],  # novo
 	"maca": ["#ff7a6a", "#e0342c", "#a01e24"],  # novo
 	"amora": ["#a070d0", "#6a3aa0", "#40206a"],  # novo
-	"iris": ["#6a8a4a"],  # novo: rosto em 96 px
+	"iris": ["#2a1e3a"],  # EYE_SOURCE: o jogo troca este tom pela cor de olho escolhida
 	"sobrancelha": ["#4f2e1c"],
 	"labio": ["#a85a4c"],
 	"bochecha": ["#e8a88a", "#d08a6e", "#a8664a", "#7a4038"],
