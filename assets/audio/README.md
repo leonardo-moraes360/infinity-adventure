@@ -70,7 +70,12 @@ deduzido no cliente do estado replicado (vida, nível, XP, classe, poções, `at
 | `golpe_espada` | ataque do Vagante e do Guerreiro |
 | `disparo_flecha` | ataque do Arqueiro |
 | `magia_fogo` / `magia_luz` / `magia_sombra` | ataque do Mago / Curador / Invocador |
-| `ataque_acerto` | golpe acertou o lobo |
+| `ataque_acerto` | acerto confirmado em alvo sem material próprio |
+| `acerto_pelo` / `acerto_carne` | acerto confirmado por material do alvo (lobo, urso, javali / coelho, veado); volume e altura pelo peso |
+| `acerto_grave` | camada grave do acerto: peso ≥ 0,25 da vida do alvo ou Brecha/Trinca |
+| `abate_confirma` | só para quem deu o golpe final |
+| `antecipa_contundente` / `ataque_contundente` | antecipação (preparo do fecho) e swing do porrete |
+| `lobo_aviso` | aviso no início do preparo da mordida (prioridade 0 se mira você); cortado no cancelamento |
 | `ataque_erro` | ataque sem alvo ao alcance |
 | `dano_jogador` | jogador levou dano |
 | `morte_jogador` | jogador caiu |
@@ -109,3 +114,10 @@ Cada trilha tem prompt, BPM, tom e seed fixos no script. O catálogo fica em
 `res://assets/audio/musica_manifest.json` (`versao`, `musica.<id>` com `arquivo`, `zona`,
 `loop`, `bpm`, `seed`, `modelo` e `prompt`). A seed reproduz a ideia, não os bytes: o
 resultado muda com o modelo e a GPU. Para mudar uma trilha, edite a receita e regere.
+
+## Manifesto v2 (som.md §3.4, §3.8)
+
+Cada id pode ter `vol_var` (dB, padrão 1,5), `sem_repetir` (saco por id), `prioridade` 0–4,
+`max_instancias` (padrão 4) e `min_gap` (s, por fonte). Barramentos: `Master` ← `Musica`,
+`Ambiente`, `SFX` (← `SFX_Local`, `SFX_Outros`), `UI`. Prioridade 0 abaixa `Musica` e
+`SFX_Outros` em −4 dB por 0,5 s e nunca perde a voz.

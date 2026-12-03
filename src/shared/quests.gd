@@ -113,7 +113,8 @@ static func tracker_line(quests: Dictionary, id: String, have: Callable) -> Stri
 	return "%s: %s %d/%d" % [d["name"], what, progress(quests, id, have), int(goal["count"])]
 
 
-## Corrige o que veio do banco.
+## Corrige o estado por missão que veio do banco: {id: {state, passo, count, escolhas}}
+## (missoes.md §3.2). O formato antigo {state, count} vira passo 0.
 static func sanitize(raw: Variant) -> Dictionary:
 	var out: Dictionary = {}
 	if not raw is Dictionary:
@@ -121,5 +122,72 @@ static func sanitize(raw: Variant) -> Dictionary:
 	for id: Variant in raw:
 		var e: Variant = raw[id]
 		if DEFS.has(str(id)) and e is Dictionary and str(e.get("state", "")) in [ACTIVE, DONE]:
-			out[str(id)] = {"state": str(e["state"]), "count": maxi(0, int(e.get("count", 0)))}
+			var choices: Dictionary = {}
+			var raw_choices: Variant = e.get("escolhas", {})
+			if raw_choices is Dictionary:
+				for k: Variant in raw_choices:  # passo -> índice da opção escolhida
+					choices[str(k)] = int(raw_choices[k])
+			out[str(id)] = {"state": str(e["state"]), "passo": maxi(0, int(e.get("passo", 0))),
+				"count": maxi(0, int(e.get("count", 0))), "escolhas": choices}
+	return out
+
+
+# --- Estado narrativo por personagem (historia-e-progressao §3.9; npcs §3.5) -----------
+
+## Povos com reputação (npcs.md §3.5, §4).
+const PEOPLES: Array[String] = ["vila", "raizes", "espinho", "goblins", "orcs"]
+const CHAPTER_MAX: int = 4
+## Desfechos do Cinzento: exclusivos entre si (história §3.5, §3.9).
+const EXCLUSIVE_FLAGS: Array[String] = ["coracao_mestre", "coracao_raizes", "cinzento_acalmado"]
+
+
+## Estado narrativo vazio.
+static func fresh_story() -> Dictionary:
+	var rep: Dictionary = {}
+	for p: String in PEOPLES:
+		rep[p] = 0
+	return {"flags": [], "rep": rep, "codex": [], "dreams": [], "chapter": 0}
+
+
+## Lê `quests_json`: {quests, flags, rep, codex, dreams, chapter}. O formato antigo (as
+## missões direto na raiz) vira `quests` com o estado narrativo vazio.
+static func sanitize_state(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {"quests": {}, "story": fresh_story()}
+	if not (raw as Dictionary).has("quests"):
+		return {"quests": sanitize(raw), "story": fresh_story()}
+	var story: Dictionary = fresh_story()
+	var flags: Array = _strings(raw.get("flags", []))
+	var ending: String = ""
+	for f: String in flags.duplicate():
+		if f in EXCLUSIVE_FLAGS:
+			if ending == "":
+				ending = f
+			else:
+				flags.erase(f)  # só o primeiro desfecho gravado fica
+	story["flags"] = flags
+	var rep: Variant = raw.get("rep", {})
+	if rep is Dictionary:
+		for p: String in PEOPLES:
+			story["rep"][p] = int(rep.get(p, 0))
+	story["codex"] = _strings(raw.get("codex", []))
+	story["dreams"] = _strings(raw.get("dreams", []))
+	story["chapter"] = clampi(int(raw.get("chapter", 0)), 0, CHAPTER_MAX)
+	return {"quests": sanitize(raw["quests"]), "story": story}
+
+
+## Junta missões e estado narrativo no formato gravado.
+static func pack_state(quests: Dictionary, story: Dictionary) -> Dictionary:
+	var out: Dictionary = story.duplicate(true)
+	out["quests"] = quests.duplicate(true)
+	return out
+
+
+static func _strings(raw: Variant) -> Array:
+	var out: Array = []
+	if raw is Array:
+		for v: Variant in raw:
+			var s: String = str(v)
+			if s != "" and not s in out:
+				out.append(s)
 	return out

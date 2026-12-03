@@ -32,7 +32,10 @@ func test_xp_de_oficio_sobe_de_nivel() -> void:
 	eq(Crafts.add_xp(c, Crafts.COLETA, 100 + 150), 2, "sobe dois de uma vez")
 	eq(c[Crafts.COLETA], [4, 0])
 	eq(Crafts.level_of(c, Crafts.PESCA), 1, "ofícios separados")
-	eq(Crafts.sanitize({"coleta": [500, 9999], "forja": [3, 0]}), {"coleta": [100, 0], "pesca": [1, 0]}, "corrige o banco")
+	var fixed: Dictionary = Crafts.sanitize({"coleta": [500, 9999], "forja": [3, 0]})
+	eq(fixed["coleta"], [100, 0], "corrige o banco")
+	eq(fixed["pesca"], [1, 0])
+	eq(fixed["forja"], [3, 0], "forja agora é gravada")
 
 
 func test_cargas_compartilhadas_e_recarga() -> void:
@@ -72,6 +75,31 @@ func test_cortar_madeira_com_machado() -> void:
 		player._tick_gather(2.1)
 	eq(player.inventory.count("madeira"), Gathering.CHARGES)
 	check(player.server_start_gather().begins_with("Esgotado"), "ponto esgotado para todos")
+
+
+## Bug do GDD de ofícios §8 #6: inventário cheio não gasta carga, item nem XP.
+func test_inventario_cheio_nao_gasta_carga() -> void:
+	var tree_tile: Vector2i = _stand_next_to("O")
+	player.server_give_item("machado_lenhador", 1)
+	_fill_inventory()
+	var g: Gathering = World.find(player).gathering
+	var before: int = g.charges(tree_tile, player._now())
+	eq(player.server_start_gather(), "Sem espaço.", "recusa antes de começar")
+	eq(g.charges(tree_tile, player._now()), before, "carga intacta")
+	# Enche durante a ação: a entrega recusa sem gastar a carga.
+	player.inventory.slots[player.inventory.slots.size() - 1] = null
+	eq(player.server_start_gather(), "")
+	_fill_inventory()
+	player._tick_gather(2.1)
+	eq(g.charges(tree_tile, player._now()), before, "carga intacta ao fim")
+	eq(player.stats.crafts[Crafts.COLETA], [1, 0], "sem XP")
+	eq(player.state.get("canal", []), [], "ação encerrada")
+
+
+func _fill_inventory() -> void:
+	for i: int in player.inventory.slots.size():
+		if player.inventory.slots[i] == null:
+			player.inventory.slots[i] = {"def": "vara_pesca", "qty": 1, "data": {}}
 
 
 func test_andar_ou_apanhar_interrompe() -> void:
@@ -127,3 +155,25 @@ func _stand_next_to(ch: String) -> Vector2i:
 					player.position = at
 					return Vector2i(x, z)
 	return Vector2i(-1, -1)
+
+
+## Ofícios de produção e ramo (story estado-persistente-v2/003; oficios §3.1, V37).
+func test_oficios_de_producao_e_ramo() -> void:
+	var old: Dictionary = Crafts.sanitize({"coleta": [4, 10], "pesca": [2, 0]})
+	for id: String in Crafts.PRODUCTION:
+		eq(old[id], [1, 0], "%s novo no nível 1" % id)
+		eq(Crafts.branch_of(old, id), "", "sem ramo")
+	eq(old["coleta"], [4, 10], "coleta mantida")
+	eq(Crafts.choose_branch(old, "forja", "dragao"), "Ramo inválido.")
+	eq(Crafts.choose_branch(old, "forja", "armeiro"), "")
+	check(Crafts.choose_branch(old, "forja", "ferreiro_de_armas") != "", "ramo é definitivo")
+	eq(Crafts.branch_of(old, "forja"), "armeiro")
+	var bad: Dictionary = Crafts.sanitize({"ramo": {"alquimia": "vinho", "construcao": "acampamento"}, "forja": [70, 999999]})
+	eq(Crafts.branch_of(bad, "alquimia"), "", "ramo inválido vira vazio")
+	eq(Crafts.branch_of(bad, "construcao"), "acampamento")
+	eq(bad["forja"], [70, Crafts.xp_to_next(70) - 1], "xp abaixo do próximo nível")
+	var s := CharacterStats.new()
+	s.crafts = old
+	var back := CharacterStats.new()
+	back.apply_save(s.to_save())
+	eq(back.crafts, old, "ida e volta pelo save")

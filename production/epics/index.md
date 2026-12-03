@@ -6,8 +6,8 @@ Fonte: os GDDs "aprovados em visão" de `design/gdd/` e `design/ux/interface-e-c
 
 | # | Epic | Layer | System (systems-index §2) | GDD | Stories | Status |
 |---|------|-------|---------------------------|-----|---------|--------|
-| 1 | [estado-persistente-v2](estado-persistente-v2/EPIC.md) | Foundation | 2 | vários + ADR-0002 | Not yet created | Ready |
-| 2 | [mapa-dados-e-relogio-do-mundo](mapa-dados-e-relogio-do-mundo/EPIC.md) | Foundation | 3, 28 (dados) | cenario-e-mapa | 4 stories | Ready (003–004: ADR-0003 atualização) |
+| 1 | [estado-persistente-v2](estado-persistente-v2/EPIC.md) | Foundation | 2 | vários + ADR-0002 | 5 stories | Ready |
+| 2 | [mapa-dados-e-relogio-do-mundo](mapa-dados-e-relogio-do-mundo/EPIC.md) | Foundation | 3, 28 (dados) | cenario-e-mapa | 4 stories | Ready (ADR-0005 e adendo A do ADR-0003 aceitos) |
 | 3 | [combate-fases-e-impacto](combate-fases-e-impacto/EPIC.md) | Core | 8, 31 | habilidades-e-efeitos §3.1–3.4 | 8 stories (slice 1) | Ready (ADR-P1) |
 | 4 | [classes-ritmo-e-assinatura](classes-ritmo-e-assinatura/EPIC.md) | Core | 6, 7, 16 | classes | Not yet created | Ready |
 | 5 | [estados-e-catalogo-de-skills](estados-e-catalogo-de-skills/EPIC.md) | Core | 9, 10, 17 (ação) | habilidades-e-efeitos §3.5–3.8 | Not yet created | Ready |

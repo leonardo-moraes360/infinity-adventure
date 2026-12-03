@@ -8,9 +8,22 @@ extends RefCounted
 
 const COLETA: String = "coleta"
 const PESCA: String = "pesca"
-## Ordem mostrada ao jogador.
+const FORJA: String = "forja"
+const ALQUIMIA: String = "alquimia"
+const CONSTRUCAO: String = "construcao"
+## Ofícios livres de coleta (ordem mostrada ao jogador).
 const ALL: Array[String] = [COLETA, PESCA]
-const NAMES: Dictionary = {COLETA: "Coleta", PESCA: "Pesca"}
+## Ofícios de produção (oficios-e-producao §3.1): gravados desde já; regra no épico ofícios.
+const PRODUCTION: Array[String] = [FORJA, ALQUIMIA, CONSTRUCAO]
+const NAMES: Dictionary = {COLETA: "Coleta", PESCA: "Pesca", FORJA: "Forja", ALQUIMIA: "Alquimia", CONSTRUCAO: "Construção"}
+## Ramos do 50 por ofício de produção (D20; definitivo, V37).
+const BRANCHES: Dictionary = {
+	FORJA: ["armeiro", "ferreiro_de_armas"],
+	ALQUIMIA: ["pocoes_e_elixires", "venenos_e_oleos"],
+	CONSTRUCAO: ["acampamento", "bolsas_e_baus"],
+}
+## Chave do estado com o ramo escolhido por ofício ("" = nenhum).
+const BRANCH_KEY: String = "ramo"
 const MAX_LEVEL: int = 100
 
 
@@ -22,9 +35,31 @@ static func xp_to_next(level: int) -> int:
 ## Estado inicial: todos os ofícios no nível 1.
 static func fresh() -> Dictionary:
 	var out: Dictionary = {}
-	for id: String in ALL:
+	for id: String in ALL + PRODUCTION:
 		out[id] = [1, 0]
+	var branch: Dictionary = {}
+	for id: String in PRODUCTION:
+		branch[id] = ""
+	out[BRANCH_KEY] = branch
 	return out
+
+
+## Ramo escolhido no ofício ("" se nenhum).
+static func branch_of(state: Dictionary, id: String) -> String:
+	return str(state.get(BRANCH_KEY, {}).get(id, ""))
+
+
+## Escolhe o ramo do ofício. Definitivo: recusa se já há um ou se o ramo não existe.
+## Retorna "" ou o motivo.
+static func choose_branch(state: Dictionary, id: String, branch: String) -> String:
+	if not BRANCHES.has(id) or not branch in BRANCHES[id]:
+		return "Ramo inválido."
+	if branch_of(state, id) != "":
+		return "O ramo de %s já foi escolhido." % NAMES[id]
+	if not state.has(BRANCH_KEY):
+		state[BRANCH_KEY] = {}
+	state[BRANCH_KEY][id] = branch
+	return ""
 
 
 static func level_of(state: Dictionary, id: String) -> int:
@@ -52,10 +87,15 @@ static func sanitize(raw: Variant) -> Dictionary:
 	var out: Dictionary = fresh()
 	if not raw is Dictionary:
 		return out
-	for id: String in ALL:
+	for id: String in ALL + PRODUCTION:
 		var e: Variant = raw.get(id)
 		if e is Array and e.size() == 2:
 			var level: int = clampi(int(e[0]), 1, MAX_LEVEL)
 			var xp: int = 0 if level >= MAX_LEVEL else clampi(int(e[1]), 0, xp_to_next(level) - 1)
 			out[id] = [level, xp]
+	var branch: Variant = raw.get(BRANCH_KEY, {})
+	if branch is Dictionary:
+		for id: String in PRODUCTION:
+			var b: String = str(branch.get(id, ""))
+			out[BRANCH_KEY][id] = b if b in BRANCHES[id] else ""
 	return out

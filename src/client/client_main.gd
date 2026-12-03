@@ -200,7 +200,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"attack"):
 		# Clique: mira na direção do cursor (D7). Tecla: mira assistida no alvo mais próximo.
 		var aim: Vector2 = _cursor_dir() if event is InputEventMouseButton else Vector2.ZERO
-		_bound_player.rpc_attack.rpc_id(1, aim)
+		var cs: int = _bound_player.predict_action(Skills.CODE_BASIC, aim)
+		_bound_player.rpc_attack.rpc_id(1, aim, cs, _view_tick())
 	elif event.is_action_pressed(&"interact"):
 		if world.nearest_ground_item(_bound_player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id()):
 			_bound_player.rpc_pick_up.rpc_id(1)
@@ -216,7 +217,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		for action: StringName in Controls.SKILL_ACTIONS:
 			if event.is_action_pressed(action):
 				var slot: int = Controls.SKILL_ACTIONS[action] + (4 if Input.is_key_pressed(KEY_SHIFT) else 0)
-				_bound_player.rpc_cast.rpc_id(1, slot, _cursor_dir())
+				_cast(slot, _cursor_dir())
 				return
 		for action: StringName in Controls.POTION_ACTIONS:
 			if event.is_action_pressed(action):
@@ -224,6 +225,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Direção (x, z) do jogador até o ponto do chão sob o cursor, na altura dos pés.
+## Usa a skill do slot: prevê a animação (só a animação) e manda ao servidor.
+func _cast(slot: int, dir: Vector2) -> void:
+	var view: Array = _bound_player.state.get("bar", [])
+	var id: String = String(view[slot]) if slot < view.size() else ""
+	var cs: int = 0
+	if Skills.DEFS.has(id) and not _bound_player.state.get("skill_cd", {}).has(id):
+		cs = _bound_player.predict_action(Skills.code(id), dir)
+	_bound_player.rpc_cast.rpc_id(1, slot, dir, cs, _view_tick())
+
+
+## Tick do servidor que este cliente está vendo (ADR-0004 decisão 6): último server_tick
+## recebido mais os ticks locais desde então.
+func _view_tick() -> int:
+	return world.combat_feed.view_tick() if world and world.combat_feed else 0
+
+
 func _cursor_dir() -> Vector2:
 	var mouse: Vector2 = get_viewport().get_mouse_position()
 	var origin: Vector3 = camera.project_ray_origin(mouse)
@@ -330,9 +347,9 @@ func _smoke_check(delta: float) -> void:
 				var first: int = _bound_player.inventory_view.find_custom(func(it: Variant) -> bool: return it != null)
 				_smoke_item = _bound_player.inventory_view[first]
 				_bound_player.rpc_discard_item.rpc_id(1, first)
-				_bound_player.rpc_attack.rpc_id(1, Vector2(1, 0))  # golpe com mira pela rede
+				_bound_player.rpc_attack.rpc_id(1, Vector2(1, 0), 0, _view_tick())  # golpe com mira pela rede
 				_bound_player.rpc_skill_up.rpc_id(1, "golpe_firme")
-				_bound_player.rpc_cast.rpc_id(1, 0, Vector2(1, 0))  # skill pela rede
+				_bound_player.rpc_cast.rpc_id(1, 0, Vector2(1, 0), 0, _view_tick())  # skill pela rede
 				_smoke_phase = 1
 		1:
 			if world.nearest_ground_item(_bound_player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id()):

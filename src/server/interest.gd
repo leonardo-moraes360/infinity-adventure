@@ -21,6 +21,8 @@ var _acc: float = 0.0
 var _dirty: bool = false
 ## peer_id -> { entidade (Node) -> true } com o que está visível para ele.
 var _visible: Dictionary = {}
+## Índice reverso: entidade -> { peer_id -> true } (quem a vê; sem o dono do personagem).
+var _seen_by: Dictionary = {}
 
 
 func setup(roots: Array[Node], players: Node) -> void:
@@ -28,7 +30,7 @@ func setup(roots: Array[Node], players: Node) -> void:
 	for root: Node in roots:
 		root.child_entered_tree.connect(func(_n: Node) -> void: _dirty = true)
 	players.child_entered_tree.connect(_on_player_added)
-	multiplayer.peer_disconnected.connect(func(peer: int) -> void: _visible.erase(peer))
+	multiplayer.peer_disconnected.connect(_forget_peer)
 
 
 ## Decide quem entra e quem sai do interesse de um jogador. Puro, para testar sem rede.
@@ -83,10 +85,12 @@ func refresh() -> void:
 		for e: Node in changes[0]:
 			_set_visible(e, peer, true)
 			shown[e] = true
+			_seen_by.get_or_add(e, {})[peer] = true
 		for e: Variant in changes[1]:
 			if is_instance_valid(e):
 				_set_visible(e, peer, false)
 			shown.erase(e)
+			_unsee(e, peer)
 
 
 ## Quantas entidades cada jogador vê, fora ele mesmo (para testes e métricas).
@@ -97,6 +101,28 @@ func visible_count(peer: int) -> int:
 ## O jogador `peer` recebe a entidade `e`? (o próprio personagem, sempre)
 func sees(peer: int, e: Node) -> bool:
 	return (e.get_parent() == _roots[0] and _peer_of(e) == peer) or _visible.get(peer, {}).has(e)
+
+
+## Peers que recebem a entidade `e` agora (índice reverso; ADR-0004, CombatFeed).
+## Inclui o dono, se `e` é um personagem.
+func peers_seeing(e: Node) -> PackedInt32Array:
+	var out: Dictionary = _seen_by.get(e, {}).duplicate()
+	if e.get_parent() == _roots[0]:
+		out[_peer_of(e)] = true
+	return PackedInt32Array(out.keys())
+
+
+func _unsee(e: Variant, peer: int) -> void:
+	var by: Dictionary = _seen_by.get(e, {})
+	by.erase(peer)
+	if by.is_empty():
+		_seen_by.erase(e)
+
+
+func _forget_peer(peer: int) -> void:
+	for e: Variant in _visible.get(peer, {}):
+		_unsee(e, peer)
+	_visible.erase(peer)
 
 
 func _on_player_added(node: Node) -> void:

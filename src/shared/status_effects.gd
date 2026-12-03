@@ -5,14 +5,14 @@ extends RefCounted
 ## Cada efeito tem tempo restante e uma força; aplicar de novo renova o tempo e fica com
 ## a força maior. Só o servidor decide; `mask()` vai para o cliente desenhar a cor.
 
-enum Kind { ATORDOADO, PRESO, LENTO, DEFESA, ATAQUE, ESCUDO, REGENERA }
+enum Kind { ATORDOADO, PRESO, LENTO, DEFESA, ATAQUE, ESCUDO, REGENERA, DESEQUILIBRADO }
 
 ## Bits de mask() (para tingir o sprite no cliente).
 const BIT: Dictionary = {
 	Kind.ATORDOADO: 1, Kind.PRESO: 2, Kind.LENTO: 4, Kind.DEFESA: 8,
-	Kind.ATAQUE: 16, Kind.ESCUDO: 32, Kind.REGENERA: 64,
+	Kind.ATAQUE: 16, Kind.ESCUDO: 32, Kind.REGENERA: 64, Kind.DESEQUILIBRADO: 128,
 }
-const NEGATIVE: Array[Kind] = [Kind.ATORDOADO, Kind.PRESO, Kind.LENTO]
+const NEGATIVE: Array[Kind] = [Kind.ATORDOADO, Kind.PRESO, Kind.LENTO, Kind.DESEQUILIBRADO]
 
 ## kind -> {left: s, power: float}
 var _fx: Dictionary = {}

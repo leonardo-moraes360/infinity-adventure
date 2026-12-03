@@ -12,6 +12,12 @@ const AnimalScene: PackedScene = preload("res://scenes/entities/animal.tscn")
 const VillagerScene: PackedScene = preload("res://scenes/entities/villager.tscn")
 const GroundItemScene: PackedScene = preload("res://scenes/entities/ground_item.tscn")
 
+## Hit-stop pela metade acima deste RTT próprio (habilidades §5).
+const HITSTOP_HALF_RTT_MS: float = 150.0
+## Tremor de câmera: golpe que tira pelo menos isto da vida (habilidades §3.3 item 6).
+const CAMERA_SHAKE_HP_RATIO: float = 0.15
+const CAMERA_SHAKE_M: float = 0.04
+
 ## Força a criação dos visuais mesmo sem janela (usado em testes headless).
 static var force_visuals: bool = false
 
@@ -32,6 +38,8 @@ var interest: Interest
 var streamer: ChunkStreamer
 ## Servidor: mobs nascidos por chunk a partir das âncoras do mapa (ADR 0003, etapa 4).
 var spawn_director: SpawnDirector
+## Servidor e cliente: acertos confirmados (ADR-0004); mesmo caminho nos dois lados.
+var combat_feed: CombatFeed
 ## Servidor: cargas dos pontos de coleta e pesca, compartilhadas entre os jogadores (D11).
 var gathering: Gathering = Gathering.new()
 
@@ -46,6 +54,11 @@ static func find(from: Node) -> World:
 
 func _ready() -> void:
 	add_to_group("world")
+	combat_feed = CombatFeed.new()
+	combat_feed.name = "CombatFeed"
+	add_child(combat_feed)
+	if visuals_enabled():
+		combat_feed.hit_confirmed.connect(_present_hit)
 	if visuals_enabled():
 		streamer = ChunkStreamer.new()
 		add_child(streamer)
@@ -66,6 +79,8 @@ func _ready() -> void:
 		# O personagem só nasce depois do login (Session, ADR 0002).
 		Session.authenticated.connect(spawn_player)
 		multiplayer.peer_disconnected.connect(despawn_player)
+		combat_feed.deliver_local = host_has_player
+		combat_feed.interest = interest
 		if host_has_player:
 			Session.login_local(multiplayer.get_unique_id())
 
@@ -114,6 +129,97 @@ func nearest_ground_item(from: Vector3, max_range: float, peer_id: int) -> Groun
 				best = g
 				best_d = d
 	return best
+
+
+## Cliente: número e som de um acerto confirmado (nunca por diferença de vida).
+func _present_hit(evt: Dictionary) -> void:
+	var target: Node3D = evt.get("target_node")
+	var flags: int = int(evt["flags"])
+	var kind: FloatingText.Kind = FloatingText.Kind.DANO
+	if flags & HitEvent.FLAG_ESQUIVOU:
+		kind = FloatingText.Kind.ERROU
+	elif target is Player:
+		kind = FloatingText.Kind.RECEBIDO
+	elif flags & (HitEvent.FLAG_BRECHA | HitEvent.FLAG_TRINCA):
+		kind = FloatingText.Kind.FORTE
+	var shown: Node3D = target if target and target.is_inside_tree() else null
+	FloatingText.pop(kind, int(evt["damage"]), _max_hp_of(target), shown, monsters, evt["pos"])
+	HitSound.play(evt, _max_hp_of(target), get_player(multiplayer.get_unique_id()))
+	_animate_hit(evt, target)
+
+
+## Hit-stop, vibração, flash e recuo no motor (story animacao/003); só com acerto
+## confirmado, um hit-stop por (atacante, ação) com o maior valor.
+func _animate_hit(evt: Dictionary, target: Node3D) -> void:
+	if int(evt["flags"]) & HitEvent.FLAG_ESQUIVOU:
+		return
+	var hs: float = int(evt["hitstop_ms"]) / 1000.0
+	if _own_rtt_ms() > HITSTOP_HALF_RTT_MS:
+		hs *= 0.5  # rede ruim: hit-stop pela metade para não parecer travado
+	var weight: int = 2 if int(evt["hitstop_ms"]) >= 100 else (1 if int(evt["hitstop_ms"]) >= 70 else 0)
+	var attacker: Node3D = evt.get("attacker_node")
+	var key: String = "%s|%d" % [String(evt["attacker"].get("name", "")), int(evt["action_seq"])]
+	if attacker and attacker.get("anim") is SpriteMotion:
+		(attacker.get("anim") as SpriteMotion).hit_as_attacker(hs, key)
+	if target and target.get("anim") is SpriteMotion:
+		var from: Vector3 = target.position - (attacker.position if attacker else evt["pos"])
+		(target.get("anim") as SpriteMotion).hit_as_target(hs, weight, from, key)
+	var me: Player = get_player(multiplayer.get_unique_id())
+	if me and target == me and weight >= 2 and int(evt["damage"]) >= CAMERA_SHAKE_HP_RATIO * _max_hp_of(me):
+		_shake_camera()
+
+
+## Tremor leve de câmera: só o jogador local, só em hit-stop pesado e golpe forte.
+func _shake_camera() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var tw: Tween = cam.create_tween()
+	for i: int in 4:
+		tw.tween_property(cam, "h_offset", CAMERA_SHAKE_M * (1.0 if i % 2 == 0 else -1.0), 0.03)
+	tw.tween_property(cam, "h_offset", 0.0, 0.03)
+
+
+func _own_rtt_ms() -> float:
+	var peer: MultiplayerPeer = multiplayer.multiplayer_peer
+	if peer is ENetMultiplayerPeer and not multiplayer.is_server():
+		var server: ENetPacketPeer = (peer as ENetMultiplayerPeer).get_peer(1)
+		if server:
+			return server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+	return 0.0
+
+
+## Vida máxima do alvo, para o tamanho do número (F2 da UX); 0 = desconhecida.
+static func _max_hp_of(target: Node) -> float:
+	if target is Wolf:
+		return float(Wolf.MAX_HP)
+	if target is Player:
+		return float((target as Player).state.get("max_hp", 100))
+	if target is Animal:
+		return float(Fauna.SPECIES.get(target.get("species"), {}).get("hp", 0))
+	return 0.0
+
+
+## Id de entidade do HitEvent: nome do nó + índice do root (nomes são únicos por root).
+## Fora dos roots (ou null): root 255.
+func entity_id(n: Node) -> Dictionary:
+	if n == null or not is_instance_valid(n):
+		return {"name": "", "root": 255}
+	var i: int = _entity_roots().find(n.get_parent())
+	return {"name": str(n.name), "root": i if i >= 0 else 255}
+
+
+## Nó de um id de entidade, ou null se não existe deste lado.
+func entity_from_id(id: Dictionary) -> Node3D:
+	var roots: Array[Node] = _entity_roots()
+	var i: int = int(id.get("root", 255))
+	if i < 0 or i >= roots.size() or String(id.get("name", "")).is_empty():
+		return null
+	return roots[i].get_node_or_null(NodePath(String(id["name"]))) as Node3D
+
+
+func _entity_roots() -> Array[Node]:
+	return [players, monsters, villagers, loot] as Array[Node]
 
 
 func get_player(peer_id: int) -> Player:
