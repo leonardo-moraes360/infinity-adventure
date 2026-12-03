@@ -51,6 +51,11 @@ var _sprite: AnimatedSprite3D
 var _shadow: Node3D
 var _last_hp: int = -1
 var _view: ActionView = ActionView.new()
+## Cliente: animação cartum no motor.
+var anim: SpriteMotion
+var _anim_last_pos: Vector3 = Vector3.ZERO
+var _anim_speed: float = 0.0
+var _was_dead: bool = false
 var _bite_in: float = -1.0  # cliente: s até o golpe (fim do preparo)
 ## Servidor: golpe com preparo.
 var attack: MobAttack = MobAttack.new(Engine.get_physics_frames())
@@ -345,27 +350,35 @@ func _build_visuals() -> void:
 	add_child(_sprite)
 	_shadow = SpriteSheet.make_shadow(_def["shadow"])
 	add_child(_shadow)
+	anim = SpriteMotion.new()
+	anim.profile = MotionProfile.for_kind("animal")
+	_sprite.add_child(anim)
 
 
 func _update_visuals() -> void:
-	visible = not is_dead()
+	visible = not is_dead() or (anim != null and anim.dying())
+	_update_anim_motion()
 	if status_mask != _shown_mask:  # cor do efeito de skill
 		_shown_mask = status_mask
 		_sprite.modulate = status_tint(status_mask)
-	if _last_hp >= 0 and hp < _last_hp:
-		var tween: Tween = create_tween()
-		_sprite.modulate = Color(1, 0.45, 0.45)
-		tween.tween_property(_sprite, "modulate", status_tint(status_mask), 0.2)
+		if anim:
+			anim.rest_modulate = status_tint(status_mask)
 	_last_hp = hp
 	var seen: Dictionary = _view.on_action(action)
 	if seen.get("event") == "start":
 		_bite_in = float(seen["fire_in"])
+		if anim:
+			anim.windup(_bite_in)
 	elif seen.get("event") == "cancel":
 		_bite_in = -1.0
+		if anim:
+			anim.cancel()
 	if _bite_in >= 0.0:
 		_bite_in -= get_physics_process_delta_time()
 		if _bite_in < 0.0:
 			_attack_anim_left = 0.45
+			if anim:
+				anim.strike(Vector3(float(action[ActionView.AIM_X]), 0, float(action[ActionView.AIM_Z])) / 100.0)
 	_attack_anim_left -= get_physics_process_delta_time()
 	var action: String = "andar"
 	if _attack_anim_left > 0.0:
@@ -392,3 +405,20 @@ static func status_tint(mask: int) -> Color:
 	if mask & StatusEffects.BIT[StatusEffects.Kind.LENTO]:
 		return Color(0.6, 0.8, 1.0)
 	return Color.WHITE
+
+
+## Ritmo do passo pela velocidade real e morte/renascer no motor (cliente).
+func _update_anim_motion() -> void:
+	if anim == null:
+		return
+	var dt: float = maxf(get_physics_process_delta_time(), 0.0001)
+	var measured: float = Vector2(position.x - _anim_last_pos.x, position.z - _anim_last_pos.z).length() / dt
+	_anim_last_pos = position
+	_anim_speed += (measured - _anim_speed) * (1.0 - exp(-12.0 * dt))
+	anim.walk_factor = _anim_speed / maxf(float(_def.get("chase_speed", _def["speed"])), 0.1) if moving else 1.0
+	var dead: bool = is_dead()
+	if dead and not _was_dead:
+		anim.die()
+	elif not dead and _was_dead:
+		anim.reset_alive()
+	_was_dead = dead

@@ -73,6 +73,11 @@ var _view: ActionView = ActionView.new()
 var _pending_fx: Array = []
 ## Cliente: voz da antecipação em andamento (cortada no cancelamento).
 var _antecipa: Node
+## Cliente: animação cartum no motor (story animacao/001–003).
+var anim: SpriteMotion
+var _anim_last_pos: Vector3 = Vector3.ZERO
+var _anim_speed: float = 0.0
+var _was_dead: bool = false
 ## Servidor: último view_tick mandado pelo dono (esquiva compensada, story combate/006).
 var last_view_tick: int = 0
 ## Servidor: view_tick do comando de Rolamento em execução.
@@ -1845,6 +1850,10 @@ func _build_visuals() -> void:
 	_label.modulate = Color(1, 0.95, 0.8) if is_local() else Color(0.85, 0.9, 1)
 	add_child(_label)
 	add_child(SpriteSheet.make_shadow(0.75))
+	anim = SpriteMotion.new()
+	anim.profile = MotionProfile.for_kind("jogador")
+	_sprite.add_child(anim)
+	_anim_last_pos = position
 
 
 func _update_visuals() -> void:
@@ -1859,21 +1868,39 @@ func _update_visuals() -> void:
 	_attack_anim_left -= get_physics_process_delta_time()
 	var attacking: bool = _attack_anim_left > 0.0
 	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, anim_action(_sprite.sprite_frames, moving, attacking), facing, LEGACY_ANIMS)
-	var anim: StringName = pick[0]
-	if _sprite.animation != anim:
-		_sprite.play(anim)
+	var anim_name: StringName = pick[0]
+	DirAnim.switch(_sprite, anim_name)  # virar mantém o quadro do passo
 	_sprite.flip_h = pick[1]
 	if moving or attacking:
 		if not _sprite.is_playing():
-			_sprite.play(anim)
+			_sprite.play(anim_name)
 	else:
 		_sprite.pause()
 		_sprite.frame = 0
-	_sprite.visible = not is_dead()
+	_update_anim_motion()
+	_sprite.visible = not is_dead() or (anim != null and anim.dying())
 	_label.text = "J%d · %s Nv %d" % [peer_id, GameClasses.display_name(class_id()), int(state.get("level", 1))]
 	var hp: int = int(state.get("hp", 0))
 	_update_action_view()
 	_update_sounds()
+
+
+## Ritmo do passo pela velocidade real (speed_scale) e morte/renascer no motor.
+func _update_anim_motion() -> void:
+	if anim == null:
+		return
+	var dt: float = maxf(get_physics_process_delta_time(), 0.0001)
+	var measured: float = Vector2(position.x - _anim_last_pos.x, position.z - _anim_last_pos.z).length() / dt
+	_anim_last_pos = position
+	_anim_speed += (measured - _anim_speed) * (1.0 - exp(-12.0 * dt))
+	var v_ref: float = float(GameClasses.get_def(class_id())["speed"])
+	anim.walk_factor = _anim_speed / v_ref if moving else 1.0
+	var dead: bool = is_dead()
+	if dead and not _was_dead:
+		anim.die()
+	elif not dead and _was_dead:
+		anim.reset_alive()
+	_was_dead = dead
 
 
 # --- Som (cliente) ------------------------------------------------------------
@@ -1949,6 +1976,8 @@ func predict_action(code: int, aim: Vector2) -> int:
 		if server:
 			rtt = server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME) / 1000.0
 	var cs: int = _view.predict(Time.get_ticks_msec() / 1000.0, rtt)
+	if anim and Skills.id_of(code) == "rolamento":
+		anim.end_hitstop()  # Rolamento local encerra o próprio hit-stop na hora
 	var windup: float = 0.0
 	if code == Skills.CODE_BASIC:
 		var melee: bool = Combat.pattern(str(state.get("arma", "")))["kind"] == Combat.Kind.ARCO
@@ -1973,8 +2002,10 @@ func _begin_action_fx(code: int, aim: Vector2, fire_in: float, flags: int) -> vo
 		_sprite.modulate = glow
 		tw.tween_property(_sprite, "modulate", Color.WHITE, fire_in)
 	if fire_in <= 0.0:
-		_play_attack_fx(code, aim)
+		_play_attack_fx(code, aim, true)
 	else:
+		if anim:
+			anim.windup(fire_in, Vector3(aim.x, 0, aim.y))  # segura o preparo até o golpe
 		_pending_fx = [fire_in, code, aim]
 
 
@@ -1984,13 +2015,15 @@ func _cut_attack_anim() -> void:
 		_antecipa.call("stop")  # cancelado: corta a antecipação
 	_antecipa = null
 	_attack_anim_left = 0.0
+	if anim:
+		anim.cancel()
 	if _sprite:
 		_sprite.modulate = Color.WHITE
 
 
 ## Golpe visível: animação, investida curta do sprite, som do golpe e projétil desenhado.
 ## O som do acerto vem só do acerto confirmado (CombatFeed → World._present_hit).
-func _play_attack_fx(code: int = Skills.CODE_BASIC, aim2: Vector2 = Vector2.ZERO) -> void:
+func _play_attack_fx(code: int = Skills.CODE_BASIC, aim2: Vector2 = Vector2.ZERO, quick: bool = false) -> void:
 	var skill: String = Skills.id_of(code)
 	var effect: String = String(Skills.DEFS[skill]["effect"]) if skill != "" else "basico"
 	if effect not in ["basico", "golpe", "investida", "projetil", "area", "recuo"]:
@@ -2010,9 +2043,11 @@ func _play_attack_fx(code: int = Skills.CODE_BASIC, aim2: Vector2 = Vector2.ZERO
 		var frames: SpriteFrames = _sprite.sprite_frames
 		_attack_anim_left = frames.get_frame_count(attack_anim) / frames.get_animation_speed(attack_anim)
 		_sprite.play(attack_anim)
-	var tween: Tween = create_tween()
-	tween.tween_property(_sprite, "position", aim * 0.2, 0.06)
-	tween.tween_property(_sprite, "position", Vector3.ZERO, 0.1)
+	if anim:  # sem preparo de regra: antecipação ≤ 40 ms; depois do preparo: golpe direto
+		if quick:
+			anim.quick_strike(aim)
+		else:
+			anim.strike(aim)
 	var fam: String = WEAPON_SOUND_FAMILY.get(str(state.get("arma", "")), "")
 	var swing: StringName = StringName("ataque_" + fam) if fam != "" and Sfx.has_sound(StringName("ataque_" + fam)) \
 		else ATTACK_SOUNDS.get(class_id(), &"golpe_espada")

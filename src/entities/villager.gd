@@ -137,14 +137,16 @@ func _build_visuals() -> void:
 	_sprite = SpriteSheet.make_animated(png)
 	add_child(_sprite)
 	add_child(SpriteSheet.make_shadow(0.7 if kind != "crianca" else 0.5))
+	var motion := SpriteMotion.new()  # respiração dessincronizada (personagens §3.2)
+	motion.profile = MotionProfile.for_kind("aldeao")
+	_sprite.add_child(motion)
 
 
 func _update_visuals() -> void:
 	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "andar", facing, Player.LEGACY_ANIMS)
 	var anim: StringName = pick[0]
 	_sprite.flip_h = pick[1]
-	if _sprite.animation != anim:
-		_sprite.play(anim)
+	DirAnim.switch(_sprite, anim)  # virar mantém o quadro do passo
 	if moving:
 		if not _sprite.is_playing():
 			_sprite.play(anim)
