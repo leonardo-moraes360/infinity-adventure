@@ -25,3 +25,32 @@ framework:
 # here. `/project-settings --local <key>=<value>` writes there; `/project-settings <key>=<value>`
 # edits this file. See `.claude/docs/config-resolution.md` for the full
 # precedence order.
+
+engine:
+  name: "Godot"
+  version: "4.7"
+  language: "GDScript"
+  rendering: "Forward+"
+  physics: "Jolt"
+
+specialists:
+  code: "godot-gdscript-specialist"
+  shader: "godot-shader-specialist"
+  ui: "godot-specialist"
+  additional: ["godot-gdextension-specialist"]
+
+naming:
+  classes: PascalCase
+  variables: snake_case
+  constants: SCREAMING_SNAKE
+  signals: past_tense
+  files: snake_case
+  scenes: snake_case
+
+# `godot` is assumed on PATH on the dev machine (not present in cloud sessions).
+# test: the project's own runner (tests/run_tests.gd), the same command CI runs.
+commands:
+  build: "[TO BE CONFIGURED]"   # no export_presets.cfg yet; set the preset name via /project-settings
+  test: "godot --headless --path . -s tests/run_tests.gd"
+  run: "godot --path . --windowed --resolution 1280x720"
+  smoke: "godot --headless --quit-after 5"
