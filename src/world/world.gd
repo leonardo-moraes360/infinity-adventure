@@ -192,11 +192,11 @@ func _own_rtt_ms() -> float:
 ## Vida máxima do alvo, para o tamanho do número (F2 da UX); 0 = desconhecida.
 static func _max_hp_of(target: Node) -> float:
 	if target is Wolf:
-		return float(Wolf.MAX_HP)
+		return float((target as Wolf).max_hp)
 	if target is Player:
 		return float((target as Player).state.get("max_hp", 100))
 	if target is Animal:
-		return float(Fauna.SPECIES.get(target.get("species"), {}).get("hp", 0))
+		return float(target.call("max_hp"))
 	return 0.0
 
 

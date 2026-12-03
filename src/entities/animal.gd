@@ -39,6 +39,10 @@ var respawns: bool = true
 signal died
 
 var xp_reward: int = 0
+## Nível (bestiário §3.4) e atributos escalados nele.
+@export var level: int = 0
+var _max_hp: int = 0
+var damage: int = 0
 var potion_drop_chance: float = Fauna.POTION_DROP_CHANCE
 
 var _def: Dictionary
@@ -72,9 +76,11 @@ func _ready() -> void:
 	_def = Fauna.get_def(species)
 	add_to_group("animals")
 	add_to_group("targets")
-	xp_reward = _def["xp"]
+	if level <= 0:
+		level = int(_def["nivel"][0])
+	_apply_level()
 	if multiplayer.is_server():
-		hp = _def["hp"]
+		hp = _max_hp
 		if home == Vector3.ZERO:
 			home = position
 		_wander_target = position
@@ -92,7 +98,24 @@ func is_dead() -> bool:
 
 
 func max_hp() -> int:
-	return _def["hp"]
+	if _def.is_empty():
+		return _max_hp
+	return Fauna.scaled(species, level)["hp"] if level > 0 else _max_hp
+
+
+## Servidor: põe o bicho no nível (bestiário §4).
+func set_level(l: int) -> void:
+	level = l
+	if not _def.is_empty():
+		_apply_level()
+		hp = _max_hp
+
+
+func _apply_level() -> void:
+	var sc: Dictionary = Fauna.scaled(species, level)
+	_max_hp = sc["hp"]
+	damage = sc["damage"]
+	xp_reward = sc["xp"]
 
 
 ## Aplica dano. Retorna true se este golpe matou o animal.
@@ -145,7 +168,7 @@ func _server_tick(delta: float) -> void:
 			return
 		_respawn_left -= delta
 		if _respawn_left <= 0.0:
-			hp = _def["hp"]
+			hp = _max_hp
 			position = home
 			_wander_target = home
 		return
@@ -251,7 +274,7 @@ func _tick_chase(delta: float) -> void:
 			func() -> void: _attack_cd = _def["attack_cooldown"],
 			func() -> void:
 				if is_instance_valid(target) and not is_dead():
-					target.server_incoming_bite(self, _def["damage"], float(_def["attack_range"])))
+					target.server_incoming_bite(self, damage, float(_def["attack_range"])))
 		action = attack.packed()
 
 

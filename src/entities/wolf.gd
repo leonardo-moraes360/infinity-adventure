@@ -3,14 +3,15 @@ extends Node3D
 ## Lobo da Floresta das Bruxas e do Pinheiral das Cinzas. IA e combate rodam no servidor; o cliente desenha.
 
 const SHEET: String = "res://assets/art/monstros/lobo.png"
-const MAX_HP: int = 30
-const DAMAGE: int = 7
-const ATTACK_RANGE: float = 1.1
-const ATTACK_COOLDOWN: float = 1.4
-const AGGRO_RADIUS: float = 5.5
+## Números do lobo vêm de data/fauna/especies.json (ADR-0006). MAX_HP/DAMAGE = no nível base.
+static var MAX_HP: int = Fauna.scaled("lobo", int(Fauna.WOLF["nivel"][0]))["hp"]
+static var DAMAGE: int = Fauna.scaled("lobo", int(Fauna.WOLF["nivel"][0]))["damage"]
+static var ATTACK_RANGE: float = float(Fauna.WOLF["attack_range"])
+static var ATTACK_COOLDOWN: float = float(Fauna.WOLF["attack_cooldown"])
+static var AGGRO_RADIUS: float = float(Fauna.WOLF["aggro_radius"])
 const LEASH_RADIUS: float = 10.0
-const CHASE_SPEED: float = 2.6
-const WANDER_SPEED: float = 1.1
+static var CHASE_SPEED: float = float(Fauna.WOLF["chase_speed"])
+static var WANDER_SPEED: float = float(Fauna.WOLF["speed"])
 const RESPAWN_TIME: float = 15.0
 ## Só percebe quem consegue alcançar andando em até tantos tiles (o paredão entre a
 ## mata e a vila esconde quem está embaixo).
@@ -24,7 +25,7 @@ const IGNORE_TIME: float = 3.0
 const RADIUS: float = 0.3
 const POTION_DROP_CHANCE: float = 0.35
 ## Preparação da mordida (s; bestiário §4, enxame: lobo 0,45).
-const WINDUP: float = 0.45
+static var WINDUP: float = float(Fauna.WOLF["windup"])
 ## Material do acerto no lobo (som por material).
 const MATERIAL: int = HitEvent.Mat.PELO
 ## Tags dos placeholders antigos (só de lado, olhando à direita).
@@ -51,7 +52,11 @@ var respawns: bool = true
 ## Servidor: morreu (para o diretor de spawn contar a pressão de caça).
 signal died
 
-var xp_reward: int = 40
+var xp_reward: int = Fauna.scaled("lobo", int(Fauna.WOLF["nivel"][0]))["xp"]
+## Nível do bicho (bestiário §3.4): o diretor de spawn sorteia pela zona; padrão = nível base.
+@export var level: int = int(Fauna.WOLF["nivel"][0])
+var max_hp: int = MAX_HP
+var damage: int = DAMAGE
 
 var _attack_cd: float = 0.0
 var _respawn_left: float = 0.0
@@ -152,7 +157,7 @@ func _server_tick(delta: float) -> void:
 			return
 		_respawn_left -= delta
 		if _respawn_left <= 0.0:
-			hp = MAX_HP
+			hp = max_hp
 			position = home
 			_wander_target = home
 		return
@@ -181,7 +186,7 @@ func _start_bite(to_target: Vector3) -> void:
 		func() -> void: _attack_cd = ATTACK_COOLDOWN,
 		func() -> void:
 			if is_instance_valid(target) and not is_dead():
-				target.server_incoming_bite(self, DAMAGE, ATTACK_RANGE))
+				target.server_incoming_bite(self, damage, ATTACK_RANGE))
 	action = attack.packed()
 
 
@@ -355,7 +360,9 @@ func _update_visuals() -> void:
 		if _howl_left <= 0.0:
 			_howl_left = randf_range(30.0, 75.0)
 			Sfx.play(&"lobo_uivo", position)
-	var ratio: float = float(hp) / MAX_HP
+	if not multiplayer.is_server() and level > 0:
+		max_hp = Fauna.scaled("lobo", level)["hp"]  # cliente: deriva do nível replicado
+	var ratio: float = float(hp) / maxf(float(max_hp), 1.0)
 	_bar.visible = ratio < 1.0 and not is_dead()
 	_bar_fill.scale.x = maxf(0.001, ratio)
 
@@ -385,3 +392,13 @@ func _update_anim_motion() -> void:
 	elif not dead and _was_dead:
 		anim.reset_alive()
 	_was_dead = dead
+
+
+## Servidor: põe o bicho no nível (bestiário §4): vida, dano e XP escalados.
+func set_level(l: int) -> void:
+	level = l
+	var sc: Dictionary = Fauna.scaled("lobo", l)
+	max_hp = sc["hp"]
+	hp = max_hp
+	damage = sc["damage"]
+	xp_reward = sc["xp"]

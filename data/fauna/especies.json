@@ -1,0 +1,28 @@
+{
+  "fonte": "design/gdd/bestiario-e-ecologia.md §3.1, §3.3, §3.5, §4 (provisórios); números de vida/dano/XP base: os de fauna.gd/wolf.gd antes da migração (ADR-0006)",
+  "especies": {
+    "esquilo": {"nome": "Esquilo", "temperamento": "foge", "hp": 6, "xp": 5, "speed": 1.0, "flee_speed": 3.4,
+      "fear_radius": 3.0, "shadow": 0.4, "nivel": [1, 2], "diel": "diurno", "papel": "", "tracos": ["presa", "alarme"]},
+    "coelho": {"nome": "Coelho", "temperamento": "foge", "hp": 8, "xp": 6, "speed": 0.9, "flee_speed": 3.8,
+      "fear_radius": 3.2, "shadow": 0.45, "nivel": [1, 2], "diel": "crepuscular", "papel": "", "tracos": ["presa", "manada", "alarme"]},
+    "passaro": {"nome": "Pássaro", "temperamento": "foge", "hp": 4, "xp": 4, "speed": 0.7, "flee_speed": 4.2,
+      "fear_radius": 3.5, "shadow": 0.35, "voa": true, "nivel": [1, 1], "diel": "diurno", "papel": "", "tracos": ["presa", "alarme"]},
+    "veado": {"nome": "Veado", "temperamento": "foge", "hp": 30, "xp": 15, "speed": 1.0, "flee_speed": 4.0,
+      "fear_radius": 4.5, "shadow": 1.0, "nivel": [3, 6], "diel": "diurno", "papel": "", "tracos": ["presa", "manada", "alarme"]},
+    "cobra": {"nome": "Cobra", "temperamento": "revida", "hp": 20, "xp": 20, "speed": 0.6, "chase_speed": 2.0,
+      "damage": 6, "attack_range": 1.0, "attack_cooldown": 1.3, "shadow": 0.6, "windup": 0.5, "material": "carne",
+      "nivel": [4, 7], "diel": "diurno", "papel": "controle", "tracos": ["territorial"]},
+    "javali": {"nome": "Javali", "temperamento": "revida", "hp": 45, "xp": 35, "speed": 0.9, "chase_speed": 2.9,
+      "damage": 9, "attack_range": 1.1, "attack_cooldown": 1.5, "shadow": 0.9, "windup": 0.8, "material": "pelo",
+      "nivel": [5, 10], "diel": "sempre", "papel": "bruto", "tracos": ["manada"]},
+    "urso": {"nome": "Urso", "temperamento": "agressivo", "hp": 120, "xp": 80, "speed": 0.8, "chase_speed": 2.4,
+      "damage": 16, "attack_range": 1.4, "attack_cooldown": 2.0, "aggro_radius": 4.5, "shadow": 1.5, "windup": 1.0,
+      "material": "pelo", "nivel": [11, 15], "diel": "diurno", "papel": "bruto", "tracos": ["territorial"]},
+    "lobo": {"nome": "Lobo", "temperamento": "agressivo", "hp": 30, "xp": 40, "speed": 1.1, "chase_speed": 2.6,
+      "damage": 7, "attack_range": 1.1, "attack_cooldown": 1.4, "aggro_radius": 5.5, "shadow": 1.0, "windup": 0.45,
+      "material": "pelo", "nivel": [5, 12], "diel": "sempre", "papel": "enxame", "tracos": ["predador", "matilha", "evita:urso"]}
+  },
+  "zonas_nivel": {"2": [1, 4], "3": [4, 10], "4": [10, 15], "5": [1, 5], "6": [3, 12]},
+  "escala": {"vida_por_nivel": 0.12, "dano_por_nivel": 0.08, "xp_por_nivel": 0.08, "k_xp_abate": 0.075,
+    "k_hostil": 1.5, "xp_min": 1}
+}

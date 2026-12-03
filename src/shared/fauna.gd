@@ -9,30 +9,88 @@ extends RefCounted
 
 enum Temperament { FOGE, REVIDA, AGRESSIVO }
 
-## espécie -> atributos. "voa": foge voando (ignora obstáculos).
-const SPECIES: Dictionary = {
-	"esquilo": {"name": "Esquilo", "temperament": Temperament.FOGE, "hp": 6, "xp": 5,
-		"speed": 1.0, "flee_speed": 3.4, "fear_radius": 3.0, "shadow": 0.4},
-	"coelho": {"name": "Coelho", "temperament": Temperament.FOGE, "hp": 8, "xp": 6,
-		"speed": 0.9, "flee_speed": 3.8, "fear_radius": 3.2, "shadow": 0.45},
-	"passaro": {"name": "Pássaro", "temperament": Temperament.FOGE, "hp": 4, "xp": 4,
-		"speed": 0.7, "flee_speed": 4.2, "fear_radius": 3.5, "shadow": 0.35, "voa": true},
-	"veado": {"name": "Veado", "temperament": Temperament.FOGE, "hp": 30, "xp": 15,
-		"speed": 1.0, "flee_speed": 4.0, "fear_radius": 4.5, "shadow": 1.0},
-	"cobra": {"name": "Cobra", "temperament": Temperament.REVIDA, "hp": 20, "xp": 20,
-		"speed": 0.6, "chase_speed": 2.0, "damage": 6, "attack_range": 1.0, "attack_cooldown": 1.3, "shadow": 0.6,
-		"windup": 0.5, "material": HitEvent.Mat.CARNE},
-	"javali": {"name": "Javali", "temperament": Temperament.REVIDA, "hp": 45, "xp": 35,
-		"speed": 0.9, "chase_speed": 2.9, "damage": 9, "attack_range": 1.1, "attack_cooldown": 1.5, "shadow": 0.9,
-		"windup": 0.8, "material": HitEvent.Mat.PELO},
-	"urso": {"name": "Urso", "temperament": Temperament.AGRESSIVO, "hp": 120, "xp": 80,
-		"speed": 0.8, "chase_speed": 2.4, "damage": 16, "attack_range": 1.4, "attack_cooldown": 2.0,
-		"aggro_radius": 4.5, "shadow": 1.5, "windup": 1.0, "material": HitEvent.Mat.PELO},
-}
+## Dados das espécies (ADR-0006): data/fauna/especies.json. SPECIES mantém a forma antiga
+## (só os animais; o lobo fica em WOLF) para quem já lê daqui.
+const DATA: String = "res://data/fauna/especies.json"
+const TEMPERAMENTS: Dictionary = {"foge": Temperament.FOGE, "revida": Temperament.REVIDA, "agressivo": Temperament.AGRESSIVO}
+const MATERIALS: Dictionary = {"pelo": HitEvent.Mat.PELO, "carne": HitEvent.Mat.CARNE, "placa": HitEvent.Mat.PLACA,
+	"espirito": HitEvent.Mat.ESPIRITO}
+const REQUIRED: Dictionary = {"nome": TYPE_STRING, "temperamento": TYPE_STRING, "hp": TYPE_INT, "xp": TYPE_INT,
+	"speed": TYPE_FLOAT, "shadow": TYPE_FLOAT, "nivel": TYPE_ARRAY, "diel": TYPE_STRING, "tracos": TYPE_ARRAY}
 
-## Preparação do golpe (s) e alcance no fim dela (bestiário §4, fonte única): lobo 0,45
-## (Wolf.WINDUP), padrão 0,5, javali (bruto) 0,8, urso (patada) 1,0; acerta se
-## dist ≤ attack_range × 1,15.
+## espécie -> atributos (forma antiga: name, temperament enum, material enum, ...). Sem o lobo.
+static var SPECIES: Dictionary = _build(false)
+## O lobo (Wolf ainda é cena própria; bestiário §3.1 o une ao Animal depois).
+static var WOLF: Dictionary = _build(true)
+
+
+static func _build(wolf: bool) -> Dictionary:
+	var raw: Dictionary = Catalog.load_json(DATA)
+	var all: Dictionary = Catalog.validated(DATA, raw.get("especies", {}), REQUIRED)
+	var out: Dictionary = {}
+	for id: String in all:
+		if (id == "lobo") != wolf:
+			continue
+		var r: Dictionary = (all[id] as Dictionary).duplicate()
+		r["name"] = r["nome"]
+		r["temperament"] = TEMPERAMENTS.get(r["temperamento"], Temperament.FOGE)
+		if r.has("material"):
+			r["material"] = MATERIALS.get(r["material"], HitEvent.Mat.PELO)
+		if wolf:
+			return r
+		out[id] = r
+	return out
+
+
+## Faixa de nível de uma zona (bestiário §3.5); vazia fora das zonas com bicho.
+static func zone_band(zone: int) -> Array:
+	return Catalog.load_json(DATA).get("zonas_nivel", {}).get(str(zone), [])
+
+
+## Nível de um bicho que nasce numa zona (bestiário §4): sorteio na faixa da espécie cortada
+## pela da zona, com peso 2× nos dois terços de baixo.
+static func roll_level(species: String, zone: int, rng: RandomNumberGenerator) -> int:
+	var def: Dictionary = WOLF if species == "lobo" else SPECIES.get(species, {})
+	var band: Array = def.get("nivel", [1, 1])
+	var lo: int = int(band[0])
+	var hi: int = int(band[1])
+	var z: Array = zone_band(zone)
+	if not z.is_empty() and maxi(lo, int(z[0])) <= mini(hi, int(z[1])):
+		lo = maxi(lo, int(z[0]))
+		hi = mini(hi, int(z[1]))
+	var cut: int = lo + int(floor((hi - lo + 1) * 2.0 / 3.0))  # dois terços de baixo pesam 2×
+	var weights: Array[float] = []
+	var total: float = 0.0
+	for l: int in range(lo, hi + 1):
+		var w: float = 2.0 if l < cut or hi == lo else 1.0
+		weights.append(w)
+		total += w
+	var r: float = rng.randf() * total
+	for i: int in weights.size():
+		r -= weights[i]
+		if r < 0.0:
+			return lo + i
+	return hi
+
+
+## Atributos no nível (bestiário §4): vida, dano e XP a partir do nível base da espécie
+## (o primeiro da faixa). Hostis (revida/agressivo) ×1,5 em vida e dano.
+static func scaled(species: String, level: int) -> Dictionary:
+	var def: Dictionary = WOLF if species == "lobo" else SPECIES[species]
+	var esc: Dictionary = Catalog.load_json(DATA).get("escala", {})
+	var d: int = level - int(def["nivel"][0])
+	var hostile: bool = def["temperament"] != Temperament.FOGE
+	var k: float = float(esc.get("k_hostil", 1.5)) if hostile else 1.0
+	return {
+		"hp": maxi(1, roundi(float(def["hp"]) * k * (1.0 + float(esc.get("vida_por_nivel", 0.12)) * d))),
+		"damage": maxi(1, roundi(float(def.get("damage", 0)) * k * (1.0 + float(esc.get("dano_por_nivel", 0.08)) * d))),
+		"xp": maxi(int(esc.get("xp_min", 1)), roundi(float(def["xp"]) * (1.0 + float(esc.get("xp_por_nivel", 0.08)) * d)
+			* float(esc.get("k_xp_abate", 0.075)))),
+	}
+
+
+## Preparação padrão do golpe (s) e alcance no fim dela (bestiário §4, fonte única; os
+## tempos por espécie estão nos dados): acerta se dist ≤ attack_range × 1,15.
 const DEFAULT_WINDUP: float = 0.5
 const HIT_RANGE_FACTOR: float = 1.15
 ## Material padrão do acerto (som por material).

@@ -87,7 +87,7 @@ func test_coelho_foge_e_da_xp() -> void:
 		act(player)
 		golpes += 1
 	check(c.is_dead(), "coelho abatido")
-	eq(player.stats.xp, xp0 + Fauna.SPECIES["coelho"]["xp"], "xp do coelho")
+	eq(player.stats.xp, xp0 + c.xp_reward, "xp do coelho (escalada no nível; bestiário §4)")
 
 
 func test_javali_so_ataca_se_atacado() -> void:
