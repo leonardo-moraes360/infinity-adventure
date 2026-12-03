@@ -94,6 +94,7 @@ const DEFS: Dictionary = {
 		"name": "Chuva de flechas", "class": GameClasses.Id.ARQUEIRO, "level": 18,
 		"cost": 25, "cooldown": 12.0, "cooldown_per_rank": 0.6,
 		"effect": "area", "range": 8.0, "radius": 2.0, "delay": 0.6, "mult": 1.0, "mult_per_rank": 0.15,
+		"area_fx": {"slow": [0.3, 2.0]},
 		"desc": "Flechas caem numa área no ponto do cursor (até 8 m).",
 	},
 	"armadilha": {
@@ -149,7 +150,8 @@ const DEFS: Dictionary = {
 	"luz_sagrada": {
 		"name": "Luz sagrada", "class": GameClasses.Id.CURADOR, "level": 18,
 		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.3,
-		"effect": "area", "range": 6.0, "radius": 1.5, "delay": 0.2, "mult": 1.3, "mult_per_rank": 0.15,
+		"effect": "area", "range": 6.0, "radius": 1.5, "delay": 0.35, "mult": 1.3, "mult_per_rank": 0.15,
+		"area_fx": {"stun": 0.5},
 		"desc": "Uma coluna de luz fere numa área pequena no ponto do cursor.",
 	},
 	"bencao": {
@@ -202,6 +204,7 @@ const DEFS: Dictionary = {
 		"name": "Descarga", "class": -1, "level": 1, "special": true, "circuit": true,
 		"book": "circuito_descarga", "cost": 0, "carga": 35, "cooldown": 12.0, "cooldown_per_rank": 0.8,
 		"effect": "area", "range": 0.0, "radius": 2.5, "delay": 0.1, "mult": 1.5, "mult_per_rank": 0.15,
+		"area_fx": {"stun": 0.6, "knockback": 1.0},
 		"desc": "Solta a Carga em volta: 150% do dano até 2,5 m (+15% por rank). 35 de Carga.",
 	},
 	"circuito_vaso": {

@@ -1,7 +1,7 @@
 # Story 004: Camada marcas, verticalidade e Pedra do Uivo
 
 > **Epic**: Mapa por dados de zona e relógio do mundo
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: Foundation
 > **Type**: Integration
 > **Estimate**: L
@@ -13,7 +13,7 @@
 **GDD**: `design/gdd/cenario-e-mapa.md` §3.3, §3.5, §3.8; `design/gdd/construcoes.md` §3.3
 **Requirement**: `TR-cenario-???` (TR registry vazio) → critérios do GDD citado
 
-**ADR Governing Implementation**: BLOCKED: precisa da atualização do ADR-0003 (camada `marcas.png`, campos `tipo`/`estado` em `entidades.json`).
+**ADR Governing Implementation**: ADR-0003 adendo A (aceito em 2026-12-03); antes: precisava da atualização do ADR-0003 (camada `marcas.png`, campos `tipo`/`estado` em `entidades.json`).
 **ADR Version**: 2026-12-03
 
 **Engine**: Godot 4.7 (CI 4.7.2) | **Risk**: HIGH (VERSION.md)

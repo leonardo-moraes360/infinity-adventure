@@ -217,7 +217,7 @@ func test_luz_sagrada_e_purificar() -> void:
 	var w: Wolf = _wolf_at(0, Vector3(3, 0, 0))
 	eq(player.server_cast(slot, Vector2(3, 0)), "")
 	act(player)
-	_fly(0.3)
+	_fly(float(Skills.DEFS["luz_sagrada"]["delay"]) + 0.05)
 	check(w.hp < Wolf.MAX_HP, "luz acertou")
 	player.stats.rank_up("purificar")
 	player.status.apply(StatusEffects.Kind.LENTO, 5.0, 0.5)

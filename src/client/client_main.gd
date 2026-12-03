@@ -7,8 +7,6 @@ extends Node3D
 
 const INPUT_RESEND: float = 0.2
 const SMOKE_TIMEOUT: float = 15.0
-## A partir desta coluna do mapa (x) o ambiente é o da floresta (Orla das Raízes em diante).
-const FOREST_START_X: float = 23.0
 
 @onready var camera: Camera3D = $Camera3D
 
@@ -133,7 +131,8 @@ func _process(delta: float) -> void:
 		inventory_window.set_stats(int(player.state.get("attack", 0)), int(player.state.get("defense", 0)))
 	camera.position = camera.position.lerp(player.position + Iso.camera_offset(), minf(1.0, delta * 8.0))
 	Sfx.set_listener(player.position, camera.global_transform.basis)
-	Sfx.set_ambience(&"amb_floresta" if player.position.x >= FOREST_START_X else &"amb_vila")
+	var zone: int = WorldLayout.zone(floori(player.position.x), floori(player.position.z))
+	Sfx.set_ambience(&"amb_floresta" if zone >= 2 else &"amb_vila")  # pela zona do tile (cenario §3.1)
 	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
 	var villager: Villager = _near_villager(player) if not near_mestre else null
 	if repair_window.visible:  # afastou do ferreiro: fecha
