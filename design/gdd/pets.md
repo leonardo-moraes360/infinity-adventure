@@ -169,14 +169,15 @@ O pet usa a tabela de percepção da espécie (bestiário §3.2.1) e os efeitos 
 | --- | --- | --- | --- |
 | D3 (loot) | reserva, remoção atômica | pet recolhe só itens reservados ao dono | anotar em D3 que o pet é um coletor delegado |
 | D17/D25 | doma, dano, XP, fome, +5 kg | nome, vida, vínculo, comandos, soltar | D25 "fica para depois" aponta para cá |
-| `bestiario-e-ecologia.md` | percepção por clima, regra de alvo dos autômatos (§3.6), Marcados não domáveis, Lento/rendição | pet "sem Graça" para autômatos; medo e tristeza como leitura | §5 já cita "pet × fauna"; acrescentar "pet conta como sem Graça" |
+| `bestiario-e-ecologia.md` | percepção por clima, regra de alvo dos autômatos (§3.6), Marcados não domáveis, Lento/rendição | pet "sem Graça" para autômatos; medo e tristeza como leitura | feita em 2026-12-03 (bestiário §6) |
 | `habilidades-e-efeitos.md` | §3.3 resposta ao acerto, §3.5 estados, §3.8 clima | pet aplica Lento e Desequilibrado | §6 já cita `server_take_damage` do pet |
-| `personagens-e-animacao.md` | Camada A, perfil `SpriteMotion`, quadros do lobo (V27) | lista de humores e gestos (§3.2) | incluir o pet em §3.4 |
+| `personagens-e-animacao.md` | Camada A, perfil `SpriteMotion`, quadros do lobo (V27) | lista de humores e gestos (§3.2) | feita em 2026-12-03 (§3.4 e §6) |
 | `itens.md` | comidas, assados +25%, peso | consumo de comida no socorro | §3.x já cita o pet |
 | `missoes.md` | crédito de dano do pet; `guiar` | soltar (resolve C24) | nenhuma |
-| `som.md` | ids por espécie | lista de sons (§3.2) | criar os ids |
+| `som.md` | ids por espécie | lista de sons (§3.2) | citação feita em 2026-12-03 (som §3.5 e §6); criar os ids no manifesto |
 | UX | roda de comandos, painel, caixa de nome, ícones | regras de exibição | spec de tela |
 | `cenario-e-mapa.md` | estado de clima | — | nenhuma |
+| `economia.md` | orçamento de comida (§3.7) | comida comprada como sumidouro | nenhuma (economia §6 já cita) |
 | Código | `src/shared/pets.gd`, `src/entities/pet.gd`, `player.gd` (comandos, socorro), migração de `pet_json` | — | — |
 
 ## 7. Tuning Knobs

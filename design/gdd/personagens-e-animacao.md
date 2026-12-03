@@ -113,6 +113,7 @@ Regra: a duração total do ataque é no máximo 85% da recarga da classe; se a 
 
 **Lobo:** parado 1 (respiração ofegante, 2,2 s, 2 px) · andar 4 (140, 120, 140, 120) · correr: mesmo ciclo com `speed_scale` 1,5 e inclinação de 5 px (galope dedicado de 4 quadros fica para C) · atacar 4: agacha **segurado até `windup_until`** (0,45 s do bestiário) com squash crescendo de 0 a 10% e recuo de 4 px ao longo do preparo, mais tremor de 1 px nos últimos 100 ms (telegrafia mais clara, mesmo tempo) · bote 60 (stretch 10% na direção) · morde 100 (segura; congela no hit-stop) · volta 120 (mola com overshoot) · rabo com máscara e follow-through · dano: recuo 6 px + squash 12% (pico) · morte: a sequência do motor (quadros "tomba"/"caído" na fase C).
 **Animais:** parado com respiração; coelho e esquilo com "tique" de orelha/cabeça via cisalhamento de 2 px a cada 2–5 s; coelho foge em saltos (squash 8% ao tocar, stretch 8% no ar); pássaro voa com sombra que encolhe; veado com pausa de alerta (stretch 4% para cima ao erguer, olha o jogador 400 ms, depois foge).
+**Pet** (`pets.md` §3.2, V27): usa os quadros do lobo/animal acima mais a Camada A; humores e gestos do pet são poses do motor dentro dos limites de §3.1.
 **Aldeões:** parado + respiração + olhar; os que têm ofício recebem 2 quadros de trabalho (ferreiro martela, camponesa varre) na fase C, com squash de 6% no golpe do martelo.
 
 **O que é só motor e o que pede quadros novos** (custo de quadros = poses × 8 direções × camadas; o jogador tem 12 corpos (6 classes × 2 sexos) mais as camadas de arma e cabeça; poses saem do rig do gerador, então o custo real é definir a pose, renderizar e revisar):
@@ -205,6 +206,9 @@ Todos os valores em px de arte são convertidos por `px / pixelsPerUnit` e arred
 - Opção de acessibilidade "reduzir movimento" (ux-designer).
 - `bestiario-e-ecologia.md` §4: tempos de preparo e `windup_until` (contrato; lobo 0,45 s). `habilidades-e-efeitos.md` §3.3/F2/F3: peso do acerto, hit-stop, empurrão e tremor de câmera (V10). `classes.md` §3.1: estamina do sem Graça (ofegar) e Carga (tremor sujo). `npcs.md`: limiar de reputação para a desconfiança com quem tem Graça (V3).
 - SkillFx e `assets/art/fx/`: sheets do arco de golpe por família de arma; `CONTRATO_DE_SPRITES.md` v3 ganha `pescoco_y`.
+- `itens.md`: escurecer a rampa `metal` por desgaste; camada por tipo de arma.
+- `pets.md`: Camada A, perfil `SpriteMotion` e quadros do lobo (V27); lista de humores e gestos (pets §3.2) entra em §3.4.
+- `som.md` (V9): consome o evento de primeiro quadro de antecipação e o quadro de maior estiramento por ataque.
 
 ## 7. Tuning Knobs
 

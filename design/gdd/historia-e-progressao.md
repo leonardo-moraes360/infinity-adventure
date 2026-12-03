@@ -246,6 +246,8 @@ Ver `design/gdd/missoes.md` §3.2.
   §3.5 e `missoes.md` §4).
 - Instância leve por jogador/grupo (a mesma do alvo de passo) também para o rito.
 - HUD: códex e janela de sonho.
+- `cenario-e-mapa.md` §3.8: arena e Círculo do Rito do desfecho do Cinzento.
+- `economia.md` §3.4: tempos por faixa validados contra a meta de ~6 h até o 15 (V19) e o XP por nível daqui.
 
 ## 7. Tuning Knobs
 

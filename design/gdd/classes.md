@@ -133,6 +133,9 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 - `bestiario-e-ecologia.md`: alvo dos autômatos (Graça primeiro, V6; dono) e expor o alvo atual do autômato para o Flanco (§3.2b).
 - habilidades §3.8: multiplicadores de clima sobre `stamina_regen` e `mana_regen` (V12).
 - `som.md`: Graça limpa × Carga suja (V3). `npcs.md`: desconfiança da vila com Graça (V3).
+- `economia.md` §3.3/§4.4: preço da Ilsa (Exposição, D22) e do respec (100) como sumidouros.
+- `itens.md` §3.4/§4.2: viés de classe no drop usa as armas por classe (D15).
+- `personagens-e-animacao.md`: ofegar do sem Graça (estamina) e tremor sujo da Carga.
 
 ## 7. Tuning Knobs
 

@@ -203,7 +203,7 @@ D10, a definir)*. Montar o mesmo tipo de novo no mesmo lugar antes de 5 min dá 
 (anti-repetição).
 
 **4.4 Custo de material** *(provisório)*: só materiais que já existem em `itens.md` §3.8
-(revisão C16); tábua, ferro e afins entram como produtos de ofício quando houver o GDD de ofícios.
+(revisão C16); tábua, ferro e afins são produtos de `oficios-e-producao.md` §3.4; a troca destes custos pelos custos com tábua (proposta de lá) está pendente.
 Fogueira 6 madeira; lona 3 couro + 4 madeira; bancada 8 madeira + 2 couro; baú 10 madeira +
 1 pele de urso; braseiro 6 madeira + 1 cristal; lona de grupo 2 pele de urso + 8 madeira.
 
@@ -244,6 +244,9 @@ Fogueira 6 madeira; lona 3 couro + 4 madeira; bancada 8 madeira + 2 couro; baú 
   Corrente (`CONTRATO_CENARIO_3D.md` ganha estas linhas).
 - NPC novo: carpinteiro (treinador de construção e guarda-volumes), já previsto em
   `regiao-inicial.md` §4.
+- `economia.md`: fogueira (cozinhar grátis) como alternativa à comida comprada.
+- `itens.md`: fogueira (comida) e bolsas.
+- `oficios-e-producao.md`: estações na vila (§3.3, §3.6); propõe que 4.3 adote `f_dif` e a curva de lá e que 4.4 adote custos com tábua (oficios §3.4).
 
 ## 7. Tuning Knobs
 

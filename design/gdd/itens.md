@@ -147,7 +147,7 @@ A coluna "Venda por unidade" é 0,25·V; o Otávio paga **por lote**, com `floor
 
 **Decidido (economy-designer, rodada 3, 2026-12-03; revisão C13, corte do slice):** entram no slice (níveis 1–15) só os materiais acima, cada um com receita ou entrega declarada e venda. **Ficam fora do slice** (sem receita até o 15; entram com a região 15–22 ou com o GDD de alquimia avançada): pele de coelho, pena negra, olho de coruja, galhada, glândula de veneno (não há antídoto no slice), veia de Corrente, cardo-cinza, mel, junco, cogumelo-de-trincheira, arame, engrenagem, núcleo de andador e cristal rachado. No slice, essas fontes soltam o material de catálogo mais próximo (substituições em `bestiario-e-ecologia.md` §3.11). Livro de skill não é material e não entra nesta regra.
 
-**Decidido (Leonardo, 2026-12-03, V18):** o Otávio compra **todo material** a 25% do valor (fórmula por lote em `economia.md` §4.2); é a válvula para o jogador travado por peso. Ele **não compra** equipamento, circuito nem consumível: equipamento que não serve vai para troca entre jogadores ou para o desmonte na forja (devolve material; receita no futuro `oficios.md`). Assim o drop de equipamento não vira fonte direta de ouro.
+**Decidido (Leonardo, 2026-12-03, V18):** o Otávio compra **todo material** a 25% do valor (fórmula por lote em `economia.md` §4.2); é a válvula para o jogador travado por peso. Ele **não compra** equipamento, circuito nem consumível: equipamento que não serve vai para troca entre jogadores ou para o desmonte na forja (devolve material; retorno em `oficios-e-producao.md` §4.8). Assim o drop de equipamento não vira fonte direta de ouro.
 
 ### 3.9 Consumíveis
 

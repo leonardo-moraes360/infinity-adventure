@@ -283,6 +283,12 @@ Implementação: `UiKit.theme() -> Theme` cobre `Button`, `PanelContainer`, `Lab
 - **Servidor/estado**: tipo do golpe (Brecha/Trinca, errou, cura) e XP por abate no evento de dano, para o texto flutuante; progresso por objetivo em `missoes` (hoje é texto pronto); relação NPC↔missão para "!"/"?".
 - **Regras**: D8 (barra), D9 (peso), D16 (durabilidade), D21 (nascimento), D22 (Exposição), D24 (Carga), D26 (missões). Nada aqui as altera.
 - **Configurações**: um lugar para guardar escala, reduzir movimento e velocidade de texto (não existe menu de opções hoje).
+- **`classes.md`**: marcador da assinatura ao lado do recurso e aviso de Exausto no HUD.
+- **`economia.md`**: janela de loja e de venda; preço final, aviso de "0 de ouro" e de cota.
+- **`habilidades-e-efeitos.md`**: ícone de clima com efeito em uma linha.
+- **`historia-e-progressao.md`**: códex e janela de sonho.
+- **`oficios-e-producao.md`**: janela de ofício; cue da fisgada e do achado.
+- **`pets.md`**: roda de comandos, painel do pet, caixa de nome e ícones.
 
 ## 7. Tuning Knobs
 

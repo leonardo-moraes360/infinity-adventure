@@ -211,7 +211,7 @@ Exemplo: Poção de mana com 1 flor-da-lua (2) e 1 musgo-de-veio (3) no núcleo:
 | `itens.md` | catálogo de materiais (§3.8), Q e graus (3.5, 4.3), V (4.5), circuitos (3.10) | §3.8 troca "futuro `oficios.md`" por este arquivo; recebe barra de ferro e tábua; 4.3 cita B_mat de 4.6 |
 | `construcoes.md` | estruturas, estações na vila (§3.3, §3.6) | 4.3 adota f_dif e a curva daqui; 4.4 adota custos com tábua (3.4) |
 | `bestiario-e-ecologia.md` | flora, qualidades, secundários, drops (§3.10–3.11) | §3.10 troca "GDD de alquimia" por este arquivo |
-| `economia.md` (em escrita) | preços, custo do desencaixe, ouro/hora | dono dos preços; cita 3.8 (fontes, sumidouros, regra sem arbitragem) |
+| `economia.md` | preços, custo do desencaixe, ouro/hora | dono dos preços; cita 3.8 (fontes, sumidouros, regra sem arbitragem) |
 | `npcs.md` | Bruno, herbolária, carpinteiro, Otávio como treinadores | serviço "treino de ofício" e escolha de ramo |
 | `cenario-e-mapa.md` | posição dos nós novos e de pedra/minério | lista de nós por zona |
 | `som.md`, `ux/` | cue da fisgada e do achado; janela de ofício | idem |
@@ -246,7 +246,7 @@ Exemplo: Poção de mana com 1 flor-da-lua (2) e 1 musgo-de-veio (3) no núcleo:
 10. Todo item feito tem `data.crafter` e o tooltip mostra "feito por [nome]".
 11. Machado de sapa feito no nível 30 dá 22 XP; no nível 42 ou acima, 0 XP.
 12. Desencaixe pelo serviço: em 10 000 tentativas simuladas, 10% ± 1% partem; ferreiro 100: 5% ± 1%.
-13. O Otávio paga por uma barra de ferro exatamente 3× o que paga por uma sucata (com o arredondamento de `itens.md` 4.5 aplicado à soma).
+13. O Otávio paga por uma barra de ferro exatamente 3× o que paga por uma sucata (pela fórmula por lote de `economia.md` §4.2).
 14. Desmontar um Elmo de chapa Gasto devolve 2 itens; Avariado, 1.
 
 ## Perguntas abertas

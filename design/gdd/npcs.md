@@ -264,6 +264,12 @@ nossos" → 180 ouro.
 - Mapa e arte: âncoras (taverna, enfermaria, Clareira, posto), sprites dos NPCs novos (frente de
   arte; enquanto não houver, usa o fallback de `villager.gd:133-136`).
 - HUD: balão de bark nas nameplates (`src/client/nameplates.gd`).
+- `bestiario-e-ecologia.md` §3.8: rendição dos povos (V5); este GDD fornece faixas de reputação e testemunhas.
+- `classes.md`: desconfiança da vila com quem tem Graça (V3).
+- `economia.md`: dono dos preços (3.3) e das mensagens de saturação e de falta de ouro (§5); este GDD fornece o desconto de reputação `d` e o diálogo e horário de Otávio, Bruno e Ilsa.
+- `itens.md` §3.12: loja do Otávio (lista lá; diálogo e horário aqui), efeito de reputação de poupar/matar, ferreiro, desencaixe.
+- `oficios-e-producao.md`: Bruno, herbolária, carpinteiro e Otávio como treinadores (serviço "treino de ofício" e escolha de ramo).
+- `personagens-e-animacao.md`: consome o limiar de reputação da desconfiança com quem tem Graça (V3).
 
 ## 7. Tuning Knobs
 

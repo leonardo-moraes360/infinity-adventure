@@ -81,7 +81,7 @@ Cada id ganha campos novos (todos opcionais, com padrão):
 - **Acerto confirmado pelo servidor**: o som de contato só toca quando o servidor resolve o golpe (`server_apply_hit`), replicado no estado do alvo (seq de dano) em vez do timer cego de `player.gd:1758`. Até lá o cliente toca só o *swing*.
 - **Material do alvo**: `acerto_pelo` (lobo, urso, javali), `acerto_carne` (coelho, veado), `acerto_placa` (futuro, humanos), `acerto_espirito`. Peso: camada grave extra se o golpe tirar ≥25% da vida do alvo ou for Brecha/Trinca (§4; o jogo não tem crítico aleatório, revisão C8).
 - **Abate**: som de morte da criatura + `abate_confirma` curto (só para quem deu o golpe final).
-- **Fauna**: cada espécie de `fauna.gd` com `alerta`, `ataque`, `dano`, `morte`; o aviso sonoro de ataque (telegrafia) toca **no início do preparo** (evento `windup_until`), não num tempo fixo; os tempos de preparo são de `bestiario-e-ecologia.md` §4 (revisão C2). Pet usa ids `pet_<espécie>_*` mais agudos/menos ameaçadores que os do lobo selvagem.
+- **Fauna**: cada espécie de `fauna.gd` com `alerta`, `ataque`, `dano`, `morte`; o aviso sonoro de ataque (telegrafia) toca **no início do preparo** (evento `windup_until`), não num tempo fixo; os tempos de preparo são de `bestiario-e-ecologia.md` §4 (revisão C2). Pet usa ids `pet_<espécie>_*` (lista de sons em `pets.md` §3.2) mais agudos/menos ameaçadores que os do lobo selvagem.
 - **Antecipação e whoosh (V9, animação cartum).** Todo ataque com quadro de antecipação na animação ganha um cue `antecipa_<familia>` (tecido esticando, couro rangendo, inspiração curta; com Graça, o tom de vidro de §3.6), disparado **no primeiro quadro da antecipação** e cortado se o ataque for cancelado. O swing (`ataque_<familia>`) é sincronizado ao quadro de maior estiramento, não ao início do ataque, e fica **mais marcado** que na rodada 1: whoosh com cauda de 0,15–0,25 s e +3 dB em relação ao corpo do golpe. O impacto ganha um transiente "squash" de 30–60 ms junto do hit-stop (fórmula de hit-stop de `habilidades-e-efeitos.md`; o som não a redefine). Exagero só com materiais do mundo (tecido, couro, madeira, metal, ar): **proibidos** apito de êmbolo, boing, buzina de brinquedo.
 - **Tempo do golpe pela Graça (V3).** Sem Graça o ataque sai na hora: não há `antecipa_*` de preparo, só o grunhido de esforço junto do swing; à medida que a estamina cai, a respiração entre golpes fica audível (`folego_ofegar`, 3 níveis: estamina < 50%, < 25%, Exausto), prioridade 1, só para o jogador local. Com Graça há preparo curto: o `antecipa_graca` sobe de altura durante todo o preparo e termina no golpe, o que torna o preparo legível para quem está em volta.
 - **Rendição (V5). Decidido (Leonardo, 2026-12-03):** goblin, orc ou bruxa hostil a 0 de vida **se rende** e o jogador **decide** matar ou poupar. Sons:
@@ -174,7 +174,7 @@ Seeds seguem o esquema atual (`1101`, `1201`...) com uma faixa nova por centena.
 - Dosagem de guerra na cama (V2): `mix_guerra = clamp(dose_zona + 0,5 * cicatriz(t), 0, 0,8)`, com `dose_zona` = fração de guerra de §3.1 (0,1 a 0,6) e `cicatriz(t)` de `cenario-e-mapa` §4.2 (0–1). Volume da camada de guerra = `-24 + 12 * mix_guerra` dB; peso de sorteio dos eventos soltos de guerra = `mix_guerra`. Ex.: Floresta (0,4) num tile com cicatriz 0,1 → 0,45 → camada a -18,6 dB. *(provisório)*
 - Antecipação (V9): `antecipa` dispara em `t0` = primeiro quadro de antecipação; swing em `t0 + duracao_antecipacao` (dado da animação). Com Graça, `pitch_antecipa = 1,0 + 0,25 * (t / preparo)` para `t` ∈ [0, preparo]. *(provisório)*
 - Aviso de autômato (V6): `aviso = max(0,8, preparo_ataque)` s entre `automato_trava` e o primeiro golpe; se o autômato estiver pronto para atacar antes disso, **espera** (a regra é do bestiário; o som pede o mínimo). *(provisório)*
-- Aviso de clima (V12): toca em `inicio_proxima_janela - T_AVISO_CLIMA`, `T_AVISO_CLIMA` = 30 s, sempre ≤ `JANELA_CLIMA`. *(provisório)*
+- Aviso de clima (V12): toca em `inicio_proxima_janela - T_AVISO_CLIMA`, `T_AVISO_CLIMA` = `T_AVISO` de `cenario-e-mapa.md` §7 (60 s; dono do valor), sempre ≤ `JANELA_CLIMA`. *(provisório)*
 - Neblina: `alcance_alerta = MAX_DISTANCE * 1,25`, `vol_alerta += 3` dB. Chuva: `vol_outros_longe -= 4` dB se distância > 12 m. *(provisório)*
 - Histerese de zona: troca só depois de 1,5 s dentro da nova zona ou 2 m além da fronteira. *(provisório)*
 - Eventos soltos: intervalo `U(6, 18)` s por zona, sem o mesmo evento duas vezes seguidas. *(provisório)*
@@ -212,6 +212,8 @@ Seeds seguem o esquema atual (`1101`, `1201`...) com uma faixa nova por centena.
 - `design/gdd/bestiario-e-ecologia.md` §3.6/§3.8: evento de troca de alvo dos autômatos (V6) e estado "rendido aguardando escolha" com resultado poupar/executar (V5).
 - `design/gdd/personagens-e-animacao.md` (animação, V9): o evento de "primeiro quadro de antecipação" e o quadro de maior estiramento por ataque.
 - `design/gdd/classes.md`: estamina e Exausto (respiração do sem Graça, V3); preparo com Graça.
+- `design/gdd/oficios-e-producao.md`: cue da fisgada e do achado.
+- `design/gdd/pets.md` §3.2: ids `pet_<espécie>_*` e lista de sons por humor e gesto.
 
 ## 7. Tuning Knobs
 
@@ -248,7 +250,7 @@ Novos na rodada 2 (faixa segura → o que afeta):
 14. (V9) Em gravação quadro a quadro de cada família de arma, `antecipa_*` começa no primeiro quadro de antecipação (±1 quadro) e o swing no quadro de maior estiramento (±1 quadro); nenhum id contém os sons proibidos de §3.5 (lista de ids revisada pelo audio-director).
 15. (V5) Ao render um inimigo: `rendicao` toca, `abate_confirma` não toca, a música cai -10 dB ±1 até a escolha; `executar` é agudo, toca +4 dB ±1 acima do golpe comum e não tem camada grave. Depois vem ≥3 s de silêncio de música e ambiência (−30 dB) num raio de 15 m, enquanto os sons de prioridade 0–2 continuam audíveis.
 16. (V6) Em 20 travamentos de autômato (10 em alvo com Graça, 10 sem), `automato_trava` toca em 100% dos casos ≥0,8 s antes do primeiro golpe, com o mesmo som e tempo para os dois grupos.
-17. (V12) Com `--clima=` e relógio forçado, a virada para `chuva` ou `neblina` é precedida pelo `clima_aviso_*` correto 30 ± 1 s antes; virada para `limpo` não toca aviso; sob chuva forte o dano no jogador local continua tocando 100% das vezes (mesmo teste de carga do item 6).
+17. (V12) Com `--clima=` e relógio forçado, a virada para `chuva` ou `neblina` é precedida pelo `clima_aviso_*` correto `T_AVISO` ± 1 s antes (60 s no padrão de `cenario-e-mapa.md`); virada para `limpo` não toca aviso; sob chuva forte o dano no jogador local continua tocando 100% das vezes (mesmo teste de carga do item 6).
 
 ## Perguntas abertas
 

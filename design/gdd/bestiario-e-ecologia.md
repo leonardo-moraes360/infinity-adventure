@@ -175,7 +175,7 @@ A **Mula de carga** continua neutra para todos: era transporte, não arma.
 
 ### 3.10 Flora
 
-Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (estamina, velocidade), **Fixidez** (defesa, Exposição, conservar) e **Ardor** (vida, dano). A alquimia combina as qualidades; as receitas ficam no GDD de alquimia.
+Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (estamina, velocidade), **Fixidez** (defesa, Exposição, conservar) e **Ardor** (vida, dano). A alquimia combina as qualidades; as receitas ficam em `oficios-e-producao.md` §3.4–3.5.
 
 | Planta | Onde / quando | Fonte | Qualidade | Uso |
 | --- | --- | --- | --- | --- |
@@ -248,6 +248,12 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - `missoes.md` (ganho de reputação e conteúdo do rendido que volta como contato) e `npcs.md` (faixas de reputação, testemunhas) para V5. `ux` para o prompt Poupar/Executar.
 - `som.md` e `personagens-e-animacao.md`: aviso de mira das runas (0,8 s, valor deste GDD §7), faíscas na chuva, pausa e morte silenciosa do Marcado.
 - Para avisar o **game-designer**: atração pela Carga, rendição com escolha, prioridade de alvo por Graça e clima no comportamento são regras com efeito mecânico.
+- `classes.md` §3.2b: Graça diante dos autômatos (V6) e Flanco; este GDD é dono do alvo e expõe o alvo atual do autômato.
+- `economia.md`: `k_ouro_abate` e orçamento de caixas e baús (3.7); este GDD fornece a mistura de spawn por zona, `GOLD_DROP` por criatura, rendição (§3.8), caixas e baús (§3.6).
+- `historia-e-progressao.md` §3.5: investida de aviso do rito (rota B) e rendição dos povos com escolha.
+- `itens.md`: catálogo de materiais (§3.8) consumido pelos drops, `b_G` da Velada (§4.7) e espólio do rendido (§3.13); chances de drop e flora são deste GDD.
+- `oficios-e-producao.md`: flora, qualidades, secundários e drops (§3.10–3.11) usados na alquimia e na produção.
+- `pets.md`: o pet conta como **sem Graça** para a escolha de alvo dos autômatos; Marcados não são domáveis; percepção por clima vale para o pet.
 
 ## 7. Tuning Knobs
 

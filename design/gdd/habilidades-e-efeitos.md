@@ -237,6 +237,9 @@ Ex.: Guerreiro nível 20 (A = 52), Golpe esmagador rank 1 (m = 2,5, arma 1,0, g 
 - `bestiario-e-ecologia.md`: percepção e projéteis de inimigo aplicam F6; preparos não mudam com o clima.
 - `personagens-e-animacao.md` §3.4: antecipação e squash cartum dentro de `windup`/`recover` (§3.1 regra 5); squash no alvo durante o hit-stop.
 - UX: ícone de clima com efeito em uma linha.
+- `construcoes.md`: a lona cancela o efeito de `chuva` (número deste GDD, §3.8).
+- `itens.md`: feitios Ligeira e Rúnica, efeitos dos consumíveis, Exposição por circuito.
+- `pets.md`: o pet aplica Lento e Desequilibrado e usa §3.3, §3.5 e §3.8.
 
 ## 7. Tuning Knobs
 

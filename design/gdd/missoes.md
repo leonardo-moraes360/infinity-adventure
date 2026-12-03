@@ -259,6 +259,12 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
   de passo e pistas (interest).
 - HUD: janela de conversa, rastreador com pista de direção, quadro de avisos.
 - Persistência: `quests_json` passa a guardar `passo`, `escolhas`, `flags`, `rep`.
+- `bestiario-e-ecologia.md` §3.8: rendição dos povos (V5) com janela poupar/executar; este GDD fornece o ganho de reputação via `npcs.md` e o rendido que volta como contato.
+- `cenario-e-mapa.md` §3.8: arena e Círculo do Rito; as regras das duas rotas do Cinzento ficam aqui e em `historia-e-progressao.md`.
+- `economia.md` §3.7: orçamento de ouro de missão (únicas e quadro); este GDD fornece o ouro das recompensas (§4).
+- `itens.md`: recompensas nomeadas e Relíquias de missão.
+- `oficios-e-producao.md`: entregas de material (lenha do Bruno, `quests.gd:21`) e missões de ofício.
+- `pets.md`: crédito de dano do pet, objetivo `guiar` e soltar o pet (resolve C24).
 
 ## 7. Tuning Knobs
 
@@ -272,7 +278,7 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 | Período de evento de área | 2–3 ciclos | 1–5 | vida do mundo |
 | Corte de XP fora de faixa | 4 níveis, 15%/nível | 3–6, 10–25% | farm de missão baixa |
 
-Rendição (rodada 2): janela no bestiário §7, reputação em `npcs.md` §4/§7, tributo τ em `itens.md` §7.
+Rendição (rodada 2): janela no bestiário §7, reputação em `npcs.md` §4/§7, tributo τ em `economia.md` §7 (dono desde a rodada 3).
 
 ## 8. Acceptance Criteria
 

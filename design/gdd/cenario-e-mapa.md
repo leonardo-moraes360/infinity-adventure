@@ -306,6 +306,9 @@ para algum tile andável fora da vila.
 - `design/gdd/som.md`: transição sonora de `T_AVISO`; camada de caixa de marcha ligada à cicatriz (V2).
 - `design/gdd/historia-e-progressao.md` e `missoes.md`: regras das duas rotas do Cinzento; aqui,
   só arena e Círculo do Rito (§3.8).
+- `design/gdd/itens.md` §3.14/§4.6: proteção de clima usa os estados e `Pen(e)` deste GDD.
+- `design/gdd/oficios-e-producao.md`: posição dos nós novos de coleta e de pedra/minério (lista de nós por zona).
+- `design/gdd/pets.md` §3.11: estado de clima aplicado ao pet.
 
 ## 7. Tuning Knobs
 
