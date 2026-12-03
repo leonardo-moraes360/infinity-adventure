@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 owner: narrative-director
 fontes: design/game-brief.md; docs/design/regiao-inicial.md §0, §6; docs/design/sistemas-de-personagem.md D21–D26; roteiro Magicless v2.3 §1.2, §1.4.1, §1.4.3, §1.5–1.7, §4
@@ -205,9 +205,8 @@ Ver `design/gdd/missoes.md` §3.2.
   contrato por sessão.
 - **Ritmo-alvo** *(provisório)*: cap. 1 = 30 min, cap. 2 = 50 min, cap. 3 = 1 h 10, cap. 4 =
   50 min (≈ 3 h 20 de missões dentro de ~6 h até o 15).
-  **Pergunta aberta (pendente, revisão C18): tempo até o nível 15.** Padrão de rascunho: ~6 h.
-  Se mudar, os tempos por capítulo escalam na mesma proporção; a fração de XP de missões (0,5)
-  não muda.
+  **Decidido (Leonardo, 2026-12-03; V19):** tempo até o nível 15 fixado em **~6 h** (revisão
+  C18). Os tempos por capítulo acima valem como estão; a fração de XP de missões (0,5) não muda.
 - **Limiar de sonho:** fragmento `i` (1..6) exige `Exposição ≥ 15 + 10 × i` *(provisório)*:
   25, 35, 45, 55, 65, 75.
 

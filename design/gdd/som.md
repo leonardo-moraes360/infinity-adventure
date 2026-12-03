@@ -1,6 +1,6 @@
 ---
 title: Som, música e ambiência
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 owner: audio-director
 fontes: src/autoload/sfx.gd, assets/audio/README.md, assets/audio/sfx_manifest.json, tools/audio/sfx.py, tools/audio/musica.py, docs/design/sistemas-de-personagem.md (D21–D25), docs/design/regiao-inicial.md §0, docs/arte/GUIA_DE_ESTILO.md, design/gdd/cenario-e-mapa.md §3.7/§4.4 (clima), design/gdd/bestiario-e-ecologia.md §3.6/§3.8, decisões de visão V2, V3, V5, V6, V9, V11, V12 (Leonardo, 2026-12-03)
@@ -255,6 +255,6 @@ Novos na rodada 2 (faixa segura → o que afeta):
 - **P1** ~~Quanto de guerra~~ **Decidido (Leonardo, 2026-12-03, V2):** gradiente; vila remendada com sucata, leste com metal/trincheira/caixa de marcha (§3.1).
 - **P2** ~~Graça × Carga~~ **Decidido (Leonardo, 2026-12-03, V3):** Graça limpa, Carga suja, em tudo (§3.6).
 - **P3** ~~Silêncios~~ **Decidido (Leonardo, 2026-12-03, V11):** uma volta e 1–2,5 min de silêncio; contínua em combate (§3.2).
-- **P4 (gosto, nova)** Quão cartum é o som do golpe (V9)? (a) exagero só com materiais do mundo, whoosh +3 dB *(padrão, recomendada)*; (b) exagero forte (+6 dB, antecipação longa, quase Foley de desenho); (c) contido, como na rodada 1. Sons de brinquedo ficam fora em qualquer opção.
-- **P5 — Decidido (Leonardo, 2026-12-03):** a execução de um rendido soa aguda e alta, seguida de um silêncio sepulcral (§3.5).
-- **Pendentes de outras áreas (padrão de rascunho até confirmação):** armas de fogo raras, só de oficiais/front, o jogador não usa — o som prevê só `tiro_distante` como evento solto do leste, sem id de arma do jogador; Marta (raposas + lobo solitário) usa os ids de fauna existentes; tempo até o nível 15 (~6 h) não afeta este GDD. V8 (cura da Queima) segue D22: `queima_zumbido` e `exposicao_tratar` não mudam.
+- **P4. Quão cartum é o som do golpe (V9).** **Decidido (Leonardo, 2026-12-03; V29):** exagero moderado, só com materiais do mundo, whoosh +3 dB. Sons de brinquedo ficam fora.
+- **P5 — Decidido (Leonardo, 2026-12-03; V23):** a execução de um rendido soa aguda e alta, seguida de um silêncio sepulcral (§3.5).
+- **Decididas em outras áreas (Leonardo, 2026-12-03; V8, V19, V20, V21):** armas de fogo raras, só de oficiais/front, o jogador não usa — o som prevê só `tiro_distante` como evento solto do leste, sem id de arma do jogador; Marta (raposas + lobo solitário) usa os ids de fauna existentes; tempo até o nível 15 (~6 h) não afeta este GDD. V8 (cura da Queima) segue D22: `queima_zumbido` e `exposicao_tratar` não mudam.

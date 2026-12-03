@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 owner: narrative-director
 fontes: docs/design/sistemas-de-personagem.md D23–D26; docs/design/regiao-inicial.md §0.4, §4, §6; design/gdd/historia-e-progressao.md
@@ -178,9 +178,9 @@ um javali com isca), a colmeia (`matar` urso em `onde`). As 5 atuais entram como
 "Ervas" e "Peixe" no cap. 1; "Galinheiro" muda para raposas e um lobo solitário da Orla;
 "Rastros do Cinzento" vira o início do cap. 2.
 
-**Pergunta aberta (pendente, revisão C20, emenda de D26):** o "Galinheiro" da Marta (D26
-aprovado: 3 lobos). Padrão de rascunho: **raposas + 1 lobo solitário** nascido como alvo de passo
-na Orla (nível 3). Vira emenda de D26 quando o Leonardo confirmar.
+**Decidido (Leonardo, 2026-12-03; V21; emenda de D26, revisão C20):** o "Galinheiro" da Marta
+deixa de pedir os 3 lobos do D26 original e passa a pedir **raposas + 1 lobo solitário** nascido
+como alvo de passo na Orla (nível 3; exceção de missão registrada em `bestiario-e-ecologia.md`).
 
 ### 3.9 Rendição de povos: poupar ou executar
 

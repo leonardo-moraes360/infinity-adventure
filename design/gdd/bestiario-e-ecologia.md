@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 owner: world-builder
 fontes: roteiro Magicless v2.3 §1.2–1.7; docs/design/regiao-inicial.md §0; sistemas-de-personagem.md D17, D23–D25
@@ -293,7 +293,7 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - **P1. Tom dos Marcados.** **Decidido (Leonardo, 2026-12-03):** estranhos e tristes, doentes sem ódio (§3.4).
 - **P2. A quem os autômatos atacam.** **Decidido (Leonardo, 2026-12-03):** primeiro quem tem Graça; justificativa no mundo e regra de alvo em §3.6. O nome do inimigo do front fica com o narrative-director.
 - **P3. Derrota de humanoides dos povos.** **Decidido (Leonardo, 2026-12-03):** rendição, e o jogador escolhe poupar ou executar, com reputação (§3.8).
-- **P4. O selo de passe pode ser achado?** (a) não: é só lore descoberta em documentos *(recomendada para o slice)*; (b) um selo raro (Relíquia) que faz os autômatos ignorarem quem tem Graça por um tempo; (c) uma missão do Ato 2 que recupera a tabela de selos. Para o game-designer e o narrative-director.
-- **P5. Executar diante de testemunha da vila.** (a) a vila só reage com testemunha a 15 tiles *(recomendada)*; (b) a vila sempre sabe (boato); (c) a vila nunca reage, só o povo.
-- **Pergunta aberta (revisão C20, emenda de D26).** Não há lobo na zona 2. Se o Leonardo aprovar a emenda da missão da Marta (raposas na Orla + 1 lobo solitário), este GDD registra esse lobo como exceção de missão (nível 3). **Padrão do rascunho (pendente):** raposas + 1 lobo solitário; até a confirmação, nada muda na tabela.
-- **Pergunta aberta (revisão C9 / V8, cura da Queima).** A resposta da rodada 1 foi ambígua: **D22 fica valendo por padrão** até confirmação. O musgo-de-veio (§3.10) "tira 3 de Exposição" contra a regra de classes/itens; a recomendação continua: virar ingrediente do unguento de resina.
+- **P4. O selo de passe pode ser achado?** **Decidido (Leonardo, 2026-12-03; V26):** não. O selo de passe é só lore, descoberto em documentos; nenhum item, Relíquia ou missão muda a regra de alvo dos autômatos (§3.6).
+- **P5. Executar diante de testemunha da vila.** **Decidido (Leonardo, 2026-12-03; V23):** a vila só reage se houver NPC da vila a até 15 tiles (como §3.8); sem testemunha, só a reputação com o povo muda. O som da execução (aguda e alta, depois silêncio sepulcral) está em `som.md` §3.5.
+- **Marta (revisão C20, emenda de D26).** **Decidido (Leonardo, 2026-12-03; V21):** a missão da Marta pede raposas na Orla + 1 lobo solitário. Este GDD registra esse lobo como **exceção de missão** (nível 3, Orla): nasce só como alvo de passo de `missoes.md` §3.8, não entra na `SpawnTable` da zona 2, que continua sem lobo.
+- **Cura da Queima (revisão C9).** **Decidido (Leonardo, 2026-12-03; V8):** D22 continua valendo sem mudança. O ajuste do musgo-de-veio (§3.10, "tira 3 de Exposição" contra a regra de classes/itens; recomendação: virar ingrediente do unguento de resina) não foi coberto por V8 e segue para o próximo lote.

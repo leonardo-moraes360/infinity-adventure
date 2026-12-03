@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 system: classes
 depends-on: docs/design/sistemas-de-personagem.md (D5, D6, D15, D21, D22, D24), design/gdd/habilidades-e-efeitos.md

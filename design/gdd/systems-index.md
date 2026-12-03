@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 ---
 
@@ -113,7 +113,7 @@ Hipóteses *(provisório)*: 1 abate a cada 40 s (90/h); mistura da zona 3 (`spaw
 | S | float | ≥ 0 | ouro gasto por hora |
 | R | float | −∞ a 1 | fração do ouro que fica (negativo = empobrece) |
 
-Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em ~6 h até o nível 15 (padrão de rascunho; pergunta pendente) o jogador junta ≈ 1 900–2 100 de ouro sem ter onde gastar. Ouro não tem preço porque nada tem preço. Mesmo quadro nas poções: ≈ 23 caem por hora (lobo 35%, animais 20%) contra um uso bem menor.
+Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em ~6 h até o nível 15 (**Decidido (Leonardo, 2026-12-03; V19)**) o jogador junta ≈ 1 900–2 100 de ouro sem ter onde gastar. Ouro não tem preço porque nada tem preço. Mesmo quadro nas poções: ≈ 23 caem por hora (lobo 35%, animais 20%) contra um uso bem menor.
 
 **Alvo proposto:** R entre **0,25 e 0,45** do nível 1 ao 15, com o ouro restante indo para compras que mudam o jogo (tier 1 melhor, circuitos montados, bolsas).
 
@@ -154,13 +154,13 @@ Fica **acima** do alvo 0,25–0,45. Para fechar falta ≈ 70–100/h de sumidour
 
 ## 6. Status da rodada 2 (2026-12-03)
 
-Decisões de visão V1–V18 do Leonardo aplicadas nos GDDs donos. D1–D26 mantidas; V8 (cura da Queima) segue aberta com D22 como padrão.
+Decisões de visão V1–V31 do Leonardo aplicadas nos GDDs donos. D1–D25 mantidas; D26 com a emenda de V21 (Marta).
 
-| Pendente | Padrão do rascunho | Onde |
+| Antes pendente | Decidido (Leonardo, 2026-12-03) | Onde |
 |---|---|---|
-| Tempo até o nível 15 | ~6 h | historia-e-progressao; este índice §4.2 |
-| Armas de fogo | raras, só oficiais/front; jogador não usa | itens §3.1 |
-| Marta | raposas + lobo solitário | bestiario-e-ecologia |
-| Cura da Queima (V8) | manter D22 | classes, bestiario-e-ecologia |
+| Tempo até o nível 15 | V19: ~6 h | historia-e-progressao; este índice §4.2 |
+| Armas de fogo | V20: raras, só oficiais/front; jogador não usa ("Baioneta" = lâmina de fuzil de oficial) | itens §3.1 |
+| Marta | V21: raposas + lobo solitário (emenda de D26) | missoes §3.8, bestiario-e-ecologia |
+| Cura da Queima | V8: manter D22 | classes, bestiario-e-ecologia |
 
 Neste índice: conta de fontes de ouro refeita sem os 50/h antigos (§4.3); loja do Otávio (V18), venda só de materiais e tributo de poupados (V5) entraram na tabela de fluxos; sistema 15 renomeado para "feitios".

@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 system: Itens (armas, armaduras, consumíveis, materiais, circuitos, raridade, feitios, qualidade de artesão)
 depends_on: D3, D4, D13, D15, D16, D24, D25 (docs/design/sistemas-de-personagem.md)
@@ -41,7 +41,7 @@ Todo equipamento tem **procedência**, que define o vocabulário do nome e o pes
 
 Regras: no texto do mundo, peças da Academia dizem "Graça"; peças de oficina e circuitos dizem "Corrente". Nenhum nome usa "arcano" (reservado às entidades). **Decidido (Leonardo, 2026-12-03, V16):** itens têm nome sóbrio pela procedência ("Machado de sapa"), como na tabela acima; o mundo entra na descrição do tooltip, não no nome. Skills mantêm os nomes de D5 (fora deste GDD).
 
-**Pergunta aberta (revisão 5.2, armas de fogo; padrão até o Leonardo confirmar):** armas de fogo são raras, só de oficiais e do front, e o jogador não as usa. Com esse padrão, "Baioneta" fica: é a lâmina avulsa de um fuzil de oficial, montada em cabo de trincheira (a descrição diz isso). Se o canon cortar o fuzil, o nome muda aqui e na Relíquia de 3.7.
+**Decidido (Leonardo, 2026-12-03; V20; revisão 5.2, armas de fogo):** armas de fogo são raras, só de oficiais e do front, e o jogador não as usa. "Baioneta" fica: é a lâmina avulsa de um fuzil de oficial, montada em cabo de trincheira (a descrição diz isso), aqui e na Relíquia de 3.7. Nenhum item jogável dispara.
 
 **Vocabulário (revisão N1, N5):** "Marcados" é termo do bestiário (bichos tocados pela Corrente). Por isso a raridade usa **Simples/Notável** (não Comum/Marcado) e os bônus de item se chamam **feitios** (não marcas); "Comum" fica só para o grau de artesão (D13). Nomes provisórios; os finais entram nas perguntas "nomes" e "raridade" já enviadas.
 
@@ -184,7 +184,7 @@ Estados pelo percentual de durabilidade: Novo (≥80%), Gasto (40–79%), Avaria
 | **Poupar** | **tributo**: 1 material do povo garantido + ouro, valor esperado τ × o do drop do corpo (4.8); sem equipamento | na hora, entregue pelo rendido |
 
 - O baú do acampamento (espólio de lugar, bestiário P3) existe nas duas escolhas e não muda.
-- Padrão τ = 0,8: matar rende um pouco mais **agora**; poupar rende reputação. A diferença é pequena de propósito, para que a escolha seja de quem o jogador quer ser, não de cálculo. Ver pergunta de gosto G1.
+- Padrão τ = 0,8: matar rende um pouco mais **agora**; poupar rende reputação. A diferença é pequena de propósito, para que a escolha seja de quem o jogador quer ser, não de cálculo. Decidido em G1 (V22).
 - Relíquia só cai do corpo (matar) ou de missão; tributo nunca tem Relíquia.
 
 ### 3.14 Proteção contra clima (V12)
@@ -387,7 +387,7 @@ Todos ficam em dados (`Items`/recurso externo), não no código.
 
 ## Perguntas abertas (rodada 2)
 
-- **G1 (gosto, V5): poupar ou matar rende mais?** (a) matar rende um pouco mais agora, τ = 0,8 *(padrão)*; (b) paridade, τ = 1,0, a escolha é só moral e de reputação; (c) poupar rende mais, τ = 1,2, misericórdia premiada. Recomendação: (a), porque uma tentação pequena dá peso à escolha sem virar conta.
-- **G2 (gosto, V12): capa é peça de corpo ou slot próprio?** (a) Capa encerada ocupa o corpo e troca defesa por proteção *(padrão)*; (b) slot novo "capa", que soma com qualquer armadura (mais arte de camada e menos decisão). Recomendação: (a).
-- Armas de fogo: ver 3.1 (padrão do rascunho até o Leonardo confirmar).
+- **G1. Poupar ou matar rende mais?** **Decidido (Leonardo, 2026-12-03; V22):** matar rende um pouco mais agora (tributo do poupado τ = 0,8) e dá Vila +5 (`npcs.md` §4); poupar dá reputação com o povo.
+- **G2. Capa é peça de corpo ou slot próprio?** **Decidido (Leonardo, 2026-12-03; V30):** a Capa encerada é peça de corpo e troca defesa por proteção; não há slot "capa".
+- Armas de fogo: **Decidido (Leonardo, 2026-12-03; V20)**, ver 3.1.
 - Corte de materiais para o slice (revisão C13): ver 3.8.

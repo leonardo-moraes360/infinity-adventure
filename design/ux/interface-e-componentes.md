@@ -1,6 +1,6 @@
 ---
 title: Interface e componentes comuns
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 owner: ux-designer
 scope: HUD, janelas (inventário, skills, conserto, criação, login), minimapa, rastreador, nameplates, texto flutuante, tooltips, balão de fala e caixa de diálogo com NPC, cartão de rendição, indicador de clima; biblioteca de componentes
@@ -315,5 +315,5 @@ Todos em `UiKit`/`ui_tokens`: as cores, tamanhos, espaços e tempos de 3.1; F1 (
 - **P3. Fala de NPC.** **Decidido (Leonardo, 2026-12-03, V15):** os dois, balão para fala solta e caixa de papel com retrato para serviço/missão (3.3, F8, F9).
 - **P4. Raridade.** **Decidido (Leonardo, 2026-12-03, V17):** tons apagados, só a Relíquia em vermelho (3.1; substitui a saída de C32).
 - **P5. Animação da UI.** **Decidido (Leonardo, 2026-12-03, V9):** expressiva, estilo cartum, com regras de leitura (3.1).
-- **P6. Registro de falas.** (a) tecla própria agora, vira aba do chat depois *(recomendado)*; (b) só existe quando houver chat; (c) só falas dirigidas ao jogador.
+- **P6. Registro de falas.** **Decidido (Leonardo, 2026-12-03; V31):** tecla própria agora; vira aba do chat quando o chat existir.
 - **P7. Matar segurado.** (a) segurar 0,8 s *(recomendado: impede o acidente, mantém o peso da escolha)*; (b) toque + confirmação "Tem certeza?"; (c) toque simples.

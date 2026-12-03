@@ -1,6 +1,6 @@
 ---
 title: Cenário e mapa — leitura, variação, marcas da guerra, relevo, dia/noite e clima
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 owner: level-designer
 base: docs/design/regiao-inicial.md (escala e layout macro NÃO reabertos)

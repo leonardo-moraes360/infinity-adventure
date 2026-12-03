@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 owner: art-director
 system: Personagens e animação (apresentação)
@@ -256,5 +256,5 @@ Num recurso de perfil por classe/espécie (`assets/data/motion_profiles` *(provi
 
 - **P1. Intensidade do movimento.** **Decidido (Leonardo, 2026-12-03, V9):** expressivo, estilo cartum. Aplicado em §2, §3.1, §3.2, §3.4, §4, §7 e §8.
 - **P2. Graça × sem Graça no corpo.** **Decidido (Leonardo, 2026-12-03, V3):** postura e ritmo diferentes, sem luz contínua (§3.5).
-- **P3. Idle com gestos (revisar à luz de V9).** Com a animação cartum, o idle de só respiração fica mais pobre que o resto. Opções: **micro-gestos do motor agora (troca de peso por cisalhamento, ajeitar o capote por follow-through) e gestos de 4–6 quadros por classe na fase 2 (padrão recomendado)** · gestos por classe já na próxima rodada de arte (custo alto, §3.4) · nunca, idle mínimo.
-- **P4. Quadros de dano e de morte.** O motor cobre ambos (§3.2), mas a queda sem quadros é só achatar e dissolver. Opções: **"tranco" e "tomba/caído" no lobo já no slice, no jogador na fase C (padrão recomendado: o lobo é quem mais morre na tela e custa 24 quadros)** · os dois já no slice (≈ 288 quadros de corpo do jogador mais camadas) · só motor até o fim da fase C.
+- **P3. Idle com gestos.** **Decidido (Leonardo, 2026-12-03; V28):** micro-gestos do motor agora (troca de peso por cisalhamento, ajeitar o capote por follow-through); gestos de 4–6 quadros por classe ficam para depois (fase 2).
+- **P4. Quadros de dano e de morte.** **Decidido (Leonardo, 2026-12-03; V27):** quadros novos de "tranco" e "tomba/caído" só do lobo agora (24 quadros, no slice); o jogador fica com dano e morte pelo motor (§3.2).

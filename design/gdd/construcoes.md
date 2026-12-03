@@ -1,6 +1,6 @@
 ---
 title: Construções — arquitetura de Pedravale e do mundo, e estruturas de acampamento (D12)
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 owner: level-designer
 base: docs/design/regiao-inicial.md (layout), docs/design/sistemas-de-personagem.md D12/D20 (não reabertos)

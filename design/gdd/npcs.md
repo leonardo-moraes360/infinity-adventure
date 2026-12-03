@@ -1,5 +1,5 @@
 ---
-status: rascunho (brainstorm rodada 2)
+status: em revisão (decisões de visão fechadas, 2026-12-03)
 date: 2026-12-03
 owner: narrative-director
 fontes: docs/design/regiao-inicial.md §0.1, §0.4–0.5, §4; docs/design/sistemas-de-personagem.md D21–D26; roteiro Magicless v2.3 §1.1, §1.4.3, §1.7, §4 (Abertura: "a periferia também não o acolhe")
