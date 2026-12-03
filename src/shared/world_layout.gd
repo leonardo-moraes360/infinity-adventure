@@ -220,3 +220,83 @@ static func _free(pos: Vector3, radius: float, from_h: float) -> bool:
 		if not is_walkable(p) or absf(height_at(p) - from_h) > MAX_STEP + radius:
 			return false
 	return true
+
+
+# --- Navegação dos bichos -----------------------------------------------------
+
+const _NEIGHBORS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+
+static func _tile_of(pos: Vector3) -> Vector2i:
+	return Vector2i(floori(pos.x), floori(pos.z))
+
+
+static func _tile_free(t: Vector2i) -> bool:
+	return is_walkable(Vector3(t.x + 0.5, 0.0, t.y + 0.5))
+
+
+## Caminho em tiles (4 vizinhos, sem atravessar bloqueios nem paredões) do tile de
+## `from` ao de `to`, incluindo os dois. Vazio se não houver caminho com até
+## `max_len` passos.
+static func find_path(from: Vector3, to: Vector3, max_len: int = 24) -> Array[Vector2i]:
+	var start: Vector2i = _tile_of(from)
+	var goal: Vector2i = _tile_of(to)
+	var none: Array[Vector2i] = []
+	if start == goal:
+		var same: Array[Vector2i] = [start]
+		return same
+	if not _tile_free(goal):
+		return none
+	var came: Dictionary = {start: start}
+	var frontier: Array[Vector2i] = [start]
+	for _step: int in max_len:
+		var next_frontier: Array[Vector2i] = []
+		for t: Vector2i in frontier:
+			for d: Vector2i in _NEIGHBORS:
+				var n: Vector2i = t + d
+				if came.has(n) or not _tile_free(n) or not can_step(t, n):
+					continue
+				came[n] = t
+				if n == goal:
+					var path: Array[Vector2i] = [n]
+					while path[0] != start:
+						path.push_front(came[path[0]])
+					return path
+				next_frontier.append(n)
+		if next_frontier.is_empty():
+			break
+		frontier = next_frontier
+	return none
+
+
+## Dá para ir de `from` a `to` em linha reta (com `slide`) sem ser barrado?
+static func clear_line(from: Vector3, to: Vector3, radius: float = 0.25) -> bool:
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	var dist: float = flat.length()
+	if dist < 0.001:
+		return true
+	var steps: int = ceili(dist / 0.2)
+	var step: Vector3 = flat / steps
+	var pos: Vector3 = from
+	for _i: int in steps:
+		var next: Vector3 = slide(pos, step, radius)
+		if absf(next.x - pos.x - step.x) > 0.001 or absf(next.z - pos.z - step.z) > 0.001:
+			return false
+		pos = next
+	return true
+
+
+## Próximo ponto para um bicho em `from` chegar a `to` andando (contorna paredões
+## pela escada). null se `to` não for alcançável em até `max_len` tiles.
+static func next_waypoint(from: Vector3, to: Vector3, max_len: int = 24, radius: float = 0.25) -> Variant:
+	var path: Array[Vector2i] = find_path(from, to, max_len)
+	if path.is_empty():
+		return null
+	if path.size() == 1 or clear_line(from, to, radius):
+		return to
+	# o ponto mais adiante do caminho que se alcança em linha reta
+	for i: int in range(mini(path.size() - 1, 4), 0, -1):
+		var c: Vector3 = cell_center(path[i].x, path[i].y)
+		if clear_line(from, c, radius):
+			return c
+	return cell_center(path[1].x, path[1].y)

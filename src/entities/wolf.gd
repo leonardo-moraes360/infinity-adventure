@@ -12,6 +12,16 @@ const LEASH_RADIUS: float = 10.0
 const CHASE_SPEED: float = 2.6
 const WANDER_SPEED: float = 1.1
 const RESPAWN_TIME: float = 15.0
+## Só percebe quem consegue alcançar andando em até tantos tiles (o paredão entre a
+## mata e a vila esconde quem está embaixo).
+const AGGRO_PATH: int = 8
+## Desiste da perseguição se o caminho passar disso.
+const CHASE_PATH: int = 16
+## Tempo barrado sem sair do lugar até desistir do alvo.
+const GIVE_UP_TIME: float = 1.0
+## Depois de desistir, ignora jogadores por esse tempo.
+const IGNORE_TIME: float = 3.0
+const RADIUS: float = 0.3
 const POTION_DROP_CHANCE: float = 0.35
 ## Tags dos placeholders antigos (só de lado, olhando à direita).
 const LEGACY_ANIMS: Dictionary = {"andar": "walk", "atacar": "attack"}
@@ -31,6 +41,8 @@ var _respawn_left: float = 0.0
 var _wander_target: Vector3 = Vector3.ZERO
 var _wander_wait: float = 0.0
 var _target: Player
+var _blocked_for: float = 0.0
+var _ignore_left: float = 0.0
 var _sprite: AnimatedSprite3D
 var _bar: Node3D
 var _bar_fill: MeshInstance3D
@@ -95,13 +107,14 @@ func _server_tick(delta: float) -> void:
 			position = home
 			_wander_target = home
 		return
+	_ignore_left = maxf(0.0, _ignore_left - delta)
 	_pick_target()
 	aggro = _target != null
 	if _target:
 		var to_target: Vector3 = _target.position - position
 		to_target.y = 0
 		if to_target.length() > ATTACK_RANGE:
-			_move(to_target.normalized() * CHASE_SPEED * delta)
+			_chase(delta)
 		else:
 			moving = false
 			facing = Dir8.from_world(to_target)
@@ -116,16 +129,43 @@ func _server_tick(delta: float) -> void:
 func _pick_target() -> void:
 	if _target and (not is_instance_valid(_target) or _target.stats.is_dead() or _target.position.distance_to(home) > LEASH_RADIUS):
 		_target = null
-	if _target:
+	if _target or _ignore_left > 0.0:
 		return
 	var best: float = AGGRO_RADIUS
 	for p: Player in get_tree().get_nodes_in_group("players"):
 		if p.stats == null or p.stats.is_dead():
 			continue
 		var d: float = p.position.distance_to(position)
-		if d < best and p.position.distance_to(home) <= LEASH_RADIUS:
+		if d < best and p.position.distance_to(home) <= LEASH_RADIUS \
+				and not WorldLayout.find_path(position, p.position, AGGRO_PATH).is_empty():
 			best = d
 			_target = p
+
+
+## Persegue pelo caminho (desce pela escada em vez de forçar o paredão). Se não há
+## caminho ou fica barrado, desiste em vez de andar no lugar.
+func _chase(delta: float) -> void:
+	var goal: Variant = WorldLayout.next_waypoint(position, _target.position, CHASE_PATH, RADIUS)
+	if goal == null:
+		_give_up()
+		return
+	var to_goal: Vector3 = (goal as Vector3) - position
+	to_goal.y = 0
+	if _move(to_goal.normalized() * minf(CHASE_SPEED * delta, to_goal.length())):
+		_blocked_for = 0.0
+	else:
+		_blocked_for += delta
+		if _blocked_for >= GIVE_UP_TIME:
+			_give_up()
+
+
+func _give_up() -> void:
+	_target = null
+	aggro = false
+	moving = false
+	_blocked_for = 0.0
+	_ignore_left = IGNORE_TIME
+	_wander_target = position
 
 
 func _wander(delta: float) -> void:
@@ -138,17 +178,23 @@ func _wander(delta: float) -> void:
 			_wander_wait = randf_range(2.0, 4.5)
 			_wander_target = home + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))
 		return
-	var before: Vector3 = position
-	_move(to.normalized() * minf(WANDER_SPEED * delta, to.length()))
-	if position.is_equal_approx(before):
+	if not _move(to.normalized() * minf(WANDER_SPEED * delta, to.length())):
 		_wander_target = position  # bloqueado: escolhe outro destino depois
 
 
-func _move(motion: Vector3) -> void:
-	position = WorldLayout.slide(position, motion, 0.3)
+## Move com colisão. Vira para onde de fato andou (deslizando na parede, olha para o
+## lado do deslize). Retorna false se ficou barrado (andou menos da metade): aí fica
+## parado em vez de andar no lugar.
+func _move(motion: Vector3) -> bool:
+	var result: Vector3 = WorldLayout.slide(position, motion, RADIUS)
+	var moved := Vector3(result.x - position.x, 0.0, result.z - position.z)
+	if moved.length() < Vector2(motion.x, motion.z).length() * 0.5:
+		moving = false
+		return false
+	position = result
 	moving = true
-	if motion.length_squared() > 0.000001:
-		facing = Dir8.from_world(motion)
+	facing = Dir8.from_world(moved)
+	return true
 
 
 # --- Visual (cliente) ---------------------------------------------------------
@@ -193,13 +239,13 @@ func _update_visuals() -> void:
 	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "atacar" if attacking else "andar", facing, LEGACY_ANIMS)
 	var anim: StringName = pick[0]
 	_sprite.flip_h = pick[1]
-	if _sprite.animation != anim:
-		_sprite.play(anim)
+	DirAnim.switch(_sprite, anim)
 	if moving or attacking:
 		if not _sprite.is_playing():
 			_sprite.play(anim)
 	else:
 		_sprite.pause()
+		_sprite.frame = 0  # parado: pose em pé, não congelado no meio do passo
 	if hp < _last_hp:
 		Sfx.play(&"lobo_morte" if hp <= 0 else &"lobo_dano", position)
 		FloatingText.spawn(self, "-%d" % (_last_hp - hp), Color(1, 0.9, 0.4))

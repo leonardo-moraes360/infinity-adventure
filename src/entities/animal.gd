@@ -4,6 +4,17 @@ extends Node3D
 ## Entra no mesmo grupo "targets" do lobo: pode ser atacado e dá XP.
 
 const ART: String = "res://assets/art/animais/%s.png"
+const RADIUS: float = 0.25
+## Agressivo só percebe quem alcança andando em até tantos tiles.
+const AGGRO_PATH: int = 8
+## Desiste da perseguição se o caminho passar disso.
+const CHASE_PATH: int = 16
+## Tempo barrado sem sair do lugar até desistir do alvo.
+const GIVE_UP_TIME: float = 1.0
+## Depois de desistir, não escolhe alvo por esse tempo.
+const IGNORE_TIME: float = 3.0
+## Desvios tentados na fuga quando a direção reta está barrada (graus).
+const FLEE_DETOURS: Array[float] = [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0]
 
 ## Replicados.
 @export var species: String = "coelho"
@@ -28,6 +39,8 @@ var _shadow: Node3D
 var _last_hp: int = -1
 var _last_attack_seq: int = 0
 var _attack_anim_left: float = 0.0
+var _blocked_for: float = 0.0
+var _ignore_left: float = 0.0
 
 
 func _ready() -> void:
@@ -89,6 +102,7 @@ func _server_tick(delta: float) -> void:
 			position = home
 			_wander_target = home
 		return
+	_ignore_left = maxf(0.0, _ignore_left - delta)
 	_forget_target()
 	match int(_def["temperament"]):
 		Fauna.Temperament.FOGE:
@@ -99,8 +113,8 @@ func _server_tick(delta: float) -> void:
 			else:
 				_wander(delta)
 		Fauna.Temperament.AGRESSIVO:
-			if _target == null:
-				_target = _nearest_player(_def["aggro_radius"])
+			if _target == null and _ignore_left <= 0.0:
+				_target = _nearest_player(_def["aggro_radius"], AGGRO_PATH)
 			if _target:
 				_tick_chase(delta)
 			else:
@@ -115,14 +129,17 @@ func _forget_target() -> void:
 		_target = null
 
 
-func _nearest_player(radius: float) -> Node3D:
+## Jogador vivo mais perto dentro de `radius`. Com `path_limit` > 0, só conta quem
+## dá para alcançar andando em até tantos tiles.
+func _nearest_player(radius: float, path_limit: int = 0) -> Node3D:
 	var best: Node3D = null
 	var best_d: float = radius
 	for p: Player in get_tree().get_nodes_in_group("players"):
 		if p.stats == null or p.stats.is_dead():
 			continue
 		var d: float = p.position.distance_to(position)
-		if d < best_d and p.position.distance_to(home) <= Fauna.LEASH_RADIUS:
+		if d < best_d and p.position.distance_to(home) <= Fauna.LEASH_RADIUS \
+				and (path_limit <= 0 or not WorldLayout.find_path(position, p.position, path_limit).is_empty()):
 			best_d = d
 			best = p
 	return best
@@ -140,19 +157,44 @@ func _tick_flee(delta: float) -> void:
 		var to_home: Vector3 = home - position
 		if to_home.length() > Fauna.LEASH_RADIUS * 0.7:
 			dir = (dir + to_home.normalized()).normalized()
+		# Guarda quem assusta: continua fugindo até ficar a 2× o raio de medo. Sem isso
+		# o bicho para e volta a fugir a cada quadro na borda do raio (treme e vira).
+		_target = threat
 		flying = _def.get("voa", false)
-		_move(dir * _def["flee_speed"] * delta, flying)
+		var step: float = _def["flee_speed"] * delta
+		for deg: float in FLEE_DETOURS:
+			if _move(dir.rotated(Vector3.UP, deg_to_rad(deg)) * step, flying):
+				return
 		return
-	_target = null
+	if _target:
+		# acabou de escapar: respira um pouco antes de voltar a passear
+		_target = null
+		_wander_target = position
+		_wander_wait = randf_range(2.0, 4.0)
+	if flying and not _can_land():
+		# pássaro sobre árvore, água ou paredão: segue voando para casa antes de pousar
+		var to_home: Vector3 = home - position
+		to_home.y = 0
+		_move(to_home.normalized() * _def["speed"] * 2.0 * delta, true)
+		return
 	flying = false
 	_wander(delta)
+
+
+func _can_land() -> bool:
+	var h: float = WorldLayout.height_at(position)
+	for off: Vector3 in [Vector3(-RADIUS, 0, -RADIUS), Vector3(RADIUS, 0, -RADIUS), Vector3(-RADIUS, 0, RADIUS), Vector3(RADIUS, 0, RADIUS)]:
+		var p: Vector3 = position + off
+		if not WorldLayout.is_walkable(p) or absf(WorldLayout.height_at(p) - h) > WorldLayout.MAX_STEP:
+			return false
+	return true
 
 
 func _tick_chase(delta: float) -> void:
 	var to_target: Vector3 = _target.position - position
 	to_target.y = 0
 	if to_target.length() > _def["attack_range"]:
-		_move(to_target.normalized() * _def["chase_speed"] * delta)
+		_chase_step(delta)
 		return
 	moving = false
 	facing = Dir8.from_world(to_target)
@@ -171,26 +213,76 @@ func _wander(delta: float) -> void:
 		_wander_wait -= delta
 		if _wander_wait <= 0.0:
 			_wander_wait = randf_range(1.5, 5.0)
-			var r: float = Fauna.WANDER_RADIUS
-			_wander_target = home + Vector3(randf_range(-r, r), 0, randf_range(-r, r))
+			_wander_target = _pick_wander_target()
 		return
-	var before: Vector3 = position
-	_move(to.normalized() * minf(_def["speed"] * delta, to.length()))
-	if position.is_equal_approx(before):
-		_wander_target = position
+	if not _move(to.normalized() * minf(_def["speed"] * delta, to.length())):
+		_wander_target = position  # bloqueado: escolhe outro destino depois
 
 
-func _move(motion: Vector3, fly: bool = false) -> void:
-	if fly:
-		var next: Vector3 = position + motion
-		next.x = clampf(next.x, 0.5, WorldLayout.width() - 0.5)
-		next.z = clampf(next.z, 0.5, WorldLayout.height() - 0.5)
-		position = next
+## Destino de passeio perto de casa. Bicho medroso evita pontos perto de jogador
+## (senão volta direto para quem o assustou e foge de novo, sem parar).
+func _pick_wander_target() -> Vector3:
+	var r: float = Fauna.WANDER_RADIUS
+	var pick: Vector3 = home
+	for _try: int in 6:
+		pick = home + Vector3(randf_range(-r, r), 0, randf_range(-r, r))
+		if int(_def["temperament"]) != Fauna.Temperament.FOGE or not _player_near(pick, _def["fear_radius"] * 1.5):
+			return pick
+	return position  # tudo perto de alguém: fica onde está
+
+
+func _player_near(at: Vector3, radius: float) -> bool:
+	for p: Player in get_tree().get_nodes_in_group("players"):
+		if p.stats != null and not p.stats.is_dead() and p.position.distance_to(at) < radius:
+			return true
+	return false
+
+
+## Persegue pelo caminho (contorna paredão pela escada). Sem caminho ou barrado,
+## desiste em vez de andar no lugar.
+func _chase_step(delta: float) -> void:
+	var goal: Variant = WorldLayout.next_waypoint(position, _target.position, CHASE_PATH, RADIUS)
+	if goal == null:
+		_give_up()
+		return
+	var to_goal: Vector3 = (goal as Vector3) - position
+	to_goal.y = 0
+	if _move(to_goal.normalized() * minf(_def["chase_speed"] * delta, to_goal.length())):
+		_blocked_for = 0.0
 	else:
-		position = WorldLayout.slide(position, motion, 0.25)
+		_blocked_for += delta
+		if _blocked_for >= GIVE_UP_TIME:
+			_give_up()
+
+
+func _give_up() -> void:
+	_target = null
+	moving = false
+	_blocked_for = 0.0
+	_ignore_left = IGNORE_TIME
+	_wander_target = position
+
+
+## Move com colisão (voando, só limita à borda do mapa). Vira para onde de fato andou.
+## Retorna false se ficou barrado (andou menos da metade): aí fica parado em vez de
+## andar no lugar.
+func _move(motion: Vector3, fly: bool = false) -> bool:
+	var result: Vector3
+	if fly:
+		result = position + motion
+		result.x = clampf(result.x, 0.5, WorldLayout.width() - 0.5)
+		result.z = clampf(result.z, 0.5, WorldLayout.height() - 0.5)
+		result.y = WorldLayout.height_at(result)
+	else:
+		result = WorldLayout.slide(position, motion, RADIUS)
+	var moved := Vector3(result.x - position.x, 0.0, result.z - position.z)
+	if moved.length() < Vector2(motion.x, motion.z).length() * 0.5:
+		moving = false
+		return false
+	position = result
 	moving = true
-	if motion.length_squared() > 0.000001:
-		facing = Dir8.from_world(motion)
+	facing = Dir8.from_world(moved)
+	return true
 
 
 # --- Visual (cliente) ---------------------------------------------------------
@@ -224,8 +316,7 @@ func _update_visuals() -> void:
 		action = "voar"
 	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, action, facing, {})
 	var anim: StringName = pick[0]
-	if _sprite.animation != anim:
-		_sprite.play(anim)
+	DirAnim.switch(_sprite, anim)
 	if moving or flying or _attack_anim_left > 0.0:
 		if not _sprite.is_playing():
 			_sprite.play(anim)
