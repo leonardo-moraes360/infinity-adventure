@@ -99,16 +99,46 @@ descartadas e as implicações para o servidor autoritativo.
 
 ### D8. Slots rápidos: letras para skills, números para troca rápida (aprovado em 2026-12-02)
 
-- Letras próximas do WASD lançam skills; números 1 a 0 para troca rápida (consumíveis e
-  equipamento, a confirmar). Preenchidos arrastando do livro de skills ou do inventário.
+- Skills em Q, E, R, F, e Shift + a mesma tecla para mais 4. Números 1 a 0 para consumíveis e
+  troca do conjunto de arma. Preenchidos arrastando do livro de skills ou do inventário.
+- Interação com NPCs sai do E e passa para clique no NPC ou tecla G.
 - O slot só guarda uma referência; o servidor valida posse, recarga e recurso ao usar.
 
 ### D9. Peso (aprovado em 2026-12-02)
 
 - Até 100%: normal. De 100% a 120%: mais lento e sem regenerar estamina. Acima de 120%: travado
-  no lugar até largar itens.
+  no lugar até largar itens. Pegar um item pode levar acima de 120% (o jogador fica travado).
+
+### D10. Ofícios por uso, com especialização (aprovado em 2026-12-02)
+
+- Cada ação dá XP no ofício (nível 1 a 100). Coleta e pesca são livres; só 2 ofícios de
+  produção (forja, alquimia, construção) passam do nível 50.
+- Especializações específicas dentro de cada ofício (detalhe na rodada 4).
+- Implicação: o servidor guarda XP por ofício e valida o limite ao ganhar XP.
+
+### D11. Pontos de coleta e pesca compartilhados (aprovado em 2026-12-02)
+
+- Cada ponto tem algumas cargas e renasce após um tempo. O servidor exige ferramenta,
+  distância e tempo de ação (canalização interrompida por movimento ou dano), o que também
+  dificulta bots.
+
+### D12. Construção: estruturas de acampamento (aprovado em 2026-12-02)
+
+- Fogueira, bancada, baú etc. em qualquer lugar permitido, temporárias. Casa própria e
+  construção permanente ficam fora por ora.
+- Implicação: o servidor valida o local (fora da vila, sem sobreposição) e limita quantas
+  estruturas por jogador; o baú de acampamento some com o conteúdo devolvido ao dono ou
+  dropado (a definir).
+
+### D13. Itens feitos por ofício com qualidade variável (aprovado em 2026-12-02)
+
+- Qualidade de comum a obra-prima, conforme o nível do ofício e os materiais; o item leva o
+  nome do artesão. A rolagem é feita no servidor.
+
+### D14. Livros de skill especial negociáveis (aprovado em 2026-12-02)
+
+- O livro é um item negociável; ao ser lido, é consumido e a skill fica presa ao personagem.
 
 ## Em aberto
 
-- Rodada 3: ofícios (coleta, pesca, alquimia, forja, construção).
 - Rodada 4: armas, armaduras, pets, customização (cabelo, pele, cores).
