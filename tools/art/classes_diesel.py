@@ -11,7 +11,8 @@ Com Graça (mana): medieval ornamentado com corte de sobrecasaca de oficial do s
     gaiola de latão em volta de um cristal da Corrente.
   - Curador: jaleco de campanha creme, avental de couro, braçadeira com a folha; bastão
     com lanterna de cristal verde.
-  - Invocador: manto roxo escuro com capuz, correntes de latão; livro acorrentado e orbe.
+  - Invocador: ocultista de dólmã roxo justo, mozeta debruada, cauda curta, meia-máscara de
+    porcelana; livro acorrentado no quadril e orbe com anel de latão na mão (sem roupão).
 
 Interface: montar(b, classe, sexo, pose) -> (Manequim, mão esquerda livre para o cinto?).
 """
@@ -198,29 +199,53 @@ def curador(b, sexo, pose):
 # --- Invocador --------------------------------------------------------------------------
 
 def invocador(b, sexo, pose):
-	c = P.Manequim(b, sexo, pose, {"tronco": "roxo_escuro", "manto_longo": True, "cinto": "latao", "braco": "roxo_escuro",
-		"manga_larga": True, "mao": "preto_feltro"})
+	"""Ocultista da Corrente dos sonhos: dólmã justo de gola alta, capinha (mozeta) nos ombros,
+	casaca de cauda curta atrás, meia-máscara de porcelana; livro acorrentado no quadril e
+	orbe na mão esquerda. Sem roupão."""
+	c = P.Manequim(b, sexo, pose, {"tronco": "preto_feltro", "braco": "roxo_escuro", "mao": "preto_feltro",
+		"perna": "preto_feltro", "canela": "preto_feltro", "bota": "preto_feltro", "cano": "preto_feltro",
+		"cinto": "couro_escuro", "pelve": "preto_feltro"})
 	k = c.k
-	b.add("barra", c.T(intersect(round_cone((0, 50.0 * k, 0.2), (0, 4.0 * k, 0.6), 6.1, 7.7), halfspace((0, -1, 0), -9.0 * k),
-		halfspace((0, 1, 0), 6.5 * k))), "latao", "barra", vies=0.05)
-	corrente = union(*(sphere((np.sin(a) * 7.2, (49.0 - np.cos(a) * 3.0) * k, np.cos(a) * 4.8 + 0.4), 0.55) for a in np.linspace(-1.2, 1.2, 9)))
+	# cauda da casaca só atrás, até o joelho
+	topo, baixo = 52.0, 18.0
+	cy, ry = (topo + baixo) / 2 * k, (topo - baixo) / 2 * k + 1.0
+	cauda = intersect(ellipsoid((0, cy, -1.2), (8.6, ry, 6.0)), halfspace((0, 0, -1), 0.6), halfspace((0, -1, 0), -topo * k))
+	cauda = subtract(cauda, ellipsoid((0, cy, -1.2), (7.8, ry - 0.8, 5.2)))
+	b.add("cauda", c.T(cauda), "roxo_escuro", "cauda", textura=lambda Pm: P._dobras(Pm) * 0.6)
+	# mozeta: capinha curta sobre os ombros, debruada de latão
+	abertura = box((0, 62.0 * k, 6.0), (3.0, 9.0, 3.6), 0.5)  # aberta na frente: o dólmã aparece
+	moz = subtract(intersect(ellipsoid((0, 65.4 * k, -0.4), (11.6, 7.4, 7.4)), halfspace((0, 1, 0), 59.6 * k)), abertura)
+	b.add("mozeta", c.T(moz), "roxo_escuro", "mozeta", vies=0.05, textura=lambda Pm: P._dobras(Pm) * 0.5)
+	borda = subtract(intersect(ellipsoid((0, 65.4 * k, -0.4), (11.9, 7.7, 7.7)), halfspace((0, 1, 0), 59.2 * k), halfspace((0, -1, 0), -60.2 * k)),
+		ellipsoid((0, 65.4 * k, -0.4), (9.4, 9.0, 5.6)))
+	for sx in (-3.3, 3.3):
+		borda = union(borda, round_cone((sx, 66.6 * k, 5.6), (sx, 59.8 * k, 6.6), 0.45, 0.45))
+	b.add("debrum", c.T(subtract(borda, box((0, 62.0 * k, 6.0), (2.8, 9.0, 3.6), 0.5))), "latao", "debrum", vies=0.05)
+	b.add("gola_alta", c.T(round_cone((0, 69.0 * k, -0.2), (0, 73.4 * k, -0.2), 3.0, 2.8)), "preto_feltro", "gola_alta")
+	for y in (64.0, 60.0, 56.0, 52.0):  # botões do dólmã, em fila lateral
+		b.add("botao", c.T(sphere((2.6, y * k, 4.9), 0.45)), "latao", "botao_i", vies=0.1)
+	corrente = union(*(sphere((-6.6 + i * 1.15, (49.5 - i * 0.55) * k, 4.2 + np.sin(i * 0.5) * 0.4), 0.5) for i in range(8)))
 	b.add("corrente", c.T(corrente), "latao", "corrente", vies=0.1)
+	# livro acorrentado no quadril direito
+	b.add("livro", c.T(box((-7.9, 41.0 * k, 1.6), (1.2, 3.2, 2.6), 0.3)), "preto_feltro", "livro")
+	b.add("cantos", c.T(union(*(sphere((-8.9, (41.0 + sy * 2.9) * k, 1.6 + sz * 2.3), 0.55) for sy in (-1, 1) for sz in (-1, 1)))), "latao", "cantos", vies=0.1)
+	b.add("selo", c.T(sphere((-9.1, 41.0 * k, 1.6), 0.9)), "cristal_roxo", "selo", vies=0.2)
+	# cabeça: cabelo + meia-máscara de porcelana com olhos escuros
+	(P.cabeca_cabelo_curto if sexo == "m" else P.cabeca_cabelo_longo)(c, "cabelo")
 	b.camada_atual = "cabeca"
-	capuz = intersect(ellipsoid((0, 81.0 * k, -0.6), (5.8, 6.5, 6.1)), halfspace((0, 1, -0.25), 72.0 * k))
-	capuz = subtract(capuz, box((0, 79.0 * k, 5.0), (3.4, 4.4, 3.0)))
-	b.add("capuz", c.T(capuz), "roxo_escuro", "capuz", textura=lambda Pm: P._dobras(Pm) * 0.7)
-	b.add("bico", c.T(round_cone((0, 84.0 * k, -4.4), (0, 79.0 * k, -7.6), 2.0, 0.6)), "roxo_escuro", "capuz")
-	b.add("sombra", c.T(intersect(ellipsoid((0, 80.4 * k, 0.2), (4.4, 5.4, 5.0)), halfspace((0, 1, 0), 81.4 * k))), "preto_feltro", "sombra")
+	masc = intersect(ellipsoid((0, 81.2 * k, 0.7), (4.6, 3.6, 4.7)), halfspace((0, 0, 1), 1.8), halfspace((0, -1, 0), -83.6 * k))
+	b.add("mascara_p", c.T(masc), "creme", "mascara_p", vies=0.1)
+	for s in (1, -1):
+		b.add("olho_m", c.T(ellipsoid((s * 1.9, 80.6 * k, 4.9), (1.0, 0.55, 0.6))), "preto_feltro", "olho_m")
+	b.add("risco", c.T(round_cone((1.9, 82.6 * k, 5.0), (2.2, 78.4 * k, 4.9), 0.22, 0.22)), "cristal_roxo", "risco", vies=0.2)
+	# orbe flutuando acima da mão esquerda aberta
 	b.camada_atual = "arma"
-	i0 = len(b.pecas)
 	ex, ey, ez = c.mao(1)
-	b.add("livro", c.na_mao(1, box((ex + 0.4, ey + 1.0, ez + 3.0), (2.8, 1.1, 3.4), 0.3)), "preto_feltro", "livro")
-	b.add("cantos", c.na_mao(1, union(*(sphere((ex + 0.4 + sx * 2.6, ey + 1.0, ez + 3.0 + sz * 3.2), 0.7) for sx in (-1, 1) for sz in (-1, 1)))), "latao", "cantos", vies=0.1)
-	b.add("paginas", c.na_mao(1, box((ex + 0.4, ey + 2.1, ez + 3.0), (2.5, 0.3, 3.1), 0.1)), "creme", "paginas")
-	b.add("fecho_l", c.na_mao(1, round_cone((ex + 0.4, ey + 1.0, ez - 0.6), (ex + 0.4, ey - 6.0, ez - 1.6), 0.35, 0.35)), "latao", "fecho_l")
+	o = (ex + 0.6, ey + 9.0, ez + 4.0)
+	i0 = len(b.pecas)
+	b.add("orbe", c.na_mao(1, sphere(o, 3.0)), "cristal_roxo", "orbe", vies=0.3)
+	b.add("anel_o", c.na_mao(1, transformed(subtract(ellipsoid(o, (4.8, 0.7, 4.8)), ellipsoid(o, (4.1, 1.2, 4.1))), pivot=o, rot_z=18.0)), "latao", "anel_o", vies=0.1)
 	_segura(b, 1, i0)
-	o = (ex + 3.0, ey + 18.0 + c.up[1] * 0.8, ez + 3.6)
-	b.add("orbe", c.T(sphere(o, 2.6)), "cristal_roxo", "orbe", vies=0.3)
 	b.camada_atual = "corpo"
 	return c, False
 
