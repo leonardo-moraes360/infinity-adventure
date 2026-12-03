@@ -157,6 +157,10 @@ def catalogo(nomes: list[str]) -> list[Item]:
 		itens.append(Item("minimapa_lua", "ui/minimapa_lua.png", [Mm.lua()], canvas_xy=(420, 3500)))
 		itens.append(Item("minimapa_seta", "ui/minimapa_seta.png", Mm.seta(), canvas_xy=(280, 3300), duracao=1000))
 		itens.append(Item("minimapa_icones", "ui/minimapa_icones.png", Mm.icones(), canvas_xy=(560, 3300), duracao=1000))
+	if quer("kit"):
+		import ui_kit as K
+		for nome, fab in K.PECAS.items():
+			itens.append(Item(nome, f"ui/{nome}.png", [fab()], canvas_xy=(list(K.PECAS).index(nome) * 160, 3700)))
 	return itens
 
 
