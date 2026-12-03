@@ -32,11 +32,12 @@ EXTRA = {
 
 
 class Icone:
-	def __init__(self):
-		self.m = np.full((N, N), "", dtype=object)
+	def __init__(self, n=None):
+		self.n = n or N
+		self.m = np.full((self.n, self.n), "", dtype=object)
 
 	def _set(self, x, y, mat):
-		if 0 <= x < N and 0 <= y < N:
+		if 0 <= x < self.n and 0 <= y < self.n:
 			self.m[y, x] = mat
 
 	def linha(self, x0, y0, x1, y1, mat, esp=1.0):
@@ -52,16 +53,16 @@ class Icone:
 
 	def disco(self, cx, cy, rx, mat, ry=None):
 		ry = ry or rx
-		for y in range(N):
-			for x in range(N):
+		for y in range(self.n):
+			for x in range(self.n):
 				if ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1:
 					self._set(x, y, mat)
 		return self
 
 	def poli(self, pts, mat):
 		pts = np.array(pts, float)
-		for y in range(N):
-			for x in range(N):
+		for y in range(self.n):
+			for x in range(self.n):
 				px, py = x + 0.5, y + 0.5
 				dentro = False
 				j = len(pts) - 1
@@ -81,10 +82,10 @@ class Icone:
 
 	def rgba(self):
 		rampas = {**paleta.RAMPAS, **EXTRA}
-		img = np.zeros((N, N, 4), np.uint8)
+		img = np.zeros((self.n, self.n, 4), np.uint8)
 		m = self.m
-		for y in range(N):
-			for x in range(N):
+		for y in range(self.n):
+			for x in range(self.n):
 				mat = m[y, x]
 				if not mat:
 					continue
@@ -94,8 +95,8 @@ class Icone:
 				else:
 					cima = y == 0 or m[y - 1, x] != mat
 					esq = x == 0 or m[y, x - 1] != mat
-					baixo = y == N - 1 or m[y + 1, x] != mat
-					dir_ = x == N - 1 or m[y, x + 1] != mat
+					baixo = y == self.n - 1 or m[y + 1, x] != mat
+					dir_ = x == self.n - 1 or m[y, x + 1] != mat
 					k = 1
 					if cima or esq:
 						k = 0
@@ -108,7 +109,7 @@ class Icone:
 		borda = np.zeros_like(op)
 		for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
 			sh = np.zeros_like(op)
-			sh[max(dy, 0):N + min(dy, 0), max(dx, 0):N + min(dx, 0)] = op[max(-dy, 0):N + min(-dy, 0), max(-dx, 0):N + min(-dx, 0)]
+			sh[max(dy, 0):self.n + min(dy, 0), max(dx, 0):self.n + min(dx, 0)] = op[max(-dy, 0):self.n + min(-dy, 0), max(-dx, 0):self.n + min(-dx, 0)]
 			borda |= sh
 		c = paleta.CONTORNO
 		img[borda & ~op] = (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), 255)

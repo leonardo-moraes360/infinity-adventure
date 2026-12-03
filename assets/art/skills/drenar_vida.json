@@ -1,0 +1,23 @@
+{
+	"frameSize": {
+		"w": 32,
+		"h": 32
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 32,
+			"h": 32,
+			"duration": 140
+		}
+	],
+	"image": "drenar_vida.png",
+	"scale": 1,
+	"size": {
+		"w": 32,
+		"h": 32
+	},
+	"tags": []
+}
