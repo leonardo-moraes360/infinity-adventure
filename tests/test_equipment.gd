@@ -168,3 +168,32 @@ func test_migracao_da_o_kit_a_quem_ja_existia() -> void:
 	var eq_rows: Array = s.load_items(char_id, Store.EQUIPMENT)
 	eq(eq_rows.map(func(r: Dictionary) -> String: return r["def"]), ["arco_curto", "capuz_cacador"])
 	s.close()
+
+
+func test_todo_tipo_de_arma_permitido_tem_camada_e_item() -> void:
+	var types: Dictionary = {}
+	for id: int in GameClasses.WEAPONS:
+		for t: String in GameClasses.WEAPONS[id]:
+			types[t] = true
+	for t: String in types:
+		for sex: String in ["m", "f"]:
+			check(ResourceLoader.exists(Player.LAYER_DIR + "arma/%s_%s.png" % [t, sex]), "camada %s_%s" % [t, sex])
+		var has_item: bool = false
+		for def: String in Items.GEAR:
+			has_item = has_item or Items.gear(def).get("weapon", "") == t
+		check(has_item, "existe item do tipo %s" % t)
+
+
+func test_itens_tem_icone() -> void:
+	var missing: Array = []
+	for def: String in Items.DEFS:
+		if Items.icon(def) == null:
+			missing.append(def)
+	eq(missing, ["ouro"], "só as moedas ainda sem ícone")
+
+
+func test_guerreiro_equipa_machado() -> void:
+	await _start_world()
+	player.stats.class_id = GameClasses.Id.GUERREIRO
+	eq(player.server_equip(_give("machado_ferro")), "")
+	eq(player.state["arma"], "machado")

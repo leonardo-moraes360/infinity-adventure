@@ -255,7 +255,7 @@ func _smoke_check(delta: float) -> void:
 ## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes;
 ## --evolve-demo [--classe-demo=N] sobe ao nível de evolução (e evolui para a classe N);
 ## --inventory-demo abre o inventário com alguns materiais; --loot-demo põe itens no chão;
-## --repair-demo abre o conserto do ferreiro com equipamento gasto.
+## --repair-demo abre o conserto do ferreiro com equipamento gasto; --equip-demo=<item> equipa.
 var _shot_setup: bool = false
 
 
@@ -300,6 +300,11 @@ func _screenshot_check(delta: float) -> void:
 				_bound_player.position = WorldLayout.mestre_position() + Vector3(0, 0, 1)
 				_bound_player.server_evolve(demo_class.to_int())
 				_bound_player.position = back
+		var demo_gear: String = _arg_value("--equip-demo=")  # equipa um item (ex.: machado_ferro)
+		if Items.is_gear(demo_gear):
+			_bound_player.server_give_item(demo_gear, 1, Items.new_gear(demo_gear)["data"])
+			_bound_player.server_equip(_bound_player.inventory.slots.find_custom(
+				func(it: Variant) -> bool: return it != null and it["def"] == demo_gear))
 	if _bound_player == null:
 		return  # só conta o tempo depois que o jogador existe
 	_shot_left -= delta

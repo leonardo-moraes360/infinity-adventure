@@ -76,15 +76,15 @@ const DEFS: Dictionary = {
 	},
 }
 
-## Tipos de arma que cada classe pode usar (D15). Hoje só os que já têm arte em
-## personagens/arma/; machado, lança, besta, adagas e orbe entram quando a camada existir.
+## Tipos de arma que cada classe pode usar (D15). Cada tipo tem a camada
+## personagens/arma/<tipo>_<m|f>.png.
 const WEAPONS: Dictionary = {
-	Id.VAGANTE: ["porrete"],
-	Id.GUERREIRO: ["espada_escudo", "porrete"],
-	Id.MAGO: ["cajado"],
-	Id.ARQUEIRO: ["arco"],
-	Id.CURADOR: ["cajado_folha", "cajado"],
-	Id.INVOCADOR: ["livro"],
+	Id.VAGANTE: ["porrete", "adagas"],
+	Id.GUERREIRO: ["espada_escudo", "machado", "lanca", "porrete"],
+	Id.MAGO: ["cajado", "orbe"],
+	Id.ARQUEIRO: ["arco", "besta", "adagas"],
+	Id.CURADOR: ["cajado_folha", "cajado", "livro"],
+	Id.INVOCADOR: ["livro", "orbe"],
 }
 
 
