@@ -17,13 +17,13 @@ const CAMERA_PITCH_DEG: float = 35.0
 const CAMERA_FOV_DEG: float = 30.0
 ## Densidade de pixel: altura de mundo (em unidades) que cabe na tela, medida no plano
 ## do jogador. É o "zoom" do jogo; a distância da câmera sai daqui.
-const CAMERA_VIEW_HEIGHT: float = 11.25
+const CAMERA_VIEW_HEIGHT: float = 8.4375
 
 ## Billboards verticais aparecem achatados por cos(inclinação); compensamos esticando o
 ## sprite em Y para os pixels ficarem quadrados na tela. 1 / cos(35°).
 const BILLBOARD_Y_SCALE: float = 1.2207746
-## 32 px de arte = 1 unidade de mundo.
-const PIXEL_SIZE: float = 1.0 / 32.0
+## 64 px de arte = 1 unidade de mundo (arte em 96 px; o JSON pode trocar com pixelsPerUnit).
+const PIXEL_SIZE: float = 1.0 / 64.0
 
 
 ## Distância da câmera ao ponto que ela segue (o jogador).

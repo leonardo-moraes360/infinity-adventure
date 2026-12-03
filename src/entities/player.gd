@@ -6,9 +6,18 @@ extends Node3D
 signal notified(text: String)
 signal state_changed
 
-const SHEET: String = "res://assets/art/personagens/vagante.png"
-## Sheet de cada classe: personagens/<classe>.png (cai no Vagante se não existir).
-const CLASS_SHEET: String = "res://assets/art/personagens/%s.png"
+## Visual em camadas (corpo da classe por sexo, arma, cabeça), compostas no cliente.
+const LAYER_DIR: String = "res://assets/art/personagens/"
+const SHEET: String = LAYER_DIR + "corpo/vagante_m.png"
+## Visual padrão de cada classe: [cabeça m, cabeça f, arma]. Equipamento futuro troca estes ids.
+const CLASS_LOOK: Dictionary = {
+	GameClasses.Id.VAGANTE: ["cabelo_curto", "cabelo_longo", "porrete"],
+	GameClasses.Id.GUERREIRO: ["elmo", "elmo", "espada_escudo"],
+	GameClasses.Id.MAGO: ["chapeu_mago", "chapeu_mago", "cajado"],
+	GameClasses.Id.ARQUEIRO: ["capuz_verde", "capuz_verde", "arco"],
+	GameClasses.Id.CURADOR: ["cabelo_curto", "cabelo_longo", "cajado_folha"],
+	GameClasses.Id.INVOCADOR: ["capuz_roxo", "capuz_roxo", "livro"],
+}
 const RESPAWN_TIME: float = 3.0
 ## Intervalo entre passos (som) enquanto anda.
 const STEP_INTERVAL: float = 0.34
@@ -267,29 +276,31 @@ func server_take_damage(amount: float) -> void:
 
 # --- Visual (cliente) ---------------------------------------------------------
 
-## Ferramenta de desenvolvimento: --vagante-hd usa o teste de 96 px (docs/arte/hd).
-const HD_TEST_SHEET: String = "res://docs/arte/hd/vagante.png"
+## Camadas do visual: corpo, arma e cabeça (nessa ordem de empilhamento).
+static func layers_for(id: int, sex: String = "m") -> Array:
+	var cls: String = String(GameClasses.Id.keys()[id]).to_lower()
+	var look: Array = CLASS_LOOK.get(id, CLASS_LOOK[GameClasses.Id.VAGANTE])
+	return [
+		LAYER_DIR + "corpo/%s_%s.png" % [cls, sex],
+		LAYER_DIR + "arma/%s_%s.png" % [look[2], sex],
+		LAYER_DIR + "cabeca/%s_%s.png" % [look[0] if sex == "m" else look[1], sex],
+	]
 
 
-static func sheet_for(id: int) -> String:
-	if id == GameClasses.Id.VAGANTE and OS.is_debug_build() and Network.has_flag("--vagante-hd") and SpriteSheet.exists(HD_TEST_SHEET):
-		return HD_TEST_SHEET
-	var path: String = CLASS_SHEET % String(GameClasses.Id.keys()[id]).to_lower()
-	return path if SpriteSheet.exists(path) else SHEET
+var _sprite_look: String = ""
 
 
-var _sprite_class: int = -1
-
-
-## Troca a sheet quando a classe muda (evolução no Mestre de Classes).
+## Recompõe as camadas quando a classe (ou o sexo) muda.
 func _apply_class_sprite() -> void:
-	var id: int = class_id()
-	if id == _sprite_class:
+	var sex: String = str(state.get("sexo", "m"))
+	var look: String = "%d_%s" % [class_id(), sex]
+	if look == _sprite_look:
 		return
-	_sprite_class = id
-	var png: String = sheet_for(id)
-	_sprite.sprite_frames = SpriteSheet.load_frames(png)
-	SpriteSheet.configure(_sprite, png)
+	_sprite_look = look
+	var paths: Array = layers_for(class_id(), sex)
+	if not SpriteSheet.exists(paths[0]):
+		paths[0] = SHEET
+	SpriteSheet.apply_layers(_sprite, paths)
 
 
 func _build_visuals() -> void:

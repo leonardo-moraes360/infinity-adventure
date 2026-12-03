@@ -67,8 +67,8 @@ def ruido_periodico(n, grades, rng, amp_decay=0.55):
 
 
 class Tile:
-	def __init__(self, n=T):
-		self.n = n
+	def __init__(self, n=None):
+		self.n = n = n or T
 		self.cor = np.full((n, n), "", dtype=object)
 		self.alt = np.zeros((n, n))
 
@@ -111,6 +111,10 @@ class Tile:
 
 
 def _espalhar(rng, n, k, dist_min=6):
+	"""k pontos espaçados; k e a distância valem para o tile de 32 e escalam com n."""
+	f = n / 32
+	k = int(round(k * f * f * 0.8)) if f > 1 else k
+	dist_min = int(dist_min * f * 0.9)
 	pts = []
 	tent = 0
 	while len(pts) < k and tent < 2000:
@@ -140,7 +144,7 @@ COGUMELO = ["RRR", "WRW", ".S."]
 def grama(semente=1, flores=0, tufos=7, rampa="grama"):
 	rng = np.random.default_rng(semente)
 	t = Tile()
-	t.base(rampa, ruido_periodico(T, [3, 6, 12], rng))
+	t.base(rampa, ruido_periodico(T, [3, 6, 12, 24][: 3 + (T > 32)], rng))
 	r = RAMPAS[rampa]
 	for i, (x, y) in enumerate(_espalhar(rng, T, tufos, 7)):
 		t.carimbo(x, y, TUFO if i % 2 else TUFO2, {"A": r[0], "a": r[1], "D": r[4]})
@@ -168,7 +172,7 @@ def floresta(semente=7, folhas=6, gravetos=1, cogumelos=0):
 def trilha(semente=3, pedrinhas=5, sulcos=False):
 	rng = np.random.default_rng(semente)
 	t = Tile()
-	campo = ruido_periodico(T, [3, 6, 11], rng)
+	campo = ruido_periodico(T, [3, 6, 11, 22][: 3 + (T > 32)], rng)
 	if sulcos:
 		y = np.mgrid[0:T, 0:T][1]
 		campo = np.clip(campo + 0.35 * (np.cos(y / T * 2 * math.pi * 2) > 0.85), 0, 1)
@@ -182,7 +186,7 @@ def trilha(semente=3, pedrinhas=5, sulcos=False):
 def pedra(semente=5, musgo=0.0):
 	"""Calçamento de pedras arredondadas (Voronoi periódico) com rejunte escuro."""
 	rng = np.random.default_rng(semente)
-	pts = np.array(_espalhar(rng, T, 18, 6), float)
+	pts = np.array(_espalhar(rng, T, 22, 6), float)
 	pts = pts + rng.uniform(0, 1, pts.shape)
 	yy, xx = np.mgrid[0:T, 0:T] + 0.5
 	d1 = np.full((T, T), 1e9)
@@ -199,7 +203,7 @@ def pedra(semente=5, musgo=0.0):
 		cel = np.where(m, i, cel)
 		d1 = np.where(m, d, d1)
 	borda = d2 - d1  # 0 no rejunte
-	alt = np.clip(borda / 3.0, 0, 1)
+	alt = np.clip(borda / (3.0 * T / 32), 0, 1)
 	# luz alto-esquerda pelo gradiente da altura
 	gx = np.roll(alt, -1, 1) - np.roll(alt, 1, 1)
 	gy = np.roll(alt, -1, 0) - np.roll(alt, 1, 0)
@@ -210,7 +214,7 @@ def pedra(semente=5, musgo=0.0):
 	t.alt = alt
 	for y in range(T):
 		for x in range(T):
-			if borda[y, x] < 0.9:
+			if borda[y, x] < 0.9 * max(1.0, T / 40):
 				t.cor[y, x] = r[4]
 			else:
 				k = int(np.clip(np.digitize(tom[y, x], (0.3, 0.48, 0.66)), 0, 3))
