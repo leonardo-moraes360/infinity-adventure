@@ -103,7 +103,7 @@ def reboco(semente=1):
 	idx = _quant(v, "reboco")
 	t.pintar(np.ones((n, n), bool), "reboco", idx)
 	# tijolos expostos onde o reboco caiu (2 manchas)
-	queda = ruido_periodico(n, [2, 5, 10], rng) > 0.86
+	queda = ruido_periodico(n, [2, 5, 10], rng) > 0.9
 	yy, xx = np.mgrid[0:n, 0:n]
 	fiada = yy // 8
 	junta = ((yy % 8) == 0) | (((xx + (fiada % 2) * 8) % 16) == 0)
