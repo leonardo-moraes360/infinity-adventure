@@ -53,6 +53,12 @@ func update_state(state: Dictionary) -> void:
 	_last_state = state
 	var class_id: int = state["class_id"]
 	header.text = "%s · Nível %d" % [GameClasses.display_name(class_id), state["level"]]
+	# Exposição (a Queima): só para quem nasceu sem Graça.
+	if not state.get("graca", false):
+		var exposure: int = int(state.get("exposicao", 0))
+		var burned: bool = state.get("queimado", false)
+		if exposure > 0 or burned:
+			header.text += " · Exposição %d (%s)" % [exposure, Exposure.label(exposure, burned)]
 	_set_bar(hp_bar, state["hp"], state["max_hp"])
 	# Mana e estamina só aparecem para a classe que usa o recurso.
 	mana_bar.get_parent().visible = state["max_mana"] > 0

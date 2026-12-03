@@ -92,6 +92,11 @@ const MIGRATIONS: Array = [
 	[
 		"UPDATE character SET pos_x = -1, pos_z = -1",
 	],
+	# 8: Exposição (a Queima) de quem nasceu sem Graça (design/game-brief.md)
+	[
+		"ALTER TABLE character ADD COLUMN exposure REAL NOT NULL DEFAULT 0",
+		"ALTER TABLE character ADD COLUMN burned INTEGER NOT NULL DEFAULT 0",
+	],
 ]
 
 ## Contêineres de item do personagem.
@@ -100,7 +105,7 @@ const EQUIPMENT: String = "equip"
 
 const CHARACTER_FIELDS: PackedStringArray = [
 	"class_id", "level", "xp", "hp", "mana", "stamina", "pos_x", "pos_z", "gold",
-	"appearance_json", "customized", "skills_json", "skill_bar_json",
+	"appearance_json", "customized", "skills_json", "skill_bar_json", "exposure", "burned",
 ]
 
 var _db: SQLite

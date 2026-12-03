@@ -28,10 +28,10 @@ const ATTACK_SOUNDS: Dictionary = {
 	GameClasses.Id.MAGO: &"magia_fogo",
 	GameClasses.Id.CURADOR: &"magia_luz",
 	GameClasses.Id.INVOCADOR: &"magia_sombra",
-	GameClasses.Id.INICIADO: &"magia_luz",
+	GameClasses.Id.VAGANTE_GRACA: &"magia_luz",
 }
-## Corpo usado enquanto a classe não tem arte própria (o Iniciado veste o corpo do Vagante).
-const BODY_FALLBACK: Dictionary = {GameClasses.Id.INICIADO: "vagante"}
+## Corpo usado enquanto a classe não tem arte própria (o Vagante com Graça usa o corpo do Vagante).
+const BODY_FALLBACK: Dictionary = {GameClasses.Id.VAGANTE_GRACA: "vagante"}
 ## Tags dos placeholders antigos (4 direções, lado espelhado).
 const LEGACY_ANIMS: Dictionary = {
 	"andar": {"s": "walk_down", "so": "walk_down", "sl": "walk_down", "n": "walk_up",
@@ -188,6 +188,13 @@ func rpc_unequip(equip_slot: int, to_slot: int) -> void:
 func rpc_customize(look: Dictionary, grace: bool = false) -> void:
 	if _from_owner():
 		server_customize(look, grace)
+
+
+## Tratar a Exposição com a curandeira.
+@rpc("any_peer", "call_local", "reliable")
+func rpc_treat_exposure() -> void:
+	if _from_owner():
+		server_treat_exposure()
 
 
 ## Conserto no ferreiro. container: 0 inventário, 1 equipamento; slot -1 = tudo.
@@ -901,7 +908,7 @@ func near_villager_kind(kind: String) -> bool:
 
 
 ## Aplica a aparência. A primeira vez (criação) é grátis e em qualquer lugar e também
-## define o nascimento (`grace`: com Graça vira Iniciado); depois só com a barbeira, por
+## define o nascimento (`grace`: com Graça vira Vagante de mana); depois só com a barbeira, por
 ## ouro (sexo 50, o resto 20), e `grace` é ignorado. Grava ouro e aparência juntos.
 func server_customize(look: Dictionary, grace: bool = false) -> String:
 	var reason: String = Appearance.validate(look)
@@ -923,7 +930,7 @@ func server_customize(look: Dictionary, grace: bool = false) -> String:
 			return "sem ouro"
 	var born: bool = not stats.customized
 	if born and grace and stats.choose_birth(true) == "":
-		server_give_class_kit()  # troca o porrete do Vagante pelo cajado do Iniciado
+		server_give_class_kit()  # troca o porrete pelo cajado de quem tem Graça
 	stats.appearance = look.duplicate()
 	stats.customized = true
 	stats.progressed.emit()  # uma linha só: ouro, classe e aparência gravados juntos
@@ -932,6 +939,34 @@ func server_customize(look: Dictionary, grace: bool = false) -> String:
 	cue(&"ui_clique")
 	_publish_state()
 	send_inventory()
+	return ""
+
+
+## Trata a Exposição com a curandeira, com o ouro que houver. Retorna "" ou o motivo.
+func server_treat_exposure() -> String:
+	var reason: String = ""
+	if not near_villager_kind("curandeira"):
+		reason = "Procure a curandeira da vila."
+	elif stats.has_grace():
+		reason = "Curandeira: Você nasceu com Graça. A Corrente não deixa marca em você."
+	elif Exposure.treat_points(stats.exposure) <= 0:
+		reason = "Curandeira: Não há Queima em você. Volte se a mata te ferir."
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	var price: int = Exposure.treat_price(stats.exposure)
+	var points: int = stats.treat_exposure()
+	if points <= 0:
+		notify("Curandeira: O tratamento custa %d de ouro por ponto (tudo: %d). Você tem %d." \
+			% [Exposure.TREAT_PRICE_PER_POINT, price, stats.gold])
+		cue(&"ui_erro")
+		return "sem ouro"
+	notify("Curandeira: Pronto, tirei %d de Exposição (%d de ouro). Restam %d." \
+		% [points, points * Exposure.TREAT_PRICE_PER_POINT, ceili(stats.exposure)])
+	cue(&"pocao_beber")
+	_publish_state()
+	send_inventory()  # o ouro aparece no inventário
 	return ""
 
 
@@ -1216,7 +1251,13 @@ func server_take_damage(amount: float) -> void:
 			var it: Variant = equipment.slots[eq]
 			if it != null:
 				wear(eq, ceili(Items.max_durability(it["def"]) * Items.DEATH_WEAR))
-		notify("Você caiu! Voltando à vila... (equipamento desgastado)")
+		var exposed: float = stats.on_death()
+		if exposed > 0.0:
+			notify("Você caiu! Voltando à vila... (equipamento desgastado, Exposição %d)" % ceili(stats.exposure))
+			if stats.burned:
+				notify("A Queima tomou seu corpo. Procure a curandeira da vila.")
+		else:
+			notify("Você caiu! Voltando à vila... (equipamento desgastado)")
 	_publish_state()
 
 

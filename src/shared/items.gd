@@ -251,5 +251,5 @@ const CLASS_KIT: Dictionary = {
 	GameClasses.Id.ARQUEIRO: ["arco_curto", "capuz_cacador"],
 	GameClasses.Id.CURADOR: ["cajado_folha", ""],
 	GameClasses.Id.INVOCADOR: ["grimorio", "capuz_sombrio"],
-	GameClasses.Id.INICIADO: ["cajado_carvalho", ""],
+	GameClasses.Id.VAGANTE_GRACA: ["cajado_carvalho", ""],
 }

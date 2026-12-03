@@ -75,7 +75,7 @@ func update(state: Dictionary, near_mestre: bool) -> void:
 		row.add_theme_constant_override(&"separation", 8)
 		row.tooltip_text = def["desc"]
 		var name := Label.new()
-		name.text = "%s%s" % [def["name"], "  (básica)" if int(def["class"]) == GameClasses.Id.VAGANTE else ""]
+		name.text = "%s%s" % [def["name"], "  (básica)" if Skills.is_basic(id) else ""]
 		name.custom_minimum_size = Vector2(190, 0)
 		name.modulate = Color.WHITE if level >= int(def["level"]) else Color(1, 1, 1, 0.45)
 		row.add_child(name)

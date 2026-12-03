@@ -3,21 +3,22 @@ extends RefCounted
 ## Definição das classes jogáveis: recursos usados, atributos e evolução.
 ##
 ## Universo Magicless (design/game-brief.md): a Graça é de nascimento e não muda.
-## Sem Graça: começa Vagante e evolui para Guerreiro ou Arqueiro; usa estamina.
-## Com Graça: começa Iniciado e evolui para Mago, Curador ou Invocador; usa mana.
+## Todo personagem começa como Vagante. Sem Graça: Vagante de estamina, evolui para
+## Guerreiro ou Arqueiro. Com Graça: Vagante de mana com magias básicas (VAGANTE_GRACA,
+## mostrado também como "Vagante"), evolui para Mago, Curador ou Invocador.
 ## Nenhuma classe usa os dois recursos.
 
 ## Os valores são gravados no banco: só acrescente no fim.
-enum Id { VAGANTE, GUERREIRO, MAGO, ARQUEIRO, CURADOR, INVOCADOR, INICIADO }
+enum Id { VAGANTE, GUERREIRO, MAGO, ARQUEIRO, CURADOR, INVOCADOR, VAGANTE_GRACA }
 enum ResourceKind { STAMINA, MANA }
 
 ## Classe de partida de cada nascimento: false = sem Graça, true = com Graça.
-const START_CLASS: Dictionary = {false: Id.VAGANTE, true: Id.INICIADO}
+const START_CLASS: Dictionary = {false: Id.VAGANTE, true: Id.VAGANTE_GRACA}
 
 ## Para quais classes cada classe de partida evolui, na ordem mostrada ao jogador.
 const EVOLUTIONS: Dictionary = {
 	Id.VAGANTE: [Id.GUERREIRO, Id.ARQUEIRO],
-	Id.INICIADO: [Id.MAGO, Id.CURADOR, Id.INVOCADOR],
+	Id.VAGANTE_GRACA: [Id.MAGO, Id.CURADOR, Id.INVOCADOR],
 }
 
 ## Atributos por classe. Valores de nível 1; *_per_level soma a cada nível acima do 1.
@@ -89,10 +90,10 @@ const DEFS: Dictionary = {
 		"range": 6.0, "cooldown": 0.9, "cost": 9,
 		"speed": 3.8,
 	},
-	Id.INICIADO: {
+	Id.VAGANTE_GRACA: {
 		"grace": true,
-		"name": "Iniciado",
-		"description": "Nasceu com Graça e ainda aprende a usá-la. Ataca de longe e usa mana.",
+		"name": "Vagante",
+		"description": "Nasceu com Graça. Andarilho que conhece magias básicas e simples; usa mana.",
 		"resource": ResourceKind.MANA,
 		"max_hp": 90, "hp_per_level": 9,
 		"max_resource": 80, "resource_per_level": 6,
@@ -111,7 +112,7 @@ const WEAPONS: Dictionary = {
 	Id.ARQUEIRO: ["arco", "besta", "adagas"],
 	Id.CURADOR: ["cajado_folha", "cajado", "livro"],
 	Id.INVOCADOR: ["livro", "orbe"],
-	Id.INICIADO: ["cajado", "orbe"],
+	Id.VAGANTE_GRACA: ["cajado", "orbe"],
 }
 
 
@@ -166,7 +167,7 @@ static func start_class(grace: bool) -> int:
 	return START_CLASS[grace]
 
 
-## Se é uma classe de partida (Vagante ou Iniciado), que ainda pode evoluir.
+## Se é uma classe de partida (Vagante, com ou sem Graça), que ainda pode evoluir.
 static func is_start_class(id: int) -> bool:
 	return EVOLUTIONS.has(id)
 
