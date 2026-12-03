@@ -68,6 +68,20 @@ static func frame_size(png_path: String) -> Vector2:
 	return tex.get_size()
 
 
+## Deslocamento que põe o ponto `pivot` do JSON (x, y do pixel que fica no chão, na
+## posição do objeto) na origem do nó. Sem `pivot`: centro da última linha (pés).
+static func pivot_offset(png_path: String) -> Vector2:
+	var size: Vector2 = frame_size(png_path)
+	var meta: Dictionary = read_meta(png_path)
+	if meta.has("pivot"):
+		var px: float = float(meta["pivot"]["x"])
+		var py: float = float(meta["pivot"]["y"])
+		# x é a coordenada da borda (16 num frame de 32 = meio exato); a linha y assenta
+		# no chão pela borda de baixo
+		return Vector2(size.x / 2.0 - px, py + 1.0 - size.y / 2.0)
+	return Vector2(0, size.y / 2.0)
+
+
 static func normal_map_path(png_path: String) -> String:
 	return png_path.get_basename() + "_n.png"
 
@@ -109,11 +123,12 @@ static func configure(sprite: SpriteBase3D, png_path: String) -> void:
 	sprite.centered = true
 	sprite.scale = Vector3(1.0, Iso.BILLBOARD_Y_SCALE, 1.0)
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	# pivô nos pés: metade da altura do frame para cima
-	sprite.offset = Vector2(0, frame_size(png_path).y / 2.0)
+	sprite.offset = pivot_offset(png_path)
 	var normal_path: String = normal_map_path(png_path)
 	if exists(normal_path):
 		sprite.material_override = lit_material(png_path, normal_path)
+	else:
+		sprite.material_override = null
 
 
 ## Material iluminado com normal map. As UVs geradas pelo SpriteBase3D apontam para a

@@ -151,14 +151,14 @@ def poco() -> Boneco:
 	b.add("borda", borda, "pedra", "borda", textura=tex_pedra(3.4, 5.5))
 	b.add("agua", round_cone((0, 6.0, 0), (0, 7.0, 0), 8.2, 8.2), "agua", "agua", vies=0.1)
 	for sx in (-1, 1):
-		b.add("poste", box((sx * 9.0, 20.0, 0), (1.4, 12.0, 1.4), 0.3), "madeira", "poste", textura=tex_tabuas(3.0, 0.08))
-	b.add("rolo", round_cone((-9.0, 25.0, 0), (9.0, 25.0, 0), 1.3, 1.3), "madeira", "rolo")
-	b.add("manivela", union(round_cone((10.5, 25.0, 0), (10.5, 22.0, 2.4), 0.5, 0.5), round_cone((10.5, 22.0, 2.4), (12.5, 22.0, 2.4), 0.6, 0.6)), "metal", "manivela")
-	b.add("corda", round_cone((0, 24.0, 0), (0, 15.0, 0), 0.5, 0.5), "camisa", "corda")
-	b.add("balde", round_cone((0, 12.0, 0), (0, 15.5, 0), 2.2, 2.6), "madeira", "balde")
-	k = 0.75
-	topo = 39.0
-	telh = intersect(box((0, 34.0, 0), (13.5, 6.0, 9.5)), halfspace((0, -1, -k), -topo), halfspace((0, -1, k), -topo), halfspace((0, 1, 0), 31.0))
+		b.add("poste", box((sx * 9.0, 22.0, 0), (1.4, 14.0, 1.4), 0.3), "madeira", "poste", textura=tex_tabuas(3.0, 0.08))
+	b.add("rolo", round_cone((-9.0, 29.0, 0), (9.0, 29.0, 0), 1.3, 1.3), "madeira", "rolo")
+	b.add("manivela", union(round_cone((10.5, 29.0, 0), (10.5, 26.0, 2.4), 0.5, 0.5), round_cone((10.5, 26.0, 2.4), (12.5, 26.0, 2.4), 0.6, 0.6)), "metal", "manivela")
+	b.add("corda", round_cone((0, 28.0, 0), (0, 16.0, 0), 0.5, 0.5), "camisa", "corda")
+	b.add("balde", round_cone((0, 13.0, 0), (0, 16.5, 0), 2.2, 2.6), "madeira", "balde")
+	k = 1.1
+	topo = 42.0
+	telh = intersect(box((0, 38.5, 0), (12.5, 4.5, 6.0)), halfspace((0, -1, -k), -topo), halfspace((0, -1, k), -topo), halfspace((0, 1, 0), 35.5))
 	b.add("telhado", telh, "telhado", "telhado", textura=tex_telha(3.2, 0.12))
 	return b
 
@@ -230,7 +230,7 @@ def arbusto(frutas: bool = False) -> Boneco:
 
 # nome -> (fábrica, W, H, base_y, ângulo)
 PROPS = {
-	"poco": (poco, 48, 56, 44, 20.0),
+	"poco": (poco, 48, 64, 52, 20.0),
 	"arvore_carvalho": (carvalho, 64, 80, 74, 0.0),
 	"arvore_frutifera": (frutifera, 56, 64, 58, 0.0),
 	"arvore_pinheiro": (pinheiro, 48, 80, 74, 0.0),
