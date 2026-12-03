@@ -127,3 +127,31 @@ func _slot_of(def: String) -> int:
 		if it != null and it["def"] == def:
 			return i
 	return -1
+
+
+## Estado gravado v2 (story estado-persistente-v2/001; pets §3.1, §3.8, F2).
+func test_estado_v2_padroes_e_limites() -> void:
+	var old: Dictionary = Pets.sanitize({"species": "lobo", "level": 10, "xp": 3, "hunger": 50})
+	eq(old["name"], "Lobo", "nome padrão = espécie")
+	eq(old["hp"], 76, "vida cheia no nível (F2: lobo 10 = 76)")
+	eq(old["bond"], 0)
+	eq(old["mode"], "segue")
+	eq(old["loot_on"], true)
+	var bad: Dictionary = Pets.sanitize({"species": "javali", "level": 1, "name": "Nome comprido demais aqui",
+		"hp": 9999, "bond": 250, "mode": "voa", "loot_on": false})
+	eq(bad["name"], "Javali", "nome inválido volta ao padrão")
+	eq(bad["hp"], Pets.max_hp("javali", 1), "vida cortada no máximo")
+	eq(bad["bond"], 100, "vínculo em [0, 100]")
+	eq(bad["mode"], "segue", "modo inválido")
+	eq(bad["loot_on"], false)
+	eq(Pets.sanitize({"species": "veado", "name": "Pe_Leve", "bond": -3})["name"], "Pe_Leve")
+	# A faixa do GDD diz 154 para o javali 20, mas a própria F2 dá 40 × 1,4 × 2,9 = 162 (vale a fórmula).
+	eq(Pets.max_hp("javali", 20), 162, "javali nível 20 pela F2")
+
+
+func test_estado_v2_ida_e_volta_no_banco() -> void:
+	var s := CharacterStats.new()
+	s.pet = Pets.sanitize({"species": "lobo", "level": 4, "name": "Fumaca", "hp": 20, "bond": 37, "mode": "fica", "loot_on": false})
+	var back := CharacterStats.new()
+	back.apply_save(s.to_save())
+	eq(back.pet, s.pet, "todos os campos voltam")

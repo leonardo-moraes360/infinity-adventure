@@ -11,21 +11,41 @@ extends Node
 ##   Sfx.attach_loop(no, &"lanterna_crepitar", posicao)
 
 const MANIFEST: String = "res://assets/audio/sfx_manifest.json"
-const BUSES: Array[StringName] = [&"SFX", &"Ambiente", &"UI"]
-const MAX_VOICES_3D: int = 24
+## Barramentos (som.md §3.8): nome -> barramento de destino.
+const BUSES: Dictionary = {
+	&"Musica": &"Master", &"Ambiente": &"Master", &"SFX": &"Master", &"UI": &"Master",
+	&"SFX_Local": &"SFX", &"SFX_Outros": &"SFX",
+}
+const MAX_VOICES_3D: int = 32
+const MAX_VOICES_2D: int = 8
+## Ducking da prioridade 0: Musica e SFX_Outros abaixam isto por DUCK_TIME.
+const DUCK_DB: float = -4.0
+const DUCK_TIME: float = 0.5
+## Padrões do manifesto v2 (som.md §3.4).
+const DEFAULT_VOL_VAR: float = 1.5
+const DEFAULT_PRIORITY: int = 2
+const DEFAULT_MAX_INSTANCES: int = 4
 const AMBIENCE_FADE: float = 2.0
 const MUTED_DB: float = -60.0
-## Intervalo mínimo entre dois toques do mesmo id (evita empilhar o mesmo som).
+## Intervalo mínimo padrão entre dois toques do mesmo id pela mesma fonte.
 const MIN_GAP: float = 0.04
-const MIN_GAP_BY_ID: Dictionary = {&"lobo_uivo": 6.0, &"lobo_rosnado": 0.6, &"xp_ganho": 0.1}
 ## Alcance dos sons posicionais (unidades de mundo; 1 tile = 1 unidade).
 const UNIT_SIZE: float = 5.0
 const MAX_DISTANCE: float = 22.0
 
-var _sfx: Dictionary = {}  ## id -> {streams: Array[AudioStream], volume_db, pitch_var, bus}
+## id -> {streams, volume_db, pitch_var, vol_var, bus, sem_repetir, prioridade, max_instancias, min_gap}
+var _sfx: Dictionary = {}
+## RNG das variações e do saco (os testes semeiam).
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _bags: Dictionary = {}  ## id -> índices restantes no saco
+var _last_file: Dictionary = {}  ## id -> último índice tocado
+var _pool3d: VoicePool = VoicePool.new(MAX_VOICES_3D)
+var _pool2d: VoicePool = VoicePool.new(MAX_VOICES_2D)
+var _voices2d: Array[AudioStreamPlayer] = []
+var _duck_tween: Tween
 var _amb: Dictionary = {}  ## id -> {stream, volume_db}
 var _loaded: bool = false
-var _last_play: Dictionary = {}  ## id -> segundos
+var _last_play: Dictionary = {}  ## "id|fonte" -> segundos (min_gap por fonte)
 var _voices: Array[AudioStreamPlayer3D] = []
 var _listener: AudioListener3D
 var _amb_players: Dictionary = {}  ## id -> AudioStreamPlayer
@@ -63,8 +83,10 @@ func has_sound(id: StringName) -> bool:
 
 
 ## Toca um efeito. Com `at`, é posicional no mundo 3D; sem, toca "na cabeça" do jogador.
+## `opts`: priority (0–4, sobrepõe o manifesto), source (Object: min_gap por fonte),
+## others (true: vai para SFX_Outros), pitch (soma ao pitch sorteado).
 ## Devolve o player usado, ou null se não tocou.
-func play(id: StringName, at: Variant = null, volume_offset_db: float = 0.0) -> Node:
+func play(id: StringName, at: Variant = null, volume_offset_db: float = 0.0, opts: Dictionary = {}) -> Node:
 	if not enabled():
 		return null
 	_ensure_loaded()
@@ -73,31 +95,113 @@ func play(id: StringName, at: Variant = null, volume_offset_db: float = 0.0) -> 
 		_warn_once("Sfx: id desconhecido '%s'" % id)
 		return null
 	var now: float = Time.get_ticks_msec() / 1000.0
-	if now - float(_last_play.get(id, -100.0)) < float(MIN_GAP_BY_ID.get(id, MIN_GAP)):
+	var src: Variant = opts.get("source")
+	var gap_key: String = "%s|%d" % [id, (src as Object).get_instance_id() if src is Object else 0]
+	if now - float(_last_play.get(gap_key, -100.0)) < float(def["min_gap"]):
 		return null
-	_last_play[id] = now
-	var streams: Array = def["streams"]
-	var stream: AudioStream = streams.pick_random()
-	var pitch: float = 1.0 + randf_range(-def["pitch_var"], def["pitch_var"])
-	var volume: float = def["volume_db"] + volume_offset_db
+	var priority: int = int(opts.get("priority", def["prioridade"]))
+	var stream: AudioStream = def["streams"][next_file(id)]
+	var vari: Vector2 = variation(id)
+	var volume: float = vari.y + volume_offset_db
+	var pitch: float = vari.x + float(opts.get("pitch", 0.0))
+	var bus: StringName = def["bus"]
+	if bus == &"SFX":
+		bus = &"SFX_Outros" if opts.get("others", false) else &"SFX_Local"
+	var player: Node = null
 	if at is Vector3:
-		var p: AudioStreamPlayer3D = _free_voice()
+		var i: int = _pool3d.pick(id, priority, now, func(k: int) -> bool: return _voices[k].playing,
+			int(def["max_instancias"]))
+		if i < 0:
+			return null
+		while _voices.size() <= i:
+			_voices.append(_new_voice3d())
+		var p: AudioStreamPlayer3D = _voices[i]
+		p.stop()
 		p.stream = stream
-		p.bus = def["bus"]
+		p.bus = bus
 		p.volume_db = volume
 		p.pitch_scale = pitch
 		p.global_position = at
 		p.play()
-		return p
-	var p2 := AudioStreamPlayer.new()
-	p2.stream = stream
-	p2.bus = def["bus"]
-	p2.volume_db = volume
-	p2.pitch_scale = pitch
-	p2.finished.connect(p2.queue_free)
-	add_child(p2)
-	p2.play()
-	return p2
+		player = p
+	else:
+		var i2: int = _pool2d.pick(id, priority, now, func(k: int) -> bool: return _voices2d[k].playing,
+			int(def["max_instancias"]))
+		if i2 < 0:
+			return null
+		while _voices2d.size() <= i2:
+			var v := AudioStreamPlayer.new()
+			add_child(v)
+			_voices2d.append(v)
+		var p2: AudioStreamPlayer = _voices2d[i2]
+		p2.stop()
+		p2.stream = stream
+		p2.bus = bus
+		p2.volume_db = volume
+		p2.pitch_scale = pitch
+		p2.play()
+		player = p2
+	_last_play[gap_key] = now
+	if priority == 0:
+		_duck()
+	return player
+
+
+## Próximo arquivo do id: saco embaralhado; com `sem_repetir`, nunca o mesmo duas vezes
+## seguidas (som §8.1).
+func next_file(id: StringName) -> int:
+	_ensure_loaded()
+	var n: int = (_sfx[id]["streams"] as Array).size()
+	if n <= 1:
+		return 0
+	if not bool(_sfx[id]["sem_repetir"]):
+		return rng.randi_range(0, n - 1)
+	var bag: Array = _bags.get(id, [])
+	if bag.is_empty():
+		for k: int in n:
+			bag.append(k)
+		for k: int in range(n - 1, 0, -1):  # Fisher-Yates com o rng injetável
+			var r: int = rng.randi_range(0, k)
+			var t: Variant = bag[k]
+			bag[k] = bag[r]
+			bag[r] = t
+		if bag[0] == _last_file.get(id, -1):  # a virada do saco também não repete
+			bag.push_back(bag.pop_front())
+	var pick: int = bag.pop_front()
+	_bags[id] = bag
+	_last_file[id] = pick
+	return pick
+
+
+## (pitch, volume_db) sorteados (som §4): pitch = 1 + U(±pitch_var); vol = base + U(±vol_var).
+func variation(id: StringName) -> Vector2:
+	_ensure_loaded()
+	var d: Dictionary = _sfx[id]
+	var pv: float = float(d["pitch_var"])
+	var vv: float = float(d["vol_var"])
+	return Vector2(1.0 + rng.randf_range(-pv, pv), float(d["volume_db"]) + rng.randf_range(-vv, vv))
+
+
+## Definição carregada de um id (testes e checagens).
+func def_of(id: StringName) -> Dictionary:
+	_ensure_loaded()
+	return _sfx.get(id, {})
+
+
+func _duck() -> void:
+	for bus: StringName in [&"Musica", &"SFX_Outros"]:
+		var idx: int = AudioServer.get_bus_index(bus)
+		if idx >= 0:
+			AudioServer.set_bus_volume_db(idx, DUCK_DB)
+	if _duck_tween and _duck_tween.is_valid():
+		_duck_tween.kill()
+	_duck_tween = create_tween()
+	_duck_tween.tween_interval(DUCK_TIME)
+	_duck_tween.tween_callback(func() -> void:
+		for bus: StringName in [&"Musica", &"SFX_Outros"]:
+			var idx: int = AudioServer.get_bus_index(bus)
+			if idx >= 0:
+				AudioServer.set_bus_volume_db(idx, 0.0))
 
 
 ## Põe o "ouvido" no jogador local, virado como a câmera (esquerda/direita da tela).
@@ -200,7 +304,11 @@ func _ensure_loaded() -> void:
 			continue
 		var bus: StringName = &"UI" if d["categoria"] == "ui" else &"SFX"
 		_sfx[StringName(id)] = {"streams": streams, "volume_db": float(d["volume_db"]),
-			"pitch_var": float(d["pitch_var"]), "bus": bus}
+			"pitch_var": float(d["pitch_var"]), "bus": bus,
+			"vol_var": float(d.get("vol_var", DEFAULT_VOL_VAR)), "sem_repetir": bool(d.get("sem_repetir", true)),
+			"prioridade": int(d.get("prioridade", DEFAULT_PRIORITY)),
+			"max_instancias": int(d.get("max_instancias", DEFAULT_MAX_INSTANCES)),
+			"min_gap": float(d.get("min_gap", MIN_GAP))}
 	for id: String in data["amb"]:
 		var d: Dictionary = data["amb"][id]
 		var s: AudioStream = load(d["arquivo"])
@@ -209,32 +317,21 @@ func _ensure_loaded() -> void:
 
 
 func _ensure_buses() -> void:
-	for bus: StringName in BUSES:
+	for bus: StringName in [&"Musica", &"Ambiente", &"SFX", &"UI", &"SFX_Local", &"SFX_Outros"]:
 		if AudioServer.get_bus_index(bus) == -1:
 			AudioServer.add_bus()
 			var i: int = AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, bus)
-			AudioServer.set_bus_send(i, &"Master")
+		AudioServer.set_bus_send(AudioServer.get_bus_index(bus), BUSES[bus])
 
 
-func _free_voice() -> AudioStreamPlayer3D:
-	for v: AudioStreamPlayer3D in _voices:
-		if not v.playing:
-			return v
-	if _voices.size() < MAX_VOICES_3D:
-		var v := AudioStreamPlayer3D.new()
-		v.unit_size = UNIT_SIZE
-		v.max_distance = MAX_DISTANCE
-		v.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-		add_child(v)
-		_voices.append(v)
-		return v
-	# Todas ocupadas: reaproveita a que está tocando há mais tempo.
-	var oldest: AudioStreamPlayer3D = _voices[0]
-	for v: AudioStreamPlayer3D in _voices:
-		if v.get_playback_position() > oldest.get_playback_position():
-			oldest = v
-	return oldest
+func _new_voice3d() -> AudioStreamPlayer3D:
+	var v := AudioStreamPlayer3D.new()
+	v.unit_size = UNIT_SIZE
+	v.max_distance = MAX_DISTANCE
+	v.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	add_child(v)
+	return v
 
 
 ## Para tudo antes de sair: playbacks ainda ativos no AudioServer viram vazamento
@@ -253,3 +350,4 @@ func _exit_tree() -> void:
 	_amb.clear()
 	_amb_players.clear()
 	_voices.clear()
+	_voices2d.clear()

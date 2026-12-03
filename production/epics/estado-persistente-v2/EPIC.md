@@ -4,7 +4,7 @@
 > **GDD**: vários (ver Escopo) — dono técnico: ADR-0002
 > **Architecture Module**: `src/server/persistence/store.gd`, `src/autoload/session.gd`, `src/shared/character_stats.gd`
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories estado-persistente-v2`
+> **Stories**: 5 (ver tabela)
 
 ## Overview
 
@@ -52,3 +52,15 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+`/create-stories` em 2026-12-03, modo autônomo (pedido do dono de seguir os épicos = aprovação). QL-STORY-READY pulado — modo solo.
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Pet v2 gravado: nome, vida, vínculo, modo, recolher](story-001-pet-v2-nome-vida-vinculo.md) | Logic | Ready | ADR-0002 |
+| 002 | [Missões v2 e estado narrativo](story-002-missoes-e-estado-narrativo.md) | Integration | Ready | ADR-0002 |
+| 003 | [Ofícios de produção e ramo](story-003-oficios-de-producao-e-ramo.md) | Logic | Ready | ADR-0002 |
+| 004 | [Item v2: feitios, qualidade e artesão](story-004-item-v2-feitios-e-artesao.md) | Integration | Ready | ADR-0002 |
+| 005 | [Baú e guarda-volumes (esquema)](story-005-bau-e-guarda-volumes.md) | Integration | Ready | ADR-0002 |

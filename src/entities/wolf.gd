@@ -23,6 +23,10 @@ const GIVE_UP_TIME: float = 1.0
 const IGNORE_TIME: float = 3.0
 const RADIUS: float = 0.3
 const POTION_DROP_CHANCE: float = 0.35
+## Preparação da mordida (s; bestiário §4, enxame: lobo 0,45).
+const WINDUP: float = 0.45
+## Material do acerto no lobo (som por material).
+const MATERIAL: int = HitEvent.Mat.PELO
 ## Tags dos placeholders antigos (só de lado, olhando à direita).
 const LEGACY_ANIMS: Dictionary = {"andar": "walk", "atacar": "attack"}
 
@@ -30,11 +34,14 @@ const LEGACY_ANIMS: Dictionary = {"andar": "walk", "atacar": "attack"}
 @export var hp: int = MAX_HP
 @export var facing: int = Dir8.SL  ## Dir8, relativo à tela
 @export var moving: bool = false
-@export var attack_seq: int = 0
+## Golpe corrente com preparo (ADR-0004 decisão 3); windup_until = start + windup.
+@export var action: PackedInt32Array = PackedInt32Array()
 @export var aggro: bool = false  ## tem alvo (som de rosnado no cliente)
 ## Efeitos de skills (atordoado, preso, lento); mask replicada para a cor no cliente.
 @export var status_mask: int = 0
 var status: StatusEffects = StatusEffects.new()
+## Servidor: empurrão em andamento (ADR-0004 decisão 8).
+var motion: Motion = Motion.new()
 var _shown_mask: int = 0
 
 var home: Vector3 = Vector3.ZERO
@@ -57,7 +64,17 @@ var _sprite: AnimatedSprite3D
 var _bar: Node3D
 var _bar_fill: MeshInstance3D
 var _last_hp: int = MAX_HP
-var _last_attack_seq: int = 0
+var _view: ActionView = ActionView.new()
+## Cliente: animação cartum no motor.
+var anim: SpriteMotion
+var _anim_last_pos: Vector3 = Vector3.ZERO
+var _anim_speed: float = 0.0
+var _was_dead: bool = false
+var _bite_in: float = -1.0  # cliente: s até a mordida (fim do preparo)
+var _warn: Node  # cliente: voz do aviso de ataque
+## Servidor: golpe com preparo.
+var attack: MobAttack = MobAttack.new(Engine.get_physics_frames())
+var hit_material: int = MATERIAL
 var _attack_anim_left: float = 0.0
 var _last_aggro: bool = false
 var _howl_left: float = randf_range(8.0, 40.0)
@@ -113,6 +130,20 @@ func _server_tick(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
 	status.tick(delta)
 	status_mask = status.mask()
+	if attack.busy() and (is_dead() or status.has(StatusEffects.Kind.ATORDOADO)):
+		attack.abort()  # morte ou atordoado no preparo: não morde
+		action = attack.packed()
+	attack.advance()
+	if attack.busy() and not motion.active():
+		moving = false  # parado no preparo, virado para onde mirou
+		return
+	if motion.active():  # empurrão em andamento: o corpo vai junto, a IA espera
+		if is_dead():
+			motion.stop()
+		else:
+			position = motion.step(position)
+			moving = false
+			return
 	if status.has(StatusEffects.Kind.ATORDOADO) and not is_dead():
 		moving = false
 		return
@@ -137,11 +168,31 @@ func _server_tick(delta: float) -> void:
 			moving = false
 			facing = Dir8.from_world(to_target)
 			if _attack_cd <= 0.0:
-				_attack_cd = ATTACK_COOLDOWN
-				attack_seq += 1
-				_target.server_take_damage(DAMAGE)
+				_start_bite(to_target)
 	else:
 		_wander(delta)
+
+
+## Para, vira para o alvo e prepara a mordida; no fim do preparo morde se o alvo ainda
+## estiver a ≤ ATTACK_RANGE × 1,15 (bestiário §3.3, §4).
+func _start_bite(to_target: Vector3) -> void:
+	var target: Player = _target
+	attack.start(WINDUP, Vector2(to_target.x, to_target.z).normalized(),
+		func() -> void: _attack_cd = ATTACK_COOLDOWN,
+		func() -> void:
+			if is_instance_valid(target) and not is_dead():
+				target.server_incoming_bite(self, DAMAGE, ATTACK_RANGE))
+	action = attack.packed()
+
+
+## Aviso mirando o jogador deste cliente = prioridade 0; senão criatura em aggro (2).
+func _warn_priority(aim: Vector2) -> int:
+	for p: Node in get_tree().get_nodes_in_group("players"):
+		if p.has_method("is_local") and p.is_local():
+			var to := Vector2(p.position.x - position.x, p.position.z - position.z)
+			if to.length() <= ATTACK_RANGE * 2.0 and (aim.length() < 0.01 or to.normalized().dot(aim.normalized()) > 0.6):
+				return 0
+	return 2
 
 
 func _pick_target() -> void:
@@ -232,6 +283,9 @@ func _build_visuals() -> void:
 	_bar.add_child(_bar_quad(Color(0.1, 0.08, 0.12), 0.0))
 	_bar_fill = _bar_quad(Color(0.85, 0.2, 0.2), 0.001)
 	_bar.add_child(_bar_fill)
+	anim = SpriteMotion.new()
+	anim.profile = MotionProfile.for_kind("lobo")
+	_sprite.add_child(anim)
 
 
 func _bar_quad(color: Color, z: float) -> MeshInstance3D:
@@ -252,14 +306,32 @@ func _bar_quad(color: Color, z: float) -> MeshInstance3D:
 
 
 func _update_visuals() -> void:
-	visible = not is_dead()
+	visible = not is_dead() or (anim != null and anim.dying())
+	_update_anim_motion()
 	if status_mask != _shown_mask:  # cor do efeito de skill
 		_shown_mask = status_mask
 		_sprite.modulate = status_tint(status_mask)
-	if attack_seq != _last_attack_seq:
-		_last_attack_seq = attack_seq
-		_attack_anim_left = 0.4
-		Sfx.play(&"lobo_mordida", position)
+		if anim:
+			anim.rest_modulate = status_tint(status_mask)
+	var seen: Dictionary = _view.on_action(action)
+	if seen.get("event") == "start":
+		_bite_in = float(seen["fire_in"])  # segura o preparo: agacha até o bote
+		if anim:
+			anim.windup(_bite_in)
+		_warn = Sfx.play(&"lobo_aviso", position, 0.0, {"priority": _warn_priority(seen["aim"]), "source": self})
+	elif seen.get("event") == "cancel":
+		_bite_in = -1.0
+		if anim:
+			anim.cancel()
+		if _warn and is_instance_valid(_warn) and _warn.has_method("stop"):
+			_warn.call("stop")  # aviso cortado no cancelamento (som §3.5)
+	if _bite_in >= 0.0:
+		_bite_in -= get_physics_process_delta_time()
+		if _bite_in < 0.0:
+			_attack_anim_left = 0.4
+			if anim:
+				anim.strike(Vector3(float(action[ActionView.AIM_X]), 0, float(action[ActionView.AIM_Z])) / 100.0)
+			Sfx.play(&"lobo_mordida", position)
 	_attack_anim_left -= get_physics_process_delta_time()
 	var attacking: bool = _attack_anim_left > 0.0
 	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "atacar" if attacking else "andar", facing, LEGACY_ANIMS)
@@ -274,10 +346,6 @@ func _update_visuals() -> void:
 		_sprite.frame = 0  # parado: pose em pé, não congelado no meio do passo
 	if hp < _last_hp:
 		Sfx.play(&"lobo_morte" if hp <= 0 else &"lobo_dano", position)
-		FloatingText.spawn(self, "-%d" % (_last_hp - hp), Color(1, 0.9, 0.4))
-		var tween: Tween = create_tween()
-		_sprite.modulate = Color(1, 0.45, 0.45)
-		tween.tween_property(_sprite, "modulate", status_tint(status_mask), 0.2)
 	_last_hp = hp
 	if aggro and not _last_aggro and not is_dead():
 		Sfx.play(&"lobo_rosnado", position)
@@ -300,3 +368,20 @@ static func status_tint(mask: int) -> Color:
 	if mask & StatusEffects.BIT[StatusEffects.Kind.LENTO]:
 		return Color(0.6, 0.8, 1.0)
 	return Color.WHITE
+
+
+## Ritmo do passo pela velocidade real e morte/renascer no motor (cliente).
+func _update_anim_motion() -> void:
+	if anim == null:
+		return
+	var dt: float = maxf(get_physics_process_delta_time(), 0.0001)
+	var measured: float = Vector2(position.x - _anim_last_pos.x, position.z - _anim_last_pos.z).length() / dt
+	_anim_last_pos = position
+	_anim_speed += (measured - _anim_speed) * (1.0 - exp(-12.0 * dt))
+	anim.walk_factor = _anim_speed / maxf((WANDER_SPEED + CHASE_SPEED) * 0.5, 0.1) if moving else 1.0
+	var dead: bool = is_dead()
+	if dead and not _was_dead:
+		anim.die()
+	elif not dead and _was_dead:
+		anim.reset_alive()
+	_was_dead = dead

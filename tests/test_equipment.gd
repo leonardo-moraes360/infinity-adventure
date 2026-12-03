@@ -162,6 +162,7 @@ func test_migracao_da_o_kit_a_quem_ja_existia() -> void:
 	s._db.query("DELETE FROM item")
 	for col: String in ["gold", "appearance_json", "customized", "skills_json", "skill_bar_json", "exposure", "burned", "crafts_json", "charge", "pet_json", "quests_json"]:  # volta ao formato da versão 2
 		s._db.query("ALTER TABLE character DROP COLUMN %s" % col)
+	s._db.query("ALTER TABLE item DROP COLUMN expires_at")  # migração 13
 	s._db.query("UPDATE schema_version SET version = 2")
 	s.close()
 	s = Store.new()

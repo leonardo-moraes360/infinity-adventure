@@ -697,32 +697,99 @@ def poco_agua(rng):
 # ---------------------------------------------------------------------------
 # Catálogo
 #
-# id: (categoria, receita, variações, volume_db, pitch_var, seed base)
+# --- Slice 1 "o golpe que pesa" (som.md §3.4, §3.5): acerto por material, peso, abate,
+# aviso do lobo e a família contundente do Vagante (porrete).
+
+
+def acerto_pelo(rng):
+    thump = mul(osc(sweep(rng.uniform(120, 150), 50, 0.16), 0.16), env_perc(n_of(0.16), 0.001, 0.05))
+    fur = biquad(noise(rng, 0.09), "lowpass", rng.uniform(1300, 1800), 0.9)
+    fur = mul(fur, env_perc(len(fur), 0.002, 0.03))
+    squash = biquad(noise(rng, 0.04), "bandpass", rng.uniform(450, 650), 1.4)
+    squash = mul(squash, env_perc(len(squash), 0.0005, 0.012))
+    return fade(softclip(mix(thump, mul(fur, 0.7), mul(squash, 0.6)), 1.5))
+
+
+def acerto_carne(rng):
+    thump = mul(osc(sweep(rng.uniform(140, 170), 60, 0.12), 0.12), env_perc(n_of(0.12), 0.001, 0.04))
+    slap = biquad(noise(rng, 0.05), "bandpass", rng.uniform(650, 950), 1.8)
+    slap = mul(slap, env_perc(len(slap), 0.0004, 0.014))
+    wet = biquad(noise(rng, 0.07), "bandpass", rng.uniform(1800, 2400), 3.0)
+    wet = mul(wet, env_perc(len(wet), 0.003, 0.02))
+    return fade(softclip(mix(thump, mul(slap, 0.9), mul(wet, 0.35)), 1.4))
+
+
+def acerto_grave(rng):
+    boom = mul(osc(sweep(rng.uniform(85, 100), 38, 0.24), 0.24), env_perc(n_of(0.24), 0.002, 0.09))
+    dirt = biquad(noise(rng, 0.12), "lowpass", 300, 0.8)
+    dirt = mul(dirt, env_perc(len(dirt), 0.002, 0.05))
+    return fade(softclip(mix(boom, mul(dirt, 0.5)), 1.8))
+
+
+def abate_confirma(rng):
+    tick = mul(osc(rng.uniform(1500, 1700), 0.05, "square"), env_perc(n_of(0.05), 0.0005, 0.012))
+    low = mul(osc(rng.uniform(210, 240), 0.16), env_perc(n_of(0.16), 0.002, 0.05))
+    return fade(mix(mul(tick, 0.6), mul(low, 0.8), at=[0.0, 0.02]))
+
+
+def lobo_aviso(rng):
+    breath = biquad(noise(rng, 0.22), "bandpass", sweep(500, 1100, 0.22), 1.2)
+    breath = mul(breath, curve([(0, 0), (0.6, 1), (1, 0.2)], len(breath)))
+    growl = lobo_rosnado(rng)[: n_of(0.3)]
+    growl = mul(growl, curve([(0, 0), (0.4, 0.6), (1, 1)], len(growl)))
+    return fade(mix(mul(breath, 0.6), mul(growl, 0.7), at=[0.0, 0.05]))
+
+
+def antecipa_contundente(rng):
+    creak = biquad(noise(rng, 0.11), "bandpass", sweep(rng.uniform(300, 380), rng.uniform(700, 850), 0.11), 6.0)
+    creak = mul(creak, curve([(0, 0), (0.5, 1), (1, 0)], len(creak)))
+    cloth = biquad(noise(rng, 0.1), "highpass", 2500)
+    cloth = mul(cloth, curve([(0, 0), (0.7, 0.5), (1, 0)], len(cloth)))
+    return fade(mix(creak, mul(cloth, 0.35)))
+
+
+def ataque_contundente(rng):
+    w = whoosh(rng, rng.uniform(0.26, 0.32), rng.uniform(250, 330), rng.uniform(1100, 1400), 1.3)
+    tail = whoosh(rng, 0.2, 900, 300, 1.0)
+    return fade(mix(w, mul(tail, 0.4), at=[0.0, 0.14]))
+
+
+# id: (categoria, receita, variações, volume_db, pitch_var, seed base[, extras])
+# extras (manifesto v2, som.md §3.4): prioridade 0–4, max_instancias, min_gap (s, por fonte),
+# vol_var (dB), sem_repetir. Sem extras: padrões do jogo (prioridade 2, 4 instâncias,
+# 0,04 s, 1,5 dB, sem repetir).
 # volume_db e pitch_var são sugestões para o jogo (AudioStreamPlayer.volume_db
 # e pitch_scale aleatório em 1 ± pitch_var).
 
 SFX = {
-    "passo_grama": ("jogador", passo_grama, 4, -14.0, 0.08, 100),
-    "passo_trilha": ("jogador", passo_trilha, 4, -12.0, 0.08, 110),
-    "golpe_espada": ("jogador", golpe_espada, 3, -6.0, 0.06, 120),
-    "ataque_acerto": ("jogador", ataque_acerto, 3, -4.0, 0.06, 130),
+    "passo_grama": ("jogador", passo_grama, 4, -14.0, 0.08, 100, {"prioridade": 4}),
+    "passo_trilha": ("jogador", passo_trilha, 4, -12.0, 0.08, 110, {"prioridade": 4}),
+    "golpe_espada": ("jogador", golpe_espada, 3, -6.0, 0.06, 120, {"prioridade": 1}),
+    "ataque_acerto": ("jogador", ataque_acerto, 3, -4.0, 0.06, 130, {"prioridade": 1}),
+    "acerto_pelo": ("jogador", acerto_pelo, 4, -3.0, 0.06, 131, {"prioridade": 1}),
+    "acerto_carne": ("jogador", acerto_carne, 4, -3.0, 0.06, 132, {"prioridade": 1}),
+    "acerto_grave": ("jogador", acerto_grave, 3, -5.0, 0.04, 133, {"prioridade": 1}),
+    "abate_confirma": ("jogador", abate_confirma, 2, -9.0, 0.03, 134, {"prioridade": 1}),
+    "antecipa_contundente": ("jogador", antecipa_contundente, 3, -10.0, 0.06, 135, {"prioridade": 1}),
+    "ataque_contundente": ("jogador", ataque_contundente, 4, -5.0, 0.06, 136, {"prioridade": 1}),
     "ataque_erro": ("jogador", ataque_erro, 2, -10.0, 0.05, 140),
     "disparo_flecha": ("jogador", disparo_flecha, 2, -6.0, 0.05, 150),
     "magia_fogo": ("jogador", magia_fogo, 2, -6.0, 0.04, 160),
-    "magia_luz": ("jogador", magia_luz, 1, -8.0, 0.03, 170),
+    "magia_luz": ("jogador", magia_luz, 1, -8.0, 0.03, 170, {"prioridade": 1}),
     "magia_sombra": ("jogador", magia_sombra, 1, -6.0, 0.04, 180),
-    "dano_jogador": ("jogador", dano_jogador, 3, -4.0, 0.05, 190),
-    "morte_jogador": ("jogador", morte_jogador, 1, -3.0, 0.0, 200),
+    "dano_jogador": ("jogador", dano_jogador, 4, -4.0, 0.05, 190, {"prioridade": 0}),
+    "morte_jogador": ("jogador", morte_jogador, 1, -3.0, 0.0, 200, {"prioridade": 0}),
     "retorno_vila": ("jogador", retorno_vila, 1, -6.0, 0.0, 210),
-    "lobo_uivo": ("lobo", lobo_uivo, 2, -6.0, 0.05, 300),
-    "lobo_rosnado": ("lobo", lobo_rosnado, 2, -8.0, 0.06, 310),
+    "lobo_uivo": ("lobo", lobo_uivo, 2, -6.0, 0.05, 300, {"prioridade": 4, "min_gap": 6.0}),
+    "lobo_rosnado": ("lobo", lobo_rosnado, 2, -8.0, 0.06, 310, {"min_gap": 0.6}),
+    "lobo_aviso": ("lobo", lobo_aviso, 3, -5.0, 0.05, 315, {"prioridade": 2}),
     "lobo_mordida": ("lobo", lobo_mordida, 3, -5.0, 0.06, 320),
     "lobo_dano": ("lobo", lobo_dano, 3, -6.0, 0.08, 330),
     "lobo_morte": ("lobo", lobo_morte, 2, -5.0, 0.05, 340),
     "pocao_beber": ("itens", pocao_beber, 2, -6.0, 0.04, 400),
-    "pocao_vazia": ("itens", pocao_vazia, 1, -8.0, 0.0, 410),
+    "pocao_vazia": ("itens", pocao_vazia, 1, -8.0, 0.04, 410),
     "item_drop": ("itens", item_drop, 2, -8.0, 0.05, 420),
-    "xp_ganho": ("itens", xp_ganho, 1, -12.0, 0.05, 430),
+    "xp_ganho": ("itens", xp_ganho, 1, -12.0, 0.05, 430, {"min_gap": 0.1}),
     "level_up": ("itens", level_up, 1, -3.0, 0.0, 440),
     "classe_escolhida": ("itens", classe_escolhida, 1, -2.0, 0.0, 450),
     "ui_clique": ("ui", ui_clique, 1, -12.0, 0.04, 500),
@@ -755,9 +822,11 @@ def res(path: Path) -> str:
 
 
 def main(only: list[str]) -> None:
-    manifest = {"versao": 1, "sample_rate": SR, "sfx": {}, "amb": {}}
+    manifest = {"versao": 2, "sample_rate": SR, "sfx": {}, "amb": {}}
     sox = shutil.which("sox")
-    for sid, (cat, fn, nvar, vol, pvar, seed) in SFX.items():
+    for sid, spec in SFX.items():
+        cat, fn, nvar, vol, pvar, seed = spec[:6]
+        extras = spec[6] if len(spec) > 6 else {}
         files = []
         for v in range(nvar):
             path = OUT / "sfx" / cat / f"{sid}_{v + 1:02d}.wav"
@@ -765,7 +834,11 @@ def main(only: list[str]) -> None:
                 write_wav(path, normalize(fn(random.Random(seed * 1000 + v))))
                 print("ok", path.relative_to(ROOT))
             files.append(res(path))
-        manifest["sfx"][sid] = {"categoria": cat, "arquivos": files, "volume_db": vol, "pitch_var": pvar}
+        entry = {"categoria": cat, "arquivos": files, "volume_db": vol, "pitch_var": pvar,
+                 "vol_var": extras.get("vol_var", 1.5), "sem_repetir": extras.get("sem_repetir", True),
+                 "prioridade": extras.get("prioridade", 2), "max_instancias": extras.get("max_instancias", 4),
+                 "min_gap": extras.get("min_gap", 0.04)}
+        manifest["sfx"][sid] = entry
     for sid, (fn, vol, seed) in AMB.items():
         wav = OUT / "amb" / f"{sid}.wav"
         final = wav.with_suffix(".ogg") if sox else wav
