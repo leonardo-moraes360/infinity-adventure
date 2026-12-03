@@ -197,6 +197,13 @@ descartadas e as implicações para o servidor autoritativo.
 - Na criação: estilo e cor do cabelo, cor da pele e cor dos olhos. Cores por troca de paleta
   (pede rampas `pele`, `cabelo` e `olhos` no shader, além de `metal` e `capa_vermelha`).
 - Alterável depois no mesmo NPC da troca de sexo (D2), por ouro.
+- Implementação: a troca de cor é feita na composição das camadas no cliente
+  (`SpriteSheet.compose_layers` + `Appearance.recolor_map`), trocando os 7 tons das rampas
+  `pele` e `cabelo` e o tom dos olhos; nada muda no servidor além dos ids. Opções: cabelo
+  curto ou longo; cabelo castanho, preto, loiro, ruivo ou grisalho; pele clara, rosada,
+  oliva, morena ou escura; olhos escuros, castanhos, azuis, verdes, mel ou cinza. A criação
+  aparece na primeira entrada (também para quem já existia) e é grátis; depois, a Barbeira
+  Rosa (na vila) cobra 50 de ouro para trocar o sexo e 20 para o resto.
 
 ### D19. Sem aparência separada (aprovado em 2026-12-02)
 

@@ -17,6 +17,10 @@ const KINDS: Dictionary = {
 		"Otávio: Poções? Os lobos às vezes deixam cair algumas, sabia?",
 		"Otávio: Venho de longe. Pedravale é a vila mais calma da estrada.",
 		"Otávio: Um dia abro uma loja aqui na praça."]],
+	"barbeira": ["aldeao_barbeira", "Barbeira Rosa", [
+		"Rosa: Cabelo novo, vida nova! Fale comigo para mudar o visual.",
+		"Rosa: Tenho tinturas de todas as cores, até o ruivo das montanhas.",
+		"Rosa: O espelho não mente, mas eu ajudo um pouco."]],
 	"guarda": ["aldeao_guarda", "Guarda", [
 		"Guarda: A trilha a leste leva à Mata dos Lobos. Vá preparado.",
 		"Guarda: Fique na vila se estiver ferido. Aqui os lobos não entram.",
@@ -121,6 +125,8 @@ func _pick_target() -> void:
 
 func _build_visuals() -> void:
 	var png: String = ART % KINDS.get(kind, KINDS["camponesa"])[0]
+	if not SpriteSheet.exists(png):  # sem arte própria ainda: usa a da camponesa
+		png = ART % KINDS["camponesa"][0]
 	if not SpriteSheet.exists(png):
 		png = Player.SHEET
 	_sprite = SpriteSheet.make_animated(png)

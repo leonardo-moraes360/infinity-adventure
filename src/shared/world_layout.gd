@@ -96,6 +96,7 @@ const VILLAGERS: Array = [
 	["ferreiro", Vector2i(4, 5), []],
 	["camponesa", Vector2i(6, 3), []],
 	["mercador", Vector2i(16, 9), []],
+	["barbeira", Vector2i(8, 11), []],
 	["crianca", Vector2i(12, 11), []],
 	["guarda", Vector2i(18, 8), [Vector2i(18, 8), Vector2i(23, 8), Vector2i(23, 7), Vector2i(18, 7)]],
 ]

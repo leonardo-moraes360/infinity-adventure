@@ -63,6 +63,8 @@ godot --path . -- --hora=0.75
   armadura gastam com o uso e com a morte; quebradas ficam sem atributos até o conserto.
 - **Ouro e conserto:** lobos e animais maiores soltam moedas (viram ouro ao pegar; o total
   aparece no inventário). O Ferreiro Bruno, na vila, conserta o equipamento por ouro (E perto dele).
+- **Aparência:** na primeira entrada você escolhe sexo, cabelo (estilo e cor), pele e olhos, com
+  prévia no personagem. Depois, a Barbeira Rosa muda o visual por ouro.
 
 Regras em `src/shared/` (`game_classes.gd`, `progression.gd`, `items.gd`, `inventory.gd`, `character_stats.gd`)
 e o mapa em `src/shared/world_layout.gd` (ASCII, editável à mão).
