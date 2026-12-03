@@ -18,7 +18,7 @@ _spawnable_scenes = PackedStringArray("res://scenes/entities/player.tscn")
 spawn_path = NodePath("../Players")
 
 [node name="MonsterSpawner" type="MultiplayerSpawner" parent="."]
-_spawnable_scenes = PackedStringArray("res://scenes/entities/wolf.tscn", "res://scenes/entities/animal.tscn")
+_spawnable_scenes = PackedStringArray("res://scenes/entities/wolf.tscn", "res://scenes/entities/animal.tscn", "res://scenes/entities/spirit.tscn")
 spawn_path = NodePath("../Monsters")
 
 [node name="VillagerSpawner" type="MultiplayerSpawner" parent="."]
@@ -26,5 +26,5 @@ _spawnable_scenes = PackedStringArray("res://scenes/entities/villager.tscn")
 spawn_path = NodePath("../Villagers")
 
 [node name="LootSpawner" type="MultiplayerSpawner" parent="."]
-_spawnable_scenes = PackedStringArray("res://scenes/entities/ground_item.tscn")
+_spawnable_scenes = PackedStringArray("res://scenes/entities/ground_item.tscn", "res://scenes/entities/trap.tscn")
 spawn_path = NodePath("../Loot")

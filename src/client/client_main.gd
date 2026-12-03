@@ -380,6 +380,13 @@ func _screenshot_check(delta: float) -> void:
 				"cor_cabelo": demo_look[2], "cor_pele": demo_look[3], "cor_olhos": demo_look[4]})
 			creation_window.visible = false
 			_creation_offered = true
+		if Network.has_flag("--class-skills-demo"):  # nível 20 com as 4 skills da classe e o livro aberto
+			_bound_player.server_grant_xp(Progression.total_xp_for_level(20))
+			for id: String in Skills.for_class(_bound_player.stats.class_id):
+				if int(Skills.DEFS[id]["class"]) != GameClasses.Id.VAGANTE:
+					_bound_player.server_skill_up(id)
+			_bound_player.server_cast(3, Vector2(2, 0))
+			skill_book.toggle()
 		var demo_gear: String = _arg_value("--equip-demo=")  # equipa um item (ex.: machado_ferro)
 		if Items.is_gear(demo_gear):
 			_bound_player.server_give_item(demo_gear, 1, Items.new_gear(demo_gear)["data"])

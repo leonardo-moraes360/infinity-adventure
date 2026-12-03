@@ -16,6 +16,8 @@ const DEFAULT_HAIR: String = "cabelo_curto"
 const RESPAWN_TIME: float = 3.0
 ## Quanto cada ponto de defesa tira do dano recebido.
 const DEFENSE_FACTOR: float = 0.5
+const TrapScene: PackedScene = preload("res://scenes/entities/trap.tscn")
+const SpiritScene: PackedScene = preload("res://scenes/entities/spirit.tscn")
 ## Intervalo entre passos (som) enquanto anda.
 const STEP_INTERVAL: float = 0.34
 ## Som de ataque por classe (assets/audio/README.md).
@@ -264,12 +266,23 @@ func _physics_process(delta: float) -> void:
 		_update_visuals()
 
 
+## Servidor: efeitos de skills (buffs) no jogador.
+var status: StatusEffects = StatusEffects.new()
+var _fx_seq: int = 0
+## Cliente: último efeito de skill desenhado (-1 = ainda não viu o estado).
+var _shown_fx: int = -1
+## [seq, tipo, x, y, z, raio] do último efeito visual de skill (vai no state).
+var _fx_state: Array = []
+
 ## Servidor: segundos restantes sem levar dano (Rolamento).
 var _invuln_left: float = 0.0
 
 
 func _server_tick(delta: float) -> void:
 	_invuln_left = maxf(0.0, _invuln_left - delta)
+	status.tick(delta)
+	if status.has(StatusEffects.Kind.REGENERA) and not stats.is_dead():
+		stats.heal(status.power(StatusEffects.Kind.REGENERA) * delta)
 	var carried: float = load_ratio()
 	stats.tick(delta, carried <= Inventory.LOAD_HEAVY)
 	if stats.is_dead():
@@ -280,7 +293,7 @@ func _server_tick(delta: float) -> void:
 			position = WorldLayout.spawn_point()
 			notify("Você despertou na vila.")
 	else:
-		var speed: float = GameClasses.get_def(stats.class_id)["speed"]
+		var speed: float = GameClasses.get_def(stats.class_id)["speed"] * status.speed_factor()
 		if carried > Inventory.LOAD_HEAVY:
 			speed *= Inventory.HEAVY_SPEED
 		moving = _input_dir.length() > 0.05
@@ -313,6 +326,8 @@ func _publish_state() -> void:
 	d.merge(_look)
 	d["attack"] = attack_power()
 	d["defense"] = defense()
+	d["status"] = status.mask()
+	d["fx"] = _fx_state
 	if d != state:
 		state = d
 		state_changed.emit()
@@ -358,8 +373,12 @@ func _aim(dir: Vector2) -> Vector3:
 
 
 ## Golpe com a arma na direção `aim` (padrão do tipo de arma), com `damage` por acerto.
-func _strike(aim: Vector3, damage: int) -> void:
+## `fx`: efeitos extras do acerto (stun, root, slow...). `arc` = [alcance, ângulo] força um
+## golpe em arco (Giro), mesmo com arma de distância.
+func _strike(aim: Vector3, damage: int, fx: Dictionary = {}, arc: Array = []) -> void:
 	var pat: Dictionary = Combat.pattern(_look["arma"])
+	if not arc.is_empty():
+		pat = {"kind": Combat.Kind.ARCO, "range": arc[0], "angle": arc[1]}
 	var world: World = World.find(self)
 	_face(aim)
 	attack_seq += 1
@@ -370,13 +389,19 @@ func _strike(aim: Vector3, damage: int) -> void:
 		if hits.is_empty():
 			cue(&"ataque_erro")
 		for t: Node3D in hits:
-			server_resolve_hit(t, damage)
+			server_apply_hit(t, damage, fx)
 	else:
-		var from: Vector3 = position + aim * 0.3
-		var end: Vector3 = from + aim * pat["range"]
-		var first: Node3D = Combat.first_on_segment(targets, from, end)
-		attack_target = first.position if first else end  # só para o desenho no cliente
-		world.shots.fire(self, from, aim, pat["speed"], pat["range"], damage)
+		_fire(aim, pat["speed"], pat["range"], damage, fx)
+
+
+## Dispara um projétil no ShotSystem e marca o desenho para os clientes.
+func _fire(aim: Vector3, speed: float, reach: float, damage: int, fx: Dictionary = {}) -> void:
+	var targets: Array = get_tree().get_nodes_in_group("targets")
+	var from: Vector3 = position + aim * 0.3
+	var end: Vector3 = from + aim * reach
+	var first: Node3D = Combat.first_on_segment(targets, from, end)
+	attack_target = first.position if first and not fx.get("pierce", false) else end
+	World.find(self).shots.fire(self, from, aim, speed, reach, damage, fx)
 
 
 # --- Skills (servidor) --------------------------------------------------------
@@ -414,7 +439,10 @@ func server_cast(slot: int, dir: Vector2) -> String:
 			cue(&"ui_erro")
 		return reason
 	var def: Dictionary = Skills.DEFS[id]
-	match def["effect"]:
+	var effect: String = def["effect"]
+	if effect == "golpe" and (def.has("angle") or def.has("stun")):
+		effect = "golpe_especial"  # Giro e Golpe esmagador: tratados junto com as das classes
+	match effect:
 		"golpe":
 			var aim: Vector3 = _aim(dir)
 			if aim == Vector3.ZERO:
@@ -438,9 +466,201 @@ func server_cast(slot: int, dir: Vector2) -> String:
 			else:
 				stats.stamina = minf(stats.max_stamina(), stats.stamina + amount)
 			cue(&"pocao_beber")
+		_:
+			var why: String = _cast_class_skill(id, rank, def, dir)
+			if why != "":
+				if why != "silencioso":
+					notify(why)
+					cue(&"ui_erro")
+				return why
 	stats.skill_cooldowns[id] = Skills.cooldown(id, rank)
 	_publish_state()
 	return ""
+
+
+## Efeitos das skills das classes e especiais. Paga o custo só quando a skill sai.
+## Retorna "" ou o motivo de não sair.
+func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> String:
+	var aim: Vector3 = Combat.ground_dir(dir)
+	var mult: float = Skills.value(id, "mult", rank)
+	var dmg: int = roundi(attack_power() * mult)
+	match def["effect"]:
+		"golpe":  # Giro, Golpe esmagador
+			if aim == Vector3.ZERO:
+				aim = _aim(dir) if def.get("angle", 0.0) < 360.0 else _facing_vec
+			if aim == Vector3.ZERO:
+				return "Nenhum alvo ao alcance."
+			_pay(def)
+			var fx: Dictionary = {}
+			if def.has("stun"):
+				fx["stun"] = Skills.value(id, "stun", rank)
+			var arc: Array = [float(def["reach"]), float(def["angle"])] if def.has("angle") else []
+			_strike(aim, dmg, fx, arc)
+			if def.has("angle"):
+				_show_fx(&"giro", position, float(def["reach"]))
+		"investida":
+			if aim == Vector3.ZERO:
+				aim = _aim(Vector2.ZERO)
+			if aim == Vector3.ZERO:
+				aim = _facing_vec
+			_pay(def)
+			var targets: Array = get_tree().get_nodes_in_group("targets")
+			var dist: float = Skills.value(id, "distance", rank)
+			var first: Node3D = Combat.first_on_segment(targets, position, position + aim * dist)
+			if first:  # para logo antes do alvo
+				dist = maxf(0.0, Vector2(first.position.x - position.x, first.position.z - position.z).length() - 0.8)
+			_dash(aim, dist)
+			attack_seq += 1
+			attack_target = position + aim
+			if first:
+				server_apply_hit(first, dmg, {"stun": Skills.value(id, "stun", rank)})
+		"buff":
+			_pay(def)
+			var kind: int = {"defesa": StatusEffects.Kind.DEFESA, "escudo": StatusEffects.Kind.ESCUDO,
+				"regenera": StatusEffects.Kind.REGENERA, "ataque": StatusEffects.Kind.ATAQUE}[def["buff"]]
+			var power: float = Skills.value(id, "power", rank)
+			for p: Player in _allies(float(def.get("radius", 0.0))):
+				p.status.apply(kind, float(def["duration"]), power)
+				p._publish_state()
+			_show_fx(StringName(def["buff"]), position, float(def.get("radius", 1.0)))
+			cue(&"classe_escolhida")
+		"projetil":
+			if aim == Vector3.ZERO:
+				aim = _aim(Vector2.ZERO)
+			if aim == Vector3.ZERO:
+				return "Nenhum alvo ao alcance."
+			_pay(def)
+			var fx: Dictionary = {}
+			for k: String in ["pierce", "splash", "lifesteal"]:
+				if def.has(k):
+					fx[k] = def[k]
+			if def.has("slow"):
+				fx["slow"] = [float(def["slow"]), Skills.value(id, "slow_time", rank)]
+			if def.has("root"):
+				fx["root"] = Skills.value(id, "root", rank)
+			_face(aim)
+			attack_seq += 1
+			_fire(aim, float(def["speed"]), float(def["range"]), dmg, fx)
+		"area":
+			var at: Vector3 = _point_in_range(dir, float(def["range"]))
+			_pay(def)
+			World.find(self).shots.drop_area(self, at, float(def["radius"]), float(def["delay"]), dmg, {})
+			_show_fx(StringName(id), at, float(def["radius"]))
+			attack_seq += 1
+			attack_target = at
+		"armadilha":
+			var at: Vector3 = _point_in_range(dir, float(def["range"]))
+			_pay(def)
+			var trap: Trap = TrapScene.instantiate()
+			trap.name = "Armadilha%d" % Time.get_ticks_usec()
+			trap.owner_player = self
+			trap.damage = dmg
+			trap.root_time = Skills.value(id, "root", rank)
+			trap.left = float(def["duration"])
+			trap.position = at
+			World.find(self).loot.add_child(trap, true)
+		"recuo":
+			if aim == Vector3.ZERO:
+				aim = _aim(Vector2.ZERO)
+			if aim == Vector3.ZERO:
+				aim = _facing_vec
+			_pay(def)
+			_dash(-aim, Skills.value(id, "distance", rank))
+			var pat: Dictionary = Combat.pattern(_look["arma"])
+			_face(aim)
+			attack_seq += 1
+			_fire(aim, float(pat.get("speed", 14.0)), float(pat["range"]) + 2.0, dmg, {})
+		"teleporte":
+			if aim == Vector3.ZERO:
+				aim = _facing_vec
+			var dist: float = Skills.value(id, "distance", rank)
+			var dest: Vector3 = position
+			var step: float = 0.25
+			var walked: float = step
+			while walked <= dist + 0.001:  # o ponto mais longe, na linha, onde dá para ficar
+				var p: Vector3 = position + aim * walked
+				if WorldLayout.is_walkable(p) and absf(WorldLayout.height_at(p) - position.y) <= 2.0:
+					dest = p
+				walked += step
+			if dest == position:
+				return "Não há onde aparecer."
+			_pay(def)
+			_show_fx(&"teleporte", position, 0.8)
+			dest.y = WorldLayout.height_at(dest)
+			position = dest
+			_face(aim)
+			_show_fx(&"teleporte", position, 0.8)
+		"cura":
+			_pay(def)
+			var amount: float = Skills.value(id, "amount", rank)
+			for p: Player in _allies(float(def["radius"])):
+				p.stats.heal(amount)
+				p._publish_state()
+			_show_fx(&"cura", position, float(def["radius"]))
+			cue(&"pocao_beber")
+		"purificar":
+			_pay(def)
+			var amount: float = Skills.value(id, "amount", rank)
+			for p: Player in _allies(float(def["radius"])):
+				p.status.cleanse()
+				p.stats.heal(amount)
+				p._publish_state()
+			_show_fx(&"cura", position, float(def["radius"]))
+		"pacto":
+			var cost: float = stats.max_hp() * float(def["hp_cost"])
+			if stats.hp <= cost + 1.0:
+				return "Vida baixa demais para o Pacto."
+			if stats.mana >= stats.max_mana():
+				return "Mana já está cheia."
+			stats.hp -= cost
+			stats.mana = minf(stats.max_mana(), stats.mana + cost * Skills.value(id, "mana_gain", rank))
+			_show_fx(&"pacto", position, 1.0)
+		"invocar":
+			_pay(def)
+			for s: Node in get_tree().get_nodes_in_group("spirits"):  # um espírito por vez
+				if s is Spirit and (s as Spirit).owner_player == self:
+					s.queue_free()
+			var spirit: Spirit = SpiritScene.instantiate()
+			spirit.name = "Espirito%d" % Time.get_ticks_usec()
+			spirit.owner_player = self
+			spirit.damage = maxi(1, dmg)
+			spirit.left = Skills.value(id, "duration", rank)
+			spirit.position = WorldLayout.slide(position, _facing_vec * 0.8)
+			World.find(self).monsters.add_child(spirit, true)
+			_show_fx(&"invocar", spirit.position, 0.8)
+		_:
+			return "Skill ainda sem efeito."
+	return ""
+
+
+## Ponto do chão na direção da mira, limitado ao alcance (o cliente manda o vetor até o
+## cursor, então o comprimento é a distância).
+func _point_in_range(dir: Vector2, reach: float) -> Vector3:
+	var v: Vector2 = dir if dir.is_finite() else Vector2.ZERO
+	if v.length() > reach:
+		v = v.normalized() * reach
+	if v == Vector2.ZERO:
+		v = Vector2(_facing_vec.x, _facing_vec.z) * minf(3.0, reach)
+	var at: Vector3 = position + Vector3(v.x, 0, v.y)
+	at.y = WorldLayout.height_at(at)
+	return at
+
+
+## Jogadores vivos a até `radius` (inclui você).
+func _allies(radius: float) -> Array[Player]:
+	var out: Array[Player] = [self]
+	if radius <= 0.0:
+		return out
+	for p: Player in get_tree().get_nodes_in_group("players"):
+		if p != self and p.stats and not p.stats.is_dead() and p.position.distance_to(position) <= radius:
+			out.append(p)
+	return out
+
+
+## Efeito visual de skill para os clientes (vai no state replicado).
+func _show_fx(kind: StringName, at: Vector3, radius: float) -> void:
+	_fx_seq += 1
+	_fx_state = [_fx_seq, String(kind), snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01), radius]
 
 
 func _cast_block(id: String, rank: int) -> String:
@@ -496,10 +716,26 @@ func server_respec() -> String:
 
 ## Aplica um acerto (golpe ou projétil) e as consequências: desgaste da arma e abate.
 func server_resolve_hit(target: Node3D, damage: int) -> void:
+	server_apply_hit(target, damage, {})
+
+
+## Acerto com efeitos de skill: stun/root (s), slow [força, s], lifesteal (fração do dano).
+func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 	if target.is_dead():
 		return
+	var st: StatusEffects = target.get("status")
+	if st:
+		if fx.has("stun"):
+			st.apply(StatusEffects.Kind.ATORDOADO, float(fx["stun"]))
+		if fx.has("root"):
+			st.apply(StatusEffects.Kind.PRESO, float(fx["root"]))
+		if fx.has("slow"):
+			st.apply(StatusEffects.Kind.LENTO, float(fx["slow"][1]), float(fx["slow"][0]))
 	var killed: bool = target.server_take_damage(damage, self)
-	wear(Items.Slot.ARMA, 1)
+	if fx.has("lifesteal"):
+		stats.heal(damage * float(fx["lifesteal"]))
+	if not fx.get("summon", false):  # mordida do espírito não gasta a arma do dono
+		wear(Items.Slot.ARMA, 1)
 	if killed:
 		server_on_kill(target)
 	_publish_state()
@@ -561,11 +797,12 @@ func refresh_look() -> void:
 
 func attack_power() -> int:
 	var base: int = GameClasses.attack(stats.class_id, stats.level)
-	return base + (Items.stat(equipment.slots[Items.Slot.ARMA], "attack") if equipment else 0)
+	base += Items.stat(equipment.slots[Items.Slot.ARMA], "attack") if equipment else 0
+	return roundi(base * (1.0 + status.power(StatusEffects.Kind.ATAQUE)))
 
 
 func defense() -> int:
-	var total: int = 0
+	var total: int = roundi(status.power(StatusEffects.Kind.DEFESA))
 	if equipment:
 		for it: Variant in equipment.slots:
 			total += Items.stat(it, "defense")
@@ -686,6 +923,31 @@ func server_customize(look: Dictionary) -> String:
 	if cost > 0:
 		notify("Rosa: Ficou ótimo! (%d de ouro)" % cost)
 	cue(&"ui_clique")
+	_publish_state()
+	send_inventory()
+	return ""
+
+
+## Lê um livro de skill especial (D14): consome o livro e a skill fica no personagem.
+func server_read_book(slot: int, skill_id: String) -> String:
+	if int(stats.skills.get(skill_id, 0)) > 0:
+		notify("Você já conhece %s." % Skills.display_name(skill_id))
+		cue(&"ui_erro")
+		return "já conhece"
+	var snap: Array = inventory.snapshot()
+	stats.skills[skill_id] = 1
+	var free: int = stats.skill_bar.find("")
+	if free >= 0:
+		stats.skill_bar[free] = skill_id
+	# livro e skill na mesma transação (o personagem vai junto)
+	if not Session.commit_items(self, inventory.remove_at(slot, 1), PackedInt32Array(), snap, [], true):
+		stats.skills.erase(skill_id)
+		if free >= 0:
+			stats.skill_bar[free] = ""
+		send_inventory()
+		return "erro"
+	notify("Você aprendeu %s!" % Skills.display_name(skill_id))
+	cue(&"level_up")
 	_publish_state()
 	send_inventory()
 	return ""
@@ -838,6 +1100,9 @@ func server_use_item(slot: int) -> String:
 		return "vazio"
 	if Items.is_gear(inventory.slots[slot]["def"]):
 		return server_equip(slot)
+	var taught: String = Skills.taught_by(inventory.slots[slot]["def"])
+	if taught != "":
+		return server_read_book(slot, taught)
 	var kind: int = Items.potion_kind(inventory.slots[slot]["def"])
 	if kind < 0:
 		notify("Esse item não se usa assim.")
@@ -935,7 +1200,7 @@ static func mitigate(amount: float, def_points: int) -> float:
 func server_take_damage(amount: float) -> void:
 	if stats.is_dead() or _invuln_left > 0.0:
 		return
-	stats.take_damage(mitigate(amount, defense()))
+	stats.take_damage(status.absorb(mitigate(amount, defense())))
 	wear(Items.Slot.CABECA, 1)
 	wear(Items.Slot.CORPO, 1)
 	if stats.is_dead():
@@ -1002,6 +1267,13 @@ func _build_visuals() -> void:
 
 func _update_visuals() -> void:
 	_apply_class_sprite()
+	var fx: Array = state.get("fx", [])
+	if not fx.is_empty() and int(fx[0]) != _shown_fx:
+		if _shown_fx >= 0:  # não repete o último efeito ao entrar no jogo
+			SkillFx.spawn(get_parent(), fx[1], Vector3(fx[2], fx[3], fx[4]), fx[5])
+		_shown_fx = int(fx[0])
+	elif fx.is_empty() and _shown_fx < 0:
+		_shown_fx = 0
 	_attack_anim_left -= get_physics_process_delta_time()
 	var attacking: bool = _attack_anim_left > 0.0
 	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "atacar" if attacking else "andar", facing, LEGACY_ANIMS)

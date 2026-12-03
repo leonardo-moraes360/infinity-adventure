@@ -35,6 +35,140 @@ const DEFS: Dictionary = {
 		"effect": "recupera", "amount": 20, "amount_per_rank": 10,
 		"desc": "Recupera estamina ou mana na hora (20, +10 por rank).",
 	},
+	# --- Guerreiro ---
+	"investida": {
+		"name": "Investida", "class": GameClasses.Id.GUERREIRO, "level": 10,
+		"cost": 15, "cooldown": 8.0, "cooldown_per_rank": 0.5,
+		"effect": "investida", "distance": 4.0, "mult": 1.2, "mult_per_rank": 0.1, "stun": 1.0, "stun_per_rank": 0.2,
+		"desc": "Avança até 4 m na direção da mira e atordoa o primeiro alvo.",
+	},
+	"giro": {
+		"name": "Giro", "class": GameClasses.Id.GUERREIRO, "level": 12,
+		"cost": 20, "cooldown": 7.0, "cooldown_per_rank": 0.4,
+		"effect": "golpe", "angle": 360.0, "reach": 2.0, "mult": 1.2, "mult_per_rank": 0.1,
+		"desc": "Gira a arma e acerta todos em volta (120% do dano, +10% por rank).",
+	},
+	"grito_de_guerra": {
+		"name": "Grito de guerra", "class": GameClasses.Id.GUERREIRO, "level": 15,
+		"cost": 20, "cooldown": 25.0, "cooldown_per_rank": 1.0,
+		"effect": "buff", "buff": "defesa", "power": 5, "power_per_rank": 2, "duration": 10.0,
+		"desc": "Mais defesa por 10 s (+5, +2 por rank).",
+	},
+	"golpe_esmagador": {
+		"name": "Golpe esmagador", "class": GameClasses.Id.GUERREIRO, "level": 20,
+		"cost": 30, "cooldown": 12.0, "cooldown_per_rank": 0.6,
+		"effect": "golpe", "mult": 2.5, "mult_per_rank": 0.25, "stun": 0.5,
+		"desc": "Golpe pesado: 250% do dano (+25% por rank) e atordoa um instante.",
+	},
+	# --- Arqueiro ---
+	"tiro_perfurante": {
+		"name": "Tiro perfurante", "class": GameClasses.Id.ARQUEIRO, "level": 10,
+		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.4,
+		"effect": "projetil", "speed": 20.0, "range": 9.0, "mult": 1.3, "mult_per_rank": 0.1, "pierce": true,
+		"desc": "Flecha que atravessa todos os alvos na linha.",
+	},
+	"chuva_de_flechas": {
+		"name": "Chuva de flechas", "class": GameClasses.Id.ARQUEIRO, "level": 12,
+		"cost": 25, "cooldown": 12.0, "cooldown_per_rank": 0.6,
+		"effect": "area", "range": 8.0, "radius": 2.0, "delay": 0.6, "mult": 1.0, "mult_per_rank": 0.15,
+		"desc": "Flechas caem numa área no ponto do cursor (até 8 m).",
+	},
+	"armadilha": {
+		"name": "Armadilha", "class": GameClasses.Id.ARQUEIRO, "level": 15,
+		"cost": 15, "cooldown": 15.0, "cooldown_per_rank": 0.8,
+		"effect": "armadilha", "range": 5.0, "mult": 0.8, "root": 2.5, "root_per_rank": 0.3, "duration": 30.0,
+		"desc": "Arma uma armadilha no chão que prende o primeiro bicho que pisar.",
+	},
+	"recuo": {
+		"name": "Recuo", "class": GameClasses.Id.ARQUEIRO, "level": 20,
+		"cost": 15, "cooldown": 9.0, "cooldown_per_rank": 0.5,
+		"effect": "recuo", "distance": 3.0, "mult": 1.0, "mult_per_rank": 0.1,
+		"desc": "Salta para trás e dispara na direção da mira.",
+	},
+	# --- Mago ---
+	"bola_de_fogo": {
+		"name": "Bola de fogo", "class": GameClasses.Id.MAGO, "level": 10,
+		"cost": 15, "cooldown": 5.0, "cooldown_per_rank": 0.3,
+		"effect": "projetil", "speed": 12.0, "range": 7.0, "mult": 1.4, "mult_per_rank": 0.15, "splash": 1.6,
+		"desc": "Explode no primeiro alvo e queima tudo em volta.",
+	},
+	"raio_gelido": {
+		"name": "Raio gélido", "class": GameClasses.Id.MAGO, "level": 12,
+		"cost": 12, "cooldown": 6.0, "cooldown_per_rank": 0.3,
+		"effect": "projetil", "speed": 16.0, "range": 7.0, "mult": 1.0, "mult_per_rank": 0.1,
+		"slow": 0.5, "slow_time": 3.0, "slow_time_per_rank": 0.4,
+		"desc": "Deixa o alvo 50% mais lento por 3 s.",
+	},
+	"teleporte": {
+		"name": "Teleporte curto", "class": GameClasses.Id.MAGO, "level": 15,
+		"cost": 20, "cooldown": 12.0, "cooldown_per_rank": 1.0,
+		"effect": "teleporte", "distance": 5.0, "distance_per_rank": 0.5,
+		"desc": "Some e aparece até 5 m à frente, na direção da mira.",
+	},
+	"escudo_arcano": {
+		"name": "Escudo arcano", "class": GameClasses.Id.MAGO, "level": 20,
+		"cost": 25, "cooldown": 25.0, "cooldown_per_rank": 1.0,
+		"effect": "buff", "buff": "escudo", "power": 40, "power_per_rank": 15, "duration": 12.0,
+		"desc": "Um escudo absorve dano (40, +15 por rank) por 12 s.",
+	},
+	# --- Curador ---
+	"cura": {
+		"name": "Cura", "class": GameClasses.Id.CURADOR, "level": 10,
+		"cost": 15, "cooldown": 5.0, "cooldown_per_rank": 0.3,
+		"effect": "cura", "amount": 40, "amount_per_rank": 12, "radius": 4.0,
+		"desc": "Cura você e quem estiver até 4 m (40, +12 por rank).",
+	},
+	"luz_sagrada": {
+		"name": "Luz sagrada", "class": GameClasses.Id.CURADOR, "level": 12,
+		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.3,
+		"effect": "area", "range": 6.0, "radius": 1.5, "delay": 0.2, "mult": 1.3, "mult_per_rank": 0.15,
+		"desc": "Uma coluna de luz fere numa área pequena no ponto do cursor.",
+	},
+	"bencao": {
+		"name": "Bênção", "class": GameClasses.Id.CURADOR, "level": 15,
+		"cost": 20, "cooldown": 20.0, "cooldown_per_rank": 1.0,
+		"effect": "buff", "buff": "regenera", "power": 4, "power_per_rank": 1.5, "duration": 10.0, "radius": 4.0,
+		"desc": "Você e quem estiver perto regeneram vida por 10 s.",
+	},
+	"purificar": {
+		"name": "Purificar", "class": GameClasses.Id.CURADOR, "level": 20,
+		"cost": 15, "cooldown": 15.0, "cooldown_per_rank": 1.0,
+		"effect": "purificar", "amount": 20, "amount_per_rank": 8, "radius": 4.0,
+		"desc": "Tira efeitos ruins (lento, preso, atordoado) e cura um pouco.",
+	},
+	# --- Invocador ---
+	"espirito_lobo": {
+		"name": "Espírito lobo", "class": GameClasses.Id.INVOCADOR, "level": 10,
+		"cost": 25, "cooldown": 20.0, "cooldown_per_rank": 1.0,
+		"effect": "invocar", "duration": 15.0, "duration_per_rank": 2.0, "mult": 0.6, "mult_per_rank": 0.1,
+		"desc": "Chama um lobo espiritual que luta ao seu lado por 15 s.",
+	},
+	"correntes_sombrias": {
+		"name": "Correntes sombrias", "class": GameClasses.Id.INVOCADOR, "level": 12,
+		"cost": 15, "cooldown": 9.0, "cooldown_per_rank": 0.5,
+		"effect": "projetil", "speed": 12.0, "range": 7.0, "mult": 0.8, "mult_per_rank": 0.1,
+		"root": 2.0, "root_per_rank": 0.3,
+		"desc": "Prende o alvo no lugar por 2 s.",
+	},
+	"drenar_vida": {
+		"name": "Drenar vida", "class": GameClasses.Id.INVOCADOR, "level": 15,
+		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.3,
+		"effect": "projetil", "speed": 12.0, "range": 6.0, "mult": 1.2, "mult_per_rank": 0.1, "lifesteal": 0.5,
+		"desc": "Fere e devolve metade do dano como vida.",
+	},
+	"pacto": {
+		"name": "Pacto", "class": GameClasses.Id.INVOCADOR, "level": 20,
+		"cost": 0, "cooldown": 15.0, "cooldown_per_rank": 1.0,
+		"effect": "pacto", "hp_cost": 0.15, "mana_gain": 2.0, "mana_gain_per_rank": 0.25,
+		"desc": "Troca 15% da vida por mana (2× o que perdeu, +25% por rank).",
+	},
+	# --- Especiais (D5): fora da árvore, aprendidas com livro, treinador ou missão ---
+	"furia_do_urso": {
+		"name": "Fúria do Urso", "class": -1, "level": 1, "special": true, "book": "livro_furia_do_urso",
+		"cost": 20, "cooldown": 40.0, "cooldown_per_rank": 2.0,
+		"effect": "buff", "buff": "ataque", "power": 0.3, "power_per_rank": 0.05, "duration": 10.0,
+		"desc": "Por 10 s, +30% de ataque (+5% por rank). Aprendida com um livro raro do urso.",
+	},
 }
 
 
@@ -51,7 +185,7 @@ static func for_class(class_id: int) -> Array[String]:
 	var out: Array[String] = []
 	for id: String in DEFS:
 		var c: int = int(DEFS[id]["class"])
-		if c == GameClasses.Id.VAGANTE or c == class_id:
+		if not is_special(id) and (c == GameClasses.Id.VAGANTE or c == class_id):
 			out.append(id)
 	out.sort_custom(func(a: String, b: String) -> bool:
 		return [int(DEFS[a]["class"]), int(DEFS[a]["level"])] < [int(DEFS[b]["class"]), int(DEFS[b]["level"])])
@@ -61,6 +195,18 @@ static func for_class(class_id: int) -> Array[String]:
 ## Pontos que o nível dá (1 por nível).
 static func points_for_level(level: int) -> int:
 	return level
+
+
+static func is_special(id: String) -> bool:
+	return DEFS.has(id) and DEFS[id].get("special", false)
+
+
+## Especial que um livro ensina, ou "".
+static func taught_by(book_def: String) -> String:
+	for id: String in DEFS:
+		if DEFS[id].get("book", "") == book_def:
+			return id
+	return ""
 
 
 static func spent(ranks: Dictionary) -> int:
@@ -74,7 +220,10 @@ static func spent(ranks: Dictionary) -> int:
 static func rank_up_block(id: String, class_id: int, level: int, ranks: Dictionary) -> String:
 	if not DEFS.has(id):
 		return "Skill desconhecida."
-	if not id in for_class(class_id):
+	if is_special(id):
+		if int(ranks.get(id, 0)) <= 0:
+			return "%s se aprende com um livro, treinador ou missão." % display_name(id)
+	elif not id in for_class(class_id):
 		return "Sua classe não aprende %s." % display_name(id)
 	if level < int(DEFS[id]["level"]):
 		return "%s libera no nível %d." % [display_name(id), int(DEFS[id]["level"])]

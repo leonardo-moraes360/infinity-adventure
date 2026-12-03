@@ -49,7 +49,7 @@ static func arc_targets(targets: Array, from: Vector3, dir: Vector3, reach: floa
 		if d > reach + TARGET_RADIUS:
 			continue
 		# Encostado conta sempre; senão precisa estar dentro do ângulo.
-		if d <= TARGET_RADIUS or absf(dir.signed_angle_to(to / d, Vector3.UP)) <= half:
+		if d <= TARGET_RADIUS or angle_deg >= 360.0 or absf(dir.signed_angle_to(to / d, Vector3.UP)) <= half:
 			out.append(t)
 	return out
 
