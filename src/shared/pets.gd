@@ -6,15 +6,21 @@ extends RefCounted
 ## Estado por personagem: {species, level, xp, hunger} (vazio = sem pet), gravado em JSON.
 ## Números provisórios (docs/design/sistemas-de-personagem.md D25).
 
-## Espécies domáveis: dano base e por nível, velocidade, alcance e recarga do ataque.
+enum Diet { CARNIVORO, HERBIVORO, ONIVORO }
+const DIET_NAMES: Dictionary = {Diet.CARNIVORO: "carnívoro", Diet.HERBIVORO: "herbívoro", Diet.ONIVORO: "onívoro"}
+## Comida -> fome recuperada, por grupo. Onívoro come dos dois.
+const MEAT: Dictionary = {"carne": 40.0, "peixe_truta": 35.0, "peixe_lambari": 25.0}
+const PLANTS: Dictionary = {"maca": 30.0, "fruta_silvestre": 20.0, "erva": 10.0}
+
+## Espécies domáveis: dieta, dano base e por nível, velocidade, alcance e recarga do ataque.
 const DEFS: Dictionary = {
-	"lobo": {"name": "Lobo", "art": "res://assets/art/monstros/lobo.png",
+	"lobo": {"name": "Lobo", "art": "res://assets/art/monstros/lobo.png", "diet": Diet.CARNIVORO,
 		"damage": 5, "damage_per_level": 1, "speed": 4.4, "range": 1.2, "cooldown": 1.2},
-	"javali": {"name": "Javali", "art": "res://assets/art/animais/javali.png",
+	"javali": {"name": "Javali", "art": "res://assets/art/animais/javali.png", "diet": Diet.ONIVORO,
 		"damage": 6, "damage_per_level": 1, "speed": 4.0, "range": 1.1, "cooldown": 1.5},
+	"veado": {"name": "Veado", "art": "res://assets/art/animais/veado.png", "diet": Diet.HERBIVORO,
+		"damage": 4, "damage_per_level": 1, "speed": 4.8, "range": 1.2, "cooldown": 1.1},
 }
-## Item usado para domar (isca).
-const TAME_ITEM: String = "carne"
 ## Só se doma com a vida do animal até esta fração do máximo.
 const TAME_HP_RATIO: float = 0.3
 const TAME_CHANCE: float = 0.6
@@ -25,10 +31,26 @@ const HUNGER_MAX: float = 100.0
 const HUNGER_PER_SECOND: float = HUNGER_MAX / 1800.0
 ## Abaixo disto, o pet bate com metade do dano.
 const HUNGRY_BELOW: float = 30.0
-## Comida -> fome recuperada.
-const FOOD: Dictionary = {"carne": 40.0, "peixe_lambari": 25.0, "peixe_truta": 35.0}
+## Toda comida conhecida (carne, peixe e plantas).
+static var FOOD: Dictionary = MEAT.merged(PLANTS)
 ## Peso máximo a mais com um pet (D17: utilidade).
 const CARRY_BONUS: float = 5.0
+
+
+## Se a espécie come o item. A mesma comida serve de isca para domar.
+static func eats(species: String, item: String) -> bool:
+	if not DEFS.has(species):
+		return false
+	match int(DEFS[species]["diet"]):
+		Diet.CARNIVORO:
+			return MEAT.has(item)
+		Diet.HERBIVORO:
+			return PLANTS.has(item)
+	return FOOD.has(item)
+
+
+static func diet_name(species: String) -> String:
+	return DIET_NAMES[int(DEFS[species]["diet"])]
 
 
 static func xp_to_next(level: int) -> int:

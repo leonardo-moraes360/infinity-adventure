@@ -48,7 +48,7 @@ func test_fome_cai_com_o_tempo_e_grava() -> void:
 
 func test_domar_lobo_enfraquecido() -> void:
 	var meat: int = _give("carne")
-	eq(player.server_use_item(meat), "Enfraqueça um lobo ou javali (vida até 30%) e chegue perto para domar.")
+	check(player.server_use_item(meat).begins_with("Para domar"), "sem animal fraco por perto")
 	var wolf: Wolf = tree.get_nodes_in_group("wolves")[0]
 	wolf.position = player.position + Vector3(1.0, 0, 0)
 	wolf.hp = 5
@@ -82,12 +82,29 @@ func test_pet_ataca_o_alvo_do_dono_e_cresce() -> void:
 	eq(player.stats.pet["xp"], wolf.xp_reward / 2, "metade da XP do abate vai para o pet")
 
 
-func test_alimentar_pet() -> void:
+func test_dietas() -> void:
+	check(Pets.eats("lobo", "carne") and Pets.eats("lobo", "peixe_truta"), "lobo carnívoro")
+	check(not Pets.eats("lobo", "maca"), "lobo não come maçã")
+	check(Pets.eats("veado", "erva") and not Pets.eats("veado", "carne"), "veado herbívoro")
+	check(Pets.eats("javali", "carne") and Pets.eats("javali", "maca"), "javali onívoro")
+
+
+func test_alimentar_pet_conforme_a_dieta() -> void:
 	player.stats.pet = Pets.new_pet("lobo")
 	eq(player.server_use_item(_give("peixe_truta")), "Seu lobo não está com fome.")
 	player.stats.pet["hunger"] = 10.0
+	eq(player.server_use_item(_give("maca")), "Seu lobo não come maçã (é carnívoro).")
+	eq(player.inventory.count("maca"), 1, "não gastou a maçã")
 	eq(player.server_use_item(_slot_of("peixe_truta")), "")
 	eq(player.stats.pet["hunger"], 45.0)
+
+
+func test_isca_segue_a_dieta() -> void:
+	var wolf: Wolf = tree.get_nodes_in_group("wolves")[0]
+	wolf.position = player.position + Vector3(1.0, 0, 0)
+	wolf.hp = 5
+	check(player.server_use_item(_give("maca")).begins_with("Para domar"), "lobo não aceita maçã de isca")
+	eq(player.stats.pet, {}, "não domou")
 
 
 func test_pet_some_com_o_dono() -> void:

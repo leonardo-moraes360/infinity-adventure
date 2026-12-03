@@ -1280,7 +1280,7 @@ func server_use_item(slot: int) -> String:
 		return "vazio"
 	if Items.is_gear(inventory.slots[slot]["def"]):
 		return server_equip(slot)
-	if inventory.slots[slot]["def"] == Pets.TAME_ITEM or Pets.FOOD.has(inventory.slots[slot]["def"]):
+	if Pets.FOOD.has(inventory.slots[slot]["def"]):
 		return server_use_food(slot)
 	if inventory.slots[slot]["def"] == Circuits.CRYSTAL:
 		return server_use_crystal(slot)
@@ -1295,7 +1295,8 @@ func server_use_item(slot: int) -> String:
 	return server_use_potion(kind)
 
 
-## Carne ou peixe: alimenta o pet; sem pet, a carne serve de isca para domar (D17).
+## Comida (carne, peixe, planta): alimenta o pet se for da dieta dele; sem pet, serve de isca
+## para domar um animal enfraquecido que come aquilo (D17, D25).
 func server_use_food(slot: int) -> String:
 	var def: String = inventory.slots[slot]["def"]
 	var why: String = ""
@@ -1303,14 +1304,16 @@ func server_use_food(slot: int) -> String:
 	if stats.is_dead():
 		why = "Você está caído."
 	elif not stats.pet.is_empty():
-		if float(stats.pet["hunger"]) >= Pets.HUNGER_MAX - 1.0:
+		var sp: String = stats.pet["species"]
+		if not Pets.eats(sp, def):
+			why = "Seu %s não come %s (é %s)." % [Pets.display_name(stats.pet).to_lower(), Items.display_name(def).to_lower(), Pets.diet_name(sp)]
+		elif float(stats.pet["hunger"]) >= Pets.HUNGER_MAX - 1.0:
 			why = "Seu %s não está com fome." % Pets.display_name(stats.pet).to_lower()
-	elif def != Pets.TAME_ITEM:
-		why = "Sem pet para alimentar. Para domar, enfraqueça um lobo ou javali e use carne crua."
 	else:
-		tame = _tame_candidate()
+		tame = _tame_candidate(def)
 		if tame == null:
-			why = "Enfraqueça um lobo ou javali (vida até %d%%) e chegue perto para domar." % roundi(Pets.TAME_HP_RATIO * 100)
+			why = "Para domar, enfraqueça (vida até %d%%) um animal que coma %s: lobo come carne e peixe, veado come plantas, javali come de tudo." \
+				% [roundi(Pets.TAME_HP_RATIO * 100), Items.display_name(def).to_lower()]
 	if why != "":
 		notify(why)
 		cue(&"ui_erro")
@@ -1352,17 +1355,18 @@ func _check_pet_hunger() -> void:
 		return
 	var hungry: bool = float(stats.pet["hunger"]) < Pets.HUNGRY_BELOW
 	if hungry and not _pet_hunger_warned:
-		notify("Seu %s está com fome e bate menos. Use carne ou peixe do inventário." % Pets.display_name(stats.pet).to_lower())
+		notify("Seu %s está com fome e bate menos. Dê comida da dieta dele (%s) pelo inventário." \
+			% [Pets.display_name(stats.pet).to_lower(), Pets.diet_name(stats.pet["species"])])
 	_pet_hunger_warned = hungry
 
 
-## Lobo ou javali enfraquecido ao alcance para domar, ou null.
-func _tame_candidate() -> Node3D:
+## Animal domável enfraquecido ao alcance que come `bait`, ou null.
+func _tame_candidate(bait: String) -> Node3D:
 	for t: Node in get_tree().get_nodes_in_group("targets"):
 		var n: Node3D = t as Node3D
-		if n == null or n.is_dead() or Pets.species_of(n) == "":
+		if n == null or n.is_dead() or not Pets.eats(Pets.species_of(n), bait):
 			continue
-		var max_hp: float = float(Wolf.MAX_HP) if n is Wolf else float(n.max_hp())
+		var max_hp: float = float(Wolf.MAX_HP) if n is Wolf else float(n.call("max_hp"))
 		if n.position.distance_to(position) <= Pets.TAME_RANGE and float(n.get("hp")) <= max_hp * Pets.TAME_HP_RATIO:
 			return n
 	return null

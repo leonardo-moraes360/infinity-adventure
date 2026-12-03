@@ -312,16 +312,21 @@ descartadas e as implicações para o servidor autoritativo.
 
 ### D25. Pets: doma, combate, fome (2026-12-03, números provisórios)
 
-- Implementa D17 na forma mínima. Domáveis: **lobo** e **javali**.
-- **Doma:** enfraquecer o animal até 30% da vida, chegar a 2,5 m e usar **carne crua** do
-  inventário (60% de chance; a carne é gasta mesmo se falhar). O animal sai do mundo sem XP.
+- Implementa D17 na forma mínima. Domáveis: **lobo** (carnívoro), **veado** (herbívoro) e
+  **javali** (onívoro).
+- **Dieta** (pedido do Leonardo, 2026-12-03): carnívoro come carne crua, truta e lambari;
+  herbívoro come maçã, fruta silvestre e erva; onívoro come os dois. A mesma comida é a isca.
+- **Doma:** enfraquecer o animal até 30% da vida, chegar a 2,5 m e usar do inventário uma
+  comida da dieta dele (60% de chance; a isca é gasta mesmo se falhar). O animal sai do mundo
+  sem XP.
 - Um pet por personagem, sempre em campo quando o dono está. Segue o dono, ataca o último alvo
   que o dono acertou ou quem está atacando o dono (até 7 m dele). Dano: lobo 5 (+1/nível),
   javali 6 (+1/nível); o dano conta para o dono (XP e reserva de loot). Nesta versão o pet não
   leva dano.
 - **Nível** 1 a 20: ganha metade da XP de cada abate do dono; XP para o próximo = 60 × nível.
 - **Fome** 100 → 0 em 30 min com o dono online; abaixo de 30 bate a metade (aviso uma vez).
-  Comer: carne +40, truta +35, lambari +25 (usar do inventário).
+  Comer (só da dieta): carne +40, truta +35, lambari +25, maçã +30, fruta silvestre +20,
+  erva +10 (usar do inventário).
 - Utilidade: **+5 kg** de carga máxima. Recolher loot do dono fica para depois.
 - Implementação: `src/shared/pets.gd`, `src/entities/pet.gd` (cena em `MonsterSpawner`),
   coluna `pet_json` (migração 11). Soltar o pet e o pet levar dano ficam para depois.
