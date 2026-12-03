@@ -267,7 +267,7 @@ func load_items(character_id: int, container: String = INVENTORY) -> Array:
 			[character_id, container]):
 		var data: Variant = _ints(JSON.parse_string(str(r["data_json"])))
 		out.append({"uid": int(r["id"]), "slot": int(r["slot"]), "def": str(r["def"]),
-			"qty": int(r["qty"]), "data": data if data is Dictionary else {}})
+			"qty": int(r["qty"]), "data": Items.sanitize_data(data) if data is Dictionary else {}})
 	return out
 
 

@@ -217,3 +217,31 @@ func _wait_until(cond: Callable, max_frames: int = 300) -> void:
 			return
 		await frames(1)
 	failures.append("tempo esgotado esperando condição")
+
+
+## Item v2 (story estado-persistente-v2/004; itens §3.3, §3.5).
+func test_item_v2_feitios_qualidade_e_artesao() -> void:
+	var s: Store = _open()
+	var acc: int = s.create_account("Bruna", PackedByteArray([1]), PackedByteArray([2]), 10)
+	var id: int = s.create_character(acc, "Bruna", _sample())
+	var made: Dictionary = Items.new_gear("porrete")
+	made["data"]["feitios"] = [{"id": "afiada", "v": 4}, {"id": "afiada", "v": 9}, {"id": "dragao", "v": 1}, {"id": "leve", "v": 40}]
+	made["data"]["q"] = 140
+	made["data"]["crafter"] = "Bruno"
+	made["data"]["inscricao"] = "Para a Marta"
+	var old: Dictionary = Items.new_gear("porrete", {"attack": 2})
+	old["uid"] = 0
+	made["uid"] = 0
+	check(s.transaction(func() -> bool: return s.write_slots(id, Store.INVENTORY, {0: made, 1: old})), "grava")
+	var back: Array = s.load_items(id)
+	var got: Dictionary = back[0]["data"]
+	eq(got["feitios"], [{"id": "afiada", "v": 4}, {"id": "leve", "v": 40}], "sem repetir e sem feitio desconhecido")
+	eq(got["q"], 100, "q cortado em 100")
+	eq(Items.grade_of(got["q"]), "Obra-prima")
+	eq(got["crafter"], "Bruno")
+	eq(got["inscricao"], "Para a Marta", "inscrição fica na Obra-prima")
+	eq(back[1]["data"]["bonus"], {"attack": 2}, "item antigo com bonus intacto")
+	eq(Items.stat(back[1], "attack"), Items.gear("porrete")["attack"] + 2, "e continua somando")
+	eq(Items.sanitize_data({"q": 70, "inscricao": "x"}).has("inscricao"), false, "inscrição só em Obra-prima")
+	eq([Items.grade_of(0), Items.grade_of(60), Items.grade_of(85), Items.grade_of(98)], ["Comum", "Bom", "Fino", "Obra-prima"])
+	s.close()
