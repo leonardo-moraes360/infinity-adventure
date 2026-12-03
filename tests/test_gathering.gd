@@ -74,6 +74,31 @@ func test_cortar_madeira_com_machado() -> void:
 	check(player.server_start_gather().begins_with("Esgotado"), "ponto esgotado para todos")
 
 
+## Bug do GDD de ofícios §8 #6: inventário cheio não gasta carga, item nem XP.
+func test_inventario_cheio_nao_gasta_carga() -> void:
+	var tree_tile: Vector2i = _stand_next_to("O")
+	player.server_give_item("machado_lenhador", 1)
+	_fill_inventory()
+	var g: Gathering = World.find(player).gathering
+	var before: int = g.charges(tree_tile, player._now())
+	eq(player.server_start_gather(), "Sem espaço.", "recusa antes de começar")
+	eq(g.charges(tree_tile, player._now()), before, "carga intacta")
+	# Enche durante a ação: a entrega recusa sem gastar a carga.
+	player.inventory.slots[player.inventory.slots.size() - 1] = null
+	eq(player.server_start_gather(), "")
+	_fill_inventory()
+	player._tick_gather(2.1)
+	eq(g.charges(tree_tile, player._now()), before, "carga intacta ao fim")
+	eq(player.stats.crafts[Crafts.COLETA], [1, 0], "sem XP")
+	eq(player.state.get("canal", []), [], "ação encerrada")
+
+
+func _fill_inventory() -> void:
+	for i: int in player.inventory.slots.size():
+		if player.inventory.slots[i] == null:
+			player.inventory.slots[i] = {"def": "vara_pesca", "qty": 1, "data": {}}
+
+
 func test_andar_ou_apanhar_interrompe() -> void:
 	_stand_next_to("O")
 	player.server_give_item("machado_lenhador", 1)
