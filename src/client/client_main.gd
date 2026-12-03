@@ -68,7 +68,13 @@ func _process(delta: float) -> void:
 	Sfx.set_listener(player.position, camera.global_transform.basis)
 	Sfx.set_ambience(&"amb_floresta" if player.position.x >= FOREST_START_X else &"amb_vila")
 	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
-	hud.set_hint("E — falar com o Mestre de Classes" if near_mestre and not hud.dialog.visible else "")
+	var villager: Villager = _near_villager(player) if not near_mestre else null
+	var hint: String = ""
+	if near_mestre:
+		hint = "E — falar com o Mestre de Classes"
+	elif villager:
+		hint = "E — falar com %s" % villager.display_name()
+	hud.set_hint(hint if not hud.dialog.visible else "")
 	if not near_mestre and hud.dialog.visible:
 		hud.close_dialog()
 
@@ -108,9 +114,18 @@ func _use_potion(kind: int) -> void:
 		_bound_player.rpc_use_potion.rpc_id(1, kind)
 
 
+func _near_villager(p: Node3D) -> Villager:
+	var world: World = World.find(self)
+	return world.nearest_villager(p.position, WorldLayout.VILLAGER_TALK_RADIUS) if world else null
+
+
 func _interact() -> void:
 	var p: Player = _bound_player
 	if p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
+		var villager: Villager = _near_villager(p)
+		if villager:
+			Sfx.play(&"ui_notificacao")
+			hud.show_message(villager.next_line())
 		return
 	var level: int = int(p.state.get("level", 1))
 	if p.class_id() != GameClasses.Id.VAGANTE:

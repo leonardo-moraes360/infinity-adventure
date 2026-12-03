@@ -31,6 +31,26 @@ func test_mundo_cria_jogador_e_lobos() -> void:
 	check(player.position.distance_to(WorldLayout.spawn_point()) < 1.5, "nasce na praça")
 
 
+func test_aldeoes_povoam_a_vila_e_andam() -> void:
+	var all: Array[Node] = tree.get_nodes_in_group("villagers")
+	eq(all.size(), WorldLayout.VILLAGERS.size(), "aldeões")
+	player.position = WorldLayout.spawn_point() + Vector3(0, 0, 1)  # longe: aldeão não para
+	var guard: Villager = null
+	for v: Villager in all:
+		if v.kind == "guarda":
+			guard = v
+	var start: Vector3 = guard.position
+	guard._wait = 0.0
+	guard._pick_target()
+	await frames(60)
+	check(guard.position.distance_to(start) > 0.3, "guarda patrulha")
+	check(not guard.next_line().is_empty(), "fala")
+	player.position = guard.position + Vector3(0.8, 0, 0)
+	await frames(2)
+	check(not guard.moving, "para perto do jogador")
+	eq(world.nearest_villager(player.position, WorldLayout.VILLAGER_TALK_RADIUS), guard, "mais próximo")
+
+
 func test_movimento_respeita_colisao() -> void:
 	player.position = WorldLayout.spawn_point()
 	var start: Vector3 = player.position

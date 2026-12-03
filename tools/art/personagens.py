@@ -256,24 +256,96 @@ def mestre_de_classes(balanco: float = 0.0, bob: float = 0.0, ataque: float | No
 	return b
 
 
+def ferreiro(balanco: float = 0.0, bob: float = 0.0, ataque: float | None = None) -> Boneco:
+	b = Boneco()
+	c = Corpo(b, balanco, bob, {"tronco": "camisa", "braco": "pele", "cinto": "couro", "cabelo": False,
+		"braco_fator": {-1: 0.4}}, ataque)
+	b.add("barba", c.T(union(ellipsoid((0, 31.6, 5.2), (4.8, 3.8, 2.6)), ellipsoid((0, 34.0, 6.6), (3.6, 1.0, 1.0)))), "cabelo", "barba")
+	b.add("sobrancelha", c.T(ellipsoid((0, 38.4, 6.7), (4.2, 0.6, 0.8))), "cabelo", "barba")
+	b.add("avental", c.T(intersect(ellipsoid((0, 19.5, 0.6), (6.3, 9.0, 4.6)), halfspace((0, 0, 1), 1.2), halfspace((0, -1, 0), -26.5))), "avental", "avental")
+	mx, my, mz = c.mao(-1)
+	b.add("cabo", c.na_mao(-1, round_cone((mx, my - 1.0, mz + 0.4), (mx, my + 6.0, mz + 1.4), 0.6, 0.6)), "madeira", "martelo")
+	b.add("cabeca_martelo", c.na_mao(-1, box((mx, my + 6.6, mz + 1.4), (1.2, 1.4, 2.6), 0.3)), "metal", "martelo")
+	return b
+
+
+def camponesa(balanco: float = 0.0, bob: float = 0.0, ataque: float | None = None) -> Boneco:
+	b = Boneco()
+	c = Corpo(b, balanco, bob, {"tronco": "vestido", "braco": "camisa", "manto_longo": True, "cinto": "lenco",
+		"cabelo_mat": "cabelo", "braco_fator": {1: 0.2}, "braco_base": {1: -40.0}}, ataque)
+	lenco = intersect(ellipsoid((0, 39.4, -0.6), (9.0, 8.4, 8.6)), halfspace((0, 1, -0.2), 37.0))
+	b.add("lenco", c.T(lenco), "lenco", "lenco")
+	b.add("no", c.T(sphere((0, 35.2, -8.2), 1.6)), "lenco", "lenco")
+	ex, ey, ez = c.mao(1)
+	cesta = subtract(round_cone((ex + 0.6, ey - 1.5, ez + 3.8), (ex + 0.6, ey + 1.8, ez + 3.8), 2.8, 3.4), round_cone((ex + 0.6, ey, ez + 3.8), (ex + 0.6, ey + 2.5, ez + 3.8), 2.2, 2.8))
+	b.add("cesta", c.na_mao(1, cesta), "madeira", "cesta", textura=lambda P: np.where((P[:, 1] * 2).astype(int) % 2 == 0, -0.12, 0.0))
+	b.add("macas", c.na_mao(1, union(sphere((ex, ey + 1.6, ez + 3.6), 1.2), sphere((ex + 1.4, ey + 1.7, ez + 4.4), 1.2))), "maca", "macas", vies=0.1)
+	return b
+
+
+def mercador(balanco: float = 0.0, bob: float = 0.0, ataque: float | None = None) -> Boneco:
+	b = Boneco()
+	c = Corpo(b, balanco, bob, {"tronco": "tunica_mercador", "braco": "tunica_mercador", "cinto": "couro",
+		"cabelo_mat": "cabelo"}, ataque)
+	b.add("barriga", c.T(ellipsoid((0, 19.5, 1.6), (6.4, 6.0, 4.6))), "tunica_mercador", "tronco")
+	b.add("aba", c.T(ellipsoid((0, 42.0, -0.4), (9.6, 1.1, 9.2))), "capa_vermelha", "chapeu")
+	b.add("copa", c.T(round_cone((0, 42.0, -0.4), (0, 45.2, -0.6), 6.4, 5.6)), "capa_vermelha", "chapeu")
+	b.add("pena", c.T(round_cone((4.6, 44.0, -2.0), (7.4, 48.0, -5.0), 0.9, 0.4)), "branco", "pena")
+	b.add("bigode", c.T(union(ellipsoid((-1.8, 33.4, 7.3), (2.2, 0.9, 1.0)), ellipsoid((1.8, 33.4, 7.3), (2.2, 0.9, 1.0)))), "cabelo", "bigode")
+	b.add("bolsa_moedas", c.T(sphere((5.6, 15.4, 3.2), 1.9)), "couro", "bolsa")
+	return b
+
+
+def guarda(balanco: float = 0.0, bob: float = 0.0, ataque: float | None = None) -> Boneco:
+	b = Boneco()
+	c = Corpo(b, balanco, bob, {"tronco": "capa_vermelha", "braco": "calca", "cinto": "couro", "mao": "couro",
+		"bota": "metal", "braco_fator": {-1: 0.15}}, ataque)
+	b.add("cota", c.T(intersect(ellipsoid((0, 21.8, 0.1), (6.4, 7.6, 4.8)), halfspace((0, 1, 0), 19.0))), "metal", "cota",
+		textura=lambda P: np.where(((P[:, 0] + P[:, 1]) * 1.2).astype(int) % 2 == 0, -0.1, 0.0))
+	b.add("tabardo", c.T(intersect(box((0, 18.0, 4.0), (2.6, 8.0, 1.2), 0.4), halfspace((0, 0, 1), 3.0))), "capa_vermelha", "tabardo")
+	elmo = intersect(ellipsoid((0, 39.2, -0.3), (8.8, 8.6, 8.6)), halfspace((0, 1, 0), 38.0))
+	b.add("elmo", c.T(elmo), "metal", "elmo")
+	b.add("aba", c.T(intersect(ellipsoid((0, 38.4, -0.3), (10.6, 1.0, 10.2)), halfspace((0, 1, 0), 37.6))), "metal", "elmo", vies=-0.08)
+	mx, my, mz = c.mao(-1)
+	b.add("haste", c.na_mao(-1, round_cone((mx, 1.0, mz + 0.6), (mx, 44.0, mz + 0.6), 0.95, 0.95)), "madeira", "lanca")
+	b.add("ponta", c.na_mao(-1, round_cone((mx, 44.0, mz + 0.6), (mx, 49.0, mz + 0.6), 1.3, 0.2)), "metal", "lanca", vies=0.15)
+	return b
+
+
+def crianca(balanco: float = 0.0, bob: float = 0.0, ataque: float | None = None) -> Boneco:
+	b = Boneco()
+	Corpo(b, balanco * 1.2, bob, {"tronco": "tunica_crianca", "braco": "tunica_crianca", "cinto": "couro",
+		"cabelo_mat": "loiro"}, ataque)
+	return b
+
+
+crianca.escala = 0.66  # menor no mesmo frame
+
+
 CLASSES = {
 	"vagante": vagante, "guerreiro": guerreiro, "mago": mago, "arqueiro": arqueiro,
 	"curador": curador, "invocador": invocador,
 }
 NPCS = {"mestre_de_classes": mestre_de_classes}
+# aldeões: só andar_<dir> (o frame 0 é o parado)
+ALDEOES = {
+	"aldeao_ferreiro": ferreiro, "aldeao_camponesa": camponesa, "aldeao_mercador": mercador,
+	"aldeao_guarda": guarda, "aldeao_crianca": crianca,
+}
 
 
 def frames(classe: str):
 	"""Lista de (tag, [(Render, Boneco), ...]) com andar_<dir> e atacar_<dir>."""
-	fab = CLASSES.get(classe) or NPCS[classe]
+	fab = CLASSES.get(classe) or NPCS.get(classe) or ALDEOES[classe]
+	escala = ESCALA * getattr(fab, "escala", 1.0)
 	saida = []
 	for prefixo, poses in (("andar", [(bal, bob, None) for bal, bob in ANDAR]), ("atacar", ATACAR)):
-		if classe in NPCS and prefixo == "atacar":
+		if classe not in CLASSES and prefixo == "atacar":
 			continue
 		for nome, ang in R.DIRECOES:
 			quadros = []
 			for bal, bob, at in poses:
 				b = fab(bal, bob, at)
-				quadros.append((R.render(b, ang, W, H, BASE_Y, escala=ESCALA, elevacao=ELEV), b))
+				quadros.append((R.render(b, ang, W, H, BASE_Y, escala=escala, elevacao=ELEV), b))
 			saida.append((f"{prefixo}_{nome}", quadros))
 	return saida

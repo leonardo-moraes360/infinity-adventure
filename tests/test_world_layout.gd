@@ -26,6 +26,13 @@ func test_nascimento_e_ninhos_andaveis() -> void:
 		eq(WorldLayout.ground("w"), WorldLayout.Ground.FLORESTA)
 
 
+func test_aldeoes_em_lugar_andavel() -> void:
+	for spec: Array in WorldLayout.VILLAGERS:
+		check(Villager.KINDS.has(spec[0]), "tipo %s" % spec[0])
+		for c: Vector2i in [spec[1]] + spec[2]:
+			check(WorldLayout.is_walkable(WorldLayout.cell_center(c.x, c.y)), "%s em %s" % [spec[0], c])
+
+
 func test_floresta_alcancavel_a_pe() -> void:
 	# busca em largura pelos tiles andáveis a partir do nascimento
 	var start := Vector2i(floori(WorldLayout.spawn_point().x), floori(WorldLayout.spawn_point().z))

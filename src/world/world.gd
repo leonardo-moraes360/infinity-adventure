@@ -8,6 +8,9 @@ extends Node3D
 
 const PlayerScene: PackedScene = preload("res://scenes/entities/player.tscn")
 const WolfScene: PackedScene = preload("res://scenes/entities/wolf.tscn")
+const VillagerScene: PackedScene = preload("res://scenes/entities/villager.tscn")
+
+const GroundShader: Shader = preload("res://src/world/ground.gdshader")
 
 const GROUND_TEXTURES: Dictionary = {
 	WorldLayout.Ground.GRAMA: "res://assets/art/tiles/grama.png",
@@ -25,6 +28,7 @@ var host_has_player: bool = false
 
 @onready var players: Node3D = $Players
 @onready var monsters: Node3D = $Monsters
+@onready var villagers: Node3D = $Villagers
 
 
 static func visuals_enabled() -> bool:
@@ -42,6 +46,7 @@ func _ready() -> void:
 		_build_props()
 	if multiplayer.is_server():
 		_spawn_wolves()
+		_spawn_villagers()
 		multiplayer.peer_connected.connect(spawn_player)
 		multiplayer.peer_disconnected.connect(despawn_player)
 		if host_has_player:
@@ -77,6 +82,32 @@ func _spawn_wolves() -> void:
 		wolf.home = den
 		monsters.add_child(wolf, true)
 		i += 1
+
+
+func _spawn_villagers() -> void:
+	var i: int = 0
+	for spec: Array in WorldLayout.VILLAGERS:
+		var v: Villager = VillagerScene.instantiate()
+		v.name = "Aldeao%d" % i
+		v.kind = spec[0]
+		v.position = WorldLayout.cell_center(spec[1].x, spec[1].y)
+		v.home = v.position
+		for c: Vector2i in spec[2]:
+			v.route.append(WorldLayout.cell_center(c.x, c.y))
+		villagers.add_child(v, true)
+		i += 1
+
+
+## Aldeão mais próximo dentro de max_range, ou null.
+func nearest_villager(from: Vector3, max_range: float) -> Villager:
+	var best: Villager = null
+	var best_d: float = max_range
+	for v: Villager in villagers.get_children():
+		var d: float = v.position.distance_to(from)
+		if d <= best_d:
+			best_d = d
+			best = v
+	return best
 
 
 func nearest_wolf(from: Vector3, max_range: float) -> Wolf:
@@ -126,14 +157,12 @@ func _build_ground() -> void:
 	for png: String in cells:
 		var quad := PlaneMesh.new()
 		quad.size = Vector2.ONE
-		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = load(png)
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		mat.roughness = 1.0
+		var mat := ShaderMaterial.new()
+		mat.shader = GroundShader
+		mat.set_shader_parameter(&"albedo_tex", load(png))
 		var normal_png: String = SpriteSheet.normal_map_path(png)
 		if SpriteSheet.exists(normal_png):
-			mat.normal_enabled = true
-			mat.normal_texture = load(normal_png)
+			mat.set_shader_parameter(&"normal_tex", load(normal_png))
 		quad.material = mat
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

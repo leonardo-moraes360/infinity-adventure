@@ -148,6 +148,9 @@ def catalogo(nomes: list[str]) -> list[Item]:
 			# NPC parado: só o frame 0 de andar_s (contrato: 1 frame olhando para s)
 			it.frames, it.normais, it.tags = it.frames[:1], it.normais[:1], []
 			itens.append(it)
+	for i, npc in enumerate(personagens.ALDEOES):
+		if not nomes or npc in nomes or "aldeoes" in nomes:
+			itens.append(_rig(personagens, npc, f"personagens/{npc}.png", (i * 200, 3200), (personagens.W // 2, personagens.BASE_Y)))
 	for i, m in enumerate(monstros.CLASSES):
 		if not nomes or m in nomes:
 			itens.append(_rig(monstros, m, f"monstros/{m}.png", (i * 260, 1700), (monstros.W // 2, monstros.BASE_Y)))
