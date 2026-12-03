@@ -45,6 +45,11 @@ personagens nem insígnias delas):
 | Desgaste | barro subindo das botas até o joelho, tinta lascada, metal fosco (brilho só em rebite e aro). Gerador: `LAMA_ATE` e textura `lasca`. |
 | Classe social | sem Graça (Vagante, Guerreiro, Arqueiro) = equipamento de trincheira e circuitos; com Graça (Mago, Curador, Invocador) e nobreza = medieval ornamentado, com corte de sobrecasaca de oficial do séc. XIX (ref. 4), runas gravadas e menos sujeira. |
 
+Pose: nada de manequim em sentido. Parado em contraposto (peso numa perna, a outra solta
+com o joelho à frente), tronco girado ~7° e inclinado contra o quadril, cabeça virada
+~10°, cotovelos dobrados e uma mão apoiada no cinto; roupa longa com barra irregular.
+No gerador: `PARADO` e `relaxar()` em `tools/art/pseudo_px.py` (metade da torção na caminhada).
+
 Regras que continuam: luz única do alto-esquerda; 8 direções desenhadas (sem espelho);
 normal map OpenGL no mesmo layout; íris no tom `EYE_SOURCE` (`#2a1e3a`) para a customização
 trocar a cor; pele e cabelo nas rampas remapeáveis; branco puro só em brilho pontual.

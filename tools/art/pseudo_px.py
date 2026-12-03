@@ -145,8 +145,9 @@ def roupa_vagante_diesel(b, sexo, pose):
 	# capote: casca aberta na frente, do ombro até abaixo do joelho
 	topo, baixo = 69.5, 20.0
 	cy, ry = (topo + baixo) / 2 * k, (topo - baixo) / 2 * k + 1.0
-	casca = intersect(ellipsoid((0, cy, -0.8), (10.4, ry, 6.8)), halfspace((0, 0, -1), -2.4), halfspace((0, -1, 0), -topo * k))
-	casca = subtract(casca, ellipsoid((0, cy, -0.8), (9.6, ry - 0.8, 6.0)))
+	casca = intersect(ellipsoid((0, cy, -1.0), (10.8, ry, 7.2)), halfspace((0, 0, -1), -2.4), halfspace((0, -1, 0), -topo * k),
+		halfspace((0.10, 1.0, -0.12), (baixo + 3.0) * k))  # barra torta, mais curta atrás de um lado
+	casca = subtract(casca, ellipsoid((0, cy, -1.0), (10.0, ry - 0.8, 6.4)))
 	b.add("capote", c.T(casca), "oliva", "capote", textura=lambda Pm: P._dobras(Pm) * 1.2)
 	b.add("gola", c.T(ellipsoid((0, 69.8 * k, -0.6), (7.4, 2.8, 5.6))), "oliva", "gola")
 	for s in (1, -1):  # lapelas dobradas
@@ -208,6 +209,54 @@ def arma_chave(c):
 			c.b.add("cravo", c.na_mao(-1, sphere((mx + dx, my - 1.4, mz + dz), 0.45)), "ferro", "cravo", vies=0.15)
 
 
+# parado em contraposto: peso na perna direita, esquerda solta com o joelho dobrado à frente
+PARADO = (-7.0, 16.0, 2.0, 3.0, -0.5, None)
+
+CABECA = {"cranio", "mandibula", "nariz", "orelha", "cabelo", "mechas", "tira", "aro_oculos", "lente"}
+BRACO = ("deltoide", "braco", "antebraco", "mao")
+ANTEBRACO = {"antebraco", "mao"}
+ARMA = {"cabo", "cinta", "cabeca_clava", "cravo"}
+TRONCO = CABECA | set(BRACO) | ARMA | {"pescoco", "peito", "busto", "cintura", "trapezio", "gola", "lapela",
+	"ombreira", "rebite", "peitoral", "arreio", "fivela_peito", "capote"}
+
+
+def _mover(p, **kw):
+	"""Move a peça inteira (forma, textura e pintura juntas, para o rosto seguir a cabeça)."""
+	p.sdf = R.transformed(p.sdf, **kw)
+	if p.textura is not None:
+		p.textura = R.transformed(p.textura, **kw)
+	if p.pintura is not None:
+		p.pintura = R.transformed(p.pintura, **kw)
+
+
+def relaxar(b: R.Boneco, k: float = 1.0, forca: float = 1.0):
+	"""Tira a rigidez do manequim: cotovelos dobrados, braços junto ao corpo, tronco
+	girado e inclinado contra o quadril (contraposto) e cabeça levemente virada."""
+	vistos: dict[str, int] = {}
+	for p in b.pecas:
+		lado = None
+		if p.nome in BRACO:
+			lado = 1 if vistos.get(p.nome, 0) == 0 else -1
+			vistos[p.nome] = vistos.get(p.nome, 0) + 1
+		elif p.nome in ARMA:
+			lado = -1
+		if lado is not None:
+			sx = 9.2 * lado
+			mao_no_quadril = lado == 1 and forca >= 1.0
+			if p.nome in ANTEBRACO or p.nome in ARMA:
+				if mao_no_quadril:  # parado: mão esquerda apoiada no cinto, cotovelo para fora
+					_mover(p, pivot=(sx * 1.06, 53.5 * k, 0.2), rot_z=-62.0, rot_x=-14.0)
+				else:
+					dobra = (-22.0 if lado == 1 else -14.0) * forca
+					_mover(p, pivot=(sx * 1.06, 53.5 * k, 0.2), rot_x=dobra)
+			abre = 18.0 if mao_no_quadril else 3.5 * lado * forca
+			_mover(p, pivot=(sx, 68.0 * k, 0.0), rot_z=abre, rot_x=-4.0 * forca)
+		if p.nome in TRONCO:
+			_mover(p, pivot=(0.0, 44.0 * k, 0.0), rot_z=-2.5 * forca, rot_y=7.0 * forca)
+		if p.nome in CABECA:
+			_mover(p, pivot=(0.0, 71.0 * k, 0.0), rot_z=4.0 * forca, rot_y=-10.0 * forca, rot_x=-4.0 * forca)
+
+
 def montar(pose, sexo="m"):
 	b = R.Boneco(fusao=1.2)
 	c = roupa_vagante_diesel(b, sexo, pose)
@@ -215,6 +264,8 @@ def montar(pose, sexo="m"):
 	oculos(c)
 	arma_chave(c)
 	b.camada_atual = "corpo"
+	# na caminhada o balanço já solta o corpo: metade da torção
+	relaxar(b, c.k, 1.0 if pose[5] is None and pose == PARADO else 0.5)
 	return b
 
 
@@ -311,7 +362,7 @@ def sheet(frames, tags, nome, pasta: Path):
 
 
 def teste(pasta: Path):
-	parado = P.ANDAR[0]
+	parado = PARADO
 	jobs = [(ang, parado) for _, ang in R.DIRECOES] + [(0.0, p) for p in P.ANDAR]
 	with Pool() as pool:
 		res = pool.map(quadro, jobs)
