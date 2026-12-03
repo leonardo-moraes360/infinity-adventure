@@ -132,6 +132,20 @@ chaminé) que me puxa adiante." A guerra é contada pelo chão, não por texto.
 ### 3.6 Dia e noite
 
 - Mantém `DAY_LENGTH = 1200 s` e o relógio do sistema (`atmosphere.gd:26`, `:238-247`).
+- **Tabela única fase → período** (revisão C26). Este GDD é o dono; `npcs.md`, `som.md` e
+  `bestiario-e-ecologia.md` citam esta tabela e não definem fases próprias.
+  Fase = `Atmosphere.day_phase()` em [0, 1); fase 0,3 ≈ 13 h. A **noite de regra**
+  (`SpawnTables.is_night`) continua 0,55–0,95 = Noite + Madrugada.
+
+| Período | Fase | Hora aprox. | Noite de regra? | Coluna de rotina (`npcs.md` §3.2) |
+| --- | --- | --- | --- | --- |
+| Manhã | [0,00–0,25) | 6 h–12 h | não | Manhã |
+| Tarde | [0,25–0,50) | 12 h–18 h | não | Tarde |
+| Crepúsculo (entardecer) | [0,50–0,55) | 18 h–19 h | não | Noite |
+| Noite | [0,55–0,75) | 19 h–0 h | sim | Noite |
+| Madrugada | [0,75–0,95) | 0 h–5 h | sim | Madrugada |
+| Crepúsculo (amanhecer) | [0,95–1,00) | 5 h–6 h | não | Manhã |
+
 - Cada bioma multiplica a névoa e a luz ambiente à noite (floresta mais fechada, vila mais
   clara pelas janelas). Janelas acendem e apagam por casa (ver `construcoes.md` 3.5).
 - **Horizonte leste:** com cicatriz ≥ 0,55 no tile do jogador, uma camada de fundo de fumaça

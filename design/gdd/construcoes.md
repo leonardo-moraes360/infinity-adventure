@@ -192,9 +192,10 @@ braseiro, `k_clima` = 1. Ex.: fogueira de 20 min sob chuva dura 10 min.
 D10, a definir)*. Montar o mesmo tipo de novo no mesmo lugar antes de 5 min dá 0 XP
 (anti-repetição).
 
-**4.4 Custo de material** *(provisório)*: fogueira 4 lenha + 2 pedra; lona 2 lona + 4 vara;
-bancada 6 tábua + 2 ferro; baú 8 tábua + 1 ferro; braseiro 2 ferro + 1 cristal carregado; lona
-de grupo 5 lona + 8 vara.
+**4.4 Custo de material** *(provisório)*: só materiais que já existem em `itens.md` §3.8
+(revisão C16); tábua, ferro e afins entram como produtos de ofício quando houver o GDD de ofícios.
+Fogueira 6 madeira; lona 3 couro + 4 madeira; bancada 8 madeira + 2 couro; baú 10 madeira +
+1 pele de urso; braseiro 6 madeira + 1 cristal; lona de grupo 2 pele de urso + 8 madeira.
 
 ## 5. Edge Cases
 

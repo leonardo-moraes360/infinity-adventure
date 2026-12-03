@@ -67,7 +67,8 @@ Mestre e guarda só "Graça" (regiao-inicial §0.5).
 
 - Os períodos do dia vêm da **tabela única fase → período de `cenario-e-mapa.md` §3.6**
   (madrugada, manhã, tarde, crepúsculo, noite; a noite de regra é 0,55–0,95; revisão C26). As
-  rotinas usam 4 colunas: o crepúsculo segue a âncora da coluna Noite. O ciclo inteiro dura
+  rotinas usam 4 colunas: o crepúsculo do entardecer segue a coluna Noite e o do amanhecer
+  segue a coluna Manhã (coluna de rotina da tabela). O ciclo inteiro dura
   20 min (`Atmosphere.DAY_LENGTH`).
 - Cada NPC tem até 4 **âncoras** (ponto + raio de passeio + animação: trabalhar, sentar, andar)
   e um período para cada. Exemplo:

@@ -123,10 +123,10 @@ Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em ~4 h até o nível 
 |---|---|---|---|
 | Loja do Otávio: poções 12–15, ferramentas 10–20, equipamento tier 1 Comum (`V` de itens §4.5) | sumidouro | ≈ 80–150/h | npcs, itens |
 | Venda de materiais ao mercador (25% de V) | fonte | ≈ 40–70/h | itens |
-| Drop de poção 35% → 12% (lobo), 20% → 6% (animais) | corta fonte indireta | — | bestiario-e-ecologia |
+| Drop de poção: valores na tabela por criatura de `bestiario-e-ecologia.md` §3.11, que é o dono (revisão C12) | corta fonte indireta | — | bestiario-e-ecologia |
 | Taxa de bancada/forja e desencaixe de circuito (30) | sumidouro | ≈ 20–40/h | oficios, npcs |
 | Comida de pet comprada ou cozida | sumidouro | ≈ 10–20/h | construcoes, pets |
-| Missões repetíveis do quadro (ouro baixo, XP e reputação) | fonte controlada | ≈ 50/h | missoes |
+| Missões repetíveis do quadro (ouro baixo, XP e reputação) | fonte controlada | ≈ 150 por dia real no nível 10 (3 contratos × 5 × L, `missoes.md` §3.5); medir por sessão, não por hora (revisão C19) | missoes |
 | Retêmpera (trocar uma marca): 50 × T + material | sumidouro opcional e sem teto | — | itens (próxima rodada) |
 
 Com esses números: F ≈ 396 + 55 + 50 ≈ 500; S ≈ 64 + 115 + 30 + 15 ≈ 225–300 → R ≈ 0,40–0,55; a retêmpera fecha o resto para quem quer.

@@ -271,11 +271,14 @@ Edições mínimas feitas pelo game-designer. Só entraram resoluções técnica
 - N4 → classes, habilidades-e-efeitos ("Em brasa").
 - N5 → itens.
 
-### Ficou para depois (técnico, ainda não feito: a edição foi interrompida)
+### Ficou para depois → feito (2ª passada, level-designer)
 
-- C26: a tabela fase → período ainda **não foi escrita** em cenario-e-mapa §3.6, e três GDDs já citam essa tabela. Em npcs, a regra "o crepúsculo segue a coluna Noite" é suposição minha e precisa ser revista.
-- C21 e C22/C29 do lado de historia-e-progressao (cap. 3 começa no Mirante; nome do alvo de passo) não foram aplicados.
-- Não foram aplicados: C16 (construcoes), C12 e C19 (systems-index), C30 na UX e N6 ("Pesado" no lugar de "Lento" para o peso).
+- C26 → feito: tabela única fase → período escrita em cenario-e-mapa §3.6 (manhã, tarde, crepúsculo do entardecer 0,50–0,55, noite 0,55–0,75, madrugada 0,75–0,95, crepúsculo do amanhecer 0,95–1,00; noite de regra 0,55–0,95). npcs corrigido: o crepúsculo do entardecer segue a coluna Noite e o do amanhecer segue a coluna Manhã. construcoes §3.5 ainda usa horas de relógio e não cita a tabela.
+- C21, C22/C29 → feito em historia-e-progressao §3.4 (cap. 3 começa no Mirante; alvo de passo "Lobo chamuscado", `matar_alvo_de_passo`).
+- C16 → feito em construcoes §4.4 (só madeira, couro, pele de urso, cristal).
+- C12, C19 → feito em systems-index §4.3. A conta F ≈ 396 + 55 + 50 (§4.3) ainda usa os 50/h antigos.
+- C30 → feito na UX §3.3 (donos por aspecto).
+- N6 → feito na UX §3.3 ("Pesado"); nenhum outro GDD usava "Lento" para o peso.
 
 ### Pendentes de decisão do Leonardo (não aplicados)
 
