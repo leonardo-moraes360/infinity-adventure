@@ -60,3 +60,5 @@
 ## Calls beyond the design
 - Hostis (revida/agressivo) ganham ×1,5 já no nível base sobre os números antigos em `data/fauna/especies.json` (lobo 30→45 de vida; cobra 20→30), e o XP antigo passa por `k_xp_abate` 0,075 (lobo base 40→3) — `src/shared/fauna.gd` `scaled()` · kept 2026-12-03
 - Espécie fora da faixa da zona (ou zona sem faixa) nasce na faixa da própria espécie — `src/shared/fauna.gd` `roll_level()` · kept 2026-12-03
+- Só os números de combate do lobo foram para os dados; `LEASH_RADIUS` 10, `RESPAWN_TIME` 15 s e `POTION_DROP_CHANCE` 0,35 ficam em `src/entities/wolf.gd` · kept 2026-12-03
+- Temperamento ou material desconhecido em `especies.json` cai em `foge`/`pelo` sem erro (`src/shared/fauna.gd`, `_build`) · kept 2026-12-03
