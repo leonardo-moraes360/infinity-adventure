@@ -158,6 +158,10 @@ sem código extra de spawn.
 3. Visual por chunk no cliente e nova `MinimapData`.
 4. Diretor de spawn fase 2 (âncoras do compilador, chunks ativos/dormentes).
 5. Pintar a região de 600 × 480 por etapas (vila e Orla primeiro) e a migração de posição.
+   Feito em 2026-12-03 como blockout gerado (`tools/mapa/gerar_pedravale.py`): vila com o
+   centro antigo, Orla, Mata dos Lobos, Pinheiral, campos, Rio Claro e colinas; zonas e
+   densidade para o diretor de spawn, sem ninhos nem animais fixos; migração 7 do ADR 0002.
+   O mapa antigo virou mapa de teste (`tests/fixtures/mapas/antigo`).
 
 Testes: compilador (cada validação com um mapa pequeno inválido), `chunk_of`/`chunk_rect`,
 interesse (entra a 3 × 3, sai só fora de 5 × 5, dono sempre visível), regressão de

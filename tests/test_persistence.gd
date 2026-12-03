@@ -59,6 +59,20 @@ func test_migracao_aplica_uma_vez_e_banco_sobrevive_reabrir() -> void:
 	s.close()
 
 
+func test_migracao_7_manda_personagens_do_mapa_antigo_para_a_praca() -> void:
+	var s: Store = _open()
+	var acc: int = s.create_account("Dora", PackedByteArray([1]), PackedByteArray([2]), 10)
+	s.create_character(acc, "Dora", _sample())
+	s.transaction(func() -> bool: return s._db.query("UPDATE schema_version SET version = 6"))
+	s.close()
+	s = _open()
+	var got: Dictionary = s.load_character(acc)
+	eq([float(got["pos_x"]), float(got["pos_z"])], [-1.0, -1.0], "posição invalidada")
+	check(not WorldLayout.is_walkable(Vector3(-1, 0, -1)), "fora do mapa: Session usa o nascimento")
+	eq(int(got["level"]), 3, "o resto fica")
+	s.close()
+
+
 func test_nome_de_conta_unico() -> void:
 	var s: Store = _open()
 	check(s.create_account("Bruno", PackedByteArray([1]), PackedByteArray([2]), 10) > 0, "primeira")

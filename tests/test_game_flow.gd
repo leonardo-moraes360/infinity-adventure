@@ -67,7 +67,7 @@ func _animal(sp: String) -> Animal:
 
 
 func test_animais_nascem_na_floresta() -> void:
-	eq(tree.get_nodes_in_group("animals").size(), Fauna.SPOTS.size(), "animais")
+	eq(tree.get_nodes_in_group("animals").size(), WorldLayout.animals().size(), "animais")
 	eq(tree.get_nodes_in_group("wolves").size(), WorldLayout.wolf_dens().size(), "lobos à parte")
 
 

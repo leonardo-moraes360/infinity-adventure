@@ -12,6 +12,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# Mapa pequeno e estável para os testes de jogo; quem testa a região de verdade carrega
+	# WorldLayout.DEFAULT_MAP explicitamente.
+	WorldLayout.default_path = "res://tests/fixtures/mapas/antigo.res"
+	WorldLayout.use(null)
 	var files: PackedStringArray = []
 	for file: String in DirAccess.get_files_at("res://tests"):
 		if file.begins_with("test_") and file.ends_with(".gd"):
@@ -21,6 +25,10 @@ func _run() -> void:
 	var failed: int = 0
 	for file: String in files:
 		var script: GDScript = load("res://tests/" + file)
+		if script == null or not script.can_instantiate():
+			failed += 1  # erro de parse: sem isto o arquivo inteiro sumia em silêncio
+			print("  FAIL %s (não compilou)" % file)
+			continue
 		for method: Dictionary in script.get_script_method_list():
 			var test_name: String = method["name"]
 			if not test_name.begins_with("test_"):

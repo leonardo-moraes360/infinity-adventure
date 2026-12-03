@@ -1,6 +1,6 @@
 class_name Fauna
 extends RefCounted
-## Animais da floresta: atributos por espécie e onde cada um vive.
+## Animais da floresta: atributos por espécie (onde nascem: diretor de spawn e mapa).
 ##
 ## Temperamento:
 ##   FOGE       neutro; foge de quem chega perto ou ataca (esquilo, veado, pássaro, coelho)
@@ -27,17 +27,6 @@ const SPECIES: Dictionary = {
 		"speed": 0.8, "chase_speed": 2.4, "damage": 16, "attack_range": 1.4, "attack_cooldown": 2.0,
 		"aggro_radius": 4.5, "shadow": 1.5},
 }
-
-## [espécie, célula]
-const SPOTS: Array = [
-	["esquilo", Vector2i(31, 1)], ["esquilo", Vector2i(22, 4)], ["esquilo", Vector2i(37, 10)],
-	["coelho", Vector2i(21, 6)], ["coelho", Vector2i(21, 14)], ["coelho", Vector2i(29, 14)],
-	["passaro", Vector2i(22, 9)], ["passaro", Vector2i(16, 5)], ["passaro", Vector2i(31, 5)],
-	["veado", Vector2i(30, 6)], ["veado", Vector2i(31, 13)],
-	["cobra", Vector2i(33, 11)], ["cobra", Vector2i(25, 4)],
-	["javali", Vector2i(30, 4)], ["javali", Vector2i(32, 14)],
-	["urso", Vector2i(37, 4)],
-]
 
 const LEASH_RADIUS: float = 9.0
 const WANDER_RADIUS: float = 2.5

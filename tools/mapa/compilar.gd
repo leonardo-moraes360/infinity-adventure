@@ -5,17 +5,30 @@ extends SceneTree
 ##   godot --headless --path . -s tools/mapa/compilar.gd -- --check # só confere (CI)
 ##
 ## --check falha se alguma região tiver erro ou se o .res versionado estiver desatualizado.
+## Também compila os mapas de teste (tests/fixtures/mapas/<nome>/ → <nome>.res).
 
-const SRC: String = "res://assets/mapa/"
-const OUT: String = "res://data/mapa/"
+## [pasta das camadas, pasta de saída]
+const ROOTS: Array = [
+	["res://assets/mapa/", "res://data/mapa/"],
+	["res://tests/fixtures/mapas/", "res://tests/fixtures/mapas/"],
+]
 
 
 func _initialize() -> void:
 	var check: bool = "--check" in OS.get_cmdline_user_args()
 	var failed: bool = false
-	for region: String in DirAccess.get_directories_at(SRC):
+	for root: Array in ROOTS:
+		failed = _compile_root(root[0], root[1], check) or failed
+	quit(1 if failed else 0)
+
+
+## Compila cada região de `src`; true se algo falhou.
+func _compile_root(src: String, out_dir: String, check: bool) -> bool:
+	var failed: bool = false
+	for region: String in DirAccess.get_directories_at(src):
 		var compiler := MapCompiler.new()
-		var map: MapData = compiler.compile(SRC + region)
+		var t0: int = Time.get_ticks_msec()
+		var map: MapData = compiler.compile(src + region)
 		for w: String in compiler.warnings:
 			print("[mapa] %s: aviso: %s" % [region, w])
 		if map == null:
@@ -24,7 +37,7 @@ func _initialize() -> void:
 			for e: String in compiler.errors:
 				printerr("  - " + e)
 			continue
-		var out: String = OUT + region + ".res"
+		var out: String = out_dir + region + ".res"
 		if check:
 			var saved: MapData = load(out) as MapData if ResourceLoader.exists(out) else null
 			if saved == null or not saved.same_as(map):
@@ -38,5 +51,6 @@ func _initialize() -> void:
 				failed = true
 				printerr("[mapa] %s: erro %d ao gravar %s" % [region, err, out])
 			else:
-				print("[mapa] %s: %d × %d → %s" % [region, map.size.x, map.size.y, out])
-	quit(1 if failed else 0)
+				print("[mapa] %s: %d × %d, %d âncoras → %s (%d ms)" % [region, map.size.x, map.size.y,
+					map.anchor_count(), out, Time.get_ticks_msec() - t0])
+	return failed
