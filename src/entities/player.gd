@@ -7,6 +7,8 @@ signal notified(text: String)
 signal state_changed
 
 const SHEET: String = "res://assets/art/personagens/vagante.png"
+## Sheet de cada classe: personagens/<classe>.png (cai no Vagante se não existir).
+const CLASS_SHEET: String = "res://assets/art/personagens/%s.png"
 const RESPAWN_TIME: float = 3.0
 ## Intervalo entre passos (som) enquanto anda.
 const STEP_INTERVAL: float = 0.34
@@ -264,9 +266,29 @@ func server_take_damage(amount: float) -> void:
 
 # --- Visual (cliente) ---------------------------------------------------------
 
+static func sheet_for(id: int) -> String:
+	var path: String = CLASS_SHEET % String(GameClasses.Id.keys()[id]).to_lower()
+	return path if SpriteSheet.exists(path) else SHEET
+
+
+var _sprite_class: int = -1
+
+
+## Troca a sheet quando a classe muda (evolução no Mestre de Classes).
+func _apply_class_sprite() -> void:
+	var id: int = class_id()
+	if id == _sprite_class:
+		return
+	_sprite_class = id
+	var png: String = sheet_for(id)
+	_sprite.sprite_frames = SpriteSheet.load_frames(png)
+	SpriteSheet.configure(_sprite, png)
+
+
 func _build_visuals() -> void:
 	_sprite = SpriteSheet.make_animated(SHEET)
 	add_child(_sprite)
+	_apply_class_sprite()
 	var size: Vector2 = SpriteSheet.frame_size(SHEET)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -281,6 +303,7 @@ func _build_visuals() -> void:
 
 
 func _update_visuals() -> void:
+	_apply_class_sprite()
 	_attack_anim_left -= get_physics_process_delta_time()
 	var attacking: bool = _attack_anim_left > 0.0
 	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "atacar" if attacking else "andar", facing, LEGACY_ANIMS)

@@ -1,0 +1,27 @@
+{
+	"frameSize": {
+		"w": 104,
+		"h": 120
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 104,
+			"h": 120,
+			"duration": 140
+		}
+	],
+	"image": "casa_n.png",
+	"scale": 1,
+	"size": {
+		"w": 104,
+		"h": 120
+	},
+	"tags": [],
+	"pivot": {
+		"x": 52,
+		"y": 88
+	}
+}

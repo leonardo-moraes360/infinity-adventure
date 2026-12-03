@@ -1,23 +1,27 @@
 {
 	"frameSize": {
-		"w": 32,
-		"h": 40
+		"w": 48,
+		"h": 64
 	},
 	"frames": [
 		{
 			"frame": 0,
 			"x": 0,
 			"y": 0,
-			"w": 32,
-			"h": 40,
-			"duration": 150
+			"w": 48,
+			"h": 64,
+			"duration": 140
 		}
 	],
-	"image": "poco-sheet.png",
+	"image": "poco.png",
 	"scale": 1,
 	"size": {
-		"w": 32,
-		"h": 40
+		"w": 48,
+		"h": 64
 	},
-	"tags": []
+	"tags": [],
+	"pivot": {
+		"x": 24,
+		"y": 52
+	}
 }

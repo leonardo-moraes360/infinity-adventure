@@ -1,23 +1,27 @@
 {
 	"frameSize": {
-		"w": 24,
-		"h": 32
+		"w": 32,
+		"h": 48
 	},
 	"frames": [
 		{
 			"frame": 0,
 			"x": 0,
 			"y": 0,
-			"w": 24,
-			"h": 32,
-			"duration": 150
+			"w": 32,
+			"h": 48,
+			"duration": 140
 		}
 	],
-	"image": "mestre_de_classes-sheet.png",
+	"image": "mestre_de_classes.png",
 	"scale": 1,
 	"size": {
-		"w": 24,
-		"h": 32
+		"w": 32,
+		"h": 48
 	},
-	"tags": []
+	"tags": [],
+	"pivot": {
+		"x": 16,
+		"y": 44
+	}
 }

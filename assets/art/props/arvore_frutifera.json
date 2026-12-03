@@ -1,0 +1,27 @@
+{
+	"frameSize": {
+		"w": 56,
+		"h": 64
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 56,
+			"h": 64,
+			"duration": 140
+		}
+	],
+	"image": "arvore_frutifera.png",
+	"scale": 1,
+	"size": {
+		"w": 56,
+		"h": 64
+	},
+	"tags": [],
+	"pivot": {
+		"x": 28,
+		"y": 58
+	}
+}

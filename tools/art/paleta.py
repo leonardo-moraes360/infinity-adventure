@@ -1,0 +1,68 @@
+"""Paleta mestre v1 do Infinity Adventure, em rampas por material.
+
+Cada rampa vai do tom mais claro (luz) ao mais escuro (sombra profunda), com leve
+hue-shift: luz puxa para o amarelo/quente, sombra para o roxo/frio. As cores da paleta
+dos placeholders (sprites.py) continuam aqui; as novas estão marcadas com "# novo".
+"""
+from __future__ import annotations
+
+CONTORNO = "#1a1420"
+
+RAMPAS: dict[str, list[str]] = {
+	# pele
+	"pele": ["#f2c9a0", "#d9a07a", "#a8664a", "#7a4038"],  # novo: sombra profunda
+	"olho": ["#1a1420"],
+	"olho_branco": ["#f4ecdc"],  # novo
+	"boca": ["#8a3a34"],  # novo
+	# cabelo castanho
+	"cabelo": ["#9a6236", "#7a4a2a", "#4f2e1c", "#36201a"],  # novo: luz e profunda
+	# Vagante: capa de lã/couro, camisa, calça, botas
+	"capa": ["#a8844a", "#8a6a3c", "#6a4e2a", "#463218"],  # novo: luz
+	"camisa": ["#e0d0a4", "#c8b48a", "#9a8460", "#6e5c44"],  # novo: luz e profunda
+	"tunica": ["#8ea05a", "#6c8044", "#4e5e34", "#363f2a"],  # novo: túnica verde-musgo do Vagante
+	"calca": ["#62749a", "#4a5a7a", "#34405a", "#262c42"],  # novo: luz e profunda
+	"couro": ["#a0683a", "#7a4a26", "#522f18", "#3a2014"],  # novo: profunda
+	"metal": ["#e8eef0", "#a8b4bc", "#6a7480", "#464c5a"],  # novo: profunda
+	"ouro": ["#f8e890", "#f0d060", "#c09030", "#80581e"],  # novo: luz, sombra, profunda
+	# classes
+	"madeira": ["#b07a44", "#8a5a30", "#5e3a20", "#40261a"],  # novo: cajados, arco
+	"capa_vermelha": ["#d0504a", "#a83634", "#7a2430", "#521a2a"],  # novo: Guerreiro
+	"manto": ["#6a7ad8", "#4452a8", "#2c3470", "#1e2250"],  # manto azul (Mago, Mestre)
+	"roxo": ["#8a5ab0", "#663e8e", "#46286a", "#2e1a4a"],  # novo: Invocador
+	"branco": ["#f4f0e6", "#d8d2c4", "#aaa498", "#7a766e"],  # novo: Curador
+	"capuz_verde": ["#6a9a4a", "#4a7a36", "#345a2a", "#243e20"],  # novo: Arqueiro
+	"orbe": ["#d8fff6", "#6ae0d8", "#2ea0a8", "#1a6a7a"],  # novo: brilho mágico azul
+	"orbe_roxo": ["#f4d8ff", "#c07ae8", "#8a46c0", "#5a2a8a"],  # novo: brilho do Invocador
+	"loiro": ["#f0d890", "#d0b060", "#a08040", "#6e5430"],  # novo: cabelo do Curador
+	"grisalho": ["#f4f2ec", "#cfcdc6", "#9e9c98", "#6e6c6c"],  # novo: barba do Mestre
+	"folha": ["#9ccf62", "#74a84a", "#548436", "#3a6228"],
+	# cenário
+	"pedra": ["#d0ccc0", "#a09c90", "#747066", "#4e4b46"],
+	"reboco": ["#efe4c8", "#cdbd98", "#a89670", "#7a6a50"],  # novo: profunda
+	"telhado": ["#d86a4c", "#b04a36", "#7e3028", "#542020"],  # ajustado
+	"vidro": ["#9ac8e8", "#4a7aa8", "#2e4a74", "#1e2e4a"],  # novo
+	"flor": ["#ff9aaa", "#e05072", "#a8324e"],  # novo
+	"agua": ["#7ab8e8", "#4a86c8", "#2e5a94", "#1e3c6a"],
+	"casca": ["#8a6a4a", "#6a4e34", "#4a3424", "#30221a"],  # novo: tronco
+	"folha_clara": ["#b4dc6a", "#8cc04e", "#62963a", "#44702c"],  # novo: macieira
+	"pinho": ["#5a9a5a", "#3e7a46", "#2a5a36", "#1c4028"],  # novo
+	"maca": ["#ff7a6a", "#e0342c", "#a01e24"],  # novo
+	"amora": ["#a070d0", "#6a3aa0", "#40206a"],  # novo
+	# lobo
+	"pelo": ["#b4b2bc", "#8a8898", "#626074", "#444256"],  # ajustado: lobo cinzento, não branco
+	"pelo_escuro": ["#5e5c6c", "#46445a", "#323044", "#232130"],
+	"pelo_claro": ["#e0dccf", "#bdb8aa", "#948e82", "#6c675e"],
+	"olho_lobo": ["#ffd25a"],
+	"nariz": ["#2a2228"],
+	"dente": ["#f4f0e4", "#c8c0ae"],
+	"lingua": ["#d85a5a", "#a83a40"],
+}
+
+
+def todas() -> list[str]:
+	cores: list[str] = [CONTORNO]
+	for r in RAMPAS.values():
+		for c in r:
+			if c not in cores:
+				cores.append(c)
+	return cores

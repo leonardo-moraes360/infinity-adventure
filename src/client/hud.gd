@@ -127,18 +127,82 @@ func _label(text: String, size: int = 16) -> Label:
 	return label
 
 
+## Arte da UI (assets/art/ui): moldura 9-slice (margem 3 px) e preenchimentos que
+## repetem na horizontal, ampliados UI_SCALE vezes com nearest para manter o pixel.
+const UI_ART: String = "res://assets/art/ui/"
+const UI_SCALE: int = 3
+const BAR_KIND: Dictionary = {"Vida": "vida", "Mana": "mana", "Estamina": "estamina", "XP": "xp"}
+
+static var _ui_cache: Dictionary = {}
+
+
+static func _ui_texture(file: String) -> Texture2D:
+	if _ui_cache.has(file):
+		return _ui_cache[file]
+	var path: String = UI_ART + file
+	if not ResourceLoader.exists(path):
+		return null
+	var img: Image = (load(path) as Texture2D).get_image()
+	img.resize(img.get_width() * UI_SCALE, img.get_height() * UI_SCALE, Image.INTERPOLATE_NEAREST)
+	var tex := ImageTexture.create_from_image(img)
+	_ui_cache[file] = tex
+	return tex
+
+
+## [fill, background] com a arte da UI, ou [] se os arquivos não existirem.
+static func _art_bar_styles(kind: String) -> Array:
+	var frame: Texture2D = _ui_texture("barra_moldura.png")
+	var fill_tex: Texture2D = _ui_texture("barra_%s.png" % kind)
+	if frame == null or fill_tex == null:
+		return []
+	var m: float = 3 * UI_SCALE
+	var bg := StyleBoxTexture.new()
+	bg.texture = frame
+	bg.texture_margin_left = m
+	bg.texture_margin_right = m
+	bg.texture_margin_top = m
+	bg.texture_margin_bottom = m
+	var fill := StyleBoxTexture.new()
+	fill.texture = fill_tex
+	fill.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	var inset: float = -2 * UI_SCALE  # o preenchimento fica dentro da moldura
+	fill.expand_margin_left = inset
+	fill.expand_margin_right = inset
+	fill.expand_margin_top = inset
+	fill.expand_margin_bottom = inset
+	return [fill, bg]
+
+
+static func _icon(kind: String) -> TextureRect:
+	var tex: Texture2D = _ui_texture("icone_%s.png" % kind)
+	if tex == null:
+		return null
+	var icon := TextureRect.new()
+	icon.texture = tex
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return icon
+
+
 func _bar(color: Color, title: String, width: float = 240.0) -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size = Vector2(width, 18)
 	bar.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	fill.set_corner_radius_all(3)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.12, 0.1, 0.14)
-	bg.set_corner_radius_all(3)
-	bar.add_theme_stylebox_override(&"fill", fill)
-	bar.add_theme_stylebox_override(&"background", bg)
+	var art: Array = _art_bar_styles(BAR_KIND.get(title, ""))
+	if not art.is_empty():
+		bar.custom_minimum_size.y = 8 * UI_SCALE
+		bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bar.add_theme_stylebox_override(&"fill", art[0])
+		bar.add_theme_stylebox_override(&"background", art[1])
+	else:
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = color
+		fill.set_corner_radius_all(3)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.12, 0.1, 0.14)
+		bg.set_corner_radius_all(3)
+		bar.add_theme_stylebox_override(&"fill", fill)
+		bar.add_theme_stylebox_override(&"background", bg)
 	var value := _label("", 13)
 	value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -151,6 +215,9 @@ func _bar(color: Color, title: String, width: float = 240.0) -> ProgressBar:
 func _bar_row(parent: Control, title: String, color: Color) -> ProgressBar:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 8)
+	var icon: TextureRect = _icon(BAR_KIND.get(title, ""))
+	if icon:
+		row.add_child(icon)
 	var name_label := _label(title, 14)
 	name_label.custom_minimum_size.x = 70
 	row.add_child(name_label)
@@ -185,12 +252,19 @@ func _build_xp_bar() -> void:
 	xp_bar = ProgressBar.new()
 	xp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	xp_bar.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = COLOR_XP
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.07, 0.1, 0.85)
-	xp_bar.add_theme_stylebox_override(&"fill", fill)
-	xp_bar.add_theme_stylebox_override(&"background", bg)
+	var art: Array = _art_bar_styles("xp")
+	if not art.is_empty():
+		root.offset_top = -8 * UI_SCALE
+		xp_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		xp_bar.add_theme_stylebox_override(&"fill", art[0])
+		xp_bar.add_theme_stylebox_override(&"background", art[1])
+	else:
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = COLOR_XP
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.08, 0.07, 0.1, 0.85)
+		xp_bar.add_theme_stylebox_override(&"fill", fill)
+		xp_bar.add_theme_stylebox_override(&"background", bg)
 	root.add_child(xp_bar)
 	xp_label = _label("", 12)
 	xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

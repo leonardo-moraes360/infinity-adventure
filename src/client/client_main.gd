@@ -147,7 +147,8 @@ func _smoke_check(delta: float) -> void:
 
 
 ## Ferramenta de desenvolvimento: --screenshot=arquivo.png salva a tela após 3 s e sai.
-## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes.
+## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes;
+## --evolve-demo [--classe-demo=N] sobe ao nível de evolução (e evolui para a classe N).
 func _screenshot_check(delta: float) -> void:
 	var path: String = _arg_value("--screenshot=")
 	if path.is_empty():
@@ -159,7 +160,11 @@ func _screenshot_check(delta: float) -> void:
 			camera.position = _bound_player.position + CAMERA_OFFSET
 		if Network.has_flag("--evolve-demo"):
 			_bound_player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
-			hud.open_dialog()
+			var demo_class: String = _arg_value("--classe-demo=")
+			if demo_class.is_empty():
+				hud.open_dialog()
+			else:  # já evolui para a classe pedida (prévia da arte de cada classe)
+				_bound_player.server_evolve(demo_class.to_int())
 	_shot_left -= delta
 	if _shot_left <= 0.0:
 		get_viewport().get_texture().get_image().save_png(path)
