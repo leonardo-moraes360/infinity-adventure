@@ -33,6 +33,14 @@ func test_aldeoes_em_lugar_andavel() -> void:
 			check(WorldLayout.is_walkable(WorldLayout.cell_center(c.x, c.y)), "%s em %s" % [spec[0], c])
 
 
+func test_animais_em_lugar_andavel() -> void:
+	for spot: Array in Fauna.SPOTS:
+		check(Fauna.SPECIES.has(spot[0]), "espécie %s" % spot[0])
+		check(WorldLayout.is_walkable(WorldLayout.cell_center(spot[1].x, spot[1].y)), "%s em %s" % spot)
+	for sp: String in ["esquilo", "veado", "passaro", "coelho", "cobra", "javali", "urso"]:
+		check(Fauna.SPECIES.has(sp), "tem %s" % sp)
+
+
 func test_floresta_alcancavel_a_pe() -> void:
 	# busca em largura pelos tiles andáveis a partir do nascimento
 	var start := Vector2i(floori(WorldLayout.spawn_point().x), floori(WorldLayout.spawn_point().z))

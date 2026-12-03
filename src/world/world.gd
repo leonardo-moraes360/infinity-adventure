@@ -8,6 +8,7 @@ extends Node3D
 
 const PlayerScene: PackedScene = preload("res://scenes/entities/player.tscn")
 const WolfScene: PackedScene = preload("res://scenes/entities/wolf.tscn")
+const AnimalScene: PackedScene = preload("res://scenes/entities/animal.tscn")
 const VillagerScene: PackedScene = preload("res://scenes/entities/villager.tscn")
 
 const GroundShader: Shader = preload("res://src/world/ground.gdshader")
@@ -48,6 +49,7 @@ func _ready() -> void:
 	if multiplayer.is_server():
 		_spawn_wolves()
 		_spawn_villagers()
+		_spawn_animals()
 		multiplayer.peer_connected.connect(spawn_player)
 		multiplayer.peer_disconnected.connect(despawn_player)
 		if host_has_player:
@@ -108,6 +110,32 @@ func nearest_villager(from: Vector3, max_range: float) -> Villager:
 		if d <= best_d:
 			best_d = d
 			best = v
+	return best
+
+
+func _spawn_animals() -> void:
+	var i: int = 0
+	for spot: Array in Fauna.SPOTS:
+		var a: Animal = AnimalScene.instantiate()
+		a.name = "Animal%d" % i
+		a.species = spot[0]
+		a.position = WorldLayout.cell_center(spot[1].x, spot[1].y)
+		a.home = a.position
+		monsters.add_child(a, true)
+		i += 1
+
+
+## Alvo vivo mais próximo (lobo ou animal) dentro de max_range, ou null.
+func nearest_target(from: Vector3, max_range: float) -> Node3D:
+	var best: Node3D = null
+	var best_d: float = max_range
+	for t: Node3D in get_tree().get_nodes_in_group("targets"):
+		if t.is_dead():
+			continue
+		var d: float = t.position.distance_to(from)
+		if d <= best_d:
+			best_d = d
+			best = t
 	return best
 
 
