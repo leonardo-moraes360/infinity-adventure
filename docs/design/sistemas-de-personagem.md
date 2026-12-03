@@ -1,6 +1,6 @@
 # Sistemas de personagem e progressão
 
-- **Status:** rascunho em discussão
+- **Status:** proposto (rodadas 1 a 4 respondidas; Q16 em aberto)
 - **Atualizado:** 2026-12-02
 - **Escopo:** ofícios (construção, forja, alquimia, pesca, coleta), skills e seu gerenciamento,
   slots rápidos, inventário, drop no chão, pets, equipamento visível, sexo, customização e armas.
@@ -139,6 +139,61 @@ descartadas e as implicações para o servidor autoritativo.
 
 - O livro é um item negociável; ao ser lido, é consumido e a skill fica presa ao personagem.
 
-## Em aberto
+### D15. Armas restritas por classe (aprovado em 2026-12-02)
 
-- Rodada 4: armas, armaduras, pets, customização (cabelo, pele, cores).
+- Cada classe usa 2 ou 3 tipos de arma. O tipo define alcance e padrão do golpe (arco em
+  linha, espada em arco, cajado em projétil) e algumas skills exigem um tipo específico.
+- Exemplos iniciais (a balancear): Vagante com armas simples (porrete, adaga); Guerreiro com
+  espada e escudo, machado de duas mãos ou lança; Arqueiro com arco, besta ou adagas; Mago com
+  cajado ou orbe; Curador com cajado ou livro; Invocador com livro ou orbe.
+- Implicação: a camada visual de arma é por tipo de arma (não por classe); o servidor recusa
+  equipar tipo não permitido.
+
+### D16. Atributos por tier, bônus aleatórios e durabilidade (aprovado em 2026-12-02)
+
+- Base por tier; drops raros rolam bônus aleatórios; itens feitos por ofício usam a qualidade
+  do artesão (D13).
+- Durabilidade cai com uso e morte; conserto pago no ferreiro (NPC ou jogador forjador). Item
+  com durabilidade zero não quebra, mas perde os atributos até ser consertado.
+- Implicação econômica: o conserto é um sumidouro de ouro. Todas as rolagens no servidor.
+
+### D17. Pets: combate e utilidade, obtidos por doma (aprovado em 2026-12-02)
+
+- Pets lutam junto e têm utilidade (aumentam o peso máximo, recolhem loot do dono
+  respeitando a reserva de D3). Cada espécie tem habilidades próprias.
+- Obtidos só por doma no mundo: enfraquecer o animal e usar um item. Depois precisam ser
+  **treinados** (sobem de nível) e **alimentados** (fome afeta desempenho).
+- Diferença para o Invocador: o pet é único, persistente e cresce; as invocações são
+  temporárias e escalam com as skills da classe. Um pet ativo por vez.
+- Implicações: o pet é uma entidade do servidor com dono; dano do pet conta para o dono na
+  reserva de loot e na XP; comida vira demanda para pesca e alquimia/culinária.
+
+### D18. Customização por paleta (aprovado em 2026-12-02)
+
+- Na criação: estilo e cor do cabelo, cor da pele e cor dos olhos. Cores por troca de paleta
+  (pede rampas `pele`, `cabelo` e `olhos` no shader, além de `metal` e `capa_vermelha`).
+- Alterável depois no mesmo NPC da troca de sexo (D2), por ouro.
+
+### D19. Sem aparência separada (aprovado em 2026-12-02)
+
+- O que está equipado é o que aparece.
+
+## Pendências
+
+- **Q16. Especializações dos ofícios.** Proposta: ao passar do nível 50 num ofício de
+  produção, escolher um ramo. Forja: armeiro (armaduras) ou ferreiro de armas. Alquimia:
+  poções e elixires, ou venenos e óleos. Construção: acampamento, ou bolsas e baús.
+  Aguardando confirmação.
+- A definir na implementação: quantas cargas e tempos dos pontos de coleta, curva de XP dos
+  ofícios, valores de peso por item, regras de morte e fome do pet, o que acontece com o baú
+  de acampamento ao expirar.
+
+## Ordem sugerida de implementação
+
+1. ADR de persistência (servidor grava; transações de item).
+2. Modelo de item genérico (definição + instância com id) e inventário com slots e peso.
+3. Drop no chão com reserva (substitui o drop direto do lobo).
+4. Equipamento e armas (camadas visuais, D15, D16) e customização (D18, D2).
+5. Mira livre, skills e slots rápidos (D5 a D8).
+6. Ofícios: coleta e pesca, depois produção e especializações.
+7. Pets.
