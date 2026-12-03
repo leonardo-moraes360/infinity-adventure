@@ -7,7 +7,7 @@ extends RefCounted
 ## As fontes vêm dos objetos já pintados no mapa (árvores, arbustos) e da água; pedra e
 ## minério esperam objetos novos no mapa. A parte com estado (cargas por tile) é uma
 ## instância desta classe, mantida pelo World no servidor.
-## Números provisórios (docs/design/sistemas-de-personagem.md D23).
+## Números aprovados em 2026-12-03 (docs/design/sistemas-de-personagem.md D23).
 
 const CHARGES: int = 3
 const RESPAWN: float = 90.0

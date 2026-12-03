@@ -4,7 +4,7 @@ extends RefCounted
 ## coleta (coleta e pesca, livres e sem limite); forja, alquimia e construção vêm depois.
 ##
 ## Estado por personagem: {ofício: [nível, xp dentro do nível]}, gravado como JSON.
-## Números provisórios (docs/design/sistemas-de-personagem.md D23).
+## Números aprovados em 2026-12-03 (docs/design/sistemas-de-personagem.md D23).
 
 const COLETA: String = "coleta"
 const PESCA: String = "pesca"

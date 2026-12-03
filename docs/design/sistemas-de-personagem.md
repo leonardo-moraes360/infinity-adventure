@@ -276,7 +276,7 @@ descartadas e as implicações para o servidor autoritativo.
   até ter a própria (`assets/art/personagens/aldeao_curandeira.png`).
 - Leonardo concordou com os números em 2026-12-03 ("Concordo").
 
-### D23. Coleta e pesca (2026-12-03, números provisórios)
+### D23. Coleta e pesca (aprovado em 2026-12-03)
 
 - Implementa D10/D11 para os ofícios livres: **Coleta** e **Pesca**, níveis 1 a 100, XP para o
   próximo nível = 50 × nível. Forja, alquimia e construção vêm depois.
@@ -293,10 +293,10 @@ descartadas e as implicações para o servidor autoritativo.
 - Implementação: `src/shared/crafts.gd`, `src/shared/gathering.gd`, `World.gathering`,
   `Player.server_start_gather`; XP dos ofícios em `crafts_json` (migração 9).
 
-### D24. Circuitos e Carga dos sem Graça (2026-12-03, proposta em teste)
+### D24. Circuitos e Carga dos sem Graça (aprovado em 2026-12-03)
 
 - Fonte: roteiro Magicless §1.2–1.3 (quem não tem núcleo absorve a Corrente; circuitos;
-  conduzir sem teia causa a Queima). Proposto ao Leonardo; implementado para teste.
+  conduzir sem teia causa a Queima). Leonardo concordou com a proposta em 2026-12-03.
 - **Carga** 0 a 100, só para quem nasceu sem Graça: +5 por abate, +25 por **Cristal de
   Corrente** (item usado do inventário; cai de lobo 15%, javali 10%, urso 50%). Não volta sozinha.
 - **Circuitos** são itens; usar do inventário **encaixa** o circuito (1 encaixe, 2º no nível
