@@ -278,6 +278,8 @@ func rpc_inventory(view: Array, equip_view: Array, weight: float, max_weight: fl
 @rpc("authority", "call_local", "reliable")
 func rpc_cue(id: StringName) -> void:
 	Sfx.play(id)
+	if id == &"ataque_erro" and _sprite:  # golpe sem alvo: "errou" só para o dono
+		FloatingText.pop(FloatingText.Kind.ERROU, 0, 0.0, self)
 	if id == &"ataque_erro" or id == &"ui_erro":
 		if _view.refuse():
 			_cut_attack_anim()
