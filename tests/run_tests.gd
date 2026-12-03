@@ -15,6 +15,8 @@ func _run() -> void:
 	# Mapa pequeno e estável para os testes de jogo; quem testa a região de verdade carrega
 	# WorldLayout.DEFAULT_MAP explicitamente.
 	WorldLayout.default_path = "res://tests/fixtures/mapas/antigo.res"
+	# Hora fixa (tarde) para os testes não dependerem do relógio: bichos diurnos acordados.
+	WorldClock._fixed = 0.3
 	WorldLayout.use(null)
 	var files: PackedStringArray = []
 	for file: String in DirAccess.get_files_at("res://tests"):

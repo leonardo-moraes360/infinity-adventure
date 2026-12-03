@@ -205,7 +205,8 @@ func _pick_target() -> void:
 		_target = null
 	if _target or _ignore_left > 0.0:
 		return
-	var best: float = AGGRO_RADIUS * Weather.perception_factor(position)  # clima (habilidades §3.8)
+	var bold: float = float(Fauna.behaviour(Fauna.WOLF, WorldClock.day_phase(), &"limpo")["alert"])  # mais ousado à noite
+	var best: float = AGGRO_RADIUS * bold * Weather.perception_factor(position)  # clima (habilidades §3.8)
 	for p: Player in get_tree().get_nodes_in_group("players"):
 		if p.stats == null or p.stats.is_dead():
 			continue

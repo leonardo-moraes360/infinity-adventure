@@ -42,6 +42,35 @@ static func _build(wolf: bool) -> Dictionary:
 	return out
 
 
+## Comportamento por hora e clima (bestiário §3.2, §3.2.1). Puro: `phase` é a fase do dia e
+## `weather` o estado de clima da zona do bicho. Devolve {asleep, sheltered, fear, alert, alarm}:
+## dormindo (fora do diel), abrigado (chuva), multiplicadores de medo, alerta e alarme.
+static func behaviour(def: Dictionary, phase: float, weather: StringName) -> Dictionary:
+	var b: Dictionary = Catalog.load_json(DATA).get("comportamento", {})
+	var diel: String = String(def.get("diel", "sempre"))
+	var active: bool = true
+	match diel:
+		"diurno":
+			active = phase < 0.5
+		"noturno":
+			active = WorldClock.is_rule_night(phase)
+		"crepuscular":
+			active = false
+			for r: Array in b.get("crepuscular", []):
+				if phase >= float(r[0]) and phase < float(r[1]):
+					active = true
+	var sheltered: bool = weather == &"chuva" and diel in b.get("abrigo_chuva", [])
+	var asleep: bool = not active and not sheltered
+	var night_bold: bool = WorldClock.is_rule_night(phase) and (diel == "noturno" or def.get("name", "") == "Lobo")
+	var fear: float = float(b.get("medo_dormindo", 0.4)) if (asleep or sheltered) else 1.0
+	if "presa" in def.get("tracos", []):
+		fear *= float(b.get("medo_presa", {}).get(String(weather), 1.0))
+	return {"asleep": asleep, "sheltered": sheltered, "fear": fear,
+		"alert": float(b.get("alerta_noite", 1.3)) if night_bold else 1.0,
+		"alarm": float(b.get("alarme", {}).get(String(weather), 1.0)),
+		"sneak": float(b.get("golpe_furtivo", 1.5)) if asleep else 1.0}
+
+
 ## Faixa de nível de uma zona (bestiário §3.5); vazia fora das zonas com bicho.
 static func zone_band(zone: int) -> Array:
 	return Catalog.load_json(DATA).get("zonas_nivel", {}).get(str(zone), [])

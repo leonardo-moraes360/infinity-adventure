@@ -26,6 +26,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	WorldClock._fixed = 0.3
 	world.queue_free()
 	World.force_visuals = false
 	await frames(1)
@@ -154,6 +155,7 @@ func test_javali_atacado_de_baixo_contorna() -> void:
 
 
 func test_coelho_nao_treme_na_borda_do_medo() -> void:
+	WorldClock._fixed = 0.52  # coelho é crepuscular: acordado no entardecer (bestiário §3.2)
 	var c: Animal = _animal("coelho")
 	_only(c)
 	var at: Vector3 = WorldLayout.spawn_point() + Vector3(4, 0, 0)
