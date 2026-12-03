@@ -34,13 +34,7 @@ var _stats_label: Label
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.05, 0.08, 0.9)
-	style.border_color = Color(0.72, 0.58, 0.32)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(12)
-	add_theme_stylebox_override(&"panel", style)
+	add_theme_stylebox_override(&"panel", UiKit.panel())
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -49,15 +43,16 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Inventário  (I)"
-	title.add_theme_font_size_override(&"font_size", 18)
-	box.add_child(title)
+	box.add_child(UiKit.title_label("Inventário  (I)"))
 
 	var weight_box := Control.new()
-	weight_box.custom_minimum_size = Vector2(0, 20)
+	weight_box.custom_minimum_size = Vector2(0, 24)
 	_weight_bar = ProgressBar.new()
 	_weight_bar.show_percentage = false
+	_weight_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var bar_art: Array = Hud._art_bar_styles("estamina")
+	if not bar_art.is_empty():
+		_weight_bar.add_theme_stylebox_override(&"background", bar_art[1])
 	_weight_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	weight_box.add_child(_weight_bar)
 	_weight_label = Label.new()
@@ -77,6 +72,7 @@ func _ready() -> void:
 		var caption := Label.new()
 		caption.text = Items.SLOT_NAMES[eq]
 		caption.add_theme_font_size_override(&"font_size", 11)
+		caption.add_theme_color_override(&"font_color", UiKit.TEXT_GOLD)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(caption)
 		var slot := SlotView.new()
@@ -135,9 +131,18 @@ func update(view: Array, carry: Vector2, equip_view: Array = [], attack: int = 0
 		color = COLOR_STUCK
 	elif ratio > Inventory.LOAD_HEAVY:
 		color = COLOR_HEAVY
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	_weight_bar.add_theme_stylebox_override(&"fill", fill)
+	var kind: String = "estamina"
+	if ratio > Inventory.LOAD_STUCK:
+		kind = "vida"
+	elif ratio > Inventory.LOAD_HEAVY:
+		kind = "xp"
+	var art: Array = Hud._art_bar_styles(kind)
+	if art.is_empty():
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = color
+		_weight_bar.add_theme_stylebox_override(&"fill", fill)
+	else:
+		_weight_bar.add_theme_stylebox_override(&"fill", art[0])
 	var status: String = ""
 	if ratio > Inventory.LOAD_STUCK:
 		status = " · travado"
@@ -199,13 +204,7 @@ class SlotView extends PanelContainer:
 
 	func _ready() -> void:
 		custom_minimum_size = InventoryWindow.SLOT_SIZE
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.14, 0.12, 0.16, 0.95)
-		style.border_color = Color(0.35, 0.3, 0.25)
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(3)
-		style.set_content_margin_all(3)
-		add_theme_stylebox_override(&"panel", style)
+		add_theme_stylebox_override(&"panel", UiKit.slot(container == InventoryWindow.EQUIP))
 		_icon = TextureRect.new()
 		_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -303,10 +302,8 @@ class TrashView extends PanelContainer:
 
 	func _ready() -> void:
 		custom_minimum_size = Vector2(0, 34)
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.3, 0.08, 0.06, 0.6)
-		style.set_corner_radius_all(3)
-		add_theme_stylebox_override(&"panel", style)
+		add_theme_stylebox_override(&"panel", UiKit.button())
+		self_modulate = Color(1.0, 0.62, 0.55)  # madeira avermelhada: área de largar
 		var label := Label.new()
 		label.text = "Solte aqui para largar no chão"
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

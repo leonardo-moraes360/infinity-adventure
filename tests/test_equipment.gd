@@ -189,7 +189,7 @@ func test_itens_tem_icone() -> void:
 	for def: String in Items.DEFS:
 		if Items.icon(def) == null:
 			missing.append(def)
-	eq(missing, ["ouro"], "só as moedas ainda sem ícone")
+	eq(missing, [], "todos os itens têm ícone (moedas inclusive)")
 
 
 func test_guerreiro_equipa_machado() -> void:
