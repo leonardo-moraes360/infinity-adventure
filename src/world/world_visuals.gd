@@ -44,6 +44,14 @@ const PROP_SPRITES: Dictionary = {
 	"M": ["personagens/mestre_de_classes.png"],
 }
 
+## Sprite de cada marca de marcas.png (ADR-0003 adendo A); provisórios de tools/art/marcas.py.
+const MARK_SPRITES: Dictionary = {
+	"estaca": "props/marca_estaca.png", "carroca": "props/marca_carroca.png",
+	"cerca_espinho": "props/marca_cerca_espinho.png", "cratera": "props/marca_cratera.png",
+	"estandarte": "props/marca_estandarte.png", "torre_vigia": "props/marca_torre_vigia.png",
+	"pinheiro_gigante": "props/marca_pinheiro_gigante.png",
+}
+
 ## Anel de cenário fora do mapa (em tiles), só visual: a câmera em perspectiva vê
 ## longe para o fundo (norte) e pouco para a frente (sul). Fora do mapa nada é andável.
 const BORDER_NORTH: int = 18
@@ -305,6 +313,10 @@ static func _build_props(world: Node3D, tiles: Rect2i) -> void:
 				props.add_child(house)
 				_decorate_house(props, house, absi(hash(Vector2i(x, z))))
 				_lantern(props, house.position + house.basis * House3D.LANTERN_LOCAL)
+			elif WorldLayout.data().mark_at(x, z) != "" and MARK_SPRITES.has(WorldLayout.data().mark_at(x, z)):
+				var mpng: String = ART + MARK_SPRITES[WorldLayout.data().mark_at(x, z)]
+				if SpriteSheet.exists(mpng):
+					_sprite(props, mpng, at)
 			elif PROP_SPRITES.has(ch):
 				var candidates: Array = PROP_SPRITES[ch].map(func(p: String) -> String: return ART + p)
 				var png: String = SpriteSheet.first_existing(candidates)

@@ -33,7 +33,7 @@ const STAIR_DIRS: Dictionary = {
 	"n": Vector2(0, -1), "s": Vector2(0, 1), "l": Vector2(1, 0), "o": Vector2(-1, 0),
 }
 
-const BLOCKING: String = "~OTFHhPM"
+const BLOCKING: String = "~OTFHhPMX"
 
 enum Ground { GRAMA, FLORESTA, TRILHA, PEDRA, AGUA }
 
