@@ -43,8 +43,9 @@ const LEGACY_ANIMS: Dictionary = {
 @export var facing: int = Dir8.S  ## Dir8, relativo à tela
 @export var moving: bool = false
 @export var state: Dictionary = {}
-@export var attack_seq: int = 0
-@export var attack_target: Vector3 = Vector3.ZERO
+## Ação corrente (ADR-0004 decisão 3): ActionView.SEQ..FLAGS. Muda só no início e no
+## cancelamento; as fases o cliente deriva.
+@export var action: PackedInt32Array = PackedInt32Array()
 
 var peer_id: int = 1
 var stats: CharacterStats  ## só existe no servidor
@@ -64,7 +65,12 @@ var _input_dir: Vector3 = Vector3.ZERO
 var _respawn_left: float = 0.0
 var _sprite: AnimatedSprite3D
 var _label: Label3D
-var _last_attack_seq: int = 0
+## Cliente: leitura do `action` e predição do dono.
+var _view: ActionView = ActionView.new()
+## Cliente: efeito da ação recebida esperando o fim do preparo [s restantes, code, aim].
+var _pending_fx: Array = []
+## Servidor: último view_tick mandado pelo dono (esquiva compensada, story combate/006).
+var last_view_tick: int = 0
 var _attack_anim_left: float = 0.0
 var _step_left: float = 0.0
 var _last_sound_state: Dictionary = {}
@@ -123,9 +129,10 @@ func rpc_bind_skill(slot: int, id: String) -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
-func rpc_cast(slot: int, dir: Vector2) -> void:
+func rpc_cast(slot: int, dir: Vector2, client_seq: int, view_tick: int) -> void:
 	if _from_owner():
-		server_cast(slot, dir)
+		last_view_tick = view_tick
+		server_cast(slot, dir, client_seq)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -136,9 +143,10 @@ func rpc_respec() -> void:
 
 ## Ataque na direção da mira (x, z no chão). Vector2.ZERO = mira assistida (tecla).
 @rpc("any_peer", "call_local", "reliable")
-func rpc_attack(dir: Vector2) -> void:
+func rpc_attack(dir: Vector2, client_seq: int, view_tick: int) -> void:
 	if _from_owner():
-		server_attack(dir)
+		last_view_tick = view_tick
+		server_attack(dir, client_seq)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -264,6 +272,9 @@ func rpc_inventory(view: Array, equip_view: Array, weight: float, max_weight: fl
 @rpc("authority", "call_local", "reliable")
 func rpc_cue(id: StringName) -> void:
 	Sfx.play(id)
+	if id == &"ataque_erro" or id == &"ui_erro":
+		if _view.refuse():
+			_cut_attack_anim()
 
 
 func _from_owner() -> bool:
@@ -319,6 +330,7 @@ var _gather: Dictionary = {}
 
 func _server_tick(delta: float) -> void:
 	actions.advance()
+	_sync_action()
 	_invuln_left = maxf(0.0, _invuln_left - delta)
 	status.tick(delta)
 	if status.has(StatusEffects.Kind.REGENERA) and not stats.is_dead():
@@ -404,7 +416,7 @@ func _publish_state() -> void:
 ## ataque) mira no alvo mais próximo ao alcance; sem alvo, não gasta nada.
 ## O padrão vem do tipo de arma (Combat.PATTERNS): arco corpo a corpo acerta tudo dentro
 ## do arco; armas à distância disparam um projétil simulado no ShotSystem.
-func server_attack(dir: Vector2 = Vector2.ZERO) -> String:
+func server_attack(dir: Vector2 = Vector2.ZERO, client_seq: int = 0) -> String:
 	var reason: String = stats.attack_block_reason()
 	if reason != "":
 		if reason != "cooldown":
@@ -421,10 +433,12 @@ func server_attack(dir: Vector2 = Vector2.ZERO) -> String:
 	var basic: Dictionary = Combat.basic_action(elo, stats.has_grace())
 	var cmd: Dictionary = basic.duplicate()
 	cmd["id"] = "basico"
+	cmd["code"] = Skills.CODE_BASIC
+	cmd["client_seq"] = client_seq
 	cmd["elo"] = elo
 	cmd["aim"] = Vector2(aim.x, aim.z)
-	if elo >= 3:
-		cmd["flags"] = ActionRunner.FLAG_CLOSER
+	cmd["flags"] = (ActionRunner.FLAG_CLOSER if elo >= 3 else 0) \
+		| (ActionRunner.FLAG_GRACE if stats.has_grace() and float(basic["windup"]) > 0.0 else 0)
 	cmd["on_pay"] = func() -> void:
 		stats.spend_attack(float(basic["cooldown_mult"]))
 		var def: Dictionary = GameClasses.get_def(stats.class_id)
@@ -443,7 +457,7 @@ func server_attack(dir: Vector2 = Vector2.ZERO) -> String:
 		_strike(aim, roundi(attack_power() * e), fx)  # direção travada no comando (§5)
 		_publish_state()
 		return ""
-	return actions.request(cmd)
+	return _request(cmd)
 
 
 ## Direção da mira no chão; com `dir` zero/inválido, mira no alvo mais próximo ao alcance
@@ -470,10 +484,8 @@ func _strike(aim: Vector3, damage: int, fx: Dictionary = {}, arc: Array = []) ->
 		pat = {"kind": Combat.Kind.ARCO, "range": arc[0], "angle": arc[1]}
 	var world: World = World.find(self)
 	_face(aim)
-	attack_seq += 1
 	var targets: Array = get_tree().get_nodes_in_group("targets")
 	if pat["kind"] == Combat.Kind.ARCO:
-		attack_target = position + aim * pat["range"]
 		var hits: Array = Combat.arc_targets(targets, position, aim, pat["range"], pat["angle"])
 		if hits.is_empty():
 			cue(&"ataque_erro")
@@ -488,8 +500,6 @@ func _fire(aim: Vector3, speed: float, reach: float, damage: int, fx: Dictionary
 	var targets: Array = get_tree().get_nodes_in_group("targets")
 	var from: Vector3 = position + aim * 0.3
 	var end: Vector3 = from + aim * reach
-	var first: Node3D = Combat.first_on_segment(targets, from, end)
-	attack_target = first.position if first and not fx.get("pierce", false) else end
 	World.find(self).shots.fire(self, from, aim, speed, reach, damage, fx)
 
 
@@ -524,7 +534,7 @@ var actions: PlayerActions = PlayerActions.new(Engine.get_physics_frames())
 ## Usa a skill do slot da barra na direção da mira. Retorna "" ou o motivo. A skill entra
 ## na máquina de fases: o custo e o efeito saem no fim do preparo (sem preparo, na hora);
 ## ocupado, vai para o buffer. Rolamento corta preparo/recuperação canceláveis.
-func server_cast(slot: int, dir: Vector2) -> String:
+func server_cast(slot: int, dir: Vector2, client_seq: int = 0) -> String:
 	if slot < 0 or slot >= Skills.BAR_SIZE or stats.skill_bar[slot] == "":
 		return "vazio"
 	var id: String = stats.skill_bar[slot]
@@ -537,7 +547,12 @@ func server_cast(slot: int, dir: Vector2) -> String:
 		return reason
 	var cmd: Dictionary = Skills.action(id)
 	cmd["aim"] = dir
+	cmd["client_seq"] = client_seq
 	cmd["roll"] = Skills.DEFS[id]["effect"] == "esquiva"
+	if Circuits.is_circuit(id):
+		cmd["flags"] = ActionRunner.FLAG_CIRCUIT
+	elif stats.has_grace() and float(cmd["windup"]) > 0.0:
+		cmd["flags"] = ActionRunner.FLAG_GRACE
 	cmd["on_fire"] = func() -> String:
 		if stats.is_dead():
 			return "Você está caído."
@@ -545,7 +560,20 @@ func server_cast(slot: int, dir: Vector2) -> String:
 		var r: String = _server_cast(slot, dir)
 		_casting = false
 		return r
-	return actions.request(cmd)
+	return _request(cmd)
+
+
+## Pede a ação e publica o campo `action` se ela começou ou foi cancelada.
+func _request(cmd: Dictionary) -> String:
+	var r: String = actions.request(cmd)
+	_sync_action()
+	return r
+
+
+func _sync_action() -> void:
+	var packed: PackedInt32Array = actions.runner.to_packed()
+	if packed != action and actions.runner.seq > 0:
+		action = packed
 
 
 func _server_cast(slot: int, dir: Vector2) -> String:
@@ -638,8 +666,6 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			var first: Node3D = Combat.first_on_segment(targets, position, position + aim * dist)
 			if first:  # para logo antes do alvo
 				dist = maxf(0.0, Vector2(first.position.x - position.x, first.position.z - position.z).length() - 0.8)
-			attack_seq += 1
-			attack_target = position + aim * (dist + 1.0)
 			var stun: float = Skills.value(id, "stun", rank)
 			_dash(aim, dist, func() -> void:  # acerta ao chegar (fim do ativo)
 				if first and is_instance_valid(first) and not stats.is_dead():
@@ -669,15 +695,12 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			if def.has("root"):
 				fx["root"] = Skills.value(id, "root", rank)
 			_face(aim)
-			attack_seq += 1
 			_fire(aim, float(def["speed"]), float(def["range"]), dmg, fx)
 		"area":
 			var at: Vector3 = _point_in_range(dir, float(def["range"]))
 			_pay(def)
 			World.find(self).shots.drop_area(self, at, float(def["radius"]), float(def["delay"]), dmg, {})
-			_show_fx(StringName(id), at, float(def["radius"]))
-			attack_seq += 1
-			attack_target = at
+			_show_fx(StringName(id), at, float(def["radius"]), float(def["delay"]))  # marcador até cair (§3.4)
 		"armadilha":
 			var at: Vector3 = _point_in_range(dir, float(def["range"]))
 			_pay(def)
@@ -698,7 +721,6 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			_dash(-aim, Skills.value(id, "distance", rank))
 			var pat: Dictionary = Combat.pattern(_look["arma"])
 			_face(aim)
-			attack_seq += 1
 			_fire(aim, float(pat.get("speed", 14.0)), float(pat["range"]) + 2.0, dmg, {})
 		"teleporte":
 			if aim == Vector3.ZERO:
@@ -792,9 +814,9 @@ func _allies(radius: float) -> Array[Player]:
 
 
 ## Efeito visual de skill para os clientes (vai no state replicado).
-func _show_fx(kind: StringName, at: Vector3, radius: float) -> void:
+func _show_fx(kind: StringName, at: Vector3, radius: float, duration: float = 0.0) -> void:
 	_fx_seq += 1
-	_fx_state = [_fx_seq, String(kind), snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01), radius]
+	_fx_state = [_fx_seq, String(kind), snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01), radius, duration]
 
 
 func _cast_block(id: String, rank: int) -> String:
@@ -1684,6 +1706,7 @@ func server_take_damage(amount: float) -> int:
 	wear(Items.Slot.CORPO, 1)
 	if stats.is_dead():
 		actions.abort()  # morrer no preparo cancela sem pagar (§5)
+		_sync_action()
 		motion.stop()
 		_respawn_left = RESPAWN_TIME
 		for eq: int in Items.Slot.values():  # D16: morrer desgasta o equipamento
@@ -1767,7 +1790,7 @@ func _update_visuals() -> void:
 	var fx: Array = state.get("fx", [])
 	if not fx.is_empty() and int(fx[0]) != _shown_fx:
 		if _shown_fx >= 0:  # não repete o último efeito ao entrar no jogo
-			SkillFx.spawn(get_parent(), fx[1], Vector3(fx[2], fx[3], fx[4]), fx[5])
+			SkillFx.spawn(get_parent(), fx[1], Vector3(fx[2], fx[3], fx[4]), fx[5], float(fx[6]) if fx.size() > 6 else 0.0)
 		_shown_fx = int(fx[0])
 	elif fx.is_empty() and _shown_fx < 0:
 		_shown_fx = 0
@@ -1787,9 +1810,7 @@ func _update_visuals() -> void:
 	_sprite.visible = not is_dead()
 	_label.text = "J%d · %s Nv %d" % [peer_id, GameClasses.display_name(class_id()), int(state.get("level", 1))]
 	var hp: int = int(state.get("hp", 0))
-	if attack_seq != _last_attack_seq:
-		_last_attack_seq = attack_seq
-		_play_attack_fx()
+	_update_action_view()
 	_update_sounds()
 
 
@@ -1835,24 +1856,105 @@ func _step_sound() -> StringName:
 	return &"passo_trilha"
 
 
-func _play_attack_fx() -> void:
+## Cliente: reage ao campo `action` (início, cancelamento) e à predição do dono.
+func _update_action_view() -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	var res: Dictionary = _view.on_action(action)
+	match res.get("event", "none"):
+		"start":
+			if not res["predicted"]:  # previsto pelo dono: já está tocando, não reinicia
+				_begin_action_fx(int(res["code"]), res["aim"], float(res["fire_in"]), int(res["flags"]))
+		"cancel":
+			_cut_attack_anim()
+	if _view.prediction_failed(now):
+		_cut_attack_anim()
+	if not _pending_fx.is_empty():
+		_pending_fx[0] -= get_physics_process_delta_time()
+		if _pending_fx[0] <= 0.0:
+			var p: Array = _pending_fx
+			_pending_fx = []
+			_play_attack_fx(int(p[1]), p[2])
+
+
+## Dono (cliente): começa a animação da ação na hora e devolve o client_seq para o RPC.
+## Nunca prevê dano, número, som de acerto, posição (ADR-0004 decisão 5).
+func predict_action(code: int, aim: Vector2) -> int:
+	var rtt: float = 0.2
+	var peer: MultiplayerPeer = multiplayer.multiplayer_peer
+	if peer is ENetMultiplayerPeer and not multiplayer.is_server():
+		var server: ENetPacketPeer = (peer as ENetMultiplayerPeer).get_peer(1)
+		if server:
+			rtt = server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME) / 1000.0
+	var cs: int = _view.predict(Time.get_ticks_msec() / 1000.0, rtt)
+	var windup: float = 0.0
+	if code == Skills.CODE_BASIC:
+		var melee: bool = Combat.pattern(str(state.get("arma", "")))["kind"] == Combat.Kind.ARCO
+		windup = float(Combat.basic_action(1 if melee else 0, GameClasses.has_grace(class_id()))["windup"])
+	elif Skills.id_of(code) != "":
+		windup = float(Skills.action(Skills.id_of(code))["windup"])
+	_begin_action_fx(code, aim, windup, 0)
+	return cs
+
+
+## Começa a apresentação de uma ação: brilho no preparo (Graça/circuito, §3.4) e o golpe
+## no fim do preparo.
+func _begin_action_fx(code: int, aim: Vector2, fire_in: float, flags: int) -> void:
+	if fire_in > 0.0 and flags & (ActionRunner.FLAG_GRACE | ActionRunner.FLAG_CIRCUIT):
+		var glow: Color = Color(1.6, 1.5, 1.0) if flags & ActionRunner.FLAG_GRACE else Color(1.0, 1.3, 1.8)
+		var tw: Tween = create_tween()
+		_sprite.modulate = glow
+		tw.tween_property(_sprite, "modulate", Color.WHITE, fire_in)
+	if fire_in <= 0.0:
+		_play_attack_fx(code, aim)
+	else:
+		_pending_fx = [fire_in, code, aim]
+
+
+func _cut_attack_anim() -> void:
+	_pending_fx = []
+	_attack_anim_left = 0.0
+	if _sprite:
+		_sprite.modulate = Color.WHITE
+
+
+## Golpe visível: animação, investida curta do sprite, som do golpe e projétil desenhado.
+## O som do acerto vem só do acerto confirmado (CombatFeed → World._present_hit).
+func _play_attack_fx(code: int = Skills.CODE_BASIC, aim2: Vector2 = Vector2.ZERO) -> void:
+	var skill: String = Skills.id_of(code)
+	var effect: String = String(Skills.DEFS[skill]["effect"]) if skill != "" else "basico"
+	if effect not in ["basico", "golpe", "investida", "projetil", "area", "recuo"]:
+		return
+	var aim := Vector3(aim2.x, 0, aim2.y)
+	if aim.length() < 0.01:  # mira assistida sem direção: o alvo vivo mais perto deste lado
+		var best: float = INF
+		for t: Node3D in get_tree().get_nodes_in_group("targets"):
+			var d: float = t.position.distance_to(position)
+			if not t.is_dead() and d < best and d > 0.01:
+				best = d
+				aim = t.position - position
+		aim.y = 0
+	aim = aim.normalized()
 	var attack_anim := StringName("atacar_%s" % Dir8.name_of(facing))
 	if _sprite.sprite_frames.has_animation(attack_anim):
 		var frames: SpriteFrames = _sprite.sprite_frames
 		_attack_anim_left = frames.get_frame_count(attack_anim) / frames.get_animation_speed(attack_anim)
 		_sprite.play(attack_anim)
 	var tween: Tween = create_tween()
-	var dir: Vector3 = (attack_target - position)
-	dir.y = 0
-	var lunge: Vector3 = dir.normalized() * 0.2 if dir.length() > 0.01 else Vector3.ZERO
-	tween.tween_property(_sprite, "position", lunge, 0.06)
+	tween.tween_property(_sprite, "position", aim * 0.2, 0.06)
 	tween.tween_property(_sprite, "position", Vector3.ZERO, 0.1)
 	Sfx.play(ATTACK_SOUNDS.get(class_id(), &"golpe_espada"), position)
-	var hit_delay: float = 0.06
 	var pat: Dictionary = Combat.pattern(str(state.get("arma", "")))
-	if pat["kind"] == Combat.Kind.PROJETIL:
+	var speed: float = 0.0
+	var reach: float = 0.0
+	if effect == "projetil":
+		speed = float(Skills.DEFS[skill]["speed"])
+		reach = float(Skills.DEFS[skill]["range"])
+	elif (effect == "basico" or effect == "recuo") and pat["kind"] == Combat.Kind.PROJETIL:
+		speed = float(pat["speed"])
+		reach = float(pat["range"]) + (2.0 if effect == "recuo" else 0.0)
+	if speed > 0.0:
 		var from: Vector3 = position + Vector3(0, 0.6, 0)
-		var to: Vector3 = attack_target + Vector3(0, 0.4, 0)
-		Projectile.spawn(get_parent(), from, to, class_id(), pat["speed"])
-		hit_delay = Projectile.flight_time(from, to, pat["speed"])
-	# O som do acerto vem só do acerto confirmado (CombatFeed → World._present_hit).
+		var end: Vector3 = position + aim * reach
+		var first: Node3D = Combat.first_on_segment(get_tree().get_nodes_in_group("targets"), position, end)
+		var to: Vector3 = (first.position if first else end) + Vector3(0, 0.4, 0)
+		Projectile.spawn(get_parent(), from, to, class_id(), speed)

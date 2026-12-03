@@ -23,7 +23,7 @@ static func emit(attacker: Node3D, target: Node3D, damage: int, kind: int,
 		"tick": Ticks.now(),
 		"attacker": world.entity_id(attacker),
 		"target": world.entity_id(target),
-		"action_seq": int(attacker.get("attack_seq")) if attacker and attacker.get("attack_seq") != null else 0,
+		"action_seq": action_seq_of(attacker),
 		"damage": damage,
 		"kind": kind,
 		"material": material_of(target),
@@ -55,6 +55,18 @@ static func push(target: Node3D, direction: Vector3, k: float) -> Dictionary:
 		st.apply(StatusEffects.Kind.DESEQUILIBRADO, Combat.WALL_UNBALANCE_S)
 	var n: Vector3 = dir.normalized() * dist
 	return {"vec": Vector2(n.x, n.z), "wall": motion.hit_wall}
+
+
+## Sequência da ação do atacante: campo `action` (ADR-0004) ou, para quem ainda não tem,
+## o contador de ataques.
+static func action_seq_of(attacker: Node) -> int:
+	if attacker == null or not is_instance_valid(attacker):
+		return 0
+	var a: Variant = attacker.get("action")
+	if a is PackedInt32Array and not (a as PackedInt32Array).is_empty():
+		return (a as PackedInt32Array)[0]
+	var s: Variant = attacker.get("attack_seq")
+	return int(s) if s != null else 0
 
 
 ## Material do alvo para o som do acerto (por espécie/classe: story de som por material).
