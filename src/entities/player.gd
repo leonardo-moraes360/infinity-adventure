@@ -5,6 +5,8 @@ extends Node3D
 
 signal notified(text: String)
 signal state_changed
+## Cliente: o inventário do próprio jogador mudou (inventory_view, carry).
+signal inventory_changed
 
 ## Visual em camadas (corpo da classe por sexo, arma, cabeça), compostas no cliente.
 const LAYER_DIR: String = "res://assets/art/personagens/"
@@ -45,6 +47,12 @@ const LEGACY_ANIMS: Dictionary = {
 
 var peer_id: int = 1
 var stats: CharacterStats  ## só existe no servidor
+var inventory: Inventory  ## só existe no servidor
+## Cliente (só o dono): o que o servidor mandou do inventário. Por slot, [def, qty] ou null.
+var inventory_view: Array = []
+## Cliente (só o dono): peso carregado e máximo, em kg.
+var carry: Vector2 = Vector2.ZERO
+var _stuck_warned: bool = false
 
 var _input_dir: Vector3 = Vector3.ZERO
 var _respawn_left: float = 0.0
@@ -66,7 +74,10 @@ func _ready() -> void:
 	if multiplayer.is_server():
 		stats = CharacterStats.new()
 		stats.leveled_up.connect(_on_leveled_up)
+		inventory = Inventory.new()
 		_publish_state()
+	elif is_local():
+		rpc_request_inventory.rpc_id(1)
 	if World.visuals_enabled():
 		_build_visuals()
 
@@ -110,6 +121,30 @@ func rpc_evolve(target_class: int) -> void:
 		server_evolve(target_class)
 
 
+@rpc("any_peer", "call_local", "reliable")
+func rpc_request_inventory() -> void:
+	if _from_owner():
+		send_inventory()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_move_item(from: int, to: int, qty: int) -> void:
+	if _from_owner():
+		server_move_item(from, to, qty)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_use_item(slot: int) -> void:
+	if _from_owner():
+		server_use_item(slot)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_discard_item(slot: int) -> void:
+	if _from_owner():
+		server_discard_item(slot)
+
+
 ## Atalho de teste: só funciona quando o servidor roda em build de debug.
 @rpc("any_peer", "call_local", "reliable")
 func rpc_debug_xp() -> void:
@@ -122,6 +157,13 @@ func rpc_debug_xp() -> void:
 @rpc("authority", "call_local", "reliable")
 func rpc_notify(text: String) -> void:
 	notified.emit(text)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_inventory(view: Array, weight: float, max_weight: float) -> void:
+	inventory_view = view
+	carry = Vector2(weight, max_weight)
+	inventory_changed.emit()
 
 
 ## Som que só o dono do personagem ouve (ação recusada, ataque sem alvo...).
@@ -162,7 +204,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _server_tick(delta: float) -> void:
-	stats.tick(delta)
+	var carried: float = load_ratio()
+	stats.tick(delta, carried <= Inventory.LOAD_HEAVY)
 	if stats.is_dead():
 		moving = false
 		_respawn_left -= delta
@@ -172,7 +215,17 @@ func _server_tick(delta: float) -> void:
 			notify("Você despertou na vila.")
 	else:
 		var speed: float = GameClasses.get_def(stats.class_id)["speed"]
+		if carried > Inventory.LOAD_HEAVY:
+			speed *= Inventory.HEAVY_SPEED
 		moving = _input_dir.length() > 0.05
+		if moving and carried > Inventory.LOAD_STUCK:
+			moving = false  # D9: travado até largar itens
+			if not _stuck_warned:
+				_stuck_warned = true
+				notify("Peso demais! Descarte itens no inventário (I) para andar.")
+				cue(&"ui_erro")
+		elif carried <= Inventory.LOAD_STUCK:
+			_stuck_warned = false
 		if moving:
 			position = WorldLayout.slide(position, _input_dir * speed * delta)
 			_face(_input_dir)
@@ -219,11 +272,87 @@ func server_attack() -> String:
 ## Recompensa por abater um lobo ou animal (qualquer nó do grupo "targets").
 func server_on_kill(target: Node3D) -> void:
 	server_grant_xp(target.xp_reward)
+	var loot: Array = []
 	if randf() < float(target.potion_drop_chance):
-		var kind: int = Items.POTIONS.keys().pick_random()
-		stats.add_potion(kind)
-		notify("%s deixou cair: %s." % [target.display_name(), Items.potion_name(kind)])
+		loot.append([Items.potion_def(Items.POTIONS.keys().pick_random()), 1])
+	var species: String = "lobo" if target is Wolf else str(target.get("species"))
+	for drop: Array in Items.DROPS.get(species, []):
+		if randf() < float(drop[2]):
+			loot.append([drop[0], int(drop[1])])
+	for pair: Array in loot:
+		var got: int = server_give_item(pair[0], pair[1])
+		if got > 0:
+			notify("%s deixou cair: %s%s." % [target.display_name(), Items.display_name(pair[0]),
+				" ×%d" % got if got > 1 else ""])
 	_publish_state()
+
+
+# --- Inventário (servidor) ----------------------------------------------------
+
+func load_ratio() -> float:
+	if inventory == null or stats == null:
+		return 0.0
+	return inventory.weight() / Inventory.max_weight(stats.level)
+
+
+## Põe o item no inventário, grava e avisa o dono. Retorna quantos entraram.
+func server_give_item(def: String, qty: int, data: Dictionary = {}) -> int:
+	var snap: Array = inventory.snapshot()
+	var res: Dictionary = inventory.add(def, qty, data)
+	if not Session.commit_inventory(self, res["changed"], snap):
+		return 0
+	if int(res["added"]) < qty:
+		notify("Inventário cheio: %s perdido." % Items.display_name(def))
+		cue(&"ui_erro")
+	if int(res["added"]) > 0:
+		cue(&"item_drop")
+	send_inventory()
+	return res["added"]
+
+
+func server_move_item(from: int, to: int, qty: int) -> bool:
+	var snap: Array = inventory.snapshot()
+	var changed: PackedInt32Array = inventory.move(from, to, qty)
+	var ok: bool = not changed.is_empty() and Session.commit_inventory(self, changed, snap)
+	send_inventory()  # mesmo recusado: o cliente volta a ver o estado real
+	return ok
+
+
+## Usa o item do slot (por enquanto, só poções).
+func server_use_item(slot: int) -> String:
+	if not inventory.is_valid_slot(slot) or inventory.slots[slot] == null:
+		return "vazio"
+	var kind: int = Items.potion_kind(inventory.slots[slot]["def"])
+	if kind < 0:
+		notify("Esse item não se usa assim.")
+		cue(&"ui_erro")
+		return "não usável"
+	return server_use_potion(kind)
+
+
+## Destrói o item do slot (até existir o drop no chão).
+func server_discard_item(slot: int) -> bool:
+	if not inventory.is_valid_slot(slot) or inventory.slots[slot] == null:
+		return false
+	var def: String = inventory.slots[slot]["def"]
+	var snap: Array = inventory.snapshot()
+	var ok: bool = Session.commit_inventory(self, inventory.remove_at(slot), snap)
+	if ok:
+		notify("%s descartado." % Items.display_name(def))
+	send_inventory()
+	return ok
+
+
+## Manda ao dono o que ele carrega (só ele vê o próprio inventário).
+func send_inventory() -> void:
+	if not multiplayer.is_server() or inventory == null:
+		return
+	var w: float = snappedf(inventory.weight(), 0.01)
+	var wmax: float = Inventory.max_weight(stats.level)
+	if peer_id == multiplayer.get_unique_id():
+		rpc_inventory(inventory.to_view(), w, wmax)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_inventory.rpc_id(peer_id, inventory.to_view(), w, wmax)
 
 
 func server_grant_xp(amount: int) -> void:
@@ -236,17 +365,32 @@ func server_grant_xp(amount: int) -> void:
 
 func _on_leveled_up(new_level: int) -> void:
 	notify("Nível %d!" % new_level)
+	send_inventory()  # a carga máxima cresce com o nível
 	if new_level == Progression.EVOLUTION_LEVEL and stats.class_id == GameClasses.Id.VAGANTE:
 		notify("Você pode escolher uma classe. Fale com o Mestre de Classes na praça.")
 
 
 func server_use_potion(kind: int) -> String:
-	var reason: String = stats.use_potion(kind)
+	if not Items.POTIONS.has(kind):
+		return "Item desconhecido."
+	var def: String = Items.potion_def(kind)
+	var reason: String = stats.potion_block_reason(kind)
+	if reason == "" and inventory.count(def) <= 0:
+		reason = "Sem %s." % Items.potion_name(kind).to_lower()
+	if reason == "":
+		var snap: Array = inventory.snapshot()
+		if not Session.commit_inventory(self, inventory.remove(def, 1), snap):
+			reason = "Não foi possível usar o item."
 	if reason != "":
 		notify(reason)
 		cue(&"pocao_vazia")
+		_publish_state()
+		return reason
+	stats.drink_potion(kind)
+	cue(&"pocao_beber")
+	send_inventory()
 	_publish_state()
-	return reason
+	return ""
 
 
 func server_evolve(target_class: int) -> String:
@@ -378,15 +522,7 @@ func _update_sounds() -> void:
 		Sfx.play(&"level_up")
 	elif int(state.get("xp", 0)) > int(before.get("xp", 0)):
 		Sfx.play(&"xp_ganho")
-	var potions: Dictionary = state.get("potions", {})
-	var potions_before: Dictionary = before.get("potions", {})
-	for kind: Variant in potions:
-		var n: int = int(potions[kind])
-		var n_before: int = int(potions_before.get(kind, n))
-		if n < n_before:
-			Sfx.play(&"pocao_beber")
-		elif n > n_before:
-			Sfx.play(&"item_drop")
+	# Sons de poção e item vêm do servidor (cue), junto com a mudança no inventário.
 
 
 func _step_sound() -> StringName:

@@ -127,9 +127,33 @@ func attach(player: Player) -> void:
 	player.stats.apply_save(data)
 	var saved_pos := Vector3(float(data["pos_x"]), 0.0, float(data["pos_z"]))
 	if WorldLayout.is_walkable(saved_pos):
+		saved_pos.y = WorldLayout.height_at(saved_pos)
 		player.position = saved_pos
+	if player.inventory:
+		player.inventory.load_rows(_sessions[player.peer_id].get("items", []))
+		if player.is_local():  # remoto pede quando o nó chega (rpc_request_inventory)
+			player.send_inventory()
 	var peer: int = player.peer_id
 	player.stats.progressed.connect(func() -> void: mark_dirty(peer))
+
+
+## Grava os slots `changed` do inventário do jogador numa transação. Se falhar, volta
+## o inventário para `snap` (tirado antes da operação) e retorna false.
+func commit_inventory(player: Player, changed: PackedInt32Array, snap: Array) -> bool:
+	if changed.is_empty():
+		return true
+	if not store or not _sessions.has(player.peer_id):
+		return true  # sem banco (não deveria acontecer no jogo): fica só na memória
+	var changes: Dictionary = {}
+	for slot: int in changed:
+		changes[slot] = player.inventory.slots[slot]
+	var char_id: int = int(_sessions[player.peer_id]["character_id"])
+	var ok: bool = store.transaction(func() -> bool:
+		return store.write_slots(char_id, Store.INVENTORY, changes))
+	if not ok:
+		player.inventory.restore(snap)
+		push_error("[session] inventário de %s não gravado; operação desfeita" % account_name(player.peer_id))
+	return ok
 
 
 func mark_dirty(peer_id: int) -> void:
@@ -285,7 +309,8 @@ func _complete_login(peer: int, job: Dictionary) -> void:
 			if id < 0:
 				return false
 			created[0] = id
-			return store.create_character(id, name, _new_character_data()) >= 0)
+			var char_id: int = store.create_character(id, name, _new_character_data())
+			return char_id >= 0 and store.write_slots(char_id, Store.INVENTORY, _starting_slots()))
 		if not ok:
 			_retry_or_reply(peer, "Esse nome já está em uso.")
 			return
@@ -305,7 +330,9 @@ func _finish_login(peer: int, account_id: int, name: String) -> void:
 	var character: Dictionary = store.load_character(account_id)
 	if character.is_empty():  # conta sem personagem (não deveria acontecer hoje)
 		var data: Dictionary = _new_character_data()
-		store.transaction(func() -> bool: return store.create_character(account_id, name, data) >= 0)
+		store.transaction(func() -> bool:
+			var char_id: int = store.create_character(account_id, name, data)
+			return char_id >= 0 and store.write_slots(char_id, Store.INVENTORY, _starting_slots()))
 		character = store.load_character(account_id)
 	if character.is_empty():
 		_reply(peer, false, "Erro ao carregar o personagem.")
@@ -313,6 +340,7 @@ func _finish_login(peer: int, account_id: int, name: String) -> void:
 	_sessions[peer] = {
 		"account_id": account_id, "account": name,
 		"character_id": int(character["id"]), "character": character,
+		"items": store.load_items(int(character["id"])),
 	}
 	_unauthed.erase(peer)
 	_attempts.erase(peer)
@@ -357,6 +385,18 @@ func _is_online(name: String) -> bool:
 		if str(job["name"]).to_lower() == name.to_lower() and job["account"].is_empty():
 			return true
 	return false
+
+
+## Slots do inventário inicial: {slot: instância}.
+static func _starting_slots() -> Dictionary:
+	var inv := Inventory.new()
+	for pair: Array in Items.starting_items():
+		inv.add(pair[0], pair[1])
+	var out: Dictionary = {}
+	for i: int in inv.size():
+		if inv.slots[i] != null:
+			out[i] = inv.slots[i]
+	return out
 
 
 static func _new_character_data() -> Dictionary:

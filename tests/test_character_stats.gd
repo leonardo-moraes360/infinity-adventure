@@ -36,36 +36,36 @@ func test_total_xp_bate_com_a_curva() -> void:
 	eq(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL), total)
 
 
-func test_pocao_de_vida_cura_e_gasta() -> void:
+func test_pocao_de_vida_cura() -> void:
 	var s := CharacterStats.new()
-	eq(s.use_potion(Items.Potion.VIDA), "Vida já está cheia.")
+	eq(s.drink_potion(Items.Potion.VIDA), "Vida já está cheia.")
 	s.take_damage(80)
-	eq(s.use_potion(Items.Potion.VIDA), "")
+	eq(s.drink_potion(Items.Potion.VIDA), "")
 	eq(s.hp, float(s.max_hp() - 80 + 50))
-	eq(s.potions[Items.Potion.VIDA], Items.STARTING_POTIONS - 1)
-	eq(s.use_potion(Items.Potion.VIDA), "Aguarde a recarga.", "recarga compartilhada")
+	eq(s.drink_potion(Items.Potion.VIDA), "Aguarde a recarga.", "recarga compartilhada")
 	s.tick(Items.POTION_COOLDOWN)
-	eq(s.use_potion(Items.Potion.VIDA), "")
+	eq(s.drink_potion(Items.Potion.VIDA), "")
 
 
 func test_pocao_de_mana_nao_serve_para_vagante() -> void:
 	var s := CharacterStats.new()
-	eq(s.use_potion(Items.Potion.MANA), "Vagante não usa mana.")
-	eq(s.potions[Items.Potion.MANA], Items.STARTING_POTIONS, "não gastou")
+	eq(s.drink_potion(Items.Potion.MANA), "Vagante não usa mana.")
 
 
 func test_pocao_de_estamina() -> void:
 	var s := CharacterStats.new()
 	s.stamina = 0
-	eq(s.use_potion(Items.Potion.ESTAMINA), "")
+	eq(s.drink_potion(Items.Potion.ESTAMINA), "")
 	eq(s.stamina, 40.0)
 
 
-func test_pocao_acaba() -> void:
+func test_estamina_nao_regenera_com_carga_pesada() -> void:
 	var s := CharacterStats.new()
-	s.potions[Items.Potion.VIDA] = 0
-	s.take_damage(10)
-	eq(s.use_potion(Items.Potion.VIDA), "Sem poção de vida.")
+	s.stamina = 0
+	s.tick(1.0, false)
+	eq(s.stamina, 0.0, "sem regenerar")
+	s.tick(1.0)
+	check(s.stamina > 0.0, "regenera com carga normal")
 
 
 func test_ataque_gasta_recurso_da_classe() -> void:

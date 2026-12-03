@@ -169,7 +169,12 @@ func test_pocao_pelo_rpc() -> void:
 	player.rpc_use_potion.rpc_id(1, Items.Potion.VIDA)
 	check(player.stats.hp >= before + 49, "curou")
 	await frames(1)
-	eq(player.state["potions"][Items.Potion.VIDA], Items.STARTING_POTIONS - 1)
+	eq(player.inventory.count("pocao_vida"), Items.STARTING_POTIONS - 1, "gastou do inventário")
+	var view_count: int = 0
+	for it: Variant in player.inventory_view:
+		if it != null and it[0] == "pocao_vida":
+			view_count += int(it[1])
+	eq(view_count, Items.STARTING_POTIONS - 1, "dono viu o inventário novo")
 
 
 func test_evolucao_com_o_mestre() -> void:

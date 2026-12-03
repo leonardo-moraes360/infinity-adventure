@@ -32,7 +32,6 @@ func _sample(level: int = 3) -> Dictionary:
 	return {
 		"class_id": GameClasses.Id.VAGANTE, "level": level, "xp": 42,
 		"hp": 80.0, "mana": 0.0, "stamina": 30.0, "pos_x": 12.5, "pos_z": 7.25,
-		"potions": {Items.Potion.VIDA: 4, Items.Potion.MANA: 0, Items.Potion.ESTAMINA: 2},
 	}
 
 
@@ -73,12 +72,10 @@ func test_salva_e_carrega_personagem() -> void:
 	var id: int = s.create_character(acc, "Cora", _sample())
 	var data: Dictionary = _sample(7)
 	data["pos_x"] = 30.0
-	data["potions"][Items.Potion.MANA] = 9
 	check(s.save_character(id, data), "grava")
 	var got: Dictionary = s.load_character(acc)
 	eq(int(got["level"]), 7, "nível")
 	eq(float(got["pos_x"]), 30.0, "posição x")
-	eq(got["potions"], data["potions"], "poções com chaves int")
 	s.close()
 
 
@@ -105,13 +102,11 @@ func test_recusa_banco_mais_novo_que_o_servidor() -> void:
 
 func test_apply_save_corrige_valores_fora_da_faixa() -> void:
 	var st := CharacterStats.new()
-	st.apply_save({"class_id": 999, "level": 0, "xp": -5, "hp": 1e9, "mana": 5.0, "stamina": -1.0,
-		"potions": {Items.Potion.VIDA: 10000}})
+	st.apply_save({"class_id": 999, "level": 0, "xp": -5, "hp": 1e9, "mana": 5.0, "stamina": -1.0})
 	eq(st.class_id, GameClasses.Id.VAGANTE, "classe inválida vira Vagante")
 	eq(st.level, 1, "nível mínimo")
 	eq(st.xp, 0, "xp mínimo")
 	eq(st.hp, float(st.max_hp()), "vida limitada")
-	eq(st.potions[Items.Potion.VIDA], Items.MAX_STACK, "pilha limitada")
 
 
 func test_validacao_de_credenciais() -> void:

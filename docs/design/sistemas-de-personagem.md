@@ -76,6 +76,11 @@ descartadas e as implicações para o servidor autoritativo.
 ### D4. Inventário: slots + peso (aprovado em 2026-12-02)
 
 - Grade de slots com pilhas **e** limite de peso. Efeito do peso em D9.
+- Valores iniciais (implementação, a balancear): 30 slots; carga máxima 30 kg + 1 kg por
+  nível; poção 0,3 kg (pilha 20), carne 1 kg, couro 1,5 kg, pele de lobo 2,5 kg (pilha 10),
+  pele de urso 6 kg (pilha 5), pena 0,05 kg (pilha 50). Lento = 60% da velocidade.
+- Até o drop no chão (D3) existir, o drop vai direto para o inventário e "descartar" destrói
+  o item (é a saída para quem ficou travado por peso).
 
 ### D5. Aquisição de skills: árvore com pontos + skills especiais (aprovado em 2026-12-02)
 

@@ -37,6 +37,7 @@ godot --headless --path . -- --server --port=7878
 | Espaço / J / clique | Atacar o inimigo mais próximo ao alcance |
 | E | Falar com o Mestre de Classes (na praça) |
 | 1 / 2 / 3 | Poção de vida / mana / estamina |
+| I | Inventário: arrastar move (Shift: metade), botão direito usa, lixeira descarta |
 | F9 | (só em build de debug) +500 XP, para testar a evolução |
 
 ## Primeira área
@@ -48,8 +49,11 @@ godot --headless --path . -- --server --port=7878
   é definitiva. O HUD só mostra o recurso que a classe usa.
 - **Poções:** vida +50, mana +40, estamina +40, recarga compartilhada de 1 s. Começa com 3 de
   cada; lobos têm 35% de chance de soltar uma.
+- **Inventário:** 30 slots com pilhas e peso (30 kg + 1 kg por nível). Acima de 100% da carga o
+  personagem fica lento e não recupera estamina; acima de 120%, travado até descartar algo.
+  Animais e lobos soltam carne, couro, peles e penas direto no inventário.
 
-Regras em `src/shared/` (`game_classes.gd`, `progression.gd`, `items.gd`, `character_stats.gd`)
+Regras em `src/shared/` (`game_classes.gd`, `progression.gd`, `items.gd`, `inventory.gd`, `character_stats.gd`)
 e o mapa em `src/shared/world_layout.gd` (ASCII, editável à mão).
 
 ## Testes

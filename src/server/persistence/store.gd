@@ -36,7 +36,31 @@ const MIGRATIONS: Array = [
 		)""",
 		"CREATE INDEX character_account ON character(account_id)",
 	],
+	# 2: itens com id único; as poções do potions_json viram itens nos slots 0..2
+	[
+		"""CREATE TABLE item (
+			id INTEGER PRIMARY KEY,
+			character_id INTEGER NOT NULL REFERENCES character(id),
+			container TEXT NOT NULL,
+			slot INTEGER NOT NULL,
+			def TEXT NOT NULL,
+			qty INTEGER NOT NULL CHECK (qty > 0),
+			data_json TEXT NOT NULL DEFAULT '{}',
+			created_at INTEGER NOT NULL
+		)""",
+		"CREATE INDEX item_owner ON item(character_id, container, slot)",
+		"""INSERT INTO item (character_id, container, slot, def, qty, created_at)
+			SELECT c.id, 'inv', CAST(j.key AS INTEGER),
+				CASE j.key WHEN '0' THEN 'pocao_vida' WHEN '1' THEN 'pocao_mana' ELSE 'pocao_estamina' END,
+				j.value, c.updated_at
+			FROM character c, json_each(c.potions_json) j
+			WHERE j.key IN ('0', '1', '2') AND CAST(j.value AS INTEGER) > 0""",
+		"ALTER TABLE character DROP COLUMN potions_json",
+	],
 ]
+
+## Contêiner do inventário do personagem (baús e equipamento virão como outros).
+const INVENTORY: String = "inv"
 
 const CHARACTER_FIELDS: PackedStringArray = [
 	"class_id", "level", "xp", "hp", "mana", "stamina", "pos_x", "pos_z",
@@ -137,7 +161,7 @@ func find_account(name: String) -> Dictionary:
 ## Primeiro personagem da conta (por enquanto, um por conta), ou {}.
 func load_character(account_id: int) -> Dictionary:
 	var rows: Array = _select(
-		"SELECT id, name, %s, potions_json FROM character WHERE account_id = ? ORDER BY id LIMIT 1"
+		"SELECT id, name, %s FROM character WHERE account_id = ? ORDER BY id LIMIT 1"
 		% ", ".join(CHARACTER_FIELDS), [account_id])
 	if rows.is_empty():
 		return {}
@@ -145,7 +169,6 @@ func load_character(account_id: int) -> Dictionary:
 	var out: Dictionary = {"id": int(row["id"]), "name": str(row["name"])}
 	for f: String in CHARACTER_FIELDS:
 		out[f] = row[f]
-	out["potions"] = _potions_from_json(str(row["potions_json"]))
 	return out
 
 
@@ -154,10 +177,9 @@ func create_character(account_id: int, name: String, data: Dictionary) -> int:
 	var values: Array = [account_id, name]
 	for f: String in CHARACTER_FIELDS:
 		values.append(data[f])
-	values.append(JSON.stringify(_potions_to_json(data["potions"])))
 	values.append(int(Time.get_unix_time_from_system()))
 	var ok: bool = _db.query_with_bindings(
-		"INSERT INTO character (account_id, name, %s, potions_json, updated_at) VALUES (?, ?, %s, ?, ?)"
+		"INSERT INTO character (account_id, name, %s, updated_at) VALUES (?, ?, %s, ?)"
 		% [", ".join(CHARACTER_FIELDS), ", ".join(_placeholders(CHARACTER_FIELDS.size()))],
 		values)
 	return _db.last_insert_rowid if ok else -1
@@ -169,12 +191,72 @@ func save_character(id: int, data: Dictionary) -> bool:
 	for f: String in CHARACTER_FIELDS:
 		sets.append("%s = ?" % f)
 		values.append(data[f])
-	sets.append("potions_json = ?")
-	values.append(JSON.stringify(_potions_to_json(data["potions"])))
 	sets.append("updated_at = ?")
 	values.append(int(Time.get_unix_time_from_system()))
 	values.append(id)
 	return _db.query_with_bindings("UPDATE character SET %s WHERE id = ?" % ", ".join(sets), values)
+
+
+# --- Itens --------------------------------------------------------------------
+
+
+## Itens de um contêiner do personagem: [{uid, slot, def, qty, data}].
+func load_items(character_id: int, container: String = INVENTORY) -> Array:
+	var out: Array = []
+	for r: Dictionary in _select(
+			"SELECT id, slot, def, qty, data_json FROM item WHERE character_id = ? AND container = ? ORDER BY slot, id",
+			[character_id, container]):
+		var data: Variant = JSON.parse_string(str(r["data_json"]))
+		out.append({"uid": int(r["id"]), "slot": int(r["slot"]), "def": str(r["def"]),
+			"qty": int(r["qty"]), "data": data if data is Dictionary else {}})
+	return out
+
+
+## Grava o estado final dos slots mudados: `changes` = {slot: instância ou null}.
+## Instâncias com uid 0 são inseridas e recebem o uid (o Dictionary é alterado).
+## Chame dentro de transaction(). Retorna false se algo falhou.
+func write_slots(character_id: int, container: String, changes: Dictionary) -> bool:
+	var keep: PackedStringArray = []
+	for slot: int in changes:
+		var it: Variant = changes[slot]
+		if it != null and int(it["uid"]) > 0:
+			keep.append(str(int(it["uid"])))
+	# 1) Some o que estava nesses slots e não continua em nenhum deles.
+	var slots_sql: PackedStringArray = []
+	for slot: int in changes:
+		slots_sql.append(str(int(slot)))
+	if not slots_sql.is_empty():
+		var sql: String = "DELETE FROM item WHERE character_id = ? AND container = ? AND slot IN (%s)" % ",".join(slots_sql)
+		if not keep.is_empty():
+			sql += " AND id NOT IN (%s)" % ",".join(keep)
+		if not _db.query_with_bindings(sql, [character_id, container]):
+			return _fail(sql)
+	# 2) Atualiza os que já existem e insere os novos.
+	var now: int = int(Time.get_unix_time_from_system())
+	for slot: int in changes:
+		var it: Variant = changes[slot]
+		if it == null:
+			continue
+		var data_json: String = JSON.stringify(it["data"])
+		if int(it["uid"]) > 0:
+			var ok: bool = _db.query_with_bindings(
+				"UPDATE item SET character_id = ?, container = ?, slot = ?, def = ?, qty = ?, data_json = ? WHERE id = ?",
+				[character_id, container, slot, it["def"], int(it["qty"]), data_json, int(it["uid"])])
+			if not ok:
+				return _fail("UPDATE item")
+		else:
+			var ok2: bool = _db.query_with_bindings(
+				"INSERT INTO item (character_id, container, slot, def, qty, data_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+				[character_id, container, slot, it["def"], int(it["qty"]), data_json, now])
+			if not ok2:
+				return _fail("INSERT item")
+			it["uid"] = _db.last_insert_rowid
+	return true
+
+
+func _fail(what: String) -> bool:
+	push_error("[store] SQL falhou (%s): %s" % [what, _db.error_message])
+	return false
 
 
 # --- Interno ------------------------------------------------------------------
@@ -228,19 +310,3 @@ static func _placeholders(n: int) -> PackedStringArray:
 		out.append("?")
 	return out
 
-
-## Chaves de poção são ints; JSON só tem chaves string.
-static func _potions_to_json(potions: Dictionary) -> Dictionary:
-	var out: Dictionary = {}
-	for k: Variant in potions:
-		out[str(k)] = int(potions[k])
-	return out
-
-
-static func _potions_from_json(text: String) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(text)
-	var out: Dictionary = {}
-	if parsed is Dictionary:
-		for k: Variant in parsed:
-			out[int(str(k))] = int(parsed[k])
-	return out

@@ -12,6 +12,7 @@ const BINDINGS: Dictionary = {
 	&"potion_vida": [KEY_1],
 	&"potion_mana": [KEY_2],
 	&"potion_estamina": [KEY_3],
+	&"inventory": [KEY_I],
 	&"debug_xp": [KEY_F9],
 }
 

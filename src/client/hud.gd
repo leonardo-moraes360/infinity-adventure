@@ -19,6 +19,8 @@ var stamina_bar: ProgressBar
 var xp_bar: ProgressBar
 var xp_label: Label
 var potion_slots: Dictionary = {}  ## kind -> {panel, count, shade}
+var _potion_counts: Dictionary = {}  ## kind -> quantidade no inventário
+var _last_state: Dictionary = {}
 var hint: Label
 var dialog: PanelContainer
 
@@ -40,6 +42,7 @@ func _ready() -> void:
 func update_state(state: Dictionary) -> void:
 	if state.is_empty():
 		return
+	_last_state = state
 	var class_id: int = state["class_id"]
 	header.text = "%s · Nível %d" % [GameClasses.display_name(class_id), state["level"]]
 	_set_bar(hp_bar, state["hp"], state["max_hp"])
@@ -54,11 +57,22 @@ func update_state(state: Dictionary) -> void:
 	var cd: float = state.get("potion_cd", 0.0)
 	for kind: int in potion_slots:
 		var slot: Dictionary = potion_slots[kind]
-		var count: int = state["potions"].get(kind, 0)
+		var count: int = _potion_counts.get(kind, 0)
 		slot["count"].text = str(count)
 		var usable: bool = count > 0 and _potion_fits_class(kind, state)
 		slot["panel"].modulate = Color.WHITE if usable else Color(1, 1, 1, 0.35)
 		slot["shade"].visible = cd > 0.0 and usable
+
+
+## Contagem das poções da barra a partir do inventário (view = Inventory.to_view()).
+func update_inventory(view: Array) -> void:
+	_potion_counts.clear()
+	for it: Variant in view:
+		if it != null:
+			var kind: int = Items.potion_kind(it[0])
+			if kind >= 0:
+				_potion_counts[kind] = int(_potion_counts.get(kind, 0)) + int(it[1])
+	update_state(_last_state)
 
 
 func _potion_fits_class(kind: int, state: Dictionary) -> bool:
@@ -291,7 +305,7 @@ func _build_potion_bar() -> void:
 		panel.tooltip_text = "%s (+%d)" % [Items.potion_name(kind), Items.POTIONS[kind]["restore"]]
 		panel.gui_input.connect(_on_slot_input.bind(kind))
 		var icon := TextureRect.new()
-		icon.texture = load(Items.POTIONS[kind]["icon"])
+		icon.texture = Items.icon(Items.potion_def(kind))
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
