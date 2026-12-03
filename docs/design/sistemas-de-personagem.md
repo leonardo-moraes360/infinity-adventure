@@ -75,10 +75,40 @@ descartadas e as implicações para o servidor autoritativo.
 
 ### D4. Inventário: slots + peso (aprovado em 2026-12-02)
 
-- Grade de slots com pilhas **e** limite de peso. Detalhes em aberto (ver Q8).
+- Grade de slots com pilhas **e** limite de peso. Efeito do peso em D9.
+
+### D5. Aquisição de skills: árvore com pontos + skills especiais (aprovado em 2026-12-02)
+
+- Árvore por classe: skills liberam por nível; cada nível dá 1 ponto para subir rank (1 a 5).
+  Refazer os pontos custa ouro no Mestre de Classes.
+- Skills **especiais** fora da árvore, aprendidas só com um treinador específico, um livro ou
+  uma missão.
+- Implicação: o servidor guarda a lista de skills conhecidas e ranks; aprender é sempre uma
+  ação validada no servidor (NPC ao alcance, item consumido, missão concluída).
+
+### D6. Skills do Vagante permanecem após evoluir (aprovado em 2026-12-02)
+
+- 2 ou 3 skills básicas comuns a todas as classes; as da nova classe se somam.
+
+### D7. Mira livre na direção do cursor (aprovado em 2026-12-02)
+
+- Ataques e skills saem na direção do cursor (estilo action); corpo a corpo acerta em arco.
+- Implicações: o cliente envia a direção (não o alvo); o servidor simula projéteis e áreas e
+  decide os acertos. Com latência, o cliente prevê a animação e o servidor confirma; pode
+  exigir compensação de lag para projéteis rápidos. Substitui o alvo automático atual.
+
+### D8. Slots rápidos: letras para skills, números para troca rápida (aprovado em 2026-12-02)
+
+- Letras próximas do WASD lançam skills; números 1 a 0 para troca rápida (consumíveis e
+  equipamento, a confirmar). Preenchidos arrastando do livro de skills ou do inventário.
+- O slot só guarda uma referência; o servidor valida posse, recarga e recurso ao usar.
+
+### D9. Peso (aprovado em 2026-12-02)
+
+- Até 100%: normal. De 100% a 120%: mais lento e sem regenerar estamina. Acima de 120%: travado
+  no lugar até largar itens.
 
 ## Em aberto
 
-- Rodada 2: aquisição de skills, mira, slots rápidos, efeito do peso.
 - Rodada 3: ofícios (coleta, pesca, alquimia, forja, construção).
 - Rodada 4: armas, armaduras, pets, customização (cabelo, pele, cores).
