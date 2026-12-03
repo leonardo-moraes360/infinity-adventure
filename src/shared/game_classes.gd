@@ -77,7 +77,6 @@ const DEFS: Dictionary = {
 		"attack": 16, "attack_per_level": 1.5,
 		"range": 5.0, "cooldown": 0.8, "cost": 8,
 		"speed": 3.8,
-		"heal_on_attack": 6,
 	},
 	Id.INVOCADOR: {
 		"grace": true,

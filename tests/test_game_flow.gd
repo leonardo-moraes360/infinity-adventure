@@ -191,12 +191,14 @@ func test_evolucao_com_o_mestre() -> void:
 	player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 	eq(player.stats.level, Progression.EVOLUTION_LEVEL)
 	check(messages.any(func(m: String) -> bool: return m.contains("Mestre de Classes")), "avisou da evolução")
+	player.stats.add_gold(Progression.EVOLUTION_PRICE)
 	eq(player.server_evolve(GameClasses.Id.ARQUEIRO), "")
 	eq(player.state["class_id"], GameClasses.Id.ARQUEIRO)
 	eq(player.state["max_mana"], 0, "arqueiro sem mana")
 
 
-func test_curador_cura_ao_atacar_e_gasta_mana() -> void:
+func test_curador_guarda_graca_ao_atacar_e_gasta_mana() -> void:
+	# Graça guardada (classes §3.3) substitui a cura no ataque.
 	player.stats.class_id = GameClasses.Id.CURADOR
 	player.stats.refill()
 	var wolf: Wolf = tree.get_nodes_in_group("wolves")[0]
@@ -206,5 +208,8 @@ func test_curador_cura_ao_atacar_e_gasta_mana() -> void:
 	var mana: float = player.stats.mana
 	eq(player.server_attack(), "")
 	act(player)
-	check(player.stats.hp > hp, "curou")
+	for i: int in 30:
+		world.shots.step(1.0 / 60.0)
 	eq(player.stats.mana, mana - 8.0, "gastou mana")
+	check(player.stats.hp <= hp + 1.0, "não cura no ataque")
+	eq(player.signature.graca, 1, "guardou 1 carga")

@@ -319,6 +319,8 @@ func evolve_block_reason(target: int) -> String:
 	if not target in GameClasses.evolutions_of(class_id):
 		return "Quem nasceu %s Graça não segue o caminho do %s." \
 			% ["com" if has_grace() else "sem", GameClasses.display_name(target)]
+	if gold < Progression.EVOLUTION_PRICE:
+		return "Faltam %d de ouro." % (Progression.EVOLUTION_PRICE - gold)
 	return ""
 
 
@@ -326,6 +328,7 @@ func evolve(target: int) -> String:
 	var reason: String = evolve_block_reason(target)
 	if reason != "":
 		return reason
+	gold -= Progression.EVOLUTION_PRICE  # grava junto da classe no mesmo save (ADR-0002)
 	class_id = target
 	refill()
 	progressed.emit()

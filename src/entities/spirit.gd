@@ -50,6 +50,10 @@ func _server_tick(delta: float) -> void:
 		queue_free()
 		return
 	var target: Node3D = World.find(self).nearest_target(owner_player.position, AGGRO)
+	var presa: Node3D = owner_player.signature.presa  # prioriza a Presa do Invocador (classes §3.3)
+	if presa != null and is_instance_valid(presa) and owner_player.signature.is_presa(presa) and not presa.is_dead() \
+			and presa.position.distance_to(owner_player.position) <= AGGRO:
+		target = presa
 	var goal: Vector3 = target.position if target else owner_player.position
 	var to: Vector3 = goal - position
 	to.y = 0
