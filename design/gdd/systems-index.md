@@ -1,0 +1,143 @@
+---
+status: rascunho (brainstorm rodada 1)
+date: 2026-12-03
+---
+
+# Índice de sistemas — Infinity Adventure (Magicless)
+
+Mapa dos sistemas que existem no código (`src/`), do GDD que é dono de cada um e da ordem de design. O estado real do código manda sobre a intenção; decisões D1–D26 estão em `docs/design/sistemas-de-personagem.md` e não são reabertas aqui.
+
+**Legenda de status:** *Implementado* (no código, sem GDD) · *GDD rascunho* (escrito nesta rodada) · *Parcial* (parte no código) · *Não iniciado*.
+
+## 1. GDDs desta rodada
+
+| GDD | Sistemas cobertos |
+|---|---|
+| `design/gdd/historia-e-progressao.md` | arco do jogador até o nível 15 e além, XP, marcos, história do mundo no jogo |
+| `design/gdd/missoes.md` | missões (D26), cadeias, repetíveis, recompensas |
+| `design/gdd/npcs.md` | aldeões, serviços (ferreiro, curandeira, barbeira, mercador, Mestre de Classes), diálogo |
+| `design/gdd/classes.md` | nascimento com/sem Graça, Vagante, evolução, armas por classe, Exposição como custo de classe |
+| `design/gdd/habilidades-e-efeitos.md` | combate, skills, ranks, barra, status, circuitos como ação |
+| `design/gdd/itens.md` | itens, raridade, marcas, qualidade de artesão, materiais, consumíveis, circuitos como item, valor |
+| `design/gdd/bestiario-e-ecologia.md` | fauna, lobos, spawn por chunk, noite, pressão de caça, drops por criatura, doma |
+| `design/gdd/cenario-e-mapa.md` | Pedravale, floresta, zonas, chunks, dia e noite, pontos de coleta no mapa |
+| `design/gdd/construcoes.md` | estruturas de acampamento (D12), fogueira, bancada, baú, bolsas |
+| `design/gdd/personagens-e-animacao.md` | camadas de sprite, aparência, desgaste visível, NPCs em sheet |
+| `design/gdd/som.md` | cues de som, ambiente, música |
+| `design/ux/interface-e-componentes.md` | HUD, janelas, tooltip, barra, minimapa, nameplates, texto flutuante |
+
+## 2. Lista de sistemas
+
+| # | Sistema | Categoria | Status | Código | Dono (GDD) | Depende de |
+|---|---|---|---|---|---|---|
+| 1 | Rede e servidor autoritativo | Foundation | Implementado | `autoload/network.gd`, `server/server_main.gd`, `server/interest.gd` | ADRs (fora de GDD) | — |
+| 2 | Persistência (contas, personagem, itens) | Foundation | Implementado | `server/persistence/store.gd`, `autoload/session.gd` | ADRs | 1 |
+| 3 | Mapa, zonas e chunks | Foundation | Implementado | `shared/world_layout.gd`, `map_data.gd`, `map_palette.gd`, `world/chunk_streamer.gd` | cenario-e-mapa | 1 |
+| 4 | Movimento e câmera 2.5D | Foundation | Implementado | `shared/iso.gd`, `dir8.gd`, `client/dir_anim.gd` | personagens-e-animacao | 3 |
+| 5 | Modelo de item e inventário (slots + peso) | Foundation | Implementado | `shared/items.gd`, `inventory.gd` | itens | 2 |
+| 6 | Classes e nascimento | Core | Implementado | `shared/game_classes.gd` | classes | 2 |
+| 7 | Atributos e recursos (vida, mana, estamina) | Core | Implementado | `shared/character_stats.gd` | classes | 6 |
+| 8 | Combate (mira, padrões, projéteis) | Core | Implementado | `shared/combat.gd`, `server/shot_system.gd` | habilidades-e-efeitos | 4, 7 |
+| 9 | Skills, ranks e barra rápida | Core | Implementado | `shared/skills.gd`, `client/skill_book.gd` | habilidades-e-efeitos | 6, 8 |
+| 10 | Efeitos de status | Core | Implementado | `shared/status_effects.gd` | habilidades-e-efeitos | 8 |
+| 11 | Progressão (XP, nível, evolução no 15) | Core | Implementado | `shared/progression.gd` | historia-e-progressao | 6, 12 |
+| 12 | Fauna, lobos e spawn por chunk | Core | Implementado | `shared/fauna.gd`, `spawn_tables.gd`, `world/spawn_director.gd`, `entities/wolf.gd`, `animal.gd` | bestiario-e-ecologia | 3, 8 |
+| 13 | Drop no chão com reserva | Core | Implementado | `entities/ground_item.gd`, `player.gd:810-843` | itens | 5, 12 |
+| 14 | Equipamento, durabilidade e conserto | Feature | Implementado | `items.gd:21-27, 220-272` | itens | 5, 8 |
+| 15 | Raridade, marcas e qualidade de artesão | Feature | GDD rascunho | (só `BONUS_ROLLS`) | itens | 14, 19 |
+| 16 | Exposição (a Queima) | Feature | Implementado | `shared/exposure.gd` | classes | 7 |
+| 17 | Circuitos e Carga | Feature | Implementado | `shared/circuits.gd` | habilidades-e-efeitos (ação), itens (objeto) | 9, 16, 5 |
+| 18 | Ofícios livres: coleta e pesca | Feature | Implementado | `shared/crafts.gd`, `gathering.gd` | **sem dono** → `oficios.md` (próxima rodada) | 3, 5 |
+| 19 | Ofícios de produção (forja, alquimia, construção) | Feature | Não iniciado | — | `oficios.md` + construcoes | 18, 5 |
+| 20 | Construções de acampamento | Feature | Não iniciado | — | construcoes | 19, 3 |
+| 21 | Pets (doma, fome, combate) | Feature | Implementado | `shared/pets.gd`, `entities/pet.gd` | bestiario-e-ecologia (doma); **pets.md** depois | 12, 5 |
+| 22 | Missões | Feature | Parcial (5 missões) | `shared/quests.gd` | missoes | 24, 12, 5 |
+| 23 | Economia de ouro e loja | Feature | Parcial (sem loja) | `character_stats.gd:315-327`, `items.gd:14-18` | itens (valor) + seção 4 abaixo; **economia.md** depois | 5, 13, 24 |
+| 24 | NPCs e serviços da vila | Feature | Implementado | `entities/villager.gd`, `player.gd` (serviços) | npcs | 3 |
+| 25 | História do mundo no jogo | Feature | Parcial (texto de NPC) | `villager.gd` | historia-e-progressao | 22, 24 |
+| 26 | Aparência e customização | Presentation | Implementado | `shared/appearance.gd`, `client/creation_window.gd` | personagens-e-animacao | 27 |
+| 27 | Sprites em camadas e animação | Presentation | Implementado | `client/sprite_sheet.gd` | personagens-e-animacao | 4 |
+| 28 | Cenário 3D, props e dia/noite | Presentation | Implementado | `world/world_visuals.gd`, `props3d.gd`, `house3d.gd`, `client/atmosphere.gd`, `day_clock.gd` | cenario-e-mapa | 3 |
+| 29 | HUD, janelas e minimapa | Presentation | Implementado | `client/hud.gd`, `inventory_window.gd`, `repair_window.gd`, `minimap.gd`, `ui_kit.gd` | ux/interface-e-componentes | 5, 9 |
+| 30 | Som | Presentation | Implementado (cues) | `autoload/sfx.gd` | som | 8, 29 |
+| 31 | Feedback de golpe e skill (fx, números) | Polish | Implementado | `client/skill_fx.gd`, `floating_text.gd`, `nameplates.gd` | habilidades-e-efeitos + ux | 8, 29 |
+| 32 | Qualidade gráfica | Polish | Implementado | `shared/quality.gd` | ADR/técnico | 28 |
+
+Nota: `quality.gd` é a qualidade **gráfica**; a qualidade de artesão (D13) é o sistema 15 e ainda não tem código.
+
+## 3. Ordem de design
+
+1. **Foundation** — já no código; só itens (5) ganha GDD agora, porque raridade, valor e materiais apoiam quase tudo que vem depois.
+2. **Core** — classes (6, 7, 16) → habilidades-e-efeitos (8, 9, 10, 17) → bestiario-e-ecologia (12, 13) → historia-e-progressao (11).
+3. **Feature** — itens (14, 15) → npcs (24, loja) → missoes (22) → `oficios.md` (18, 19) → construcoes (20) → pets e economia.
+4. **Presentation** — cenario-e-mapa, personagens-e-animacao, ux/interface-e-componentes, som.
+5. **Polish** — feedback de golpe, qualidade gráfica.
+
+Lacunas de dono: **ofícios** (coleta/pesca já no código, produção não), **pets** e **economia** não têm GDD nesta rodada; ficam com dono provisório indicado na tabela.
+
+## 4. Diagnóstico do loop e da economia
+
+### 4.1 O loop hoje
+
+Sair da vila → matar e coletar → voltar → consertar, tratar Exposição, subir ranks → repetir até o nível 15. Os pontos duros:
+
+- **Uma meta só.** O único objetivo com forma é evoluir no 15 (`progression.gd:8`); até lá, XP linear `100 × nível` (`progression.gd:12-13`) sem marco no meio além das skills em 3/6 e do 2º encaixe de circuito no 15 (`circuits.gd:21`).
+- **Volta à vila sem motivo forte.** Os serviços são consertar (`player.gd:1240`), tratar Exposição e refazer pontos; nada para comprar (`villager.gd:20`: "Um dia abro uma loja"). Ferramentas são de graça (`player.gd:1163-1176`).
+- **Coleta sem destino.** Madeira, erva, peixe e frutas só servem a 3 missões únicas e à fome do pet (`quests.gd:20-34`, `pets.gd:12-13`); não há produção (`crafts.gd:3-4`).
+- **Drop sem leitura.** Equipamento raro sorteado fora da classe (`items.gd:261-272`) e tier 2 sem fonte (ver `itens.md` §0).
+- **Peso pune sem escolha.** Pele de lobo (2,5 kg, 70% do lobo, `items.gd:133`) não tem uso: ≈ 22 peles/h ≈ 55 kg/h contra carga de 30 + nível kg (`inventory.gd:11-12`). O jogador larga lixo a cada 30 min; o sistema de peso (D9) vira tarefa, não decisão.
+- **Missões acabam.** 5 missões únicas, 630 XP no total (`quests.gd`), menos de 7% da XP até o 15 (10 500); nenhuma repetível.
+- **O que tem vida:** spawn por chunk com noite e pressão de caça (`spawn_tables.gd:33-53`) e Exposição/Carga para o sem Graça (`exposure.gd`, `circuits.gd`). São o modelo de "sistema que responde" para o resto.
+
+### 4.2 Fontes e sumidouros de ouro (estimativa, zona 3, nível ~8)
+
+Hipóteses *(provisório)*: 1 abate a cada 40 s (90/h); mistura da zona 3 (`spawn_tables.gd:27`: lobo 35, cobra 20, javali 20, veado 15, coelho 10); ~2 golpes por abate; ~1 golpe recebido por abate; 1 morte/h.
+
+**Ouro médio por abate:** `G = Σ p_i · ḡ_i` = 0,35·5,5 + 0,20·2 + 0,20·8,5 + 0,15·2,5 + 0,10·0 ≈ **4,4** (`items.gd:14-16`).
+
+| Fluxo | Fórmula | Ouro/h |
+|---|---|---|
+| **Fonte:** moedas de abate | 90 · 4,4 | **≈ 396** |
+| **Fonte:** missões (única vez) | 20+25+30+30+60 | 165 total |
+| Sumidouro: conserto da arma | 90·2 · 0,2 · T(1) (`items.gd:257`) | ≈ 36 |
+| Sumidouro: conserto da armadura | 90·1 · 0,2 · peças (0–2) | 0–36 |
+| Sumidouro: morte (10% da máx.) | ≤ 50 pontos · 0,2 | ≤ 10 |
+| Sumidouro: Exposição (sem Graça) | 10/morte − 60/h de queda natural (`exposure.gd:15`) | ≈ 0 (cai sozinha) |
+| Sumidouros únicos | respec 100, barbeira 20/50 | — |
+
+**Retenção:** `R = 1 − S/F`
+
+| Símbolo | Tipo | Faixa | Descrição |
+|---|---|---|---|
+| F | float | ≥ 0 | ouro que entra por hora |
+| S | float | ≥ 0 | ouro gasto por hora |
+| R | float | −∞ a 1 | fração do ouro que fica (negativo = empobrece) |
+
+Hoje: S ≈ 46–82, F ≈ 396 → **R ≈ 0,79–0,88**. Em ~4 h até o nível 15 o jogador junta ≈ 1 300 de ouro sem ter onde gastar. Ouro não tem preço porque nada tem preço. Mesmo quadro nas poções: ≈ 23 caem por hora (lobo 35%, animais 20%) contra um uso bem menor.
+
+**Alvo proposto:** R entre **0,25 e 0,45** do nível 1 ao 15, com o ouro restante indo para compras que mudam o jogo (tier 1 melhor, circuitos montados, bolsas).
+
+### 4.3 Sumidouros e fontes a adicionar (donos)
+
+| Item | Tipo | Valor *(provisório)* | Dono |
+|---|---|---|---|
+| Loja do Otávio: poções 12–15, ferramentas 10–20, equipamento tier 1 Comum (`V` de itens §4.5) | sumidouro | ≈ 80–150/h | npcs, itens |
+| Venda de materiais ao mercador (25% de V) | fonte | ≈ 40–70/h | itens |
+| Drop de poção 35% → 12% (lobo), 20% → 6% (animais) | corta fonte indireta | — | bestiario-e-ecologia |
+| Taxa de bancada/forja e desencaixe de circuito (30) | sumidouro | ≈ 20–40/h | oficios, npcs |
+| Comida de pet comprada ou cozida | sumidouro | ≈ 10–20/h | construcoes, pets |
+| Missões repetíveis do quadro (ouro baixo, XP e reputação) | fonte controlada | ≈ 50/h | missoes |
+| Retêmpera (trocar uma marca): 50 × T + material | sumidouro opcional e sem teto | — | itens (próxima rodada) |
+
+Com esses números: F ≈ 396 + 55 + 50 ≈ 500; S ≈ 64 + 115 + 30 + 15 ≈ 225–300 → R ≈ 0,40–0,55; a retêmpera fecha o resto para quem quer.
+
+### 4.4 Ciclos de retroalimentação
+
+- **Positivo, intencional:** matar → Carga → circuito → matar mais rápido (D24). Freado pela Exposição por uso (`circuits.gd:19`); `itens.md` §4.4 deixa o artesão afrouxar o freio sem tirá-lo (mínimo 0,25).
+- **Positivo, a vigiar:** melhor arma → mais abates/h → mais ouro → arma melhor. Hoje inofensivo porque não há loja; com loja, o tier 2 fica fora da venda para não fechar o ciclo só com ouro.
+- **Negativo, intencional:** pressão de caça alonga o respawn até ×3 (`spawn_tables.gd:52-53`) e empurra o jogador a circular pelo mapa.
+- **Negativo, fraco demais:** morte custa ≤ 10 de ouro e 10 de Exposição que somem em 10 min. Para quem nasceu com Graça, a morte quase não custa. Dono: classes / habilidades-e-efeitos.
+
+## 5. Perguntas abertas deste índice
+
+- Os GDDs de **ofícios**, **pets** e **economia** devem existir como documentos próprios na próxima rodada ou continuar dentro de itens/bestiário/construções? Padrão do rascunho: próprios (ofícios primeiro, porque é o elo que dá destino à coleta e aos drops).
