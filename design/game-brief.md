@@ -73,8 +73,8 @@ Os lobos da floresta atacam quem chega perto (hoje 30 HP, 7 de dano, aggro 5,5 m
 - skills e barra rápida · in the slice
 - inventário, peso e equipamento · in the slice
 - Exposição (a Queima) · thin stand-in *(guessed)*
-- circuitos, Carga e cristais · later *(guessed)*
-- ofícios, coleta e pesca · later
+- circuitos, Carga e cristais · in the slice (D24, proposta em teste)
+- ofícios, coleta e pesca · coleta e pesca in the slice (D23); produção later
 - pets · later
 - missões e história do mundo · later
 

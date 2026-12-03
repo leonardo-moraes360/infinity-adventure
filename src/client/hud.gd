@@ -59,6 +59,7 @@ func update_state(state: Dictionary) -> void:
 		var burned: bool = state.get("queimado", false)
 		if exposure > 0 or burned:
 			header.text += " · Exposição %d (%s)" % [exposure, Exposure.label(exposure, burned)]
+		header.text += " · Carga %d/%d" % [int(state.get("carga", 0)), int(state.get("max_carga", 0))]
 	_set_bar(hp_bar, state["hp"], state["max_hp"])
 	# Mana e estamina só aparecem para a classe que usa o recurso.
 	mana_bar.get_parent().visible = state["max_mana"] > 0

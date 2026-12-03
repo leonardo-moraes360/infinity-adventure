@@ -68,7 +68,11 @@ func update(state: Dictionary, near_mestre: bool) -> void:
 	_respec.disabled = not near_mestre or ranks.is_empty()
 	for c: Node in _list.get_children():
 		c.queue_free()
-	for id: String in Skills.for_class(class_id):
+	var listed: Array[String] = Skills.for_class(class_id)
+	for id: String in ranks:  # especiais conhecidas: livros e circuitos encaixados
+		if Skills.is_special(id) and int(ranks[id]) > 0 and not id in listed:
+			listed.append(id)
+	for id: String in listed:
 		var def: Dictionary = Skills.DEFS[id]
 		var rank: int = int(ranks.get(id, 0))
 		var row := HBoxContainer.new()

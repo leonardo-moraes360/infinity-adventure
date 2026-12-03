@@ -698,6 +698,12 @@ func _cast_block(id: String, rank: int) -> String:
 		return "Você ainda não aprendeu %s." % Skills.display_name(id)
 	if stats.skill_cooldowns.has(id):
 		return "cooldown"
+	if Circuits.is_circuit(id):
+		if stats.has_grace():
+			return "Quem nasceu com Graça não usa circuitos."
+		if stats.charge < float(Skills.DEFS[id]["carga"]):
+			return "Carga insuficiente. Abata criaturas ou use um cristal."
+		return ""
 	var cost: float = float(Skills.DEFS[id]["cost"])
 	if GameClasses.uses_mana(stats.class_id) and stats.mana < cost:
 		return "Mana insuficiente."
@@ -707,6 +713,9 @@ func _cast_block(id: String, rank: int) -> String:
 
 
 func _pay(def: Dictionary) -> void:
+	if def.get("circuit", false):
+		stats.spend_charge(float(def["carga"]))
+		return
 	var cost: float = float(def["cost"])
 	if GameClasses.uses_mana(stats.class_id):
 		stats.mana -= cost
@@ -772,6 +781,7 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 ## Recompensa por abater um lobo ou animal (qualquer nó do grupo "targets").
 func server_on_kill(target: Node3D) -> void:
 	server_grant_xp(target.xp_reward)
+	stats.add_charge(Circuits.KILL_CHARGE)  # sem Graça absorve a Corrente do abatido (D24)
 	var loot: Array = []
 	if randf() < float(target.potion_drop_chance):
 		loot.append([Items.potion_def(Items.POTIONS.keys().pick_random()), 1])
@@ -1079,6 +1089,16 @@ func server_read_book(slot: int, skill_id: String) -> String:
 		notify("Você já conhece %s." % Skills.display_name(skill_id))
 		cue(&"ui_erro")
 		return "já conhece"
+	if Circuits.is_circuit(skill_id):  # encaixar circuito (D24)
+		var why: String = ""
+		if stats.has_grace():
+			why = "Quem nasceu com Graça não precisa de circuitos: a Corrente já corre em você."
+		elif Circuits.fitted(stats.skills).size() >= Circuits.slots(stats.level):
+			why = "Sem encaixe livre (%d). O segundo abre no nível %d." % [Circuits.slots(stats.level), Circuits.SECOND_SLOT_LEVEL]
+		if why != "":
+			notify(why)
+			cue(&"ui_erro")
+			return why
 	var snap: Array = inventory.snapshot()
 	stats.skills[skill_id] = 1
 	var free: int = stats.skill_bar.find("")
@@ -1245,6 +1265,8 @@ func server_use_item(slot: int) -> String:
 		return "vazio"
 	if Items.is_gear(inventory.slots[slot]["def"]):
 		return server_equip(slot)
+	if inventory.slots[slot]["def"] == Circuits.CRYSTAL:
+		return server_use_crystal(slot)
 	var taught: String = Skills.taught_by(inventory.slots[slot]["def"])
 	if taught != "":
 		return server_read_book(slot, taught)
@@ -1254,6 +1276,30 @@ func server_use_item(slot: int) -> String:
 		cue(&"ui_erro")
 		return "não usável"
 	return server_use_potion(kind)
+
+
+## Quebra um cristal de Corrente e absorve a carga (só sem Graça).
+func server_use_crystal(slot: int) -> String:
+	var why: String = ""
+	if stats.has_grace():
+		why = "Quem nasceu com Graça não absorve cristais."
+	elif stats.charge >= stats.max_charge():
+		why = "Carga já está cheia."
+	if why != "":
+		notify(why)
+		cue(&"ui_erro")
+		return why
+	var snap: Array = inventory.snapshot()
+	if not Session.commit_inventory(self, inventory.remove_at(slot, 1), snap):
+		send_inventory()
+		return "erro"
+	var got: float = stats.add_charge(Circuits.CRYSTAL_CHARGE)
+	stats.progressed.emit()
+	notify("+%d de Carga." % roundi(got))
+	cue(&"pocao_beber")
+	_publish_state()
+	send_inventory()
+	return ""
 
 
 ## Larga a pilha do slot no chão, aos pés do jogador (livre para qualquer um pegar).

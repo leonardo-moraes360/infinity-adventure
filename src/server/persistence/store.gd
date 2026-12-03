@@ -101,6 +101,10 @@ const MIGRATIONS: Array = [
 	[
 		"ALTER TABLE character ADD COLUMN crafts_json TEXT NOT NULL DEFAULT '{}'",
 	],
+	# 10: Carga de Corrente dos sem Graça (circuitos, D24)
+	[
+		"ALTER TABLE character ADD COLUMN charge REAL NOT NULL DEFAULT 0",
+	],
 ]
 
 ## Contêineres de item do personagem.
@@ -110,7 +114,7 @@ const EQUIPMENT: String = "equip"
 const CHARACTER_FIELDS: PackedStringArray = [
 	"class_id", "level", "xp", "hp", "mana", "stamina", "pos_x", "pos_z", "gold",
 	"appearance_json", "customized", "skills_json", "skill_bar_json", "exposure", "burned",
-	"crafts_json",
+	"crafts_json", "charge",
 ]
 
 var _db: SQLite

@@ -6,7 +6,7 @@ extends RefCounted
 ## servidor (id da linha no banco, 0 enquanto não gravado), `def` é a chave em DEFS,
 ## `data` guarda o que for rolado por instância (durabilidade, bônus, artesão...).
 
-enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO, MOEDA, LIVRO, FERRAMENTA }
+enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO, MOEDA, LIVRO, FERRAMENTA, CIRCUITO }
 
 ## Moedas no chão: ao pegar viram ouro do personagem, não item do inventário.
 const GOLD: String = "ouro"
@@ -108,6 +108,15 @@ const BASE_DEFS: Dictionary = {
 		"icon": "res://assets/art/itens/foice.png"},
 	"vara_pesca": {"name": "Vara de pesca", "kind": Kind.FERRAMENTA, "weight": 1.0, "stack": 1,
 		"icon": "res://assets/art/itens/vara_pesca.png"},
+	# Circuitos e Carga (D24): cristal recarrega; circuitos se encaixam ao usar (só sem Graça).
+	"cristal_corrente": {"name": "Cristal de Corrente", "kind": Kind.CONSUMIVEL, "weight": 0.2, "stack": 20,
+		"icon": "res://assets/art/itens/cristal_corrente.png"},
+	"circuito_lamina": {"name": "Circuito: Lâmina carregada", "kind": Kind.CIRCUITO, "weight": 0.3, "stack": 1,
+		"icon": "res://assets/art/itens/circuito_lamina.png"},
+	"circuito_descarga": {"name": "Circuito: Descarga", "kind": Kind.CIRCUITO, "weight": 0.3, "stack": 1,
+		"icon": "res://assets/art/itens/circuito_descarga.png"},
+	"circuito_vaso": {"name": "Circuito: Vaso", "kind": Kind.CIRCUITO, "weight": 0.3, "stack": 1,
+		"icon": "res://assets/art/itens/circuito_vaso.png"},
 }
 
 static func _build_defs() -> Dictionary:
@@ -121,14 +130,15 @@ static func _build_defs() -> Dictionary:
 
 ## O que cada criatura pode soltar: [item, quantidade, chance]. Cai no chão (D3).
 const DROPS: Dictionary = {
-	"lobo": [["pele_lobo", 1, 0.7], ["carne", 1, 0.5]],
+	"lobo": [["pele_lobo", 1, 0.7], ["carne", 1, 0.5], ["cristal_corrente", 1, 0.15], ["circuito_lamina", 1, 0.04]],
 	"coelho": [["carne", 1, 0.6]],
 	"esquilo": [["carne", 1, 0.3]],
 	"passaro": [["pena", 2, 0.8]],
 	"veado": [["couro", 1, 0.8], ["carne", 2, 0.8]],
 	"cobra": [["couro", 1, 0.4]],
-	"javali": [["couro", 1, 0.8], ["carne", 2, 0.9]],
-	"urso": [["pele_urso", 1, 1.0], ["carne", 3, 1.0], ["livro_furia_do_urso", 1, 0.1]],
+	"javali": [["couro", 1, 0.8], ["carne", 2, 0.9], ["cristal_corrente", 1, 0.1], ["circuito_vaso", 1, 0.04]],
+	"urso": [["pele_urso", 1, 1.0], ["carne", 3, 1.0], ["livro_furia_do_urso", 1, 0.1],
+		["cristal_corrente", 2, 0.5], ["circuito_descarga", 1, 0.25]],
 }
 
 enum Potion { VIDA, MANA, ESTAMINA }

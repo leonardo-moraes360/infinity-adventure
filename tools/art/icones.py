@@ -217,6 +217,40 @@ def vara_pesca():
 	return i.disco(13, 11, 1.2, "capa_vermelha").disco(4, 12, 1.8, "metal")  # boia e molinete
 
 
+# --- Circuitos e Carga (D24) -----------------------------------------------------
+
+def cristal_corrente():
+	i = Icone().poli([(8, 1), (12, 6), (8, 15), (4, 6)], "orbe")
+	return i.linha(8, 1, 8, 15, "orbe_roxo", 1).ponto(6, 5, "runa").ponto(7, 4, "aco_claro")
+
+
+def _placa(traco):
+	"""Placa de cobre com trilhas de prata; `traco` desenha o padrão do circuito."""
+	i = Icone().poli([(2, 3), (14, 3), (14, 13), (2, 13)], "couro")
+	traco(i)
+	for x, y in ((3, 4), (13, 4), (3, 12), (13, 12)):
+		i.ponto(x, y, "metal")
+	return i
+
+
+def circuito_lamina():
+	return _placa(lambda i: i.linha(4, 11, 12, 5, "aco_claro", 1).disco(12, 5, 1.3, "orbe").disco(4, 11, 1.1, "ouro"))
+
+
+def circuito_descarga():
+	def t(i):
+		i.disco(8, 8, 1.8, "orbe")
+		for x, y in ((4, 5), (12, 5), (4, 11), (12, 11)):
+			i.linha(8, 8, x, y, "aco_claro", 1)
+	return _placa(t)
+
+
+def circuito_vaso():
+	def t(i):
+		i.disco(8, 9, 3.0, "orbe", 2.4).linha(8, 6, 8, 4, "aco_claro", 1).linha(4, 4, 12, 4, "aco_claro", 1)
+	return _placa(t)
+
+
 # --- Armas ----------------------------------------------------------------------
 
 def porrete(cravos=False):
@@ -413,6 +447,8 @@ ICONES = {
 	"madeira": madeira, "erva": erva, "fruta_silvestre": fruta_silvestre, "maca": maca,
 	"peixe_lambari": peixe_lambari, "peixe_truta": peixe_truta,
 	"machado_lenhador": machado_lenhador, "foice": foice, "vara_pesca": vara_pesca,
+	"cristal_corrente": cristal_corrente, "circuito_lamina": circuito_lamina,
+	"circuito_descarga": circuito_descarga, "circuito_vaso": circuito_vaso,
 }
 
 

@@ -353,7 +353,7 @@ func _smoke_check(delta: float) -> void:
 ## --repair-demo abre o conserto do ferreiro com equipamento gasto; --equip-demo=<item> equipa;
 ## --look-demo=sexo,cabelo,cor_cabelo,pele,olhos aplica uma aparência;
 ## --exposicao-demo=N soma a Exposição de N mortes; --coleta-demo dá as ferramentas e começa
-## a coletar no ponto mais perto (use com --spawn-at=).
+## a coletar no ponto mais perto (use com --spawn-at=); --circuito-demo encaixa um circuito.
 var _shot_setup: bool = false
 
 
@@ -426,6 +426,14 @@ func _screenshot_check(delta: float) -> void:
 			for i: int in demo_deaths.to_int():
 				_bound_player.stats.on_death()
 			_bound_player.stats.refill()
+		if Network.has_flag("--circuito-demo"):  # encaixa a Lâmina carregada e enche 60 de Carga
+			_bound_player.server_give_item("circuito_lamina", 1)
+			for i: int in _bound_player.inventory.slots.size():
+				var it: Variant = _bound_player.inventory.slots[i]
+				if it != null and it["def"] == "circuito_lamina":
+					_bound_player.server_use_item(i)
+			_bound_player.stats.add_charge(60.0)
+			skill_book.toggle()
 		if Network.has_flag("--coleta-demo"):  # ferramentas e coleta no ponto mais perto
 			for tool: String in Gathering.TOOLS:
 				_bound_player.server_give_item(tool, 1)
