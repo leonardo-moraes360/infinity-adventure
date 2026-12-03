@@ -134,7 +134,7 @@ static func _covers(x: int, z: int, nx: int, nz: int, prio: int) -> bool:
 # --- Paredões e escadas -------------------------------------------------------
 
 ## Paredão de terra em toda borda entre tiles de níveis diferentes (com beirada de
-## grama em cima) e escadas de pedra nos tiles de WorldLayout.STAIRS.
+## grama em cima) e escadas de pedra nos tiles de WorldLayout.stairs().
 static func _build_cliffs_and_stairs(world: Node3D) -> void:
 	var node := Node3D.new()
 	node.name = "Relevo"
@@ -153,7 +153,7 @@ static func _build_cliffs_and_stairs(world: Node3D) -> void:
 				var low: int = WorldLayout.level(nx, nz)
 				if low >= top:
 					continue
-				var stair: Variant = WorldLayout.STAIRS.get(Vector2i(nx, nz))
+				var stair: Variant = WorldLayout.stairs().get(Vector2i(nx, nz))
 				if stair != null and WorldLayout.STAIR_DIRS[stair] == Vector2(-d.x, -d.y):
 					continue  # é o topo da escada: sem paredão
 				var drop: float = (top - low) * lh
@@ -178,8 +178,8 @@ static func _build_cliffs_and_stairs(world: Node3D) -> void:
 	node.add_child(_multimesh("CercaPostes", fence_parts[0], wood, fence_posts, true))
 	node.add_child(_multimesh("CercaTabuas", fence_parts[1], wood, fence_rails, true))
 	var stone: Material = PixelTextures.material("pedra")
-	for cell: Vector2i in WorldLayout.STAIRS:
-		var dir: Vector2 = WorldLayout.STAIR_DIRS[WorldLayout.STAIRS[cell]]
+	for cell: Vector2i in WorldLayout.stairs():
+		var dir: Vector2 = WorldLayout.STAIR_DIRS[WorldLayout.stairs()[cell]]
 		var base: float = WorldLayout.level(cell.x, cell.y) * lh
 		var steps: int = 5
 		for i: int in steps:

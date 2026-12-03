@@ -1,0 +1,235 @@
+class_name MapCompiler
+extends RefCounted
+## Compila as camadas PNG + entidades.json de uma região num MapData (ADR 0003).
+##
+## Camadas em <dir>/: chao.png, objetos.png e altura.png (obrigatórias), zonas.png e
+## densidade.png (opcionais), todas do mesmo tamanho, 1 pixel = 1 tile. Paleta em
+## MapPalette (documentada em assets/mapa/PALETA.md).
+##
+## Qualquer problema vira erro com a posição do tile; o mapa só é gerado sem erros.
+
+const MAX_ERRORS: int = 30
+
+var errors: PackedStringArray = []
+## Avisos não impedem a compilação (ex.: bolsões de grama cercados de árvores).
+var warnings: PackedStringArray = []
+
+
+## Compila a região em `dir` (caminho res:// ou absoluto). Retorna null se houver erros.
+func compile(dir: String) -> MapData:
+	errors.clear()
+	warnings.clear()
+	var chao: Image = _load(dir, "chao.png", true)
+	var objetos: Image = _load(dir, "objetos.png", true)
+	var altura: Image = _load(dir, "altura.png", true)
+	var zonas: Image = _load(dir, "zonas.png", false)
+	var densidade: Image = _load(dir, "densidade.png", false)
+	var ent: Dictionary = _load_json(dir.path_join("entidades.json"))
+	if not errors.is_empty():
+		return null
+	var size := Vector2i(chao.get_width(), chao.get_height())
+	for pair: Array in [["objetos.png", objetos], ["altura.png", altura], ["zonas.png", zonas], ["densidade.png", densidade]]:
+		var img: Image = pair[1]
+		if img != null and img.get_size() != size:
+			_err("%s tem %s, mas chao.png tem %s" % [pair[0], img.get_size(), size])
+	if not errors.is_empty():
+		return null
+
+	var m := MapData.new()
+	m.size = size
+	var n: int = size.x * size.y
+	m.cells.resize(n)
+	m.heights.resize(n)
+	m.zones.resize(n)
+	m.density.resize(n)
+	var objs := PackedStringArray()
+	objs.resize(n)
+	for z: int in size.y:
+		for x: int in size.x:
+			var i: int = m.index(x, z)
+			var c: Color = chao.get_pixel(x, z)
+			var g: String = MapPalette.CHAO.get(MapPalette.hex(c), "")
+			if c.a8 != 255 or g == "":
+				_err("chao.png (%d, %d): cor #%s fora da paleta" % [x, z, MapPalette.hex(c)])
+				g = "."
+			m.cells[i] = g.unicode_at(0)
+			var a: Color = altura.get_pixel(x, z)
+			if a.r8 != a.g8 or a.r8 != a.b8 or a.r8 % MapPalette.ALTURA_PASSO != 0 or a.r8 / MapPalette.ALTURA_PASSO > MapPalette.MAX_LEVEL:
+				_err("altura.png (%d, %d): #%s não é um nível (cinza múltiplo de %d, até %d)" % [x, z, MapPalette.hex(a), MapPalette.ALTURA_PASSO, MapPalette.MAX_LEVEL])
+			else:
+				m.heights[i] = a.r8 / MapPalette.ALTURA_PASSO
+			var o: Color = objetos.get_pixel(x, z)
+			if o.a8 != 0:
+				var ch: String = MapPalette.OBJETOS.get(MapPalette.hex(o), "")
+				if o.a8 != 255 or ch == "":
+					_err("objetos.png (%d, %d): cor #%s fora da paleta" % [x, z, MapPalette.hex(o)])
+				elif g == "~":
+					_err("objetos.png (%d, %d): objeto sobre a água" % [x, z])
+				else:
+					objs[i] = ch
+			if zonas != null:
+				var zc: Color = zonas.get_pixel(x, z)
+				var zid: Variant = MapPalette.ZONAS.get(MapPalette.hex(zc))
+				if zid == null:
+					_err("zonas.png (%d, %d): cor #%s fora da paleta" % [x, z, MapPalette.hex(zc)])
+				else:
+					m.zones[i] = zid
+			if densidade != null:
+				m.density[i] = densidade.get_pixel(x, z).r8
+	_place_objects(m, objs)
+	_place_entities(m, ent)
+	if errors.is_empty():
+		_check_reachable(m, ent)
+	return m if errors.is_empty() else null
+
+
+## Objetos por cima do chão; casas viram blocos 2×2 (H no canto, h no resto).
+func _place_objects(m: MapData, objs: PackedStringArray) -> void:
+	var done: Dictionary = {}
+	for z: int in m.size.y:
+		for x: int in m.size.x:
+			var i: int = m.index(x, z)
+			var ch: String = objs[i]
+			if ch == "" or done.has(i):
+				continue
+			if ch != "H":
+				m.cells[i] = ch.unicode_at(0)
+				continue
+			var block: Array[Vector2i] = [Vector2i(x, z), Vector2i(x + 1, z), Vector2i(x, z + 1), Vector2i(x + 1, z + 1)]
+			var ok: bool = true
+			for c: Vector2i in block:
+				var ci: int = m.index(c.x, c.y)
+				if not m.in_bounds(c.x, c.y) or objs[ci] != "H" or done.has(ci) or m.heights[ci] != m.heights[i]:
+					ok = false
+			if not ok:
+				_err("objetos.png (%d, %d): casa precisa ser um bloco 2×2 inteiro no mesmo nível" % [x, z])
+				done[i] = true
+				continue
+			for c: Vector2i in block:
+				var ci: int = m.index(c.x, c.y)
+				done[ci] = true
+				m.cells[ci] = ("H" if c == block[0] else "h").unicode_at(0)
+
+
+func _place_entities(m: MapData, ent: Dictionary) -> void:
+	var spawn: Vector2i = _tile(ent.get("nascimento"), "nascimento")
+	_mark(m, spawn, "@", "#", "nascimento")
+	_mark(m, _tile(ent.get("mestre"), "mestre"), "M", "#", "mestre")
+	for t: Variant in ent.get("ninhos_lobo", []):
+		_mark(m, _tile(t, "ninho de lobo"), "w", ",", "ninho de lobo")
+	for e: Variant in ent.get("escadas", []):
+		var t: Vector2i = _tile(e.get("tile"), "escada")
+		var side: String = e.get("sobe", "")
+		if not WorldLayout.STAIR_DIRS.has(side):
+			_err("escada %s: \"sobe\" deve ser n, s, l ou o" % t)
+			continue
+		var up := t + Vector2i(WorldLayout.STAIR_DIRS[side])
+		var down := t - Vector2i(WorldLayout.STAIR_DIRS[side])
+		if not m.in_bounds(up.x, up.y) or not m.in_bounds(down.x, down.y):
+			_err("escada %s: topo ou pé fora do mapa" % t)
+			continue
+		var lv: int = m.heights[m.index(t.x, t.y)]
+		if m.heights[m.index(up.x, up.y)] != lv + 1 or m.heights[m.index(down.x, down.y)] != lv:
+			_err("escada %s: o topo (%s) deve estar 1 nível acima e o pé (%s) no mesmo nível" % [t, up, down])
+		m.stairs[t] = side
+	for e: Variant in ent.get("casas", []):
+		var t: Vector2i = _tile(e.get("tile"), "casa")
+		if m.in_bounds(t.x, t.y) and String.chr(m.cells[m.index(t.x, t.y)]) != "H":
+			_err("casa %s em entidades.json não é o canto de uma casa em objetos.png" % t)
+		m.house_facing[t] = e.get("fachada", "s")
+	for e: Variant in ent.get("aldeoes", []):
+		var home: Vector2i = _tile(e.get("casa"), "aldeão")
+		var route: Array = []
+		for p: Variant in e.get("rota", []):
+			route.append(_tile(p, "rota de aldeão"))
+		for c: Vector2i in [home] + route:
+			if not _walkable(m, c):
+				_err("aldeão %s: tile %s não é andável" % [e.get("tipo", "?"), c])
+		m.villagers.append([e.get("tipo", ""), home, route])
+
+
+## Ninhos, aldeões e o Mestre precisam ser alcançáveis a pé a partir do nascimento (erro).
+## Outros tiles andáveis isolados (bolsões cercados) só geram aviso.
+func _check_reachable(m: MapData, ent: Dictionary) -> void:
+	var previous: MapData = WorldLayout._map
+	WorldLayout.use(m)
+	var start: Vector2i = _tile(ent.get("nascimento"), "nascimento")
+	var seen: Dictionary = {start: true}
+	var queue: Array[Vector2i] = [start]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_back()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var nb: Vector2i = c + d
+			if not seen.has(nb) and _walkable(m, nb) and WorldLayout.can_step(c, nb):
+				seen[nb] = true
+				queue.append(nb)
+	WorldLayout.use(previous)
+	for t: Variant in ent.get("ninhos_lobo", []):
+		if not seen.has(_tile(t, "ninho")):
+			_err("ninho de lobo %s inalcançável a partir do nascimento" % [_tile(t, "ninho")])
+	for v: Array in m.villagers:
+		for c: Vector2i in [v[1]] + v[2]:
+			if not seen.has(c):
+				_err("aldeão %s: tile %s inalcançável a partir do nascimento" % [v[0], c])
+	var mestre: Vector2i = _tile(ent.get("mestre"), "mestre")
+	if not [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].any(func(d: Vector2i) -> bool: return seen.has(mestre + d)):
+		_err("mestre %s sem tile vizinho alcançável" % mestre)
+	var lost: Array[Vector2i] = []
+	for z: int in m.size.y:
+		for x: int in m.size.x:
+			if _walkable(m, Vector2i(x, z)) and not seen.has(Vector2i(x, z)):
+				lost.append(Vector2i(x, z))
+	if not lost.is_empty():
+		warnings.append("%d tiles andáveis isolados (inalcançáveis a pé), ex.: %s" % [lost.size(), lost.slice(0, 5)])
+
+
+func _walkable(m: MapData, c: Vector2i) -> bool:
+	return m.in_bounds(c.x, c.y) and not WorldLayout.BLOCKING.contains(String.chr(m.cells[m.index(c.x, c.y)]))
+
+
+func _mark(m: MapData, t: Vector2i, ch: String, ground: String, what: String) -> void:
+	if not m.in_bounds(t.x, t.y):
+		_err("%s %s fora do mapa" % [what, t])
+		return
+	var cur: String = String.chr(m.cells[m.index(t.x, t.y)])
+	if cur != ground:
+		_err("%s %s precisa estar em '%s' sem objeto (está em '%s')" % [what, t, ground, cur])
+		return
+	m.cells[m.index(t.x, t.y)] = ch.unicode_at(0)
+
+
+func _tile(v: Variant, what: String) -> Vector2i:
+	if v is Array and v.size() == 2:
+		return Vector2i(int(v[0]), int(v[1]))
+	_err("%s: esperado [x, z], veio %s" % [what, v])
+	return Vector2i(-1, -1)
+
+
+func _load(dir: String, file: String, required: bool) -> Image:
+	var path: String = ProjectSettings.globalize_path(dir.path_join(file))
+	if not FileAccess.file_exists(path):
+		if required:
+			_err("falta %s" % file)
+		return null
+	var img := Image.load_from_file(path)
+	if img == null:
+		_err("não consegui ler %s" % file)
+		return null
+	img.convert(Image.FORMAT_RGBA8)
+	return img
+
+
+func _load_json(path: String) -> Dictionary:
+	var text: String = FileAccess.get_file_as_string(ProjectSettings.globalize_path(path))
+	var parsed: Variant = JSON.parse_string(text)
+	if not parsed is Dictionary:
+		_err("entidades.json ausente ou inválido")
+		return {}
+	return parsed
+
+
+func _err(msg: String) -> void:
+	if errors.size() < MAX_ERRORS:
+		errors.append(msg)
+	elif errors.size() == MAX_ERRORS:
+		errors.append("... (mais erros omitidos)")

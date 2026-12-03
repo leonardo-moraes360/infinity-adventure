@@ -32,6 +32,9 @@ jobs:
             exit 1
           fi
 
+      - name: Mapa compilado em dia
+        run: ./godot --headless --path . -s tools/mapa/compilar.gd -- --check
+
       - name: Testes
         run: ./godot --headless --path . -s tests/run_tests.gd
 

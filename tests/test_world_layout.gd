@@ -1,9 +1,22 @@
 extends TestCase
 
 
-func test_mapa_retangular() -> void:
-	for z: int in WorldLayout.height():
-		eq(WorldLayout.MAP[z].length(), WorldLayout.width(), "linha %d" % z)
+## O mapa compilado das camadas PNG é idêntico ao antigo mapa ASCII (tests/fixtures).
+func test_mapa_igual_ao_ascii_antigo() -> void:
+	var lines: PackedStringArray = FileAccess.get_file_as_string("res://tests/fixtures/pedravale_ascii.txt").split("\n")
+	var blank: int = lines.find("")
+	var rows: PackedStringArray = lines.slice(0, blank)
+	var heights: PackedStringArray = lines.slice(blank + 1, blank + 1 + rows.size())
+	eq(WorldLayout.height(), rows.size(), "linhas")
+	eq(WorldLayout.width(), rows[0].length(), "colunas")
+	for z: int in rows.size():
+		var got: String = ""
+		var got_h: String = ""
+		for x: int in WorldLayout.width():
+			got += WorldLayout.cell(x, z)
+			got_h += str(WorldLayout.level(x, z))
+		eq(got, rows[z], "linha %d" % z)
+		eq(got_h, heights[z], "altura da linha %d" % z)
 
 
 func test_marcos_unicos() -> void:
@@ -27,7 +40,7 @@ func test_nascimento_e_ninhos_andaveis() -> void:
 
 
 func test_aldeoes_em_lugar_andavel() -> void:
-	for spec: Array in WorldLayout.VILLAGERS:
+	for spec: Array in WorldLayout.villagers():
 		check(Villager.KINDS.has(spec[0]), "tipo %s" % spec[0])
 		for c: Vector2i in [spec[1]] + spec[2]:
 			check(WorldLayout.is_walkable(WorldLayout.cell_center(c.x, c.y)), "%s em %s" % [spec[0], c])
@@ -80,11 +93,8 @@ func test_iso_direcoes() -> void:
 
 
 func test_alturas_do_mapa() -> void:
-	eq(WorldLayout.HEIGHTS.size(), WorldLayout.height(), "linhas de altura")
-	for z: int in WorldLayout.height():
-		eq(WorldLayout.HEIGHTS[z].length(), WorldLayout.width(), "linha de altura %d" % z)
-	for cell: Vector2i in WorldLayout.STAIRS:
-		var up: Vector2 = WorldLayout.STAIR_DIRS[WorldLayout.STAIRS[cell]]
+	for cell: Vector2i in WorldLayout.stairs():
+		var up: Vector2 = WorldLayout.STAIR_DIRS[WorldLayout.stairs()[cell]]
 		var top := cell + Vector2i(up)
 		var bottom := cell - Vector2i(up)
 		eq(WorldLayout.level(top.x, top.y), WorldLayout.level(cell.x, cell.y) + 1, "topo da escada %s" % cell)

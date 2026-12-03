@@ -35,7 +35,7 @@ func test_mundo_cria_jogador_e_lobos() -> void:
 
 func test_aldeoes_povoam_a_vila_e_andam() -> void:
 	var all: Array[Node] = tree.get_nodes_in_group("villagers")
-	eq(all.size(), WorldLayout.VILLAGERS.size(), "aldeões")
+	eq(all.size(), WorldLayout.villagers().size(), "aldeões")
 	player.position = WorldLayout.spawn_point() + Vector3(0, 0, 1)  # longe: aldeão não para
 	var guard: Villager = null
 	for v: Villager in all:

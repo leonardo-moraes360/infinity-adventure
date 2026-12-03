@@ -111,7 +111,7 @@ func _spawn_wolves() -> void:
 
 func _spawn_villagers() -> void:
 	var i: int = 0
-	for spec: Array in WorldLayout.VILLAGERS:
+	for spec: Array in WorldLayout.villagers():
 		var v: Villager = VillagerScene.instantiate()
 		v.name = "Aldeao%d" % i
 		v.kind = spec[0]

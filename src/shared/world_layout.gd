@@ -1,12 +1,13 @@
 class_name WorldLayout
 extends RefCounted
-## Mapa da primeira área: a vila de Pedravale (oeste) e a Mata dos Lobos (leste).
+## Mapa da região: fachada sobre o MapData compilado (ADR 0003).
 ##
-## Cada caractere é um tile de 1×1 unidade (32 px de arte). O eixo X cresce para a
-## direita do texto e o eixo Z para baixo. Servidor e cliente leem o mesmo mapa:
-## o servidor para colisão e spawns, o cliente para desenhar.
+## O mapa é pintado em camadas PNG (assets/mapa/<regiao>/, paleta em assets/mapa/PALETA.md)
+## e compilado por tools/mapa/compilar.gd para data/mapa/<regiao>.res. Servidor e cliente
+## carregam o mapa inteiro em memória: o servidor para colisão e spawns, o cliente para
+## desenhar. Cada tile é 1×1 unidade; X cresce para leste e Z para o sul.
 ##
-## Legenda:
+## Caracteres de cell() (os mesmos do antigo mapa ASCII):
 ##   .  grama            ,  chão da floresta   =  trilha de terra   #  calçamento
 ##   ~  água (bloqueia)  O  carvalho (bloqueia)  T  pinheiro (bloqueia)
 ##   H  casa 2×2 (canto superior esquerdo; h marca o resto da casa, bloqueia)
@@ -14,60 +15,13 @@ extends RefCounted
 ##   w  ninho de lobo (chão da floresta)
 ##   F  árvore frutífera (bloqueia)  b  arbusto  B  arbusto frutífero (não bloqueiam)
 
-const MAP: Array[String] = [
-	"OO.O..O.O..O..O.O.....TTTT,TTTTT,TTTTTTT",
-	"O...F..........F........T,,,,,T,,,,,,,TT",
-	"..Hh......Hh......Hh.....,,w,,,,,T,,w,,T",
-	"..hh......hh......hh....T,,,,,,,,,,,,,,T",
-	"O......bB..............T,,,,T,,,,w,,,,,T",
-	"O.........#####.....b...,,,,,,,,,,,,T,,T",
-	"..........#####........T,,w,,,,T,,,,,,,T",
-	"O.....#############=====,,,,,,,,,,,w,,,T",
-	"......#####P##M####======,,T,,,,,,,,,,,T",
-	"O.....######@######.....=,,,,,,,w,,,,,,T",
-	"......#############.....=====,,,,,,,,,TT",
-	"O.........#####......B..T,,,===,,,T,,,,T",
-	"...F......#####........T,,,w,,=,,,,,w,,T",
-	"..Hh......Hh......Hh....T,,,,,=,,,,,,,,T",
-	"..hh......hh......hh....,,,,,,,,,T,,,,,T",
-	"O........~~~~..........T,,w,,,,,,,,,,,,T",
-	"O.......~~~~~~..B.b....T,,,,,,,T,,,w,,,T",
-	"OO.O..O..~~~~.O..O..O..TTTTTTTTTTTTTTTTT",
-]
+const DEFAULT_MAP: String = "res://data/mapa/pedravale.res"
 
-## Nível de altura de cada tile (0, 1, 2...), mesmo tamanho de MAP. Entre níveis
-## diferentes há um paredão que bloqueia a passagem; só se troca de nível por escada.
-## A vila de cima (norte) e a Mata dos Lobos ficam no nível 1; praça e vila de baixo no 0.
-const HEIGHTS: Array[String] = [
-	"1111111111111111111111111111111111111111",
-	"1111111111111111111111111111111111111111",
-	"1111111111111111111111111111111111111111",
-	"1111111111111111111111111111111111111111",
-	"1111111111100011111111111111111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000011111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000111111111111111",
-	"0000000000000000000000000111111111111111",
-]
+## Lado do chunk em tiles: unidade de visual, simulação e rede (não de arquivo).
+const CHUNK: int = 32
 
 ## Altura em unidades de mundo de um nível.
 const LEVEL_HEIGHT: float = 1.0
-
-## Escadas: tile → lado para onde ela SOBE ("n" = -Z, "s" = +Z, "l" = +X, "o" = -X).
-## O tile fica no nível de baixo (HEIGHTS) e sobe um nível ao longo do próprio tile.
-const STAIRS: Dictionary = {
-	Vector2i(11, 4): "n", Vector2i(12, 4): "n", Vector2i(13, 4): "n",
-	Vector2i(25, 10): "l",
-}
 
 ## Maior diferença de altura que um passo pode vencer (degraus, rampa da escada).
 const MAX_STEP: float = 0.35
@@ -80,40 +34,72 @@ const BLOCKING: String = "~OTFHhPM"
 
 enum Ground { GRAMA, FLORESTA, TRILHA, PEDRA, AGUA }
 
-## Para que lado cada casa está virada (casa_<lado>.png), pelo tile "H".
-## Casas sem entrada aqui usam "s" (fachada para baixo na tela).
-const HOUSE_FACING: Dictionary = {
-	Vector2i(2, 2): "s", Vector2i(10, 2): "s", Vector2i(18, 2): "l",
-	Vector2i(2, 13): "l", Vector2i(10, 13): "n", Vector2i(18, 13): "o",
-}
-
 ## Raio em que o jogador pode falar com o Mestre de Classes.
 const INTERACT_RADIUS: float = 2.2
 const VILLAGER_TALK_RADIUS: float = 1.6
 
+static var _map: MapData
+
+
+## Mapa em uso (carrega o padrão na primeira chamada).
+static func data() -> MapData:
+	if _map == null:
+		_map = load(DEFAULT_MAP) as MapData
+	return _map
+
+
+## Troca o mapa em uso (testes e compilador). null volta ao padrão.
+static func use(map: MapData) -> void:
+	_map = map
+
+
+## Escadas: tile → lado para onde ela SOBE ("n" = -Z, "s" = +Z, "l" = +X, "o" = -X).
+## O tile fica no nível de baixo e sobe um nível ao longo do próprio tile.
+static func stairs() -> Dictionary:
+	return data().stairs
+
+
 ## Aldeões: [tipo, célula de casa, rota de patrulha (células; vazia = passeio perto de casa)].
-const VILLAGERS: Array = [
-	["ferreiro", Vector2i(4, 5), []],
-	["camponesa", Vector2i(6, 3), []],
-	["mercador", Vector2i(16, 9), []],
-	["barbeira", Vector2i(8, 11), []],
-	["crianca", Vector2i(12, 11), []],
-	["guarda", Vector2i(18, 8), [Vector2i(18, 8), Vector2i(23, 8), Vector2i(23, 7), Vector2i(18, 7)]],
-]
+static func villagers() -> Array:
+	return data().villagers
 
 
 static func width() -> int:
-	return MAP[0].length()
+	return data().size.x
 
 
 static func height() -> int:
-	return MAP.size()
+	return data().size.y
 
 
 static func cell(x: int, z: int) -> String:
-	if z < 0 or z >= MAP.size() or x < 0 or x >= MAP[z].length():
+	var m: MapData = data()
+	if not m.in_bounds(x, z):
 		return ""
-	return MAP[z][x]
+	return String.chr(m.cells[m.index(x, z)])
+
+
+## Zona do tile (id de MapPalette.ZONAS; 0 = nenhuma).
+static func zone(x: int, z: int) -> int:
+	var m: MapData = data()
+	return m.zones[m.index(x, z)] if m.in_bounds(x, z) else 0
+
+
+## Chunk que contém a posição de mundo.
+static func chunk_of(pos: Vector3) -> Vector2i:
+	return Vector2i(floori(pos.x / CHUNK), floori(pos.z / CHUNK))
+
+
+## Tiles cobertos pelo chunk (o último de cada eixo pode ser menor).
+static func chunk_rect(c: Vector2i) -> Rect2i:
+	var r := Rect2i(c * CHUNK, Vector2i(CHUNK, CHUNK))
+	return r.intersection(Rect2i(Vector2i.ZERO, data().size))
+
+
+## Quantos chunks a região tem em cada eixo.
+static func chunk_count() -> Vector2i:
+	var s: Vector2i = data().size
+	return Vector2i(ceili(s.x / float(CHUNK)), ceili(s.y / float(CHUNK)))
 
 
 static func ground(ch: String) -> Ground:
@@ -130,7 +116,7 @@ static func ground(ch: String) -> Ground:
 
 
 static func house_facing(x: int, z: int) -> String:
-	return HOUSE_FACING.get(Vector2i(x, z), "s")
+	return data().house_facing.get(Vector2i(x, z), "s")
 
 
 ## Centro do tile (x, z) em coordenadas de mundo, na altura do chão.
@@ -142,13 +128,12 @@ static func cell_center(x: int, z: int) -> Vector3:
 
 ## Nível do tile (x, z). Fora do mapa, o do tile mais próximo da borda.
 static func level(x: int, z: int) -> int:
-	var cz: int = clampi(z, 0, HEIGHTS.size() - 1)
-	var cx: int = clampi(x, 0, HEIGHTS[cz].length() - 1)
-	return HEIGHTS[cz].unicode_at(cx) - 48
+	var m: MapData = data()
+	return m.heights[m.index(clampi(x, 0, m.size.x - 1), clampi(z, 0, m.size.y - 1))]
 
 
 static func is_stair(x: int, z: int) -> bool:
-	return STAIRS.has(Vector2i(x, z))
+	return data().stairs.has(Vector2i(x, z))
 
 
 ## Altura do chão em `pos` (x, z do mundo). Na escada, sobe em rampa ao longo do tile.
@@ -156,7 +141,7 @@ static func height_at(pos: Vector3) -> float:
 	var x: int = floori(pos.x)
 	var z: int = floori(pos.z)
 	var base: float = level(x, z) * LEVEL_HEIGHT
-	var stair: Variant = STAIRS.get(Vector2i(x, z))
+	var stair: Variant = data().stairs.get(Vector2i(x, z))
 	if stair == null:
 		return base
 	var dir: Vector2 = STAIR_DIRS[stair]
@@ -181,10 +166,11 @@ static func is_walkable(pos: Vector3) -> bool:
 ## Posições (centro do tile) de todos os tiles com o caractere `ch`.
 static func find_all(ch: String) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	for z: int in MAP.size():
-		for x: int in MAP[z].length():
-			if MAP[z][x] == ch:
-				out.append(cell_center(x, z))
+	var m: MapData = data()
+	var code: int = ch.unicode_at(0)
+	for i: int in m.cells.size():
+		if m.cells[i] == code:
+			out.append(cell_center(i % m.size.x, floori(i / float(m.size.x))))
 	return out
 
 
