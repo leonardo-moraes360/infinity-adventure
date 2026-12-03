@@ -116,6 +116,7 @@ func test_evoluir_troca_o_kit() -> void:
 	await _start_world()
 	player.position = WorldLayout.mestre_position()
 	player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
+	player.stats.add_gold(Progression.EVOLUTION_PRICE)
 	eq(player.server_evolve(GameClasses.Id.GUERREIRO), "")
 	eq(player.equipment.slots[Items.Slot.ARMA]["def"], "espada_ferro")
 	eq(player.equipment.slots[Items.Slot.CABECA]["def"], "elmo_ferro")

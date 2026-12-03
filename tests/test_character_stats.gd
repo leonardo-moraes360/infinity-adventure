@@ -88,6 +88,7 @@ func test_evolucao_exige_nivel_15_e_segue_o_nascimento() -> void:
 	check(s.can_evolve())
 	eq(s.evolve(GameClasses.Id.VAGANTE), "Classe inválida.")
 	eq(s.evolve(GameClasses.Id.MAGO), "Quem nasceu sem Graça não segue o caminho do Mago.")
+	s.add_gold(Progression.EVOLUTION_PRICE)  # a evolução custa ouro (classes §3.5)
 	eq(s.evolve(GameClasses.Id.GUERREIRO), "")
 	eq(s.class_id, GameClasses.Id.GUERREIRO)
 	eq(s.max_mana(), 0, "guerreiro sem mana")
@@ -105,6 +106,7 @@ func test_vagante_com_graca_usa_mana_e_evolui_para_classe_magica() -> void:
 	s.add_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 	eq(s.evolve(GameClasses.Id.ARQUEIRO), "Quem nasceu com Graça não segue o caminho do Arqueiro.")
 	eq(s.choose_birth(false), "O nascimento só se escolhe na criação.", "graça não muda depois")
+	s.add_gold(Progression.EVOLUTION_PRICE)  # a evolução custa ouro (classes §3.5)
 	eq(s.evolve(GameClasses.Id.CURADOR), "")
 	check(s.has_grace(), "curador tem Graça")
 

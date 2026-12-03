@@ -347,6 +347,8 @@ var _gather: Dictionary = {}
 
 func _server_tick(delta: float) -> void:
 	actions.advance()
+	signature.class_id = stats.class_id
+	signature.tick(delta, _input_dir.length() > 0.05 and not motion.active())
 	_sync_action()
 	dodge.record(actions.tick, position, _invuln_left > 0.0)
 	for hit: Dictionary in dodge.due(actions.tick):
@@ -411,6 +413,7 @@ func _face(dir: Vector3) -> void:
 func _publish_state() -> void:
 	var d: Dictionary = stats.to_dict()
 	d.merge(_look)
+	d["assinatura"] = signature.view()  # marcador do HUD (classes §3.3)
 	d["attack"] = attack_power()
 	d["defense"] = defense()
 	d["status"] = status.mask()
@@ -474,7 +477,7 @@ func server_attack(dir: Vector2 = Vector2.ZERO, client_seq: int = 0) -> String:
 		var k_arma: float = Combat.weapon_knockback_k(_look["arma"]) if basic.get("knockback_weapon", false) \
 			else (Combat.PROJECTILE_K if not melee else 1.0)
 		var fx: Dictionary = {"knockback": float(basic["knockback"]) * k_arma, "weight": basic["hitstop"], "e": e,
-			"kind": HitEvent.Kind.FECHO if elo >= 3 else HitEvent.Kind.BASICO}
+			"kind": HitEvent.Kind.FECHO if elo >= 3 else HitEvent.Kind.BASICO, "melee": melee}
 		if basic.has("unbalance"):
 			fx["unbalance"] = float(basic["unbalance"])
 		var arma: float = Combat.weapon_factor(Combat.cadence(_look["arma"]))  # classes F2
@@ -522,10 +525,11 @@ func _strike(aim: Vector3, damage: int, fx: Dictionary = {}, arc: Array = []) ->
 
 ## Dispara um projétil no ShotSystem e marca o desenho para os clientes.
 func _fire(aim: Vector3, speed: float, reach: float, damage: int, fx: Dictionary = {}) -> void:
-	var targets: Array = get_tree().get_nodes_in_group("targets")
 	var from: Vector3 = position + aim * 0.3
-	var end: Vector3 = from + aim * reach
-	World.find(self).shots.fire(self, from, aim, speed, reach, damage, fx)
+	signature.class_id = stats.class_id
+	var pf: Dictionary = signature.on_fire()  # Pé firme do Arqueiro (classes §3.3)
+	World.find(self).shots.fire(self, from, aim, speed * float(pf["speed"]), reach,
+		roundi(damage * float(pf["damage"])), fx)
 
 
 # --- Skills (servidor) --------------------------------------------------------
@@ -554,6 +558,8 @@ func server_bind_skill(slot: int, id: String) -> String:
 var _casting: bool = false
 ## Servidor: elo da cadeia da skill em execução (0 = fora da cadeia).
 var _cast_elo: int = 0
+## Servidor: mecânica-assinatura da classe (classes §3.3).
+var signature: ClassSignature = ClassSignature.new()
 ## Servidor: o circuito em execução saiu com a Carga cheia (transbordar).
 var _overflow: bool = false
 ## Servidor: o Rolamento em execução saiu em Exausto (recarga cheia).
@@ -688,7 +694,8 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 func _skill_hit_fx(id: String, rank: int) -> Dictionary:
 	var act: Dictionary = Skills.action(id)
 	return {"knockback": float(act["knockback"]) * Combat.weapon_knockback_k(_look["arma"]),
-		"weight": act["hitstop"], "m": Skills.value(id, "mult", rank)}
+		"weight": act["hitstop"], "m": Skills.value(id, "mult", rank), "skill": id,
+		"melee": Combat.pattern(_look["arma"])["kind"] == Combat.Kind.ARCO}
 
 
 ## Efeitos das skills das classes e especiais. Paga o custo só quando a skill sai.
@@ -713,6 +720,8 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				dmg = roundi(dmg * float(Combat.BASIC_FECHO["e"]))
 			if def.has("stun"):
 				fx["stun"] = Skills.value(id, "stun", rank)
+				if id == "golpe_esmagador":  # consome o Ímpeto: +0,25 s de atordoar cada
+					fx["stun"] = float(fx["stun"]) + signature.consume_impeto()
 			var arc: Array = [float(def["reach"]), float(def["angle"])] if def.has("angle") else []
 			_strike(aim, dmg, fx, arc)
 			if def.has("angle"):
@@ -737,6 +746,8 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			var kind: int = {"defesa": StatusEffects.Kind.DEFESA, "escudo": StatusEffects.Kind.ESCUDO,
 				"regenera": StatusEffects.Kind.REGENERA, "ataque": StatusEffects.Kind.ATAQUE}[def["buff"]]
 			var power: float = Skills.value(id, "power", rank)
+			if id == "bencao":
+				power *= signature.consume_graca()  # Graça guardada (classes §3.3)
 			for p: Player in _allies(float(def.get("radius", 0.0))):
 				p.status.apply(kind, float(def["duration"]), power)
 				p._publish_state()
@@ -748,7 +759,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			if aim == Vector3.ZERO:
 				return "Nenhum alvo ao alcance."
 			_pay(def)
-			var fx: Dictionary = {}
+			var fx: Dictionary = {"skill": id}
 			for k: String in ["pierce", "splash", "lifesteal"]:
 				if def.has(k):
 					fx[k] = def[k]
@@ -812,7 +823,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				_show_fx(&"teleporte", position, 0.8)
 		"cura":
 			_pay(def)
-			var amount: float = Skills.value(id, "amount", rank)
+			var amount: float = Skills.value(id, "amount", rank) * signature.consume_graca()  # Graça guardada
 			for p: Player in _allies(float(def["radius"])):
 				p.stats.heal(amount)
 				p._publish_state()
@@ -963,6 +974,15 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 		or st.has(StatusEffects.Kind.DESEQUILIBRADO))
 	if brecha:
 		damage = roundi(damage * (1.0 + Combat.BRECHA_BONUS))
+	var info: Dictionary = {"kind": int(fx.get("kind", HitEvent.Kind.SKILL if (_casting or fx.get("summon", false)) else HitEvent.Kind.BASICO)),
+		"skill": fx.get("skill", ""), "melee": fx.get("melee", false), "summon": fx.get("summon", false),
+		"action_seq": action[0] if not action.is_empty() else -1}
+	signature.class_id = stats.class_id
+	var sig: Dictionary = signature.on_hit(target, info, st)  # assinatura da classe (classes §3.3)
+	damage = maxi(1, roundi(damage * float(sig["mult"])))
+	if fx.get("skill", "") == "correntes_sombrias" and fx.has("root") and signature.is_presa(target):
+		fx = fx.duplicate()
+		fx["root"] = float(fx["root"]) * ClassSignature.PRESA_ROOT_FACTOR
 	if st:
 		if fx.has("stun"):
 			st.apply(StatusEffects.Kind.ATORDOADO, float(fx["stun"]))
@@ -982,7 +1002,8 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 		push = CombatResolver.push(target, target.position - from, float(fx["knockback"]))
 	var weight: StringName = fx.get("weight", &"leve" if kind == HitEvent.Kind.BASICO else &"medio")
 	CombatResolver.emit(self, target, hp_before - int(target.get("hp")), kind, weight, killed,
-		float(fx.get("m", 1.0)), float(fx.get("e", 1.0)), push, -1, HitEvent.FLAG_BRECHA if brecha else 0)
+		float(fx.get("m", 1.0)), float(fx.get("e", 1.0)), push, -1, (HitEvent.FLAG_BRECHA if brecha else 0) | int(sig["flags"]))
+	signature.after_hit(info, st)
 	if fx.has("lifesteal"):
 		stats.heal(damage * float(fx["lifesteal"]))
 	if not fx.get("summon", false):  # mordida do espírito não gasta a arma do dono
@@ -1766,6 +1787,8 @@ func server_evolve(target_class: int) -> String:
 		cue(&"ui_erro")
 	else:
 		notify("Você agora é %s!" % GameClasses.display_name(target_class))
+		if ClassSignature.HINTS.has(target_class):
+			notify(ClassSignature.HINTS[target_class])  # aviso de uma linha da assinatura (§3.5)
 		server_give_class_kit()
 	_publish_state()
 	return reason

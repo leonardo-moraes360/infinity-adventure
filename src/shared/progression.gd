@@ -6,6 +6,8 @@ const MAX_LEVEL: int = 50
 ## Nível em que a classe de partida (Vagante, com ou sem Graça) escolhe a classe definitiva
 ## com o Mestre de Classes (design/game-brief.md: nível 15).
 const EVOLUTION_LEVEL: int = 15
+## Ouro pago ao Mestre para evoluir (classes §3.5, V33; valor de economia.md §4.8).
+const EVOLUTION_PRICE: int = 500
 
 
 ## XP necessária para sair de `level` e chegar ao próximo.

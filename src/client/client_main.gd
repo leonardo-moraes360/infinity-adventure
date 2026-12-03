@@ -428,6 +428,7 @@ func _screenshot_check(delta: float) -> void:
 			else:  # já evolui para a classe pedida (prévia da arte de cada classe)
 				var back: Vector3 = _bound_player.position
 				_bound_player.position = WorldLayout.mestre_position() + Vector3(0, 0, 1)
+				_bound_player.stats.add_gold(Progression.EVOLUTION_PRICE)  # a evolução custa ouro (classes §3.5)
 				_bound_player.server_evolve(demo_class.to_int())
 				_bound_player.position = back
 		var demo_look: PackedStringArray = _arg_value("--look-demo=").split(",")  # sexo,cabelo,cor,pele,olhos
