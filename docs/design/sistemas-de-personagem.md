@@ -331,6 +331,24 @@ descartadas e as implicações para o servidor autoritativo.
 - Implementação: `src/shared/pets.gd`, `src/entities/pet.gd` (cena em `MonsterSpawner`),
   coluna `pet_json` (migração 11). Soltar o pet e o pet levar dano ficam para depois.
 
+### D26. Missões (2026-12-03, textos e números provisórios)
+
+- Quem dá a missão é um aldeão. **G** com missão disponível aceita; com o objetivo cumprido,
+  entrega. Enquanto houver missão a aceitar ou entregar, o G no aldeão é para a missão; depois
+  volta ao serviço dele (conserto, ferramentas, tratamento). O rastreador fica no canto de
+  cima à esquerda.
+- Objetivos: **matar** (abates contados depois de aceitar) e **entregar** (itens conferidos e
+  tirados na entrega). Missão pode exigir nível e missão anterior.
+- Primeiras cinco (região inicial, roteiro §0):
+  - Bruno: Lenha para a forja, 5 madeira → 60 XP, 20 ouro.
+  - Ilsa: Ervas para os feridos, 6 ervas → 80 XP, 25 ouro, -10 de Exposição.
+  - Otávio: Peixe para a estrada, 3 lambaris → 70 XP, 30 ouro.
+  - Marta (nível 2): O galinheiro da Marta, 3 lobos → 120 XP, 30 ouro, 2 poções de vida.
+  - Guarda (nível 5, depois da Marta): Rastros do Cinzento, 8 lobos → 300 XP, 60 ouro, 2 cristais.
+- Implementação: `src/shared/quests.gd`, `Player.server_quest_talk`, coluna `quests_json`
+  (migração 12). Quadro de missões, diálogo com escolha e o resto do arco do Cinzento ficam
+  para depois.
+
 ## Pendências
 
 - A definir na implementação: quantas cargas e tempos dos pontos de coleta, curva de XP dos

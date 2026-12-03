@@ -206,6 +206,13 @@ func rpc_ask_tools() -> void:
 		server_give_tools()
 
 
+## Missão com o aldeão do tipo `kind` (aceitar ou entregar).
+@rpc("any_peer", "call_local", "reliable")
+func rpc_quest_talk(kind: String) -> void:
+	if _from_owner():
+		server_quest_talk(kind)
+
+
 @rpc("any_peer", "call_local", "reliable")
 func rpc_treat_exposure() -> void:
 	if _from_owner():
@@ -361,6 +368,20 @@ func _publish_state() -> void:
 	d["defense"] = defense()
 	d["status"] = status.mask()
 	d["fx"] = _fx_state
+	if inventory:
+		var have: Callable = inventory.count
+		var lines: Array = []
+		var givers: Array = []
+		for id: String in stats.quests:
+			if Quests.state_of(stats.quests, id) == Quests.ACTIVE:
+				lines.append(Quests.tracker_line(stats.quests, id, have))
+				if Quests.is_complete(stats.quests, id, have):
+					givers.append(Quests.DEFS[id]["giver"])
+		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca"]:
+			if not Quests.available(stats.quests, kind, stats.level).is_empty():
+				givers.append(kind)
+		d["missoes"] = lines
+		d["missao_npc"] = givers
 	d["canal"] = [_gather["label"], snappedf(1.0 - _gather["left"] / _gather["total"], 0.05)] if not _gather.is_empty() else []
 	if d != state:
 		state = d
@@ -789,6 +810,9 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 func server_on_kill(target: Node3D) -> void:
 	server_grant_xp(target.xp_reward)
 	stats.add_charge(Circuits.KILL_CHARGE)  # sem Graça absorve a Corrente do abatido (D24)
+	for id: String in Quests.on_kill(stats.quests, species_of_kill(target)):
+		stats.progressed.emit()
+		notify(Quests.tracker_line(stats.quests, id, inventory.count))
 	if not stats.pet.is_empty():  # o pet cresce junto (D17)
 		if Pets.add_xp(stats.pet, int(target.xp_reward) / 2) > 0:
 			notify("Seu %s subiu para o nível %d!" % [Pets.display_name(stats.pet).to_lower(), stats.pet["level"]])
@@ -982,6 +1006,61 @@ func server_customize(look: Dictionary, grace: bool = false) -> String:
 	cue(&"ui_clique")
 	_publish_state()
 	send_inventory()
+	return ""
+
+
+## Espécie de um abatido ("lobo" para o Wolf).
+static func species_of_kill(target: Node) -> String:
+	return "lobo" if target is Wolf else str(target.get("species"))
+
+
+## Fala de missão com o aldeão `kind`: entrega a missão cumprida, senão aceita a próxima
+## disponível, senão mostra o progresso. Retorna "" ou o motivo.
+func server_quest_talk(kind: String) -> String:
+	if not near_villager_kind(kind):
+		return "longe"
+	var have: Callable = inventory.count
+	var active: String = Quests.active_from(stats.quests, kind)
+	if active != "" and Quests.is_complete(stats.quests, active, have):
+		return _finish_quest(active)
+	var offer: Array[String] = Quests.available(stats.quests, kind, stats.level)
+	if active == "" and not offer.is_empty():
+		var id: String = offer[0]
+		stats.quests[id] = {"state": Quests.ACTIVE, "count": 0}
+		stats.progressed.emit()
+		notify(Quests.DEFS[id]["text"])
+		notify("Missão aceita: %s." % Quests.DEFS[id]["name"])
+		cue(&"ui_notificacao")
+		_publish_state()
+		return ""
+	if active != "":
+		notify(Quests.tracker_line(stats.quests, active, have))
+		return "em andamento"
+	return "nada"
+
+
+func _finish_quest(id: String) -> String:
+	var d: Dictionary = Quests.DEFS[id]
+	var goal: Dictionary = d["goal"]
+	var reward: Dictionary = d["reward"]
+	if goal["type"] == "entregar":
+		var snap: Array = inventory.snapshot()
+		if not Session.commit_inventory(self, inventory.remove(goal["what"], int(goal["count"])), snap):
+			send_inventory()
+			return "erro"
+	stats.quests[id]["state"] = Quests.DONE
+	stats.add_gold(int(reward.get("gold", 0)))
+	if reward.has("exposure"):
+		stats._set_exposure(stats.exposure - float(reward["exposure"]))
+	for pair: Array in reward.get("items", []):
+		server_give_item(pair[0], int(pair[1]))
+	notify(d["done_text"])
+	notify("Missão concluída: %s (+%d XP, +%d de ouro)." % [d["name"], int(reward.get("xp", 0)), int(reward.get("gold", 0))])
+	server_grant_xp(int(reward.get("xp", 0)))
+	stats.progressed.emit()
+	cue(&"level_up")
+	send_inventory()
+	_publish_state()
 	return ""
 
 

@@ -76,7 +76,7 @@ Os lobos da floresta atacam quem chega perto (hoje 30 HP, 7 de dano, aggro 5,5 m
 - circuitos, Carga e cristais · in the slice (D24, proposta em teste)
 - ofícios, coleta e pesca · coleta e pesca in the slice (D23); produção later
 - pets · in the slice (D25: doma, combate, fome)
-- missões e história do mundo · later
+- missões e história do mundo · primeiras 5 missões in the slice (D26); arco do Cinzento later
 
 ## Keep
 -
