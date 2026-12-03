@@ -32,7 +32,10 @@ func test_xp_de_oficio_sobe_de_nivel() -> void:
 	eq(Crafts.add_xp(c, Crafts.COLETA, 100 + 150), 2, "sobe dois de uma vez")
 	eq(c[Crafts.COLETA], [4, 0])
 	eq(Crafts.level_of(c, Crafts.PESCA), 1, "ofícios separados")
-	eq(Crafts.sanitize({"coleta": [500, 9999], "forja": [3, 0]}), {"coleta": [100, 0], "pesca": [1, 0]}, "corrige o banco")
+	var fixed: Dictionary = Crafts.sanitize({"coleta": [500, 9999], "forja": [3, 0]})
+	eq(fixed["coleta"], [100, 0], "corrige o banco")
+	eq(fixed["pesca"], [1, 0])
+	eq(fixed["forja"], [3, 0], "forja agora é gravada")
 
 
 func test_cargas_compartilhadas_e_recarga() -> void:
@@ -127,3 +130,25 @@ func _stand_next_to(ch: String) -> Vector2i:
 					player.position = at
 					return Vector2i(x, z)
 	return Vector2i(-1, -1)
+
+
+## Ofícios de produção e ramo (story estado-persistente-v2/003; oficios §3.1, V37).
+func test_oficios_de_producao_e_ramo() -> void:
+	var old: Dictionary = Crafts.sanitize({"coleta": [4, 10], "pesca": [2, 0]})
+	for id: String in Crafts.PRODUCTION:
+		eq(old[id], [1, 0], "%s novo no nível 1" % id)
+		eq(Crafts.branch_of(old, id), "", "sem ramo")
+	eq(old["coleta"], [4, 10], "coleta mantida")
+	eq(Crafts.choose_branch(old, "forja", "dragao"), "Ramo inválido.")
+	eq(Crafts.choose_branch(old, "forja", "armeiro"), "")
+	check(Crafts.choose_branch(old, "forja", "ferreiro_de_armas") != "", "ramo é definitivo")
+	eq(Crafts.branch_of(old, "forja"), "armeiro")
+	var bad: Dictionary = Crafts.sanitize({"ramo": {"alquimia": "vinho", "construcao": "acampamento"}, "forja": [70, 999999]})
+	eq(Crafts.branch_of(bad, "alquimia"), "", "ramo inválido vira vazio")
+	eq(Crafts.branch_of(bad, "construcao"), "acampamento")
+	eq(bad["forja"], [70, Crafts.xp_to_next(70) - 1], "xp abaixo do próximo nível")
+	var s := CharacterStats.new()
+	s.crafts = old
+	var back := CharacterStats.new()
+	back.apply_save(s.to_save())
+	eq(back.crafts, old, "ida e volta pelo save")
