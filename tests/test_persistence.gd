@@ -65,6 +65,7 @@ func test_migracao_7_manda_personagens_do_mapa_antigo_para_a_praca() -> void:
 	s.create_character(acc, "Dora", _sample())
 	for col: String in ["exposure", "burned", "crafts_json", "charge", "pet_json", "quests_json"]:  # volta ao formato da versão 6
 		s._db.query("ALTER TABLE character DROP COLUMN %s" % col)
+	s._db.query("ALTER TABLE item DROP COLUMN expires_at")  # migração 13
 	s.transaction(func() -> bool: return s._db.query("UPDATE schema_version SET version = 6"))
 	s.close()
 	s = _open()
@@ -244,4 +245,28 @@ func test_item_v2_feitios_qualidade_e_artesao() -> void:
 	eq(Items.stat(back[1], "attack"), Items.gear("porrete")["attack"] + 2, "e continua somando")
 	eq(Items.sanitize_data({"q": 70, "inscricao": "x"}).has("inscricao"), false, "inscrição só em Obra-prima")
 	eq([Items.grade_of(0), Items.grade_of(60), Items.grade_of(85), Items.grade_of(98)], ["Comum", "Bom", "Fino", "Obra-prima"])
+	s.close()
+
+
+## Baú e guarda-volumes (story estado-persistente-v2/005; construcoes §3.6).
+func test_bau_vai_para_o_guarda_volumes_e_vence() -> void:
+	var s: Store = _open()
+	eq(s.schema_version(), 13, "migração 13")
+	var acc: int = s.create_account("Tito", PackedByteArray([1]), PackedByteArray([2]), 10)
+	var id: int = s.create_character(acc, "Tito", _sample())
+	var a: Dictionary = Items.new_instance("madeira", 5)
+	var b: Dictionary = Items.new_gear("porrete")
+	a["uid"] = 0
+	b["uid"] = 0
+	check(s.transaction(func() -> bool: return s.write_slots(id, Store.CHEST, {0: a, 1: b})), "baú gravado")
+	var inv_before: int = s.load_items(id).size()
+	eq(s.move_chest_to_stash(id, 1000), 2, "moveu os dois")
+	eq(s.load_items(id, Store.CHEST).size(), 0, "baú vazio")
+	var stash: Array = s.load_items(id, Store.STASH)
+	eq(stash.size(), 2)
+	eq(stash[0]["def"], "madeira")
+	eq(s.load_items(id).size(), inv_before, "inventário intocado")
+	eq(s.purge_expired_stash(1000 + Store.STASH_DAYS * 86400 - 1), 0, "dentro do prazo fica")
+	eq(s.purge_expired_stash(1000 + Store.STASH_DAYS * 86400), 2, "no prazo some")
+	eq(s.load_items(id, Store.STASH).size(), 0)
 	s.close()

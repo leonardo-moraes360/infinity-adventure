@@ -113,11 +113,20 @@ const MIGRATIONS: Array = [
 	[
 		"ALTER TABLE character ADD COLUMN quests_json TEXT NOT NULL DEFAULT '{}'",
 	],
+	# 13: prazo por item (guarda-volumes do carpinteiro; construcoes §3.6). 0 = sem prazo.
+	[
+		"ALTER TABLE item ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0",
+	],
 ]
 
 ## Contêineres de item do personagem.
 const INVENTORY: String = "inv"
 const EQUIPMENT: String = "equip"
+## Baú do acampamento (do dono, no mundo) e guarda-volumes da vila (construcoes §3.6).
+const CHEST: String = "bau"
+const STASH: String = "guarda_volumes"
+## Dias para retirar do guarda-volumes antes de sumir (construcoes §3.6).
+const STASH_DAYS: int = 7
 
 const CHARACTER_FIELDS: PackedStringArray = [
 	"class_id", "level", "xp", "hp", "mana", "stamina", "pos_x", "pos_z", "gold",
@@ -314,6 +323,42 @@ func write_slots(character_id: int, container: String, changes: Dictionary, also
 				return _fail("INSERT item")
 			it["uid"] = _db.last_insert_rowid
 	return true
+
+
+## Manda tudo do baú do personagem para o guarda-volumes dele, com prazo de STASH_DAYS,
+## numa transação só (tudo ou nada). Devolve quantos itens moveu, ou -1 se falhou.
+func move_chest_to_stash(character_id: int, now: int = -1) -> int:
+	if now < 0:
+		now = int(Time.get_unix_time_from_system())
+	var rows: Array = _select("SELECT id FROM item WHERE character_id = ? AND container = ? ORDER BY slot, id",
+		[character_id, CHEST])
+	if rows.is_empty():
+		return 0
+	var top: Array = _select("SELECT COALESCE(MAX(slot), -1) AS m FROM item WHERE character_id = ? AND container = ?",
+		[character_id, STASH])
+	var next_slot: int = int(top[0]["m"]) + 1 if not top.is_empty() else 0
+	var expires: int = now + STASH_DAYS * 86400
+	var ok: bool = transaction(func() -> bool:
+		for r: Dictionary in rows:
+			if not _db.query_with_bindings("UPDATE item SET container = ?, slot = ?, expires_at = ? WHERE id = ?",
+					[STASH, next_slot, expires, int(r["id"])]):
+				return _fail("UPDATE item (guarda-volumes)")
+			next_slot += 1
+		return true)
+	return rows.size() if ok else -1
+
+
+## Apaga do guarda-volumes o que passou do prazo. Devolve quantos apagou.
+func purge_expired_stash(now: int = -1) -> int:
+	if now < 0:
+		now = int(Time.get_unix_time_from_system())
+	var rows: Array = _select("SELECT COUNT(*) AS n FROM item WHERE container = ? AND expires_at > 0 AND expires_at <= ?",
+		[STASH, now])
+	var n: int = int(rows[0]["n"]) if not rows.is_empty() else 0
+	if n > 0 and not _db.query_with_bindings("DELETE FROM item WHERE container = ? AND expires_at > 0 AND expires_at <= ?",
+			[STASH, now]):
+		return 0
+	return n
 
 
 func _fail(what: String) -> bool:
