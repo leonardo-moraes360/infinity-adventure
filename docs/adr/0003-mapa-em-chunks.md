@@ -1,6 +1,7 @@
 # ADR 0003 — Mapa em chunks e área de interesse
 
-- **Status:** proposto (decisão 1 escolhida pelo Leonardo em 2026-12-03; demais aguardam revisão)
+- **Status:** aceito (decisão 1 escolhida pelo Leonardo em 2026-12-03; ADR mergeado e implementação
+  autorizada por ele no mesmo dia)
 - **Data:** 2026-12-03
 - **Relacionado:** ADR 0001 (stack), ADR 0002 (persistência), `docs/design/regiao-inicial.md`
   (região de 600 × 480), doc "Spawn e densidade de mobs" (orçamento por chunk 32 × 32),
@@ -76,11 +77,16 @@ Restrições que continuam valendo:
    - Validações que falham o build: cor fora da paleta; casa 2 × 2 incompleta; escada sem
      desnível de exatamente 1 nível; objeto bloqueante sobre água; ponto de nascimento,
      NPCs e spawns fixos em tile não andável; tiles andáveis inalcançáveis a partir do ponto
-     de nascimento (flood fill com `can_step`), salvo em zonas marcadas como isoladas.
+     de nascimento (flood fill com `can_step`) quando são ninho, aldeão ou vizinho do Mestre.
+     Outros bolsões andáveis isolados (grama cercada de árvores) só geram aviso; o diretor de
+     spawn não usa âncoras neles. (Ajustado na etapa 1: o mapa atual já tem 3 bolsões assim.)
    - Âncoras de spawn (Poisson disk com semente fixa por chunk, conforme o doc de spawn) são
      geradas aqui, não em execução.
    - O `.res` compilado entra no repositório para o jogo rodar sem a ferramenta; o CI
      recompila e falha se o arquivo versionado estiver desatualizado.
+   - Marcadores de entidade (`@` nascimento, `M` Mestre, `w` ninho) entram na grade de
+     caracteres, como no mapa ASCII, para o resto do jogo não mudar; por isso exigem o chão
+     correspondente (calçamento ou chão da floresta).
 3. **Dados inteiros em memória.** 600 × 480 × 5 camadas de 1 byte ≈ 1,4 MB. `WorldLayout`
    continua sendo a fachada (`cell`, `ground`, `level`, `height_at`, `can_step`, `slide`,
    `is_walkable`, `spawn_point`...), agora lendo um `MapData` carregado do `.res`. Colisão e

@@ -26,6 +26,8 @@ var host_has_player: bool = false
 var shots: ShotSystem
 
 var _loot_seq: int = 0
+## Servidor: área de interesse por jogador (ADR 0003).
+var interest: Interest
 
 
 static func visuals_enabled() -> bool:
@@ -44,6 +46,10 @@ func _ready() -> void:
 		shots = ShotSystem.new()
 		shots.name = "Shots"
 		add_child(shots)
+		interest = Interest.new()
+		interest.name = "Interest"
+		add_child(interest)
+		interest.setup([players, monsters, villagers, loot] as Array[Node], players)
 		_spawn_wolves()
 		_spawn_villagers()
 		_spawn_animals()
@@ -116,7 +122,7 @@ func _spawn_wolves() -> void:
 
 func _spawn_villagers() -> void:
 	var i: int = 0
-	for spec: Array in WorldLayout.VILLAGERS:
+	for spec: Array in WorldLayout.villagers():
 		var v: Villager = VillagerScene.instantiate()
 		v.name = "Aldeao%d" % i
 		v.kind = spec[0]

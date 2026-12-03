@@ -1,0 +1,34 @@
+class_name MapData
+extends Resource
+## Mapa compilado de uma região (ADR 0003): gerado por tools/mapa/compilar.gd a partir das
+## camadas PNG e do entidades.json. Fica inteiro em memória no servidor e no cliente.
+##
+## `cells` guarda, por tile, o caractere que WorldLayout entende (mesmo do antigo mapa
+## ASCII): chão, objeto por cima ou marcador (@ nascimento, M Mestre, w ninho de lobo).
+
+@export var size: Vector2i = Vector2i.ZERO
+@export var cells: PackedByteArray = PackedByteArray()
+@export var heights: PackedByteArray = PackedByteArray()
+@export var zones: PackedByteArray = PackedByteArray()
+@export var density: PackedByteArray = PackedByteArray()
+## Vector2i → "n" | "s" | "l" | "o" (lado para onde a escada sobe).
+@export var stairs: Dictionary = {}
+## Vector2i (canto H) → lado da fachada.
+@export var house_facing: Dictionary = {}
+## [tipo, casa: Vector2i, rota: Array[Vector2i]]
+@export var villagers: Array = []
+
+
+func index(x: int, z: int) -> int:
+	return z * size.x + x
+
+
+func in_bounds(x: int, z: int) -> bool:
+	return x >= 0 and z >= 0 and x < size.x and z < size.y
+
+
+## Mesmo conteúdo (para o --check do compilador: o .res versionado está atualizado?).
+func same_as(other: MapData) -> bool:
+	return (size == other.size and cells == other.cells and heights == other.heights
+		and zones == other.zones and density == other.density and stairs == other.stairs
+		and house_facing == other.house_facing and var_to_str(villagers) == var_to_str(other.villagers))
