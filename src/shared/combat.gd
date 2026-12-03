@@ -23,6 +23,65 @@ const PATTERNS: Dictionary = {
 ## Raio de acerto dos alvos (lobos, animais), em metros.
 const TARGET_RADIUS: float = 0.4
 
+# --- Impacto (habilidades §3.3, §4 F1–F3; ADR-0004). Knobs: habilidades §7. ---
+
+## Variação uniforme do dano (F1 v ∈ [1 − x; 1 + x]).
+const DAMAGE_VARIANCE: float = 0.08
+## Brecha (+20%) e Trinca (+40%) da F1.
+const BRECHA_BONUS: float = 0.2
+const TRINCA_BONUS: float = 0.4
+## F2: hs = clamp(base + slope × (m × e − 1), min, max), com piso por peso.
+const HITSTOP_BASE_MS: float = 40.0
+const HITSTOP_SLOPE_MS: float = 30.0
+const HITSTOP_MAX_MS: int = 140
+## Peso do acerto -> piso em ms (leve é fixo no piso).
+const HITSTOP_FLOOR: Dictionary = {&"leve": 40, &"medio": 70, &"pesado": 100}
+## F3: k_arma por tipo de arma (provisório no GDD). Projéteis usam PROJECTILE_K.
+## Soco ("") não está no GDD: 0,8 provisório.
+const KNOCKBACK_K: Dictionary = {
+	"": 0.8, "adagas": 0.6, "espada_escudo": 1.0, "porrete": 1.1, "lanca": 0.9, "machado": 1.4,
+}
+const PROJECTILE_K: float = 0.5
+
+
+## F1 (fonte única de dano): round(A × arma × m × e × g × v × (1 + 0,2·B) × (1 + 0,4·T)),
+## mínimo 1. `rng` injetável (servidor); sem rng, v = 1.
+static func damage(a: float, arma: float, m: float, e: float, g: float,
+		rng: RandomNumberGenerator = null, brecha: bool = false, trinca: bool = false) -> int:
+	var v: float = 1.0
+	if rng != null:
+		v = rng.randf_range(1.0 - DAMAGE_VARIANCE, 1.0 + DAMAGE_VARIANCE)
+	var b: float = (1.0 + BRECHA_BONUS) if brecha else 1.0
+	var t: float = (1.0 + TRINCA_BONUS) if trinca else 1.0
+	return maxi(1, roundi(a * arma * m * e * g * v * b * t))
+
+
+## Fator da arma no básico (classes F2): 0,6 + 0,4 × cadência.
+static func weapon_factor(cadence: float) -> float:
+	return 0.6 + 0.4 * cadence
+
+
+## F2: hit-stop em ms pelo multiplicador da skill (m), elo (e) e peso (leve/medio/pesado).
+static func hitstop_ms(m: float, e: float, weight: StringName) -> int:
+	var floor_ms: int = int(HITSTOP_FLOOR.get(weight, HITSTOP_FLOOR[&"leve"]))
+	if weight == &"leve":
+		return floor_ms
+	var hs: float = clampf(HITSTOP_BASE_MS + HITSTOP_SLOPE_MS * (m * e - 1.0), HITSTOP_BASE_MS, HITSTOP_MAX_MS)
+	return clampi(maxi(roundi(hs), floor_ms), floor_ms, HITSTOP_MAX_MS)
+
+
+## F3: empurrão em metros = k_skill × k_arma ÷ massa; metade se atordoado/preso.
+static func knockback(k_skill: float, k_arma: float, massa: float, controlled: bool = false) -> float:
+	var kb: float = k_skill * k_arma / maxf(massa, 0.01)
+	return kb * 0.5 if controlled else kb
+
+
+## k_arma da F3 para um tipo de arma (projéteis: PROJECTILE_K).
+static func weapon_knockback_k(weapon_type: String) -> float:
+	if pattern(weapon_type)["kind"] == Kind.PROJETIL:
+		return PROJECTILE_K
+	return float(KNOCKBACK_K.get(weapon_type, KNOCKBACK_K[""]))
+
 
 static func pattern(weapon_type: String) -> Dictionary:
 	return PATTERNS.get(weapon_type, PATTERNS[""])
