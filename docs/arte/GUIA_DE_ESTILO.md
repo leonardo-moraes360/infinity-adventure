@@ -1,5 +1,39 @@
 # Guia de estilo da arte
 
+## Pseudo pixel art detalhada (proposta de 2026-12-03, aguardando aprovação)
+
+Decisão do brief (`design/game-brief.md`, Look): **2.5D com pseudo pixel art detalhada**.
+A arte se lê como pixel art (pixel visível, contorno, rampas com degrau, textura feita de
+pixels), mas em alta resolução e rica em detalhe, sem a grade e a paleta fechadas da pixel
+art estrita. Cenário 3D (`CONTRATO_CENARIO_3D.md`), personagens em sprite (billboard) no
+corpo esguio de ~7,5 cabeças já aprovado. Esta seção vale para a arte nova; as tabelas
+abaixo dela descrevem a arte de 96 px e a v2, que continuam no jogo até serem trocadas.
+
+Teste em `docs/arte/pseudo_px/` (gerador `tools/art/pseudo_px.py teste`, passada à mão no
+Paprika em `pseudo_px.paprika.json`).
+
+| | Personagens (sprite) | Arte de 96 px (atual) |
+| --- | --- | --- |
+| Densidade | **128 px por unidade de mundo** (2×) | 64 px por unidade |
+| Frame / pivô | 128×224, pivô (64, 208) | 64×112, pivô (32, 104) |
+| Altura | homem ~172 px, cabeça ~23 px | ~86 px, cabeça ~11,5 px |
+| Tons por material | **11**, interpolados das rampas de `paleta.py` em gama 2,2, mais 1 degrau de brilho quente | 7 |
+| Paleta | aberta: matizes e hue-shift das rampas mestre; sem limite de cores por sprite (o teste usa ~110) | fechada |
+| Luz pintada | luz de forma fraca (35 %) do alto-esquerda; o volume forte vem do normal map | só oclusão |
+| Contorno | seletivo: lado da luz no tom mais escuro do material, lado da sombra e base no `#1a1420` misturado | 1 px uniforme `#1a1420` |
+| Textura | micro-textura de material (trama de tecido, fios de cabelo, veio de madeira, grão de couro) + dithering ordenado 2×2 só em tecido, cabelo e couro | textura do modelo |
+| Detalhe à mão | rosto (pálpebra, esclera, íris, brilho, nariz, boca), mechas, brilho de metal, costuras: camada `detalhes` no Paprika | nenhum |
+| Alfa | binário (0 ou 255) | binário |
+
+Regras que continuam: luz única do alto-esquerda; 8 direções desenhadas (sem espelho);
+normal map OpenGL no mesmo layout; íris no tom `EYE_SOURCE` (`#2a1e3a`) para a customização
+trocar a cor; pele e cabelo nas rampas remapeáveis; branco puro só em brilho pontual.
+
+O código não precisa mudar para a densidade nova: `sprite_sheet.gd` lê `pixelsPerUnit` do
+JSON e o tamanho do frame de `frameSize`. Pendências antes de trocar os assets: decidir se
+a luz pintada (35 %) fica com a luz do jogo ou se volta a zero, e se a passada à mão do
+rosto vale para as 8 direções (hoje só `s` parado tem).
+
 > **Atualização (96 px, 64 px por tile):** personagens em 64×96 e em camadas (corpo por
 > classe e sexo, arma, cabeça), lobo, animais, árvores, arbustos e tiles no dobro de pixels.
 > Gerador: `python3 tools/art/arte_96.py [personagens npcs lobo animais props tiles]`
