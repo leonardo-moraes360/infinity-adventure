@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/som.md
 > **Architecture Module**: `src/autoload/sfx.gd`, `assets/audio/sfx_manifest.json`, chamadas de `Sfx` nas entidades
 > **Status**: Ready — combate entra no **primeiro slice**
-> **Stories**: Not yet created — run `/create-stories som-golpe-e-manifesto-v2`
+> **Stories**: 3 (só o recorte do slice 1; resto do épico ainda sem stories)
 
 ## Overview
 
@@ -37,6 +37,16 @@
 ## GDD Requirements
 
 O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: []`). Até `/architecture-review` registrar TR-IDs, os requisitos deste épico são os critérios de **§8 Acceptance Criteria** de `design/gdd/som.md` dentro das seções listadas em Escopo. Números de balanceamento: ler sempre o GDD vigente (outra frente pode editá-lo); não copiar para as stories.
+
+## Stories
+
+Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Slice 1 — ordem de execução"). Blocked = ADR-0004 Proposto.
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Manifesto v2 — variação e anti-repetição | Logic | Ready | N/A — nenhum ADR cobre áudio |
+| 002 | Prioridade, barramentos e limite de vozes | Logic | Ready | N/A — nenhum ADR cobre áudio |
+| 003 | Acerto só na confirmação, por material; aviso e antecipação | Integration | Blocked | ADR-0004 |
 
 ## Definition of Done
 

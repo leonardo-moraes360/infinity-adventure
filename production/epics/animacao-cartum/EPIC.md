@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/personagens-e-animacao.md
 > **Architecture Module**: `src/client/sprite_sheet.gd`, `src/client/dir_anim.gd`, `src/shared/appearance.gd`, entidades (`player.gd`, `wolf.gd`, `animal.gd`, `villager.gd`, `pet.gd` — lado visual), `tools/art/manequim.py`, `pseudo_px.py`
 > **Status**: Ready — Camada A entra no **primeiro slice**
-> **Stories**: Not yet created — run `/create-stories animacao-cartum`
+> **Stories**: 3 (só o recorte do slice 1; resto do épico ainda sem stories)
 
 ## Overview
 
@@ -36,6 +36,16 @@
 ## GDD Requirements
 
 O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: []`). Até `/architecture-review` registrar TR-IDs, os requisitos deste épico são os critérios de **§8 Acceptance Criteria** de `design/gdd/personagens-e-animacao.md` dentro das seções listadas em Escopo. Números de balanceamento: ler sempre o GDD vigente (outra frente pode editá-lo); não copiar para as stories.
+
+## Stories
+
+Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Slice 1 — ordem de execução"). Blocked = ADR-0004 Proposto.
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | SpriteMotion base — respiração, passo, virada, morte | Visual/Feel | Ready | N/A — não depende do acerto (ADR-0001 referência) |
+| 002 | Preparo segurado até windup_until e golpe do atacante | Visual/Feel | Blocked | ADR-0004 |
+| 003 | Reação ao acerto — hit-stop, vibração, flash, recuo, câmera | Visual/Feel | Blocked | ADR-0004 |
 
 ## Definition of Done
 

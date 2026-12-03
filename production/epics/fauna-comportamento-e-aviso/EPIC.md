@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/bestiario-e-ecologia.md
 > **Architecture Module**: `src/shared/fauna.gd`, `src/shared/spawn_tables.gd`, `src/world/spawn_director.gd`, `src/entities/wolf.gd`, `src/entities/animal.gd`
 > **Status**: Ready (§3.3 bloqueado até ADR-P1)
-> **Stories**: Not yet created — run `/create-stories fauna-comportamento-e-aviso`
+> **Stories**: 1 (só o recorte do slice 1; resto do épico ainda sem stories)
 
 ## Overview
 
@@ -37,6 +37,14 @@
 ## GDD Requirements
 
 O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: []`). Até `/architecture-review` registrar TR-IDs, os requisitos deste épico são os critérios de **§8 Acceptance Criteria** de `design/gdd/bestiario-e-ecologia.md` dentro das seções listadas em Escopo. Números de balanceamento: ler sempre o GDD vigente (outra frente pode editá-lo); não copiar para as stories.
+
+## Stories
+
+Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Slice 1 — ordem de execução"). Blocked = ADR-0004 Proposto.
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Preparo publicado (windup_until) do lobo e dos animais | Logic | Blocked | ADR-0004, ADR-0003 |
 
 ## Definition of Done
 
