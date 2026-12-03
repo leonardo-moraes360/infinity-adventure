@@ -11,16 +11,11 @@ signal inventory_changed
 ## Visual em camadas (corpo da classe por sexo, arma, cabeça), compostas no cliente.
 const LAYER_DIR: String = "res://assets/art/personagens/"
 const SHEET: String = LAYER_DIR + "corpo/vagante_m.png"
-## Visual padrão de cada classe: [cabeça m, cabeça f, arma]. Equipamento futuro troca estes ids.
-const CLASS_LOOK: Dictionary = {
-	GameClasses.Id.VAGANTE: ["cabelo_curto", "cabelo_longo", "porrete"],
-	GameClasses.Id.GUERREIRO: ["elmo", "elmo", "espada_escudo"],
-	GameClasses.Id.MAGO: ["chapeu_mago", "chapeu_mago", "cajado"],
-	GameClasses.Id.ARQUEIRO: ["capuz_verde", "capuz_verde", "arco"],
-	GameClasses.Id.CURADOR: ["cabelo_curto", "cabelo_longo", "cajado_folha"],
-	GameClasses.Id.INVOCADOR: ["capuz_roxo", "capuz_roxo", "livro"],
-}
+## Cabeça sem nada equipado: cabelo por sexo (a customização, D18, vai escolher o estilo).
+const DEFAULT_HAIR: Dictionary = {"m": "cabelo_curto", "f": "cabelo_longo"}
 const RESPAWN_TIME: float = 3.0
+## Quanto cada ponto de defesa tira do dano recebido.
+const DEFENSE_FACTOR: float = 0.5
 ## Intervalo entre passos (som) enquanto anda.
 const STEP_INTERVAL: float = 0.34
 ## Som de ataque por classe (assets/audio/README.md).
@@ -48,6 +43,9 @@ const LEGACY_ANIMS: Dictionary = {
 var peer_id: int = 1
 var stats: CharacterStats  ## só existe no servidor
 var inventory: Inventory  ## só existe no servidor
+var equipment: Inventory  ## só existe no servidor; slots = Items.Slot
+## Cliente (só o dono): o equipamento, no mesmo formato de inventory_view.
+var equipment_view: Array = []
 ## Cliente (só o dono): o que o servidor mandou do inventário. Por slot, [def, qty] ou null.
 var inventory_view: Array = []
 ## Cliente (só o dono): peso carregado e máximo, em kg.
@@ -75,6 +73,7 @@ func _ready() -> void:
 		stats = CharacterStats.new()
 		stats.leveled_up.connect(_on_leveled_up)
 		inventory = Inventory.new()
+		equipment = Inventory.new(Items.Slot.size())
 		_publish_state()
 	elif is_local():
 		rpc_request_inventory.rpc_id(1)
@@ -140,6 +139,18 @@ func rpc_use_item(slot: int) -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
+func rpc_equip(inv_slot: int) -> void:
+	if _from_owner():
+		server_equip(inv_slot)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_unequip(equip_slot: int, to_slot: int) -> void:
+	if _from_owner():
+		server_unequip(equip_slot, to_slot)
+
+
+@rpc("any_peer", "call_local", "reliable")
 func rpc_pick_up() -> void:
 	if _from_owner():
 		server_pick_up()
@@ -166,8 +177,9 @@ func rpc_notify(text: String) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func rpc_inventory(view: Array, weight: float, max_weight: float) -> void:
+func rpc_inventory(view: Array, equip_view: Array, weight: float, max_weight: float) -> void:
 	inventory_view = view
+	equipment_view = equip_view
 	carry = Vector2(weight, max_weight)
 	inventory_changed.emit()
 
@@ -245,6 +257,9 @@ func _face(dir: Vector3) -> void:
 
 func _publish_state() -> void:
 	var d: Dictionary = stats.to_dict()
+	d.merge(_look)
+	d["attack"] = attack_power()
+	d["defense"] = defense()
 	if d != state:
 		state = d
 		state_changed.emit()
@@ -268,7 +283,8 @@ func server_attack() -> String:
 	attack_seq += 1
 	if def.has("heal_on_attack"):
 		stats.heal(def["heal_on_attack"])
-	var killed: bool = target.server_take_damage(GameClasses.attack(stats.class_id, stats.level), self)
+	var killed: bool = target.server_take_damage(attack_power(), self)
+	wear(Items.Slot.ARMA, 1)
 	if killed:
 		server_on_kill(target)
 	_publish_state()
@@ -282,6 +298,9 @@ func server_on_kill(target: Node3D) -> void:
 	if randf() < float(target.potion_drop_chance):
 		loot.append([Items.potion_def(Items.POTIONS.keys().pick_random()), 1])
 	var species: String = "lobo" if target is Wolf else str(target.get("species"))
+	var rare: Dictionary = {}
+	if randf() < float(Items.RARE_GEAR_CHANCE.get(species, 0.0)):
+		rare = Items.roll_rare_gear()
 	for drop: Array in Items.DROPS.get(species, []):
 		if randf() < float(drop[2]):
 			loot.append([drop[0], int(drop[1])])
@@ -291,7 +310,10 @@ func server_on_kill(target: Node3D) -> void:
 		world.drop_item(Items.new_instance(pair[0], pair[1]), target.position, PackedInt32Array([peer_id]))
 		notify("%s deixou cair: %s%s." % [target.display_name(), Items.display_name(pair[0]),
 			" ×%d" % pair[1] if pair[1] > 1 else ""])
-	if not loot.is_empty():
+	if not rare.is_empty():
+		world.drop_item(rare, target.position, PackedInt32Array([peer_id]))
+		notify("%s deixou cair algo raro: %s!" % [target.display_name(), Items.instance_name(rare["def"], rare["data"])])
+	if not loot.is_empty() or not rare.is_empty():
 		cue(&"item_drop")
 	_publish_state()
 
@@ -301,7 +323,142 @@ func server_on_kill(target: Node3D) -> void:
 func load_ratio() -> float:
 	if inventory == null or stats == null:
 		return 0.0
-	return inventory.weight() / Inventory.max_weight(stats.level)
+	return (inventory.weight() + equipment.weight()) / Inventory.max_weight(stats.level)
+
+
+# --- Equipamento (servidor) ---------------------------------------------------
+
+## Camadas visuais vindas do equipamento: replicadas a todos em `state`.
+var _look: Dictionary = {"arma": "", "cabeca": ""}
+
+
+func refresh_look() -> void:
+	var weapon: Variant = equipment.slots[Items.Slot.ARMA]
+	var head: Variant = equipment.slots[Items.Slot.CABECA]
+	_look = {
+		"arma": Items.gear(weapon["def"]).get("weapon", "") if weapon else "",
+		"cabeca": Items.gear(head["def"]).get("look", "") if head else "",
+	}
+	_publish_state()
+
+
+func attack_power() -> int:
+	var base: int = GameClasses.attack(stats.class_id, stats.level)
+	return base + (Items.stat(equipment.slots[Items.Slot.ARMA], "attack") if equipment else 0)
+
+
+func defense() -> int:
+	var total: int = 0
+	if equipment:
+		for it: Variant in equipment.slots:
+			total += Items.stat(it, "defense")
+	return total
+
+
+## Motivo para não poder equipar `def`, ou "".
+func equip_block_reason(def: String) -> String:
+	if not Items.is_gear(def):
+		return "Isso não se equipa."
+	var weapon: String = Items.gear(def).get("weapon", "")
+	if weapon != "" and not GameClasses.can_use_weapon(stats.class_id, weapon):
+		return "%s não usa %s." % [GameClasses.display_name(stats.class_id), Items.display_name(def).to_lower()]
+	return ""
+
+
+## Equipa o item do slot do inventário; o que estava equipado volta para esse slot.
+func server_equip(inv_slot: int) -> String:
+	if not inventory.is_valid_slot(inv_slot) or inventory.slots[inv_slot] == null:
+		return "vazio"
+	var it: Dictionary = inventory.slots[inv_slot]
+	var reason: String = equip_block_reason(it["def"])
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		send_inventory()
+		return reason
+	var eq: int = int(Items.gear(it["def"])["slot"])
+	var inv_snap: Array = inventory.snapshot()
+	var eq_snap: Array = equipment.snapshot()
+	inventory.slots[inv_slot] = equipment.slots[eq]
+	equipment.slots[eq] = it
+	if not Session.commit_items(self, PackedInt32Array([inv_slot]), PackedInt32Array([eq]), inv_snap, eq_snap):
+		send_inventory()
+		return "erro"
+	cue(&"ui_clique")
+	refresh_look()
+	send_inventory()
+	return ""
+
+
+## Tira o equipamento para `to_slot` do inventário (ou o primeiro vazio, se -1).
+## Se `to_slot` tiver um equipamento do mesmo tipo de slot, troca.
+func server_unequip(equip_slot: int, to_slot: int = -1) -> String:
+	if not equipment.is_valid_slot(equip_slot) or equipment.slots[equip_slot] == null:
+		return "vazio"
+	if to_slot < 0:
+		to_slot = inventory.first_empty()
+	if to_slot < 0 or not inventory.is_valid_slot(to_slot):
+		notify("Inventário cheio.")
+		cue(&"ui_erro")
+		return "cheio"
+	var target: Variant = inventory.slots[to_slot]
+	if target != null:
+		return server_equip(to_slot) if Items.is_gear(target["def"]) \
+			and int(Items.gear(target["def"])["slot"]) == equip_slot else "ocupado"
+	var inv_snap: Array = inventory.snapshot()
+	var eq_snap: Array = equipment.snapshot()
+	inventory.slots[to_slot] = equipment.slots[equip_slot]
+	equipment.slots[equip_slot] = null
+	if not Session.commit_items(self, PackedInt32Array([to_slot]), PackedInt32Array([equip_slot]), inv_snap, eq_snap):
+		send_inventory()
+		return "erro"
+	refresh_look()
+	send_inventory()
+	return ""
+
+
+## Gasta durabilidade do equipamento do slot (D16). Ao chegar a zero, avisa: o item
+## continua equipado, mas sem atributos até ser consertado.
+func wear(eq: int, amount: int) -> void:
+	var it: Variant = equipment.slots[eq] if equipment else null
+	if it == null or amount <= 0:
+		return
+	var dur: int = int(it["data"].get("dur", 0))
+	if dur <= 0:
+		return
+	var snap: Array = equipment.snapshot()
+	it["data"]["dur"] = maxi(0, dur - amount)
+	if not Session.commit_items(self, PackedInt32Array(), PackedInt32Array([eq]), [], snap):
+		return
+	if int(it["data"]["dur"]) == 0:
+		notify("%s quebrou! Fica sem atributos até ser consertado." % Items.display_name(it["def"]))
+		cue(&"ui_erro")
+		_publish_state()
+		send_inventory()
+
+
+## Troca o kit ao evoluir de classe: equipa a arma (e a cabeça) da classe nova; o que
+## sai vai para o inventário, ou para o chão se não couber.
+func server_give_class_kit() -> void:
+	for def: String in Items.CLASS_KIT.get(stats.class_id, []):
+		if def.is_empty():
+			continue
+		var eq: int = int(Items.gear(def)["slot"])
+		var old: Variant = equipment.slots[eq]
+		var inv_snap: Array = inventory.snapshot()
+		var eq_snap: Array = equipment.snapshot()
+		var inv_changed := PackedInt32Array()
+		if old != null:
+			var free: int = inventory.first_empty()
+			if free >= 0:
+				inventory.slots[free] = old
+				inv_changed.append(free)
+			else:
+				World.find(self).drop_item(old, position)
+		equipment.slots[eq] = Items.new_gear(def)
+		Session.commit_items(self, inv_changed, PackedInt32Array([eq]), inv_snap, eq_snap)
+	refresh_look()
+	send_inventory()
 
 
 ## Põe o item no inventário, grava e avisa o dono. Retorna quantos entraram.
@@ -364,10 +521,12 @@ func server_pick_up() -> String:
 	return ""
 
 
-## Usa o item do slot (por enquanto, só poções).
+## Usa o item do slot: poção bebe, equipamento equipa.
 func server_use_item(slot: int) -> String:
 	if not inventory.is_valid_slot(slot) or inventory.slots[slot] == null:
 		return "vazio"
+	if Items.is_gear(inventory.slots[slot]["def"]):
+		return server_equip(slot)
 	var kind: int = Items.potion_kind(inventory.slots[slot]["def"])
 	if kind < 0:
 		notify("Esse item não se usa assim.")
@@ -396,10 +555,11 @@ func send_inventory() -> void:
 		return
 	var w: float = snappedf(inventory.weight(), 0.01)
 	var wmax: float = Inventory.max_weight(stats.level)
+	w = snappedf(w + equipment.weight(), 0.01)
 	if peer_id == multiplayer.get_unique_id():
-		rpc_inventory(inventory.to_view(), w, wmax)
+		rpc_inventory(inventory.to_view(), equipment.to_view(), w, wmax)
 	elif multiplayer.get_peers().has(peer_id):
-		rpc_inventory.rpc_id(peer_id, inventory.to_view(), w, wmax)
+		rpc_inventory.rpc_id(peer_id, inventory.to_view(), equipment.to_view(), w, wmax)
 
 
 func server_grant_xp(amount: int) -> void:
@@ -451,44 +611,59 @@ func server_evolve(target_class: int) -> String:
 		cue(&"ui_erro")
 	else:
 		notify("Você agora é %s!" % GameClasses.display_name(target_class))
+		server_give_class_kit()
 	_publish_state()
 	return reason
+
+
+## Dano depois da defesa: cada ponto de defesa tira meio ponto, mínimo 1.
+static func mitigate(amount: float, def_points: int) -> float:
+	return maxf(1.0, amount - def_points * DEFENSE_FACTOR)
 
 
 func server_take_damage(amount: float) -> void:
 	if stats.is_dead():
 		return
-	stats.take_damage(amount)
+	stats.take_damage(mitigate(amount, defense()))
+	wear(Items.Slot.CABECA, 1)
+	wear(Items.Slot.CORPO, 1)
 	if stats.is_dead():
 		_respawn_left = RESPAWN_TIME
-		notify("Você caiu! Voltando à vila...")
+		for eq: int in Items.Slot.values():  # D16: morrer desgasta o equipamento
+			var it: Variant = equipment.slots[eq]
+			if it != null:
+				wear(eq, ceili(Items.max_durability(it["def"]) * Items.DEATH_WEAR))
+		notify("Você caiu! Voltando à vila... (equipamento desgastado)")
 	_publish_state()
 
 
 # --- Visual (cliente) ---------------------------------------------------------
 
-## Camadas do visual: corpo, arma e cabeça (nessa ordem de empilhamento).
-static func layers_for(id: int, sex: String = "m") -> Array:
+## Camadas do visual: corpo, arma e cabeça (nessa ordem de empilhamento). `weapon` é o
+## tipo de arma equipada ("" = sem arma) e `head` a camada da cabeça ("" = cabelo).
+static func layers_for(id: int, sex: String = "m", weapon: String = "", head: String = "") -> Array:
 	var cls: String = String(GameClasses.Id.keys()[id]).to_lower()
-	var look: Array = CLASS_LOOK.get(id, CLASS_LOOK[GameClasses.Id.VAGANTE])
-	return [
-		LAYER_DIR + "corpo/%s_%s.png" % [cls, sex],
-		LAYER_DIR + "arma/%s_%s.png" % [look[2], sex],
-		LAYER_DIR + "cabeca/%s_%s.png" % [look[0] if sex == "m" else look[1], sex],
-	]
+	var out: Array = [LAYER_DIR + "corpo/%s_%s.png" % [cls, sex]]
+	if weapon != "":
+		out.append(LAYER_DIR + "arma/%s_%s.png" % [weapon, sex])
+	out.append(LAYER_DIR + "cabeca/%s_%s.png" % [head if head != "" else DEFAULT_HAIR.get(sex, "cabelo_curto"), sex])
+	return out
 
 
 var _sprite_look: String = ""
 
 
-## Recompõe as camadas quando a classe (ou o sexo) muda.
+## Recompõe as camadas quando a classe, o sexo ou o equipamento visível muda.
 func _apply_class_sprite() -> void:
 	var sex: String = str(state.get("sexo", "m"))
-	var look: String = "%d_%s" % [class_id(), sex]
+	var weapon: String = str(state.get("arma", ""))
+	var head: String = str(state.get("cabeca", ""))
+	var look: String = "%d_%s_%s_%s" % [class_id(), sex, weapon, head]
 	if look == _sprite_look:
 		return
 	_sprite_look = look
-	var paths: Array = layers_for(class_id(), sex)
+	var paths: Array = layers_for(class_id(), sex, weapon, head)
+	paths = paths.filter(func(p: String) -> bool: return p == paths[0] or SpriteSheet.exists(p))
 	if not SpriteSheet.exists(paths[0]):
 		paths[0] = SHEET
 	SpriteSheet.apply_layers(_sprite, paths)

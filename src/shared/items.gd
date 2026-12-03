@@ -6,10 +6,50 @@ extends RefCounted
 ## servidor (id da linha no banco, 0 enquanto não gravado), `def` é a chave em DEFS,
 ## `data` guarda o que for rolado por instância (durabilidade, bônus, artesão...).
 
-enum Kind { CONSUMIVEL, MATERIAL }
+enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO }
+
+## Slots de equipamento (índices no contêiner "equip").
+enum Slot { ARMA, CABECA, CORPO }
+const SLOT_NAMES: Array[String] = ["Arma", "Cabeça", "Corpo"]
+
+## Durabilidade máxima por slot (D16). Arma gasta 1 por golpe que acerta; cabeça e corpo,
+## 1 por golpe recebido; morrer tira DEATH_WEAR da máxima de tudo que está equipado.
+const MAX_DURABILITY: Dictionary = {Slot.ARMA: 200, Slot.CABECA: 150, Slot.CORPO: 150}
+const DEATH_WEAR: float = 0.1
+
+## Equipamento: id -> {name, slot, tier, weapon (tipo, só armas), look (camada visual),
+## attack, defense, weight}. Vira entrada em DEFS (kind EQUIPAMENTO, pilha 1).
+## Tipos de arma = camada personagens/arma/<tipo>_<m|f>.png; cabeça = cabeca/<look>_<m|f>.png.
+const GEAR: Dictionary = {
+	"porrete": {"name": "Porrete", "slot": Slot.ARMA, "tier": 1, "weapon": "porrete", "attack": 2, "weight": 2.0},
+	"porrete_cravejado": {"name": "Porrete cravejado", "slot": Slot.ARMA, "tier": 2, "weapon": "porrete", "attack": 5, "weight": 2.5},
+	"espada_ferro": {"name": "Espada e escudo de ferro", "slot": Slot.ARMA, "tier": 1, "weapon": "espada_escudo", "attack": 4, "defense": 2, "weight": 5.0},
+	"espada_aco": {"name": "Espada e escudo de aço", "slot": Slot.ARMA, "tier": 2, "weapon": "espada_escudo", "attack": 8, "defense": 3, "weight": 5.5},
+	"cajado_carvalho": {"name": "Cajado de carvalho", "slot": Slot.ARMA, "tier": 1, "weapon": "cajado", "attack": 4, "weight": 2.0},
+	"cajado_teixo": {"name": "Cajado de teixo", "slot": Slot.ARMA, "tier": 2, "weapon": "cajado", "attack": 8, "weight": 2.0},
+	"arco_curto": {"name": "Arco curto", "slot": Slot.ARMA, "tier": 1, "weapon": "arco", "attack": 3, "weight": 1.5},
+	"arco_longo": {"name": "Arco longo", "slot": Slot.ARMA, "tier": 2, "weapon": "arco", "attack": 6, "weight": 2.0},
+	"cajado_folha": {"name": "Cajado de folha", "slot": Slot.ARMA, "tier": 1, "weapon": "cajado_folha", "attack": 2, "weight": 2.0},
+	"cajado_folha_antigo": {"name": "Cajado de folha antiga", "slot": Slot.ARMA, "tier": 2, "weapon": "cajado_folha", "attack": 5, "weight": 2.0},
+	"grimorio": {"name": "Grimório simples", "slot": Slot.ARMA, "tier": 1, "weapon": "livro", "attack": 3, "weight": 1.5},
+	"grimorio_antigo": {"name": "Grimório antigo", "slot": Slot.ARMA, "tier": 2, "weapon": "livro", "attack": 7, "weight": 1.5},
+	"elmo_ferro": {"name": "Elmo de ferro", "slot": Slot.CABECA, "tier": 1, "look": "elmo", "defense": 3, "weight": 3.0},
+	"chapeu_mago": {"name": "Chapéu de mago", "slot": Slot.CABECA, "tier": 1, "look": "chapeu_mago", "defense": 1, "weight": 0.5},
+	"capuz_cacador": {"name": "Capuz de caçador", "slot": Slot.CABECA, "tier": 1, "look": "capuz_verde", "defense": 1, "weight": 0.5},
+	"capuz_sombrio": {"name": "Capuz sombrio", "slot": Slot.CABECA, "tier": 1, "look": "capuz_roxo", "defense": 1, "weight": 0.5},
+	"gibao_couro": {"name": "Gibão de couro", "slot": Slot.CORPO, "tier": 1, "defense": 2, "weight": 4.0},
+	"cota_malha": {"name": "Cota de malha", "slot": Slot.CORPO, "tier": 2, "defense": 5, "weight": 9.0},
+}
+
+## Chance de um abate soltar um equipamento aleatório de tier 1 com bônus rolado (D16).
+const RARE_GEAR_CHANCE: Dictionary = {"lobo": 0.04, "javali": 0.05, "urso": 0.15}
+## Bônus rolados: atributo -> [mínimo, máximo].
+const BONUS_ROLLS: Dictionary = {"attack": [1, 3], "defense": [1, 2]}
 
 ## id -> {name, kind, weight (kg), stack (máximo por slot), icon (opcional)}
-const DEFS: Dictionary = {
+static var DEFS: Dictionary = _build_defs()
+
+const BASE_DEFS: Dictionary = {
 	"pocao_vida": {"name": "Poção de vida", "kind": Kind.CONSUMIVEL, "weight": 0.3, "stack": 20,
 		"icon": "res://assets/art/itens/pocao_vida.png"},
 	"pocao_mana": {"name": "Poção de mana", "kind": Kind.CONSUMIVEL, "weight": 0.3, "stack": 20,
@@ -28,8 +68,16 @@ const DEFS: Dictionary = {
 		"icon": "res://assets/art/itens/pena.png"},
 }
 
-## O que cada criatura pode soltar: [item, quantidade, chance]. Por enquanto vai direto
-## para o inventário de quem matou; o drop no chão com reserva (D3) vem no próximo sistema.
+static func _build_defs() -> Dictionary:
+	var out: Dictionary = BASE_DEFS.duplicate(true)
+	for id: String in GEAR:
+		var g: Dictionary = GEAR[id]
+		out[id] = {"name": g["name"], "kind": Kind.EQUIPAMENTO, "weight": g["weight"], "stack": 1,
+			"icon": "res://assets/art/itens/%s.png" % id}
+	return out
+
+
+## O que cada criatura pode soltar: [item, quantidade, chance]. Cai no chão (D3).
 const DROPS: Dictionary = {
 	"lobo": [["pele_lobo", 1, 0.7], ["carne", 1, 0.5]],
 	"coelho": [["carne", 1, 0.6]],
@@ -104,3 +152,70 @@ static func starting_items() -> Array:
 	for kind: int in POTIONS:
 		out.append([potion_def(kind), STARTING_POTIONS])
 	return out
+
+
+# --- Equipamento --------------------------------------------------------------
+
+
+static func is_gear(def: String) -> bool:
+	return GEAR.has(def)
+
+
+static func gear(def: String) -> Dictionary:
+	return GEAR.get(def, {})
+
+
+## Instância nova de equipamento com durabilidade cheia e, opcionalmente, bônus.
+static func new_gear(def: String, bonus: Dictionary = {}) -> Dictionary:
+	var data: Dictionary = {"dur": max_durability(def)}
+	if not bonus.is_empty():
+		data["bonus"] = bonus.duplicate()
+	return new_instance(def, 1, data)
+
+
+static func max_durability(def: String) -> int:
+	return int(MAX_DURABILITY.get(int(gear(def).get("slot", Slot.ARMA)), 100))
+
+
+## Atributo efetivo (attack/defense) de uma instância: base + bônus, ou 0 se quebrada (D16).
+static func stat(instance: Variant, attr: String) -> int:
+	if instance == null or not is_gear(instance["def"]):
+		return 0
+	var data: Dictionary = instance.get("data", {})
+	if int(data.get("dur", 1)) <= 0:
+		return 0
+	return int(gear(instance["def"]).get(attr, 0)) + int(data.get("bonus", {}).get(attr, 0))
+
+
+## Nome com bônus, ex.: "Arco curto +2".
+static func instance_name(def: String, data: Dictionary) -> String:
+	var total: int = 0
+	for v: Variant in data.get("bonus", {}).values():
+		total += int(v)
+	return display_name(def) + (" +%d" % total if total > 0 else "")
+
+
+## Equipamento aleatório de tier 1 com um bônus rolado.
+static func roll_rare_gear(rng: RandomNumberGenerator = null) -> Dictionary:
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var pool: Array = []
+	for id: String in GEAR:
+		if int(GEAR[id]["tier"]) == 1:
+			pool.append(id)
+	var def: String = pool[rng.randi_range(0, pool.size() - 1)]
+	var attr: String = "attack" if int(gear(def)["slot"]) == Slot.ARMA else "defense"
+	var r: Array = BONUS_ROLLS[attr]
+	return new_gear(def, {attr: rng.randi_range(r[0], r[1])})
+
+
+## Kit de uma classe: [arma, cabeça ou ""] (D15).
+const CLASS_KIT: Dictionary = {
+	GameClasses.Id.VAGANTE: ["porrete", ""],
+	GameClasses.Id.GUERREIRO: ["espada_ferro", "elmo_ferro"],
+	GameClasses.Id.MAGO: ["cajado_carvalho", "chapeu_mago"],
+	GameClasses.Id.ARQUEIRO: ["arco_curto", "capuz_cacador"],
+	GameClasses.Id.CURADOR: ["cajado_folha", ""],
+	GameClasses.Id.INVOCADOR: ["grimorio", "capuz_sombrio"],
+}

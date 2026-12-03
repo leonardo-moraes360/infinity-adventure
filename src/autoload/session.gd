@@ -131,6 +131,8 @@ func attach(player: Player) -> void:
 		player.position = saved_pos
 	if player.inventory:
 		player.inventory.load_rows(_sessions[player.peer_id].get("items", []))
+		player.equipment.load_rows(_sessions[player.peer_id].get("equip", []))
+		player.refresh_look()
 		if player.is_local():  # remoto pede quando o nó chega (rpc_request_inventory)
 			player.send_inventory()
 	var peer: int = player.peer_id
@@ -140,19 +142,36 @@ func attach(player: Player) -> void:
 ## Grava os slots `changed` do inventário do jogador numa transação. Se falhar, volta
 ## o inventário para `snap` (tirado antes da operação) e retorna false.
 func commit_inventory(player: Player, changed: PackedInt32Array, snap: Array) -> bool:
-	if changed.is_empty():
+	return commit_items(player, changed, PackedInt32Array(), snap, [])
+
+
+## Como commit_inventory, mas grava inventário e equipamento na mesma transação
+## (equipar, desequipar, desgaste). Os snapshots são de antes da operação.
+func commit_items(player: Player, inv_changed: PackedInt32Array, equip_changed: PackedInt32Array,
+		inv_snap: Array, equip_snap: Array) -> bool:
+	if inv_changed.is_empty() and equip_changed.is_empty():
 		return true
 	if not store or not _sessions.has(player.peer_id):
 		return true  # sem banco (não deveria acontecer no jogo): fica só na memória
-	var changes: Dictionary = {}
-	for slot: int in changed:
-		changes[slot] = player.inventory.slots[slot]
+	var inv_changes: Dictionary = {}
+	for slot: int in inv_changed:
+		inv_changes[slot] = player.inventory.slots[slot]
+	var eq_changes: Dictionary = {}
+	for slot: int in equip_changed:
+		eq_changes[slot] = player.equipment.slots[slot]
 	var char_id: int = int(_sessions[player.peer_id]["character_id"])
 	var ok: bool = store.transaction(func() -> bool:
-		return store.write_slots(char_id, Store.INVENTORY, changes))
+		# Um item que troca de contêiner precisa sair do antigo antes de entrar no novo:
+		# write_slots apaga por slot, e o UPDATE muda o contêiner pelo uid.
+		var moving: PackedInt64Array = _uids(inv_changes) + _uids(eq_changes)
+		return store.write_slots(char_id, Store.INVENTORY, inv_changes, moving) \
+			and store.write_slots(char_id, Store.EQUIPMENT, eq_changes, moving))
 	if not ok:
-		player.inventory.restore(snap)
-		push_error("[session] inventário de %s não gravado; operação desfeita" % account_name(player.peer_id))
+		if not inv_changed.is_empty():
+			player.inventory.restore(inv_snap)
+		if not equip_changed.is_empty():
+			player.equipment.restore(equip_snap)
+		push_error("[session] itens de %s não gravados; operação desfeita" % account_name(player.peer_id))
 	return ok
 
 
@@ -310,7 +329,8 @@ func _complete_login(peer: int, job: Dictionary) -> void:
 				return false
 			created[0] = id
 			var char_id: int = store.create_character(id, name, _new_character_data())
-			return char_id >= 0 and store.write_slots(char_id, Store.INVENTORY, _starting_slots()))
+			return char_id >= 0 and store.write_slots(char_id, Store.INVENTORY, _starting_slots()) \
+				and store.write_slots(char_id, Store.EQUIPMENT, _starting_equipment()))
 		if not ok:
 			_retry_or_reply(peer, "Esse nome já está em uso.")
 			return
@@ -332,7 +352,8 @@ func _finish_login(peer: int, account_id: int, name: String) -> void:
 		var data: Dictionary = _new_character_data()
 		store.transaction(func() -> bool:
 			var char_id: int = store.create_character(account_id, name, data)
-			return char_id >= 0 and store.write_slots(char_id, Store.INVENTORY, _starting_slots()))
+			return char_id >= 0 and store.write_slots(char_id, Store.INVENTORY, _starting_slots()) \
+				and store.write_slots(char_id, Store.EQUIPMENT, _starting_equipment()))
 		character = store.load_character(account_id)
 	if character.is_empty():
 		_reply(peer, false, "Erro ao carregar o personagem.")
@@ -341,6 +362,7 @@ func _finish_login(peer: int, account_id: int, name: String) -> void:
 		"account_id": account_id, "account": name,
 		"character_id": int(character["id"]), "character": character,
 		"items": store.load_items(int(character["id"])),
+		"equip": store.load_items(int(character["id"]), Store.EQUIPMENT),
 	}
 	_unauthed.erase(peer)
 	_attempts.erase(peer)
@@ -396,6 +418,23 @@ static func _starting_slots() -> Dictionary:
 	for i: int in inv.size():
 		if inv.slots[i] != null:
 			out[i] = inv.slots[i]
+	return out
+
+
+static func _uids(changes: Dictionary) -> PackedInt64Array:
+	var out: PackedInt64Array = []
+	for it: Variant in changes.values():
+		if it != null and int(it["uid"]) > 0:
+			out.append(int(it["uid"]))
+	return out
+
+
+## Equipamento inicial (kit do Vagante): {slot: instância}.
+static func _starting_equipment() -> Dictionary:
+	var out: Dictionary = {}
+	for def: String in Items.CLASS_KIT[GameClasses.Id.VAGANTE]:
+		if not def.is_empty():
+			out[int(Items.gear(def)["slot"])] = Items.new_gear(def)
 	return out
 
 

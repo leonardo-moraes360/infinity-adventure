@@ -157,6 +157,11 @@ descartadas e as implicações para o servidor autoritativo.
   cajado ou orbe; Curador com cajado ou livro; Invocador com livro ou orbe.
 - Implicação: a camada visual de arma é por tipo de arma (não por classe); o servidor recusa
   equipar tipo não permitido.
+- Implementação (a balancear): só os tipos que já têm camada de arte. Vagante: porrete;
+  Guerreiro: espada e escudo, porrete; Mago: cajado; Arqueiro: arco; Curador: cajado de folha,
+  cajado; Invocador: livro. Machado, lança, besta, adagas e orbe entram com a arte. O alcance e
+  o padrão do golpe continuam por classe até a mira livre (D7). Ao evoluir, o personagem
+  recebe o kit da classe (arma e, quando há, cabeça) e o que sai vai para o inventário.
 
 ### D16. Atributos por tier, bônus aleatórios e durabilidade (aprovado em 2026-12-02)
 
@@ -165,6 +170,11 @@ descartadas e as implicações para o servidor autoritativo.
 - Durabilidade cai com uso e morte; conserto pago no ferreiro (NPC ou jogador forjador). Item
   com durabilidade zero não quebra, mas perde os atributos até ser consertado.
 - Implicação econômica: o conserto é um sumidouro de ouro. Todas as rolagens no servidor.
+- Implementação (a balancear): slots arma, cabeça e corpo; tiers 1 e 2. Durabilidade máxima
+  200 na arma (−1 por golpe que acerta) e 150 na cabeça e no corpo (−1 por golpe recebido);
+  morrer tira 10% da máxima de tudo. Cada ponto de defesa tira 0,5 do dano (mínimo 1). Lobo
+  4%, javali 5% e urso 15% de soltar um equipamento de tier 1 com bônus (+1 a +3 de ataque
+  ou +1 a +2 de defesa). O conserto chega junto com o ouro (próximo sistema).
 
 ### D17. Pets: combate e utilidade, obtidos por doma (aprovado em 2026-12-02)
 

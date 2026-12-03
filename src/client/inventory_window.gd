@@ -1,14 +1,19 @@
 class_name InventoryWindow
 extends PanelContainer
-## Janela do inventário (tecla I): grade de slots, peso e lixeira.
+## Janela do inventário (tecla I): equipamento, grade de slots, peso e lixeira.
 ##
 ## Só desenha e pede ações ao servidor (sinais); o estado real chega por update().
-## Arrastar move a pilha (Shift + arrastar leva metade), clique direito usa,
-## soltar na área de baixo larga no chão.
+## Arrastar move a pilha (Shift + arrastar leva metade), clique direito usa (equipa)
+## ou desequipa, soltar na área de baixo larga no chão.
 
 signal move_requested(from: int, to: int, qty: int)
 signal use_requested(slot: int)
 signal discard_requested(slot: int)
+signal equip_requested(inv_slot: int)
+signal unequip_requested(equip_slot: int, to_slot: int)
+
+const INV: StringName = &"inv"
+const EQUIP: StringName = &"equip"
 
 const COLUMNS: int = 6
 const SLOT_SIZE: Vector2 = Vector2(52, 52)
@@ -20,7 +25,10 @@ var _grid: GridContainer
 var _weight_bar: ProgressBar
 var _weight_label: Label
 var _slots: Array[SlotView] = []
+var _equip_slots: Array[SlotView] = []
 var _view: Array = []
+var _equip_view: Array = []
+var _stats_label: Label
 
 
 func _ready() -> void:
@@ -60,6 +68,29 @@ func _ready() -> void:
 	weight_box.add_child(_weight_label)
 	box.add_child(weight_box)
 
+	var equip_row := HBoxContainer.new()
+	equip_row.add_theme_constant_override(&"separation", 10)
+	box.add_child(equip_row)
+	for eq: int in Items.Slot.values():
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override(&"separation", 2)
+		var caption := Label.new()
+		caption.text = Items.SLOT_NAMES[eq]
+		caption.add_theme_font_size_override(&"font_size", 11)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(caption)
+		var slot := SlotView.new()
+		slot.index = eq
+		slot.container = EQUIP
+		slot.window = self
+		col.add_child(slot)
+		equip_row.add_child(col)
+		_equip_slots.append(slot)
+	_stats_label = Label.new()
+	_stats_label.add_theme_font_size_override(&"font_size", 12)
+	_stats_label.size_flags_vertical = Control.SIZE_SHRINK_END
+	equip_row.add_child(_stats_label)
+
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override(&"h_separation", 4)
@@ -86,11 +117,16 @@ func toggle() -> void:
 	visible = not visible
 
 
-## view = Inventory.to_view(); carry = (peso, máximo) em kg.
-func update(view: Array, carry: Vector2) -> void:
+## view/equip_view = Inventory.to_view(); carry = (peso, máximo) em kg;
+## attack/defense = totais do personagem (state).
+func update(view: Array, carry: Vector2, equip_view: Array = [], attack: int = 0, defense: int = 0) -> void:
 	_view = view
+	_equip_view = equip_view
 	for i: int in _slots.size():
 		_slots[i].show_item(view[i] if i < view.size() else null)
+	for i: int in _equip_slots.size():
+		_equip_slots[i].show_item(equip_view[i] if i < equip_view.size() else null)
+	set_stats(attack, defense)
 	var ratio: float = carry.x / maxf(0.001, carry.y)
 	_weight_bar.max_value = Inventory.LOAD_STUCK
 	_weight_bar.value = minf(ratio, Inventory.LOAD_STUCK)
@@ -110,17 +146,52 @@ func update(view: Array, carry: Vector2) -> void:
 	_weight_label.text = "Peso %s / %s kg%s" % [_kg(carry.x), _kg(carry.y), status]
 
 
+
+func set_stats(attack: int, defense: int) -> void:
+	var text: String = "Ataque %d\nDefesa %d" % [attack, defense]
+	if _stats_label.text != text:
+		_stats_label.text = text
+
+
 static func _kg(v: float) -> String:
 	return String.num(v, 1).replace(".", ",")
 
 
-func item_at(slot: int) -> Variant:
-	return _view[slot] if slot >= 0 and slot < _view.size() else null
+func item_at(slot: int, container: StringName = INV) -> Variant:
+	var v: Array = _equip_view if container == EQUIP else _view
+	return v[slot] if slot >= 0 and slot < v.size() else null
+
+
+## Texto do tooltip de um item da view ([def, qty, data?]).
+static func describe(it: Array) -> String:
+	var def: String = it[0]
+	var qty: int = int(it[1])
+	var data: Dictionary = it[2] if it.size() > 2 else {}
+	var lines: PackedStringArray = [Items.instance_name(def, data) + (" ×%d" % qty if qty > 1 else "")]
+	if Items.is_gear(def):
+		var g: Dictionary = Items.gear(def)
+		lines.append("%s · tier %d" % [Items.SLOT_NAMES[int(g["slot"])], int(g["tier"])])
+		var inst: Dictionary = {"def": def, "data": data}
+		for attr: String in ["attack", "defense"]:
+			var base: int = int(g.get(attr, 0)) + int(data.get("bonus", {}).get(attr, 0))
+			if base > 0:
+				lines.append("%s +%d%s" % ["Ataque" if attr == "attack" else "Defesa", base,
+					"" if Items.stat(inst, attr) > 0 else " (quebrado)"])
+		if g.has("weapon"):
+			var classes: PackedStringArray = []
+			for id: int in GameClasses.WEAPONS:
+				if GameClasses.can_use_weapon(id, g["weapon"]):
+					classes.append(GameClasses.display_name(id))
+			lines.append("Classes: " + ", ".join(classes))
+		lines.append("Durabilidade %d / %d" % [int(data.get("dur", 0)), Items.max_durability(def)])
+	lines.append("%s kg" % _kg(Items.weight(def) * qty))
+	return "\n".join(lines)
 
 
 ## Uma célula da grade.
 class SlotView extends PanelContainer:
 	var index: int = 0
+	var container: StringName = InventoryWindow.INV
 	var window: InventoryWindow
 	var _icon: TextureRect
 	var _fallback: Label
@@ -166,8 +237,10 @@ class SlotView extends PanelContainer:
 		_icon.texture = Items.icon(def)
 		_fallback.text = "" if _icon.texture else _initials(Items.display_name(def))
 		_count.text = str(qty) if qty > 1 else ""
-		tooltip_text = "%s ×%d\n%s kg" % [Items.display_name(def), qty,
-			InventoryWindow._kg(Items.weight(def) * qty)]
+		tooltip_text = InventoryWindow.describe(it)
+		# Equipamento quebrado aparece apagado.
+		var data: Dictionary = it[2] if it.size() > 2 else {}
+		modulate = Color(1, 0.55, 0.55) if Items.is_gear(def) and int(data.get("dur", 1)) <= 0 else Color.WHITE
 
 	static func _initials(name: String) -> String:
 		var parts: PackedStringArray = name.split(" ", false)
@@ -179,12 +252,15 @@ class SlotView extends PanelContainer:
 
 	func _gui_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
-		if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and window.item_at(index) != null:
-			window.use_requested.emit(index)
+		if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and window.item_at(index, container) != null:
+			if container == InventoryWindow.EQUIP:
+				window.unequip_requested.emit(index, -1)
+			else:
+				window.use_requested.emit(index)
 			accept_event()
 
 	func _get_drag_data(_at: Vector2) -> Variant:
-		var it: Variant = window.item_at(index)
+		var it: Variant = window.item_at(index, container)
 		if it == null:
 			return null
 		var qty: int = int(it[1])
@@ -193,12 +269,27 @@ class SlotView extends PanelContainer:
 		var preview := Label.new()
 		preview.text = "%s ×%d" % [Items.display_name(it[0]), qty]
 		set_drag_preview(preview)
-		return {"inv_slot": index, "qty": qty}
+		if container == InventoryWindow.EQUIP:
+			return {"equip_slot": index}
+		return {"inv_slot": index, "qty": qty, "def": it[0]}
 
 	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-		return data is Dictionary and data.has("inv_slot") and int(data["inv_slot"]) != index
+		if not data is Dictionary:
+			return false
+		if container == InventoryWindow.EQUIP:  # só equipamento do slot certo
+			return data.has("inv_slot") and Items.is_gear(data["def"]) \
+				and int(Items.gear(data["def"])["slot"]) == index
+		if data.has("equip_slot"):
+			return true
+		return data.has("inv_slot") and int(data["inv_slot"]) != index
 
 	func _drop_data(_at: Vector2, data: Variant) -> void:
+		if container == InventoryWindow.EQUIP:
+			window.equip_requested.emit(int(data["inv_slot"]))
+			return
+		if data.has("equip_slot"):
+			window.unequip_requested.emit(int(data["equip_slot"]), index)
+			return
 		var qty: int = int(data["qty"])
 		var src: Variant = window.item_at(int(data["inv_slot"]))
 		if src != null and qty >= int(src[1]):
