@@ -91,3 +91,21 @@ deduzido no cliente do estado replicado (vida, nível, XP, classe, poções, `at
 | `ui_notificacao` | aviso no HUD |
 | `amb_vila`, `amb_floresta` | ambiente por região (crossfade ao trocar) |
 | `lanterna_crepitar`, `poco_agua` | loops posicionais nas lanternas e no poço |
+
+## Música (ACE-Step 1.5)
+
+As trilhas em `assets/audio/musica/` são geradas por `tools/audio/musica.py`, que chama a
+API local do [ACE-Step 1.5](https://github.com/ACE-Music/ACE-Step-1.5) (código e pesos sob
+licença MIT). O ACE-Step fica fora do repositório. Para gerar:
+
+```bash
+cd ~/workspace/pessoal/ACE-Step-1.5 && uv run acestep-api   # em outro terminal
+python3 tools/audio/musica.py --listar
+python3 tools/audio/musica.py                               # gera o que falta
+python3 tools/audio/musica.py --forcar --modelo acestep-v15-xl-sft --passos 50 chefe
+```
+
+Cada trilha tem prompt, BPM, tom e seed fixos no script. O catálogo fica em
+`res://assets/audio/musica_manifest.json` (`versao`, `musica.<id>` com `arquivo`, `zona`,
+`loop`, `bpm`, `seed`, `modelo` e `prompt`). A seed reproduz a ideia, não os bytes: o
+resultado muda com o modelo e a GPU. Para mudar uma trilha, edite a receita e regere.
