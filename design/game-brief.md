@@ -89,7 +89,8 @@ Os lobos da floresta atacam quem chega perto (hoje 30 HP, 7 de dano, aggro 5,5 m
 
 ## Out of scope
 - [-] PvP · cut: só PvE por enquanto (2026-12-03)
-- Comércio entre jogadores e monetização *(guessed)*
+- [-] Casa de leilão · cut: **Decidido (Leonardo, 2026-12-03; V32):** a troca direta de itens e ouro entre dois jogadores entra no escopo (regras em `gdd/economia.md` §3.8); leilão e venda assíncrona ficam fora
+- Monetização *(guessed)*
 - Ramos de romance e finais do roteiro *(guessed)*
 - Capital (Solenne, Academia, Fosso), pântano, montanha e fronteira: depois da região inicial *(guessed)*
 - Nômades do deserto e povo das marés (expansão, roteiro §1.7)
