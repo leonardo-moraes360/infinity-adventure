@@ -88,7 +88,7 @@ tools/             Scripts de arte e teste de fumaça de rede
 
 ## Arquitetura
 
-- **2.5D:** mundo em 3D com câmera ortográfica isométrica.
+- **2.5D (estilo HD-2D):** cenário em 3D com texturas de pixel art, personagens em sprites e câmera frontal em perspectiva.
 - **Rede:** servidor autoritativo com ENet (API de alto nível do Godot). O mesmo projeto
   gera cliente e servidor dedicado.
 

@@ -1,0 +1,270 @@
+class_name WorldVisuals
+extends RefCounted
+## Tudo o que o cliente desenha a partir de WorldLayout: chão com bordas irregulares,
+## anel de cenário em volta do mapa, árvores e arbustos (sprites), casas em geometria,
+## lanternas e capim com vento. Só visual; o servidor não usa nada daqui.
+
+const ART: String = "res://assets/art/"
+const GroundShader: Shader = preload("res://src/world/ground.gdshader")
+const GrassShader: Shader = preload("res://src/world/grass.gdshader")
+
+const GROUND_TEXTURES: Dictionary = {
+	WorldLayout.Ground.GRAMA: "res://assets/art/tiles/grama.png",
+	WorldLayout.Ground.FLORESTA: "res://assets/art/tiles/floresta.png",
+	WorldLayout.Ground.TRILHA: "res://assets/art/tiles/trilha.png",
+	WorldLayout.Ground.PEDRA: "res://assets/art/tiles/pedra.png",
+	WorldLayout.Ground.AGUA: "res://assets/art/tiles/agua.png",
+}
+
+## Quem cobre quem na borda entre dois tipos de chão (maior cobre menor).
+const GROUND_PRIORITY: Dictionary = {
+	WorldLayout.Ground.AGUA: 0,
+	WorldLayout.Ground.FLORESTA: 1,
+	WorldLayout.Ground.GRAMA: 2,
+	WorldLayout.Ground.TRILHA: 3,
+	WorldLayout.Ground.PEDRA: 4,
+}
+## Quanto cada tile avança sobre o vizinho de prioridade menor (em unidades).
+const GROUND_EXTEND: float = 0.22
+
+## Sprite de cada caractere do mapa: lista de candidatos (o primeiro que existir).
+## Variações <nome>_2.png, <nome>_3.png... são sorteadas por tile, de forma fixa.
+const PROP_SPRITES: Dictionary = {
+	"O": ["props/arvore_carvalho.png"],
+	"T": ["props/arvore_pinheiro.png"],
+	"F": ["props/arvore_frutifera.png", "props/arvore_carvalho.png"],
+	"b": ["props/arbusto.png"],
+	"B": ["props/arbusto_frutifero.png", "props/arbusto.png"],
+	"P": ["props/poco.png"],
+	"M": ["personagens/mestre_de_classes.png"],
+}
+
+## Anel de cenário fora do mapa (em tiles), só visual: a câmera em perspectiva vê
+## longe para o fundo (norte) e pouco para a frente (sul). Fora do mapa nada é andável.
+const BORDER_NORTH: int = 18
+const BORDER_SOUTH: int = 9
+const BORDER_SIDES: int = 17
+
+## Tufos de capim por tile (grama, chão da floresta) e chance de flores na grama.
+const GRASS_PER_TILE: Dictionary = {WorldLayout.Ground.GRAMA: 2, WorldLayout.Ground.FLORESTA: 2}
+const FLOWER_CHANCE: float = 0.35
+
+
+static func build(world: Node3D) -> void:
+	_build_ground(world)
+	_build_props(world)
+	_build_vegetation(world)
+
+
+## Tipo de chão em (x, z); fora do mapa, continua o da borda mais próxima (sem trilha
+## nem calçamento, que não seguem para fora).
+static func ground_at(x: int, z: int) -> int:
+	var cx: int = clampi(x, 0, WorldLayout.width() - 1)
+	var cz: int = clampi(z, 0, WorldLayout.height() - 1)
+	var kind: int = WorldLayout.ground(WorldLayout.cell(cx, cz))
+	if (cx != x or cz != z) and (kind == WorldLayout.Ground.TRILHA or kind == WorldLayout.Ground.PEDRA):
+		return WorldLayout.Ground.GRAMA
+	return kind
+
+
+static func in_map(x: int, z: int) -> bool:
+	return x >= 0 and x < WorldLayout.width() and z >= 0 and z < WorldLayout.height()
+
+
+# --- Chão ---------------------------------------------------------------------
+
+static func _build_ground(world: Node3D) -> void:
+	var ground := Node3D.new()
+	ground.name = "Ground"
+	world.add_child(ground)
+	# um MultiMesh por textura (tipo de chão + variação); custom = lados que avançam
+	var cells: Dictionary = {}
+	for z: int in range(-BORDER_NORTH, WorldLayout.height() + BORDER_SOUTH):
+		for x: int in range(-BORDER_SIDES, WorldLayout.width() + BORDER_SIDES):
+			var kind: int = ground_at(x, z)
+			var png: String = variant(GROUND_TEXTURES[kind], x, z)
+			if not cells.has(png):
+				cells[png] = []
+			var prio: int = GROUND_PRIORITY[kind]
+			var sides := Color(
+				1.0 if GROUND_PRIORITY[ground_at(x - 1, z)] < prio else 0.0,
+				1.0 if GROUND_PRIORITY[ground_at(x + 1, z)] < prio else 0.0,
+				1.0 if GROUND_PRIORITY[ground_at(x, z - 1)] < prio else 0.0,
+				1.0 if GROUND_PRIORITY[ground_at(x, z + 1)] < prio else 0.0)
+			var y: float = -0.03 if kind == WorldLayout.Ground.AGUA else 0.002 * prio
+			cells[png].append([WorldLayout.cell_center(x, z) + Vector3(0, y, 0), sides])
+	for png: String in cells:
+		var quad := PlaneMesh.new()
+		quad.size = Vector2.ONE * (1.0 + GROUND_EXTEND * 2.0)
+		var mat := ShaderMaterial.new()
+		mat.shader = GroundShader
+		mat.set_shader_parameter(&"albedo_tex", load(png))
+		mat.set_shader_parameter(&"extend", GROUND_EXTEND)
+		var normal_png: String = SpriteSheet.normal_map_path(png)
+		if SpriteSheet.exists(normal_png):
+			mat.set_shader_parameter(&"normal_tex", load(normal_png))
+		quad.material = mat
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = quad
+		var items: Array = cells[png]
+		mm.instance_count = items.size()
+		for i: int in items.size():
+			mm.set_instance_transform(i, Transform3D(Basis(), items[i][0]))
+			mm.set_instance_custom_data(i, items[i][1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = png.get_file().get_basename()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ground.add_child(mmi)
+
+
+## Escolhe, de forma fixa por tile, entre <base>.png, <base>_2.png, <base>_3.png...
+static func variant(base_png: String, x: int, z: int) -> String:
+	var options: Array[String] = [base_png]
+	var n: int = 2
+	while SpriteSheet.exists("%s_%d.png" % [base_png.get_basename(), n]):
+		options.append("%s_%d.png" % [base_png.get_basename(), n])
+		n += 1
+	if options.size() == 1:
+		return base_png
+	var h: int = absi(hash(Vector2i(x, z)))
+	return options[h % options.size()]
+
+
+# --- Props ----------------------------------------------------------------------
+
+static func _build_props(world: Node3D) -> void:
+	var props := Node3D.new()
+	props.name = "Props"
+	world.add_child(props)
+	for z: int in WorldLayout.height():
+		for x: int in WorldLayout.width():
+			var ch: String = WorldLayout.cell(x, z)
+			var at: Vector3 = WorldLayout.cell_center(x, z)
+			if ch == "H":
+				var house: Node3D = House3D.build(WorldLayout.house_facing(x, z))
+				house.position = at + Vector3(0.5, 0, 0.5)
+				props.add_child(house)
+				_lantern(props, house.position + house.basis * House3D.LANTERN_LOCAL)
+			elif PROP_SPRITES.has(ch):
+				var candidates: Array = PROP_SPRITES[ch].map(func(p: String) -> String: return ART + p)
+				var png: String = SpriteSheet.first_existing(candidates)
+				if png.is_empty():
+					continue  # arte ainda não existe: não desenha nada
+				_sprite(props, variant(png, x, z), at)
+				if ch == "P":
+					_lantern(props, at + Vector3(0, 0.8, 0.6))
+					Sfx.attach_loop(props, &"poco_agua", at)
+				elif ch == "M":
+					props.add_child(name_label("Mestre de Classes", at, SpriteSheet.frame_size(png).y))
+	_build_border_trees(props)
+
+
+## Mata fechando o anel de fora do mapa: mais densa quanto mais longe do mapa.
+static func _build_border_trees(parent: Node3D) -> void:
+	var oak: String = SpriteSheet.first_existing([ART + "props/arvore_carvalho.png"])
+	var pine: String = SpriteSheet.first_existing([ART + "props/arvore_pinheiro.png"])
+	if oak.is_empty() or pine.is_empty():
+		return
+	for z: int in range(-BORDER_NORTH, WorldLayout.height() + BORDER_SOUTH):
+		for x: int in range(-BORDER_SIDES, WorldLayout.width() + BORDER_SIDES):
+			if in_map(x, z) or ground_at(x, z) == WorldLayout.Ground.AGUA:
+				continue
+			var cx: int = clampi(x, 0, WorldLayout.width() - 1)
+			var cz: int = clampi(z, 0, WorldLayout.height() - 1)
+			var dist: int = maxi(absi(x - cx), absi(z - cz))
+			var h: int = absi(hash(Vector2i(x * 7, z * 13)))
+			if dist < 2 or h % 100 >= mini(20 + dist * 5, 60):
+				continue
+			var png: String = pine if cx >= 23 or h % 3 == 0 else oak
+			var sprite: Sprite3D = SpriteSheet.make_billboard(variant(png, x, z))
+			sprite.position = WorldLayout.cell_center(x, z) + Vector3(float(h % 7) / 10.0 - 0.3, 0, float(h / 7 % 7) / 10.0 - 0.3)
+			if dist > 4:
+				sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(sprite)
+
+
+static func _sprite(parent: Node3D, png: String, at: Vector3) -> void:
+	var sprite: Sprite3D = SpriteSheet.make_billboard(png)
+	sprite.position = at
+	parent.add_child(sprite)
+
+
+static func name_label(text: String, at: Vector3, height_px: float) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.pixel_size = 0.007
+	label.font_size = 28
+	label.outline_size = 8
+	label.modulate = Color(1.0, 0.85, 0.4)
+	label.no_depth_test = true
+	label.position = at + Vector3(0, height_px * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE + 0.15, 0)
+	return label
+
+
+## Luz quente e curta de lanterna, com uma chama que brilha (glow).
+static func _lantern(parent: Node3D, at: Vector3) -> void:
+	var light := OmniLight3D.new()
+	light.position = at
+	light.light_color = Color(1.0, 0.72, 0.4)
+	light.light_energy = 0.9
+	light.omni_range = 3.2
+	light.omni_attenuation = 1.4
+	light.shadow_enabled = false
+	parent.add_child(light)
+	Sfx.attach_loop(parent, &"lanterna_crepitar", at)
+
+
+# --- Capim ----------------------------------------------------------------------
+
+## Tufos de capim e flores com vento, em MultiMesh, nos tiles de grama e floresta
+## livres (sem árvore, casa, água, trilha ou calçamento).
+static func _build_vegetation(world: Node3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
+	var grass: Array[Transform3D] = []
+	var flowers: Array[Transform3D] = []
+	for z: int in range(-BORDER_NORTH, WorldLayout.height() + BORDER_SOUTH):
+		for x: int in range(-BORDER_SIDES, WorldLayout.width() + BORDER_SIDES):
+			var kind: int = ground_at(x, z)
+			if not GRASS_PER_TILE.has(kind):
+				continue
+			if in_map(x, z) and "HhPMOTF".contains(WorldLayout.cell(x, z)):
+				continue
+			for i: int in GRASS_PER_TILE[kind]:
+				grass.append(_tuft_transform(rng, x, z))
+			if kind == WorldLayout.Ground.GRAMA and rng.randf() < FLOWER_CHANCE:
+				flowers.append(_tuft_transform(rng, x, z))
+	world.add_child(_tuft_mesh("Capim", "capim", grass))
+	world.add_child(_tuft_mesh("Flores", "flores", flowers))
+
+
+static func _tuft_transform(rng: RandomNumberGenerator, x: int, z: int) -> Transform3D:
+	var s: float = rng.randf_range(0.8, 1.25)
+	var basis := Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)).scaled(Vector3(s * (1.0 if rng.randf() < 0.5 else -1.0), s, s))
+	return Transform3D(basis, Vector3(x + rng.randf_range(0.1, 0.9), 0.0, z + rng.randf_range(0.1, 0.9)))
+
+
+static func _tuft_mesh(node_name: String, texture: String, transforms: Array[Transform3D]) -> MultiMeshInstance3D:
+	var tex: Texture2D = PixelTextures.get_texture(texture)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(tex.get_width(), tex.get_height()) * Iso.PIXEL_SIZE * Vector2(1.0, Iso.BILLBOARD_Y_SCALE)
+	quad.center_offset = Vector3(0, quad.size.y * 0.5, 0)
+	var mat := ShaderMaterial.new()
+	mat.shader = GrassShader
+	mat.set_shader_parameter(&"tex", tex)
+	quad.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = quad
+	mm.instance_count = transforms.size()
+	for i: int in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mmi

@@ -8,8 +8,8 @@ extends CanvasLayer
 ## faixa de névoa. Cada camada repete na horizontal e anda mais devagar que a câmera.
 
 const FUNDO: String = "res://assets/art/fundo/"
-## px de tela por unidade de mundo na direção "direita" (câmera ortográfica size 11,25 em 720 px)
-const PX_PER_UNIT: float = 64.0
+## px de tela (base 720) por unidade de mundo, no plano do jogador.
+const PX_PER_UNIT: float = 720.0 / Iso.CAMERA_VIEW_HEIGHT
 ## Escala de pixel da arte de fundo (cada pixel vira 2×2 na tela).
 const ART_SCALE: float = 2.0
 
@@ -19,13 +19,8 @@ const LAYERS: Array = [
 	["fundo_mata.png", 0.35, 0.5],
 ]
 
-## Distância da câmera ao jogador (CAMERA_OFFSET do cliente); centro da faixa nítida.
-const FOCUS_DISTANCE: float = 17.32
 ## Para onde a luz do sol aponta: vem da esquerda, baixa e um pouco de frente.
 const SUN_DIRECTION: Vector3 = Vector3(9, -8, -2)
-
-## Recuo do chão em profundidade, igual ao `push` de src/world/ground.gdshader.
-const GROUND_PUSH: float = 3.0
 
 var camera: Camera3D
 var motes: GPUParticles3D
@@ -58,9 +53,8 @@ static func setup(parent: Node3D, cam: Camera3D, env_node: WorldEnvironment, sun
 	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 0.82
 	# DoF "tilt-shift": faixa nítida em volta do jogador, desfoque perto e longe
-	var focus: float = cam.position.length() if cam.position != Vector3.ZERO else FOCUS_DISTANCE
 	cam.attributes = CameraAttributesPractical.new()
-	apply_dof(cam, focus)
+	apply_dof(cam)
 	# sol baixo, quente e de lado: sombras longas para a direita da tela
 	sun.light_color = Color(1.0, 0.86, 0.62)
 	sun.light_energy = 1.5
@@ -77,21 +71,20 @@ static func setup(parent: Node3D, cam: Camera3D, env_node: WorldEnvironment, sun
 	return atmo
 
 
-## Ajusta a faixa nítida ao tamanho da câmera ortográfica: com câmera mais perto
-## (size menor), a tela cobre menos profundidade e a faixa encolhe junto. Chame de
-## novo se mudar camera.size em jogo. Em size 11,25: nítido de focus−3 a focus+4.
-static func apply_dof(cam: Camera3D, focus: float = FOCUS_DISTANCE) -> void:
+## Faixa nítida em volta do ponto que a câmera segue, desfoque perto e longe. Escala
+## com CAMERA_VIEW_HEIGHT (zoom): câmera mais perto, faixa menor. Chame de novo se o
+## zoom mudar em jogo.
+static func apply_dof(cam: Camera3D, focus: float = Iso.camera_distance()) -> void:
 	var attrs := cam.attributes as CameraAttributesPractical
 	if attrs == null:
 		return
-	var k: float = cam.size / 11.25
+	var k: float = Iso.CAMERA_VIEW_HEIGHT / 11.25
 	attrs.dof_blur_near_enabled = true
-	attrs.dof_blur_near_distance = focus - 3.0 * k
+	attrs.dof_blur_near_distance = focus - 4.0 * k
 	attrs.dof_blur_near_transition = 5.0 * k
 	attrs.dof_blur_far_enabled = true
-	# +GROUND_PUSH: o chão é desenhado recuado em profundidade (ground.gdshader)
-	attrs.dof_blur_far_distance = focus + GROUND_PUSH + 1.0 * k
-	attrs.dof_blur_far_transition = 5.0 * k
+	attrs.dof_blur_far_distance = focus + 5.0 * k
+	attrs.dof_blur_far_transition = 7.0 * k
 	attrs.dof_blur_amount = 0.12
 
 
@@ -129,10 +122,10 @@ func _process(_delta: float) -> void:
 	if camera == null:
 		return
 	if motes:  # poeira e pólen acompanham o ponto que a câmera olha
-		motes.global_position = camera.global_position - camera.global_basis.z * FOCUS_DISTANCE + Vector3(0, 1.2, 0)
+		motes.global_position = camera.global_position - camera.global_basis.z * Iso.camera_distance() + Vector3(0, 1.2, 0)
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	var cam_x: float = camera.global_position.dot(Iso.SCREEN_RIGHT) * PX_PER_UNIT
-	var cam_y: float = -camera.global_position.dot(Iso.SCREEN_UP) * PX_PER_UNIT * 0.577
+	var cam_y: float = -camera.global_position.dot(Iso.SCREEN_UP) * PX_PER_UNIT * 0.3
 	for l: Dictionary in _layers:
 		var sprite: Sprite2D = l["sprite"]
 		var tex_size: Vector2 = sprite.texture.get_size()

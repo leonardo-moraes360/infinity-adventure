@@ -11,9 +11,13 @@ que estão hoje em `assets/art/` são **placeholders** da v1 (4 direções, 24×
 
 - PNG RGBA, alfa só 0 ou 255 (sem semitransparência), sem compressão com perdas.
 - **32 px de arte = 1 unidade de mundo.** Tile de chão = 32×32.
-- Câmera isométrica fixa (de +X+Z para -X-Z, ~35° de inclinação). Personagens, árvores,
-  casas e props são **billboards verticais** desenhados de frente para a câmera (vista 3/4).
-  O código estica o billboard em Y por 1,2247 para os pixels ficarem quadrados na tela.
+- Câmera frontal em perspectiva (estilo HD-2D): olha para o norte (-Z), inclinada 35° para
+  baixo, FOV 30°, sem giro. O zoom é um número só, `Iso.CAMERA_VIEW_HEIGHT` em
+  `src/shared/iso.gd` (altura de mundo visível no plano do jogador). Personagens, árvores e
+  props são **billboards verticais** desenhados de frente para a câmera (vista 3/4).
+  O código estica o billboard em Y por 1/cos(35°) = 1,2208 para os pixels ficarem quadrados.
+- Casas, poço e o resto do cenário construído viram **geometria 3D** com texturas de pixel
+  art: ver `docs/arte/CONTRATO_CENARIO_3D.md`. Os PNGs `props/casa_*.png` não são mais usados.
 - **Pivô nos pés:** o código põe a base do frame no chão. Deixe no máximo 1 px livre embaixo.
 - Luz principal alto-esquerda. Filtro nearest (o código configura).
 - **Spritesheets em uma linha** (frames lado a lado, mesmo tamanho, sem padding), com um
