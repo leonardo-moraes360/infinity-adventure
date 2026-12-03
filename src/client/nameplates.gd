@@ -48,7 +48,8 @@ func _forget(src: Label3D) -> void:
 func _process(_delta: float) -> void:
 	if camera == null:
 		return
-	var px_per_unit: float = get_viewport().get_visible_rect().size.y / camera.size
+	var view_h: float = get_viewport().get_visible_rect().size.y
+	var to_view: Transform3D = camera.global_transform.affine_inverse()
 	for src: Label3D in _pairs:
 		var label: Label = _pairs[src]
 		src.layers = 0
@@ -57,6 +58,7 @@ func _process(_delta: float) -> void:
 		label.visible = shown
 		if not shown:
 			continue
+		var px_per_unit: float = Iso.px_per_unit(camera, view_h, -(to_view * pos).z)
 		var settings: LabelSettings = label.label_settings
 		settings.font_size = maxi(8, roundi(src.font_size * src.pixel_size * px_per_unit))
 		settings.outline_size = maxi(1, roundi(src.outline_size * src.pixel_size * px_per_unit))

@@ -5,7 +5,6 @@ extends Node3D
 ## Com --connect=ip entra num servidor dedicado. --smoke-test encerra o processo
 ## com código 0 assim que o próprio personagem e os lobos chegam pela rede.
 
-const CAMERA_OFFSET: Vector3 = Vector3(10, 10, 10)
 const INPUT_RESEND: float = 0.2
 const SMOKE_TIMEOUT: float = 15.0
 ## A partir desta coluna do mapa (x) o ambiente é o da Mata dos Lobos.
@@ -25,6 +24,7 @@ var _shot_left: float = 3.0
 func _ready() -> void:
 	print("[client] Infinity Adventure iniciado")
 	Controls.ensure_actions()
+	Iso.setup_camera(camera)
 	Atmosphere.setup(self, camera, $WorldEnvironment, $Sun)
 	Nameplates.setup(self, camera)
 	hud = Hud.new()
@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.update_state(player.state)
-	camera.position = camera.position.lerp(player.position + CAMERA_OFFSET, minf(1.0, delta * 8.0))
+	camera.position = camera.position.lerp(player.position + Iso.camera_offset(), minf(1.0, delta * 8.0))
 	Sfx.set_listener(player.position, camera.global_transform.basis)
 	Sfx.set_ambience(&"amb_floresta" if player.position.x >= FOREST_START_X else &"amb_vila")
 	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
@@ -146,7 +146,7 @@ func _bind(player: Player) -> void:
 	if player == null:
 		return
 	player.notified.connect(hud.show_message)
-	camera.position = player.position + CAMERA_OFFSET
+	camera.position = player.position + Iso.camera_offset()
 
 
 func _smoke_check(delta: float) -> void:
@@ -173,7 +173,7 @@ func _screenshot_check(delta: float) -> void:
 		var at: String = _arg_value("--spawn-at=")
 		if not at.is_empty():
 			_bound_player.position = Vector3(at.get_slice(",", 0).to_float(), 0, at.get_slice(",", 1).to_float())
-			camera.position = _bound_player.position + CAMERA_OFFSET
+			camera.position = _bound_player.position + Iso.camera_offset()
 		if Network.has_flag("--evolve-demo"):
 			_bound_player.server_grant_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 			var demo_class: String = _arg_value("--classe-demo=")
