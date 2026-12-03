@@ -128,18 +128,28 @@ func nearest_ground_item(from: Vector3, max_range: float, peer_id: int) -> Groun
 ## Cliente: número e som de um acerto confirmado (nunca por diferença de vida).
 func _present_hit(evt: Dictionary) -> void:
 	var target: Node3D = evt.get("target_node")
-	var on_player: bool = target is Player
-	var color: Color = Color(1, 0.4, 0.35) if on_player else Color(1, 0.9, 0.4)
-	var text: String = "-%d" % int(evt["damage"])
-	if int(evt["flags"]) & HitEvent.FLAG_ESQUIVOU:
-		text = "Esquivou"
-		color = Color(0.85, 0.9, 1.0)
-	if target and target.is_inside_tree():
-		FloatingText.spawn(target, text, color)
-	else:
-		FloatingText.spawn_at(monsters, evt["pos"], text, color)
-	if int(evt["kind"]) != HitEvent.Kind.INIMIGO:
-		Sfx.play(&"ataque_acerto", evt["pos"])
+	var flags: int = int(evt["flags"])
+	var kind: FloatingText.Kind = FloatingText.Kind.DANO
+	if flags & HitEvent.FLAG_ESQUIVOU:
+		kind = FloatingText.Kind.ERROU
+	elif target is Player:
+		kind = FloatingText.Kind.RECEBIDO
+	elif flags & (HitEvent.FLAG_BRECHA | HitEvent.FLAG_TRINCA):
+		kind = FloatingText.Kind.FORTE
+	var shown: Node3D = target if target and target.is_inside_tree() else null
+	FloatingText.pop(kind, int(evt["damage"]), _max_hp_of(target), shown, monsters, evt["pos"])
+	HitSound.play(evt, _max_hp_of(target), get_player(multiplayer.get_unique_id()))
+
+
+## Vida máxima do alvo, para o tamanho do número (F2 da UX); 0 = desconhecida.
+static func _max_hp_of(target: Node) -> float:
+	if target is Wolf:
+		return float(Wolf.MAX_HP)
+	if target is Player:
+		return float((target as Player).state.get("max_hp", 100))
+	if target is Animal:
+		return float(Fauna.SPECIES.get(target.get("species"), {}).get("hp", 0))
+	return 0.0
 
 
 ## Id de entidade do HitEvent: nome do nó + índice do root (nomes são únicos por root).

@@ -66,6 +66,7 @@ var _bar_fill: MeshInstance3D
 var _last_hp: int = MAX_HP
 var _view: ActionView = ActionView.new()
 var _bite_in: float = -1.0  # cliente: s até a mordida (fim do preparo)
+var _warn: Node  # cliente: voz do aviso de ataque
 ## Servidor: golpe com preparo.
 var attack: MobAttack = MobAttack.new(Engine.get_physics_frames())
 var hit_material: int = MATERIAL
@@ -177,6 +178,16 @@ func _start_bite(to_target: Vector3) -> void:
 			if is_instance_valid(target) and not is_dead():
 				target.server_incoming_bite(self, DAMAGE, ATTACK_RANGE))
 	action = attack.packed()
+
+
+## Aviso mirando o jogador deste cliente = prioridade 0; senão criatura em aggro (2).
+func _warn_priority(aim: Vector2) -> int:
+	for p: Node in get_tree().get_nodes_in_group("players"):
+		if p.has_method("is_local") and p.is_local():
+			var to := Vector2(p.position.x - position.x, p.position.z - position.z)
+			if to.length() <= ATTACK_RANGE * 2.0 and (aim.length() < 0.01 or to.normalized().dot(aim.normalized()) > 0.6):
+				return 0
+	return 2
 
 
 func _pick_target() -> void:
@@ -294,8 +305,11 @@ func _update_visuals() -> void:
 	var seen: Dictionary = _view.on_action(action)
 	if seen.get("event") == "start":
 		_bite_in = float(seen["fire_in"])  # segura o preparo; a pose é da animação cartum
+		_warn = Sfx.play(&"lobo_aviso", position, 0.0, {"priority": _warn_priority(seen["aim"]), "source": self})
 	elif seen.get("event") == "cancel":
 		_bite_in = -1.0
+		if _warn and is_instance_valid(_warn) and _warn.has_method("stop"):
+			_warn.call("stop")  # aviso cortado no cancelamento (som §3.5)
 	if _bite_in >= 0.0:
 		_bite_in -= get_physics_process_delta_time()
 		if _bite_in < 0.0:

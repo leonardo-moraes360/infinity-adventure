@@ -14,6 +14,32 @@ const TEXT_LIGHT := Color("#f4ecdc")
 const TEXT_GOLD := Color("#f0d060")
 const TEXT_DARK := Color("#3a2614")
 
+## Tokens de cor (ux/interface-e-componentes §3.3).
+const LATAO_300 := Color("#d8bc7c")
+const VIDA := Color("#c8402e")
+const ESTAMINA := Color("#6fa83e")
+const TEXTO_MUDO := Color("#a89a84")
+
+## Texto flutuante (ux §3.3, F2, F3, §5; knobs provisórios). fs_base 28 = o antigo
+## 36 × 0,008 em tela, então pixel = 36 × 0,008 / 28.
+const FLOAT_FS_BASE: float = 28.0
+const FLOAT_FS_GAIN: float = 0.6
+const FLOAT_STRONG_MULT: float = 1.3
+const FLOAT_PIXEL: float = 36.0 * 0.008 / 28.0
+const FLOAT_OUTLINE: int = 10
+const FLOAT_HEIGHT: float = 1.4
+const FLOAT_RISE: float = 0.8
+const FLOAT_LIFE: float = 0.7
+const FLOAT_FADE_DELAY: float = 0.25
+const FLOAT_ARC: float = 0.12
+const FLOAT_POP_SCALE: float = 1.25
+const FLOAT_POP_TIME: float = 0.08
+const FLOAT_STACK_WINDOW: float = 0.4
+const FLOAT_STACK_STEP: float = 0.25
+const FLOAT_STACK_SIDE: float = 0.15
+const FLOAT_STACK_MAX: int = 4
+const FLOAT_MAX_ALIVE: int = 24
+
 static var _cache: Dictionary = {}
 
 
