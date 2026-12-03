@@ -105,6 +105,11 @@ descartadas e as implicações para o servidor autoritativo.
 - Implicações: o cliente envia a direção (não o alvo); o servidor simula projéteis e áreas e
   decide os acertos. Com latência, o cliente prevê a animação e o servidor confirma; pode
   exigir compensação de lag para projéteis rápidos. Substitui o alvo automático atual.
+- Implementação: clique ataca na direção do cursor; a tecla de ataque (Espaço/J) mira no alvo
+  mais próximo ao alcance (assistida). O padrão vem do tipo de arma (`Combat.PATTERNS`): corpo
+  a corpo acerta todos os alvos dentro de um arco (lança estreita e longa, machado largo);
+  arco, besta, cajados, livro e orbe disparam um projétil que o servidor simula
+  (`ShotSystem`) e que para no primeiro alvo. Ainda sem compensação de lag.
 
 ### D8. Slots rápidos: letras para skills, números para troca rápida (aprovado em 2026-12-02)
 

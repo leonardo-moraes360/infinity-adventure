@@ -22,6 +22,8 @@ var host_has_player: bool = false
 @onready var monsters: Node3D = $Monsters
 @onready var villagers: Node3D = $Villagers
 @onready var loot: Node3D = $Loot
+## Servidor: projéteis em voo (D7).
+var shots: ShotSystem
 
 var _loot_seq: int = 0
 ## Servidor: área de interesse por jogador (ADR 0003).
@@ -41,6 +43,9 @@ func _ready() -> void:
 	if visuals_enabled():
 		WorldVisuals.build(self)
 	if multiplayer.is_server():
+		shots = ShotSystem.new()
+		shots.name = "Shots"
+		add_child(shots)
 		interest = Interest.new()
 		interest.name = "Interest"
 		add_child(interest)
