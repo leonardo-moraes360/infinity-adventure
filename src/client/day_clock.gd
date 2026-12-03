@@ -21,6 +21,9 @@ var _sun: TextureRect
 var _moon: TextureRect
 var _label: Label
 var _phase: float = -1.0
+## Onde fica a linha da hora (px de tela, abaixo do arco por padrão; o HUD a põe
+## embaixo do minimapa).
+var label_y: float = H * SCALE + 2
 
 
 func _ready() -> void:
@@ -39,7 +42,7 @@ func _ready() -> void:
 	_layer(_load("relogio_paisagem.png"))
 	_layer(_load("relogio_moldura.png"))
 	_label = Label.new()
-	_label.position = Vector2(0, H * SCALE + 2)
+	_label.position = Vector2(0, label_y)
 	_label.size = Vector2(W * SCALE, 22)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.add_theme_font_size_override(&"font_size", 15)
