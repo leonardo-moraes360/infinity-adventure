@@ -88,7 +88,7 @@ Cada id ganha campos novos (todos opcionais, com padrão):
   - `rendicao` (arma caindo no chão + fôlego ofegante + voz curta sem palavra), 3D, prioridade 1 para quem o derrubou e 3 para os outros; substitui o som de morte e o `abate_confirma`.
   - Enquanto o rendido espera a escolha: música (inclusive a de combate) e `SFX_Outros` duckam -10 dB, ambiência -4 dB; sobra um loop de respiração do rendido (`rendido_respira`). O combate do jogador local termina para efeito de música (§3.2) mesmo com o rendido no aggro.
   - `poupar`: passos se afastando + um "obrigado" sem palavra; volta do mix em 2 s.
-  - `executar`: golpe seco e curto, **sem** camada grave de peso, **sem** `abate_confirma`, seguido de 1,5 s de silêncio de música antes de ela voltar. Matar um rendido nunca soa como vitória.
+  - `executar` (**Decidido, Leonardo 2026-12-03:** "soa aguda e alta, seguida de um silêncio sepulcral"): golpe agudo e alto, um estalo metálico ou um grito cortado, acima do golpe comum (+4 dB) e **sem** camada grave nem `abate_confirma`. Depois vem um silêncio sepulcral de 3 s *(provisório)*: a música e as ambiências não prioritárias (pássaros, vento, insetos) caem a −30 dB num raio de 15 m, e só os sons de prioridade 0–2 continuam. Depois o som volta em 2 s. Matar um rendido nunca soa como vitória.
   - Se outro inimigo der aggro durante a escolha, o ducking cai na hora e a música de combate volta.
 - **Autômatos que travam na Graça (V6). Decidido (Leonardo, 2026-12-03):** autômatos atacam primeiro quem tem Graça. O som é a contrapartida que impede isso de virar punição cega:
   - `automato_trava`: quando um autômato escolhe ou troca de alvo, toca um tom de ressonância (um diapasão de vidro desafinado contra um relé batendo) **antes** do primeiro ataque, com antecedência mínima de 0,8 s (tempo de aviso, §4). Para o jogador travado: 2D, prioridade 0, nunca roubado; para os outros: 3D, prioridade 2 (o grupo ouve quem virou alvo e pode tirar o aggro).
@@ -223,7 +223,7 @@ Novos na rodada 2 (faixa segura → o que afeta):
 | --- | --- | --- | --- |
 | `whoosh_ganho_db` | +3 | 0 a +6 | quão cartum soa o golpe (V9); acima de +6 encobre o contato |
 | `ducking_rendicao_db` (música / `SFX_Outros` / ambiência) | -10 / -10 / -4 | -6 a -18 | peso dramático da escolha (V5) |
-| `silencio_pos_execucao_s` | 1,5 | 0,5–4 | quanto a execução "pesa" |
+| `silencio_pos_execucao_s` | 3 | 2–5 | quanto a execução "pesa" (silêncio sepulcral) |
 | `aviso_automato_min_s` | 0,8 | 0,6–1,5 | justiça do V6 para quem tem Graça; abaixo de 0,6 vira punição sem reação |
 | `T_AVISO_CLIMA` | 60 s (valor de `cenario-e-mapa.md`, dono do clima; não ajustar aqui) | — | tempo para se preparar ao clima (V12) |
 | `neblina_alerta_db` / `neblina_alcance` | +3 / ×1,25 | 0 a +6 / ×1,0–1,5 | compensação auditiva da visão curta |
@@ -246,7 +246,7 @@ Novos na rodada 2 (faixa segura → o que afeta):
 12. (V11) Em 10 voltas de exploração, todo silêncio medido fica entre 60 e 150 s, de dia e de noite; em combate não há silêncio maior que 0,5 s entre loops.
 13. (V3) Checagem do manifesto/espectro: nenhum id `graca_*`/`antecipa_graca` tem distorção, ruído > -30 dB rel. ao pico ou batimento; todo id `carga_*`/`circuito_*`/`exposicao_*`/`queima_*` tem pelo menos um (script em `tools/audio/`).
 14. (V9) Em gravação quadro a quadro de cada família de arma, `antecipa_*` começa no primeiro quadro de antecipação (±1 quadro) e o swing no quadro de maior estiramento (±1 quadro); nenhum id contém os sons proibidos de §3.5 (lista de ids revisada pelo audio-director).
-15. (V5) Ao render um inimigo: `rendicao` toca, `abate_confirma` não toca, a música cai -10 dB ±1 até a escolha; `executar` não tem camada grave e é seguido de ≥1,5 s sem música.
+15. (V5) Ao render um inimigo: `rendicao` toca, `abate_confirma` não toca, a música cai -10 dB ±1 até a escolha; `executar` é agudo, toca +4 dB ±1 acima do golpe comum e não tem camada grave. Depois vem ≥3 s de silêncio de música e ambiência (−30 dB) num raio de 15 m, enquanto os sons de prioridade 0–2 continuam audíveis.
 16. (V6) Em 20 travamentos de autômato (10 em alvo com Graça, 10 sem), `automato_trava` toca em 100% dos casos ≥0,8 s antes do primeiro golpe, com o mesmo som e tempo para os dois grupos.
 17. (V12) Com `--clima=` e relógio forçado, a virada para `chuva` ou `neblina` é precedida pelo `clima_aviso_*` correto 30 ± 1 s antes; virada para `limpo` não toca aviso; sob chuva forte o dano no jogador local continua tocando 100% das vezes (mesmo teste de carga do item 6).
 
@@ -256,5 +256,5 @@ Novos na rodada 2 (faixa segura → o que afeta):
 - **P2** ~~Graça × Carga~~ **Decidido (Leonardo, 2026-12-03, V3):** Graça limpa, Carga suja, em tudo (§3.6).
 - **P3** ~~Silêncios~~ **Decidido (Leonardo, 2026-12-03, V11):** uma volta e 1–2,5 min de silêncio; contínua em combate (§3.2).
 - **P4 (gosto, nova)** Quão cartum é o som do golpe (V9)? (a) exagero só com materiais do mundo, whoosh +3 dB *(padrão, recomendada)*; (b) exagero forte (+6 dB, antecipação longa, quase Foley de desenho); (c) contido, como na rodada 1. Sons de brinquedo ficam fora em qualquer opção.
-- **P5 (gosto, nova)** Como soa a execução de um rendido (V5)? (a) seca e curta, seguida de silêncio de música *(padrão, recomendada)*; (b) sem diferença de um abate comum; (c) com um motivo musical curto de luto (stinger `execucao`).
+- **P5 — Decidido (Leonardo, 2026-12-03):** a execução de um rendido soa aguda e alta, seguida de um silêncio sepulcral (§3.5).
 - **Pendentes de outras áreas (padrão de rascunho até confirmação):** armas de fogo raras, só de oficiais/front, o jogador não usa — o som prevê só `tiro_distante` como evento solto do leste, sem id de arma do jogador; Marta (raposas + lobo solitário) usa os ids de fauna existentes; tempo até o nível 15 (~6 h) não afeta este GDD. V8 (cura da Queima) segue D22: `queima_zumbido` e `exposicao_tratar` não mudam.
