@@ -247,6 +247,73 @@ static func instance_name(def: String, data: Dictionary) -> String:
 	return display_name(def) + (" +%d" % total if total > 0 else "")
 
 
+# --- Item v2 (itens §3.3, §3.5; estado-persistente-v2/004): feitios, qualidade, artesão ---
+
+## Feitios conhecidos -> slots onde cabem ("todos" = qualquer). Efeito e pesos: épico itens.
+const FEITIOS: Dictionary = {
+	"afiada": ["arma"], "reforcada": ["cabeca", "corpo", "arma_escudo"], "robusta": ["corpo", "cabeca"],
+	"incansavel": ["todos"], "bento": ["todos"], "ligeira": ["arma"], "leve": ["todos"],
+	"duravel": ["todos"], "isolada": ["cabeca", "corpo"], "absorvente": ["arma"], "runica": ["arma"],
+	"encerada": ["cabeca", "corpo"], "velada": ["cabeca", "corpo"],
+}
+## Graus de qualidade por Q mínimo (itens §3.5): Comum, Bom, Fino, Obra-prima.
+const GRADES: Array = [[98, "Obra-prima"], [85, "Fino"], [60, "Bom"], [0, "Comum"]]
+const GRADE_MASTERWORK: String = "Obra-prima"
+## Texto inscrito na Obra-prima e nome do artesão: tamanhos máximos.
+const INSCRIPTION_MAX: int = 24
+const CRAFTER_MAX: int = 16
+
+
+## Grau pela qualidade Q (0–100).
+static func grade_of(q: int) -> String:
+	for g: Array in GRADES:
+		if q >= int(g[0]):
+			return g[1]
+	return "Comum"
+
+
+## Corrige o `data` de um item vindo do banco: feitios conhecidos e sem repetir
+## ([{id, v}]), q em [0, 100], crafter e inscrição (só em Obra-prima) filtrados.
+## Campos antigos (dur, bonus...) ficam como estão.
+static func sanitize_data(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if out.has("feitios"):
+		var seen: Dictionary = {}
+		var clean: Array = []
+		var raw: Variant = out["feitios"]
+		if raw is Array:
+			for f: Variant in raw:
+				var id: String = str(f.get("id", "")) if f is Dictionary else str(f)
+				if FEITIOS.has(id) and not seen.has(id):
+					seen[id] = true
+					clean.append({"id": id, "v": int(f.get("v", 0)) if f is Dictionary else 0})
+		out["feitios"] = clean
+	if out.has("q"):
+		out["q"] = clampi(int(out["q"]), 0, 100)
+	if out.has("crafter"):
+		var c: String = _clean_text(str(out["crafter"]), CRAFTER_MAX)
+		if c == "":
+			out.erase("crafter")
+		else:
+			out["crafter"] = c
+	if out.has("inscricao"):
+		var t: String = _clean_text(str(out["inscricao"]), INSCRIPTION_MAX)
+		if t == "" or grade_of(int(out.get("q", 0))) != GRADE_MASTERWORK:
+			out.erase("inscricao")
+		else:
+			out["inscricao"] = t
+	return out
+
+
+## Texto curto e seguro: sem quebra de linha nem caracteres de controle, cortado.
+static func _clean_text(s: String, max_len: int) -> String:
+	var out: String = ""
+	for ch: String in s.strip_edges():
+		if ch.unicode_at(0) >= 32:
+			out += ch
+	return out.substr(0, max_len)
+
+
 ## Quanto custa consertar a instância (0 se não precisa ou não é equipamento).
 static func repair_cost(instance: Variant) -> int:
 	if instance == null or not is_gear(instance["def"]):
