@@ -24,6 +24,9 @@ const FOCUS_DISTANCE: float = 17.32
 ## Para onde a luz do sol aponta: vem da esquerda, baixa e um pouco de frente.
 const SUN_DIRECTION: Vector3 = Vector3(9, -8, -2)
 
+## Recuo do chão em profundidade, igual ao `push` de src/world/ground.gdshader.
+const GROUND_PUSH: float = 3.0
+
 var camera: Camera3D
 var motes: GPUParticles3D
 var _layers: Array[Dictionary] = []
@@ -56,15 +59,8 @@ static func setup(parent: Node3D, cam: Camera3D, env_node: WorldEnvironment, sun
 	env.adjustment_saturation = 0.82
 	# DoF "tilt-shift": faixa nítida em volta do jogador, desfoque perto e longe
 	var focus: float = cam.position.length() if cam.position != Vector3.ZERO else FOCUS_DISTANCE
-	var attrs := CameraAttributesPractical.new()
-	attrs.dof_blur_near_enabled = true
-	attrs.dof_blur_near_distance = focus - 3.0
-	attrs.dof_blur_near_transition = 5.0
-	attrs.dof_blur_far_enabled = true
-	attrs.dof_blur_far_distance = focus + 4.0
-	attrs.dof_blur_far_transition = 5.0
-	attrs.dof_blur_amount = 0.12
-	cam.attributes = attrs
+	cam.attributes = CameraAttributesPractical.new()
+	apply_dof(cam, focus)
 	# sol baixo, quente e de lado: sombras longas para a direita da tela
 	sun.light_color = Color(1.0, 0.86, 0.62)
 	sun.light_energy = 1.5
@@ -79,6 +75,24 @@ static func setup(parent: Node3D, cam: Camera3D, env_node: WorldEnvironment, sun
 	atmo.motes = motes
 	parent.add_child(atmo)
 	return atmo
+
+
+## Ajusta a faixa nítida ao tamanho da câmera ortográfica: com câmera mais perto
+## (size menor), a tela cobre menos profundidade e a faixa encolhe junto. Chame de
+## novo se mudar camera.size em jogo. Em size 11,25: nítido de focus−3 a focus+4.
+static func apply_dof(cam: Camera3D, focus: float = FOCUS_DISTANCE) -> void:
+	var attrs := cam.attributes as CameraAttributesPractical
+	if attrs == null:
+		return
+	var k: float = cam.size / 11.25
+	attrs.dof_blur_near_enabled = true
+	attrs.dof_blur_near_distance = focus - 3.0 * k
+	attrs.dof_blur_near_transition = 5.0 * k
+	attrs.dof_blur_far_enabled = true
+	# +GROUND_PUSH: o chão é desenhado recuado em profundidade (ground.gdshader)
+	attrs.dof_blur_far_distance = focus + GROUND_PUSH + 1.0 * k
+	attrs.dof_blur_far_transition = 5.0 * k
+	attrs.dof_blur_amount = 0.12
 
 
 func _ready() -> void:
