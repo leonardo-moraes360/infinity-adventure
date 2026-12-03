@@ -210,7 +210,7 @@ class Render:
 def render(boneco: Boneco, phi_deg: float, W: int, H: int, base_y: int,
 		chao_y: float = 0.0, passo: float = 0.25, alcance: float = 40.0,
 		limiares=(0.80, 0.50, 0.30), ao_forca: float = 0.9, escala: float = 1.0, elevacao: float | None = None, orto: bool = False,
-		luz_pintada: bool = True) -> Render:
+		luz_pintada: bool | float = True) -> Render:
 	"""Renderiza o boneco virado para phi_deg na tela.
 
 	base_y: linha (de cima para baixo) onde fica o chão do modelo (y=0) no pé.
@@ -270,7 +270,9 @@ def render(boneco: Boneco, phi_deg: float, W: int, H: int, base_y: int,
 		ao += (h - np.clip(d, -h, h)) / h * (0.5 ** j)
 	ao = np.clip(ao / 1.875, 0, 1)
 	# sem luz pintada: cor só com oclusão e textura; o volume vem do normal map e da luz do jogo
-	lam = ncam @ LUZ if luz_pintada else np.full(len(ncam), 0.36)
+	# luz_pintada: True = luz inteira, False = sem luz, número = força (0..1) da luz de forma
+	k = float(luz_pintada)
+	lam = 0.36 + (ncam @ LUZ - 0.36) * k
 	vies = np.array([p.vies for p in boneco.pecas])[idx]
 	for k, p in enumerate(boneco.pecas):
 		if p.textura is not None:

@@ -81,6 +81,24 @@ RAMPAS: dict[str, list[str]] = {
 	"nariz": ["#2a2228"],
 	"dente": ["#f4f0e4", "#c8c0ae"],
 	"lingua": ["#d85a5a", "#a83a40"],
+	# medieval + dieselpunk (2026-12-03): trincheira dessaturada (s 0,05-0,30 nas referências do Leonardo),
+	# placas de ferro sobre lona, couro e latão gastos; só a Corrente (cristal) é saturada
+	"oliva": ["#868468", "#66654d", "#4a4a39", "#32322a"],  # novo: capote de trincheira
+	"caqui": ["#ab9b7e", "#877960", "#625746", "#433c31"],  # novo: calça de campanha
+	"lona": ["#a8a08c", "#857e6c", "#615b4f", "#423e37"],  # novo: colete, perneiras
+	"ferro": ["#9a9c98", "#6d706c", "#4a4c49", "#2e302e"],  # novo: ferro fosco rebitado
+	"latao": ["#d8bc7c", "#a98a4c", "#76602f", "#4c3d20"],  # novo: fivelas, aros, rebites
+	"couro_escuro": ["#7a5a40", "#5a402e", "#3e2c21", "#281d17"],  # novo: arreios, botas
+	"capote": ["#a8977b", "#86735b", "#605142", "#3f352c"],  # novo: capote cáqui-areia (ref. pixel art do Leonardo)
+	"azul_oficial": ["#5e6a7e", "#444e60", "#2f3746", "#1f242f"],  # novo: sobrecasaca da Academia (Mago)
+	"creme": ["#d2c9b2", "#ada38a", "#807862", "#575245"],  # novo: jaleco de campanha (Curador)
+	"roxo_escuro": ["#6e5c78", "#53445d", "#3b3045", "#271f30"],  # novo: manto do Invocador
+	"preto_feltro": ["#58534f", "#3e3a37", "#2a2725", "#1a1817"],  # novo: cartola, couro preto
+	"malha": ["#8e918e", "#646864", "#444744", "#2b2d2b"],  # novo: cota de malha
+	"cristal_verde": ["#eaffd8", "#9ae07a", "#4fa84a", "#2a6a34"],  # novo: Corrente da cura
+	"cristal_roxo": ["#f4dcff", "#c08ae8", "#8a4ec0", "#5a2e8a"],  # novo: Corrente dos sonhos
+	"tinta_vermelha": ["#a85a44", "#874232", "#622f26", "#42201c"],  # novo: placa pintada, lascada
+	"cristal": ["#e6fff8", "#7ef0e0", "#2fb8b4", "#1a6e78"],  # novo: acumulador de Corrente
 }
 
 

@@ -1,0 +1,55 @@
+{
+ "frameSize": {
+  "w": 128,
+  "h": 224
+ },
+ "image": "vagante_m_andar_s.png",
+ "scale": 1,
+ "size": {
+  "w": 512,
+  "h": 224
+ },
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 128,
+   "h": 224,
+   "duration": 160
+  },
+  {
+   "x": 128,
+   "y": 0,
+   "w": 128,
+   "h": 224,
+   "duration": 160
+  },
+  {
+   "x": 256,
+   "y": 0,
+   "w": 128,
+   "h": 224,
+   "duration": 160
+  },
+  {
+   "x": 384,
+   "y": 0,
+   "w": 128,
+   "h": 224,
+   "duration": 160
+  }
+ ],
+ "tags": [
+  {
+   "name": "andar_s",
+   "from": 0,
+   "to": 3,
+   "direction": "forward"
+  }
+ ],
+ "pivot": {
+  "x": 64,
+  "y": 208
+ },
+ "pixelsPerUnit": 128
+}
