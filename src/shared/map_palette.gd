@@ -29,16 +29,17 @@ const OBJETOS: Dictionary = {
 const ZONAS: Dictionary = {
 	"000000": 0,
 	"e0c060": 1,  # vila (zona segura)
-	"90d070": 2,  # Orla da Mata
-	"407030": 3,  # Mata dos Lobos
-	"204030": 4,  # Pinheiral Velho
+	"90d070": 2,  # Orla das Raízes (era Orla da Mata)
+	"407030": 3,  # Floresta das Bruxas (era Mata dos Lobos)
+	"204030": 4,  # Pinheiral das Cinzas (era Pinheiral Velho), junto ao antigo front
 	"d0b070": 5,  # Campos e Rio Claro
 	"a09080": 6,  # Colinas do Norte
 }
 
+## Nomes no universo Magicless (docs/design/regiao-inicial.md, seção 0; provisórios).
 const ZONE_NAMES: Dictionary = {
-	0: "", 1: "Vila de Pedravale", 2: "Orla da Mata", 3: "Mata dos Lobos",
-	4: "Pinheiral Velho", 5: "Campos e Rio Claro", 6: "Colinas do Norte",
+	0: "", 1: "Vila de Pedravale", 2: "Orla das Raízes", 3: "Floresta das Bruxas",
+	4: "Pinheiral das Cinzas", 5: "Campos e Rio Claro", 6: "Colinas do Norte",
 }
 
 ## altura.png: cinza puro (R = G = B) = nível × ALTURA_PASSO, níveis 0 a 7.

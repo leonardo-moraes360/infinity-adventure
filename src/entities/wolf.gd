@@ -1,6 +1,6 @@
 class_name Wolf
 extends Node3D
-## Lobo da Mata dos Lobos. IA e combate rodam no servidor; o cliente desenha.
+## Lobo da Floresta das Bruxas e do Pinheiral das Cinzas. IA e combate rodam no servidor; o cliente desenha.
 
 const SHEET: String = "res://assets/art/monstros/lobo.png"
 const MAX_HP: int = 30

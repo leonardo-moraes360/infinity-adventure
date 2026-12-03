@@ -7,7 +7,7 @@ extends Node3D
 
 const INPUT_RESEND: float = 0.2
 const SMOKE_TIMEOUT: float = 15.0
-## A partir desta coluna do mapa (x) o ambiente é o da Mata dos Lobos.
+## A partir desta coluna do mapa (x) o ambiente é o da floresta (Orla das Raízes em diante).
 const FOREST_START_X: float = 23.0
 
 @onready var camera: Camera3D = $Camera3D
@@ -95,7 +95,7 @@ func _ready() -> void:
 			hud.show_message("Não foi possível abrir o servidor local.")
 			return
 		world = main.add_world(true)
-		hud.show_message("Bem-vindo a Pedravale! WASD move, Espaço ataca, G interage, Q/E/R/F skills (K livro), 1/2/3 poções, I inventário.")
+		hud.show_message("Bem-vindo a Pedravale, na periferia do Império! WASD move, Espaço ataca, G interage, Q/E/R/F skills (K livro), 1/2/3 poções, I inventário.")
 	else:
 		Network.connection_failed.connect(func() -> void:
 			hud.show_message("Falha ao conectar em %s." % address)
@@ -253,7 +253,7 @@ func _interact() -> void:
 		hud.show_message("Mestre: Siga firme no caminho do %s." % GameClasses.display_name(p.class_id()))
 	elif level < Progression.EVOLUTION_LEVEL:
 		Sfx.play(&"ui_notificacao")
-		hud.show_message("Mestre: Volte quando chegar ao nível %d. Os lobos da mata a leste são um bom começo." % Progression.EVOLUTION_LEVEL)
+		hud.show_message("Mestre: Volte quando chegar ao nível %d. Os lobos da Floresta das Bruxas, a leste, são um bom começo." % Progression.EVOLUTION_LEVEL)
 	else:
 		hud.open_dialog(p.class_id())
 

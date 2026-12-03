@@ -123,7 +123,7 @@ func test_mundo_real_povoa_a_floresta_pelo_diretor() -> void:
 	check(orla >= 20, "a Orla em volta do jogador se povoa (%d)" % orla)
 	for m: Node3D in world.monsters.get_children():
 		check(m is Animal and not Fauna.is_hostile(m.species), "na Orla só bicho manso: %s" % m.name)
-	player.position = WorldLayout.cell_center(400, 230)  # Mata dos Lobos
+	player.position = WorldLayout.cell_center(400, 230)  # Floresta das Bruxas
 	for _i: int in 240:
 		director.tick(0.5)
 	check(tree.get_nodes_in_group("wolves").size() > 0, "a Mata tem lobos")

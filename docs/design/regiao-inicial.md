@@ -1,8 +1,76 @@
 # Roteiro da região inicial: Pedravale e a floresta
 
-- **Status:** aprovado em 2026-12-03; blockout no jogo desde 2026-12-03 (ADR 0003, etapa 5)
+- **Status:** aprovado em 2026-12-03; blockout no jogo desde 2026-12-03 (ADR 0003, etapa 5).
+  Reambientado no universo Magicless em 2026-12-03 (seção 0, *provisória*: nomes e marcos
+  aguardam o Leonardo). Onde a seção 0 e as seções 1 a 8 divergem, vale a seção 0.
 - **Base:** mapa atual em `src/shared/world_layout.gd` (main, 126177b), fauna em `src/shared/fauna.gd`,
   sistemas em `docs/design/sistemas-de-personagem.md`
+
+## 0. Reambientação Magicless *(provisória, 2026-12-03)*
+
+Fonte: `design/game-brief.md` e o roteiro Magicless v2.3 (§1.1 Império, §1.2 Graça e Queima,
+§1.5 Grande Guerra, §1.7 bruxas da floresta). Pedido do Leonardo: "a vila e a floresta são
+próximas do principal campo de batalha".
+
+### 0.1 Onde fica
+
+- **Pedravale** é uma vila da **periferia do Império**, na última estrada antes do antigo front.
+  Quase todos ali nasceram sem Graça. Na Grande Guerra a vila abastecia o front e mandou os
+  próprios filhos para as trincheiras; agora, na paz armada, recebe soldados dispensados,
+  feridos e quem fugiu da fronteira. A ergonomia do Império chega até aqui pela metade: o
+  poço e o portão ainda têm runas que pedem Graça, e o povo se vira com manivela e corda.
+- **O Campo de Cinzas** *(nome provisório)*: o principal campo de batalha da Grande Guerra,
+  logo depois da borda leste da região. Não é jogável agora; é visto do Mirante e das bordas
+  do Pinheiral (fumaça baixa, céu mais escuro, estacas no horizonte).
+- **A floresta** entre a vila e o front é a **floresta das bruxas** (o "povo das raízes").
+  Quanto mais a leste, mais perto do front e mais marcada pela guerra e pelas compensações.
+
+### 0.2 Zonas renomeadas e faixas de nível (até a evolução no 15)
+
+| Antes | Agora *(provisório)* | Nível | O que muda |
+| --- | --- | --- | --- |
+| Vila de Pedravale | Vila de Pedravale | segura | Vila de periferia; Curandeira Ilsa trata a Exposição (D22); cemitério dos que voltaram do front junto ao Portão Leste |
+| Orla da Mata | **Orla das Raízes** | 1–4 | Carroças de suprimento abandonadas, estacas velhas, primeiros sinais das bruxas (amuletos de galho nas árvores) |
+| Mata dos Lobos | **Floresta das Bruxas** | 4–10 | Lobos e ninhos; **Clareira da Lua** (círculo das bruxas, neutras); acampamento dos lenhadores vira **posto de suprimento abandonado** |
+| Pinheiral Velho | **Pinheiral das Cinzas** | 10–15 | Pinheiros queimados, trincheiras rasas, crateras; bichos deformados pela compensação; Pedra do Uivo fica aqui |
+| Campos e Rio Claro | Campos e Rio Claro | 1–5 | Campos que alimentavam o front; o moinho moía para o exército |
+| Colinas do Norte | Colinas do Norte | 3–12 | O Mirante vira **posto de vigia imperial** desativado, de onde se vê o Campo de Cinzas |
+
+### 0.3 Marcas da guerra (pedido para o mapa e para a arte)
+
+- Carroças quebradas, estacas, cercas de espinho caídas, estandartes rasgados do Império.
+- Trincheiras rasas e crateras no Pinheiral das Cinzas; árvores secas e chão escurecido.
+- Cemitério simples perto do Portão Leste, com marcos de madeira sem nome (crianças de
+  trincheira).
+- Luz mais fria e fumaça baixa no horizonte leste.
+- Nada disso muda colisão de jogo agora; entra como props quando a arte tiver as peças.
+
+### 0.4 Fio da história: o Cinzento
+
+Substitui "os uivos" (seção 5) mantendo os mesmos marcos:
+
+1. Na vila, a Curandeira Ilsa e o Ferreiro Bruno falam dos feridos que ainda chegam do front e
+   dos lobos que ficaram ousados.
+2. Na Orla das Raízes, amuletos de galho nas árvores: as bruxas marcaram onde a floresta adoece.
+3. Na Clareira da Lua, uma bruxa conta que algo veio do Campo de Cinzas e entrou num lobo: o
+   **Cinzento**, deformado pela compensação, que comanda as matilhas.
+4. No Pinheiral das Cinzas, os lobos andam em matilha entre crateras e evitam o urso.
+5. Na Pedra do Uivo, o Cinzento (chefe opcional, pensado para grupo). Vencê-lo acalma a mata e
+   rende um troféu para o Mestre de Classes, que fecha o arco com a evolução no nível 15.
+
+### 0.5 Bruxas e falas
+
+- As bruxas da floresta são **neutras** nesta região (falam, dão missões depois); a facção
+  hostil (Filhas do Espinho, provisório) fica para quando houver missões e inimigos humanos.
+- Personagens do roteiro (Lucien, Helvra, Wenna, a cria) só aparecem como menções e eventos.
+- Texto do jogo: nobres e o Mestre dizem "Graça"; o povo da periferia e as bruxas podem dizer
+  "Corrente". Sem termos modernos (roteiro §1).
+
+### 0.6 O que já entrou no jogo (PR desta etapa)
+
+- Nomes das zonas (`MapPalette.ZONE_NAMES`) e falas dos aldeões, do guarda e do Mestre.
+- O resto (props de guerra, Clareira da Lua, Cinzento, missões) depende de arte, de missões
+  (passo 4 do brief) ou de edição do mapa, e fica registrado aqui.
 
 ## 1. Ponto de partida (o que existe hoje)
 
