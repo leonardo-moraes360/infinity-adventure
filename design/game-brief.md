@@ -64,7 +64,7 @@ Os lobos da floresta atacam quem chega perto (hoje 30 HP, 7 de dano, aggro 5,5 m
 - [x] Drop no chão com reserva, ouro, poções
 - [x] Customização de aparência na criação e no NPC
 - [x] Evolução de classe no nível 15
-- [x] Classes como caminhos de nascimento: com Graça (Iniciado → Mago, Curador, Invocador; mana) × sem Graça (Vagante → Guerreiro, Arqueiro; estamina e circuitos) (docs/design/sistemas-de-personagem.md D21)
+- [x] Classes como caminhos de nascimento: todos começam Vagante; com Graça (mana e magias básicas → Mago, Curador, Invocador) × sem Graça (estamina → Guerreiro, Arqueiro; depois circuitos) (docs/design/sistemas-de-personagem.md D21)
 - [ ] Exposição para quem é sem Graça, subindo com a morte (thin stand-in)
 - [ ] Pedravale e a floresta reambientadas como vila da periferia e floresta das bruxas, perto do principal campo de batalha
 

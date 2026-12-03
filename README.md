@@ -51,8 +51,8 @@ godot --path . -- --hora=0.75
 
 - **Vila de Pedravale:** praça com poço e o Mestre de Classes, casas e lago.
 - **Mata dos Lobos:** a leste, seguindo a trilha. Lobos atacam quem chega perto e renascem em 15 s.
-- **Classes:** na criação o personagem nasce **sem Graça** (Vagante, estamina) ou **com Graça**
-  (Iniciado, mana). No nível 15, o Mestre de Classes oferece Guerreiro ou Arqueiro a quem nasceu
+- **Classes:** todo personagem começa como **Vagante**. Na criação escolhe nascer **sem Graça**
+  (estamina) ou **com Graça** (mana e as magias básicas Centelha e Alento). No nível 15, o Mestre de Classes oferece Guerreiro ou Arqueiro a quem nasceu
   sem Graça, e Mago, Curador ou Invocador a quem nasceu com Graça. A escolha é definitiva. O HUD
   só mostra o recurso que a classe usa.
 - **Poções:** vida +50, mana +40, estamina +40, recarga compartilhada de 1 s. Começa com 3 de

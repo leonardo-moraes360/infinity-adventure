@@ -102,11 +102,11 @@ func test_criacao_gratis_uma_vez_depois_so_na_barbeira() -> void:
 	eq(player.stats.appearance["cor_olhos"], "escuro", "não mudou")
 
 
-func test_criacao_com_graca_nasce_iniciado_com_cajado() -> void:
+func test_criacao_com_graca_nasce_vagante_de_mana_com_cajado() -> void:
 	await _start_world()
 	eq(player.server_customize(_look({"sexo": "f"}), true), "", "criação com Graça")
-	eq(player.state["class_id"], GameClasses.Id.INICIADO)
-	eq(player.state["max_stamina"], 0, "iniciado usa mana")
+	eq(player.state["class_id"], GameClasses.Id.VAGANTE_GRACA)
+	eq(player.state["max_stamina"], 0, "vagante com Graça usa mana")
 	var weapon: Variant = player.equipment.slots[Items.Slot.ARMA]
 	eq(weapon["def"] if weapon != null else "", "cajado_carvalho", "trocou o porrete pelo cajado")
 	check(player.inventory.count("porrete") == 1, "porrete foi para o inventário")
@@ -115,7 +115,7 @@ func test_criacao_com_graca_nasce_iniciado_com_cajado() -> void:
 			player.position = v.position + Vector3(0.5, 0, 0)
 	player.stats.gold = 100
 	eq(player.server_customize(_look({"sexo": "m"}), false), "")
-	eq(player.state["class_id"], GameClasses.Id.INICIADO, "a barbeira não muda a Graça")
+	eq(player.state["class_id"], GameClasses.Id.VAGANTE_GRACA, "a barbeira não muda a Graça")
 
 
 func test_aparencia_e_ouro_sobrevivem_a_reiniciar() -> void:

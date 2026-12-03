@@ -12,7 +12,7 @@ func test_vagante_usa_estamina_e_nao_mana() -> void:
 func test_recursos_por_classe() -> void:
 	for id: int in [GameClasses.Id.GUERREIRO, GameClasses.Id.ARQUEIRO]:
 		check(GameClasses.uses_stamina(id) and not GameClasses.uses_mana(id), "%s usa só estamina" % GameClasses.display_name(id))
-	for id: int in [GameClasses.Id.INICIADO, GameClasses.Id.MAGO, GameClasses.Id.CURADOR, GameClasses.Id.INVOCADOR]:
+	for id: int in [GameClasses.Id.VAGANTE_GRACA, GameClasses.Id.MAGO, GameClasses.Id.CURADOR, GameClasses.Id.INVOCADOR]:
 		check(GameClasses.uses_mana(id) and not GameClasses.uses_stamina(id), "%s usa só mana" % GameClasses.display_name(id))
 
 
@@ -95,12 +95,12 @@ func test_evolucao_exige_nivel_15_e_segue_o_nascimento() -> void:
 	eq(s.evolve(GameClasses.Id.ARQUEIRO), "Você já escolheu sua classe.", "escolha definitiva")
 
 
-func test_nascido_com_graca_e_iniciado_e_evolui_para_classe_magica() -> void:
+func test_vagante_com_graca_usa_mana_e_evolui_para_classe_magica() -> void:
 	var s := CharacterStats.new()
 	eq(s.choose_birth(true), "")
-	eq(s.class_id, GameClasses.Id.INICIADO)
+	eq(s.class_id, GameClasses.Id.VAGANTE_GRACA)
 	check(s.has_grace())
-	eq(s.max_stamina(), 0, "iniciado sem estamina")
+	eq(s.max_stamina(), 0, "vagante com Graça sem estamina")
 	eq(s.mana, float(s.max_mana()), "mana cheia ao nascer")
 	s.add_xp(Progression.total_xp_for_level(Progression.EVOLUTION_LEVEL))
 	eq(s.evolve(GameClasses.Id.ARQUEIRO), "Quem nasceu com Graça não segue o caminho do Arqueiro.")
@@ -111,9 +111,9 @@ func test_nascido_com_graca_e_iniciado_e_evolui_para_classe_magica() -> void:
 
 func test_caminhos_de_nascimento() -> void:
 	eq(GameClasses.start_class(false), GameClasses.Id.VAGANTE)
-	eq(GameClasses.start_class(true), GameClasses.Id.INICIADO)
+	eq(GameClasses.start_class(true), GameClasses.Id.VAGANTE_GRACA)
 	eq(GameClasses.evolutions_of(GameClasses.Id.VAGANTE), [GameClasses.Id.GUERREIRO, GameClasses.Id.ARQUEIRO])
-	eq(GameClasses.evolutions_of(GameClasses.Id.INICIADO), [GameClasses.Id.MAGO, GameClasses.Id.CURADOR, GameClasses.Id.INVOCADOR])
+	eq(GameClasses.evolutions_of(GameClasses.Id.VAGANTE_GRACA), [GameClasses.Id.MAGO, GameClasses.Id.CURADOR, GameClasses.Id.INVOCADOR])
 	for id: int in GameClasses.DEFS:
 		eq(GameClasses.has_grace(id), GameClasses.uses_mana(id), "%s: Graça usa mana, sem Graça usa estamina" % GameClasses.display_name(id))
 	var s := CharacterStats.new()

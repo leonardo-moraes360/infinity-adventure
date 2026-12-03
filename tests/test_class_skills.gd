@@ -63,9 +63,10 @@ func test_todas_as_skills_tem_efeito_e_classe_valida() -> void:
 		check(d["effect"] in ["golpe", "esquiva", "recupera", "investida", "buff", "projetil", "area",
 			"armadilha", "recuo", "teleporte", "cura", "purificar", "pacto", "invocar"], "efeito de %s" % id)
 	for from: int in GameClasses.EVOLUTIONS:
-		eq(Skills.for_class(from).size(), 3, "%s só tem as 3 básicas" % GameClasses.display_name(from))
+		var basics: int = 5 if GameClasses.has_grace(from) else 3  # + Centelha e Alento com Graça
+		eq(Skills.for_class(from).size(), basics, "classe de partida só tem as básicas")
 		for c: int in GameClasses.evolutions_of(from):
-			eq(Skills.for_class(c).size(), 7, "3 básicas + 4 de %s" % GameClasses.display_name(c))
+			eq(Skills.for_class(c).size(), basics + 4, "básicas + 4 de %s" % GameClasses.display_name(c))
 			for id: String in Skills.for_class(c):
 				if int(Skills.DEFS[id]["class"]) == c:
 					check(int(Skills.DEFS[id]["level"]) >= Progression.EVOLUTION_LEVEL, "%s libera depois da evolução" % id)
@@ -133,6 +134,18 @@ func test_recuo_salta_para_tras() -> void:
 	eq(player.server_cast(slot, Vector2(1, 0)), "")
 	check(player.position.x < start.x - 1.0, "foi para trás (x %.2f -> %.2f)" % [start.x, player.position.x])
 	eq(world.shots.active(), 1, "disparou para a frente")
+
+
+func test_magias_basicas_do_vagante_com_graca() -> void:
+	var slot: int = _learn(GameClasses.Id.VAGANTE_GRACA, "centelha")
+	var a: Wolf = _wolf_at(0, Vector3(3, 0, 0))
+	eq(player.server_cast(slot, Vector2(1, 0)), "")
+	_fly(1.0)
+	check(a.hp < Wolf.MAX_HP, "centelha acertou")
+	player.stats.rank_up("alento")
+	player.stats.hp = 10
+	eq(player.server_cast(player.stats.skill_bar.find("alento"), Vector2.ZERO), "")
+	eq(player.stats.hp, 30.0, "alento curou 20")
 
 
 func test_bola_de_fogo_explode_em_area() -> void:

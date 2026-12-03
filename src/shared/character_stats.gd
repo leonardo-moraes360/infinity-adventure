@@ -171,7 +171,8 @@ func has_grace() -> bool:
 	return GameClasses.has_grace(class_id)
 
 
-## Define o nascimento na criação: com Graça vira Iniciado, sem Graça fica Vagante.
+## Define o nascimento na criação: com Graça vira o Vagante de mana (VAGANTE_GRACA), sem Graça
+## fica Vagante de estamina.
 ## Só vale no nível 1 e antes de evoluir; retorna "" ou o motivo.
 func choose_birth(grace: bool) -> String:
 	if not GameClasses.is_start_class(class_id) or level > 1:

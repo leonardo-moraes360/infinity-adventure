@@ -8,7 +8,7 @@ const COLORS: Dictionary = {
 	GameClasses.Id.MAGO: Color(1.0, 0.55, 0.2),
 	GameClasses.Id.CURADOR: Color(1.0, 0.95, 0.55),
 	GameClasses.Id.INVOCADOR: Color(0.7, 0.45, 1.0),
-	GameClasses.Id.INICIADO: Color(0.75, 0.85, 1.0),
+	GameClasses.Id.VAGANTE_GRACA: Color(0.75, 0.85, 1.0),
 }
 
 

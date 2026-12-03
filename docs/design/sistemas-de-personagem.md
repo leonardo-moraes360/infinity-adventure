@@ -242,21 +242,26 @@ descartadas e as implicações para o servidor autoritativo.
 - Coleta e pesca não têm ramo, só nível.
 - Implicação: receitas acima do nível 50 exigem o ramo; o servidor valida ao craftar.
 
-### D21. Classes por nascimento: com Graça × sem Graça (2026-12-03, provisório)
+### D21. Classes por nascimento: com Graça × sem Graça (aprovado em 2026-12-03)
 
 - Fonte: `design/game-brief.md` (universo Magicless). A Graça é de nascimento e não muda.
-- Na criação o jogador escolhe o nascimento:
-  - **Sem Graça:** começa **Vagante** (estamina), evolui para Guerreiro ou Arqueiro.
-  - **Com Graça:** começa **Iniciado** (mana, cajado), evolui para Mago, Curador ou Invocador.
+- Todo personagem começa como **Vagante**. Na criação escolhe o nascimento:
+  - **Sem Graça:** Vagante de estamina; evolui para Guerreiro ou Arqueiro.
+  - **Com Graça:** Vagante de mana, com acesso a magias básicas e simples; evolui para Mago,
+    Curador ou Invocador. No código é a classe `VAGANTE_GRACA`, mostrada como "Vagante".
 - A evolução é no **nível 15** (era 10), com o Mestre de Classes, e só para as classes do
-  próprio caminho. Quem tem Graça usa mana; quem não tem usa estamina (e, depois, circuitos).
-- Iniciado: vida 90 (+9/nível), mana 80 (+6), ataque 8 (+1), alcance 5, recarga 0,8 s,
-  custo 6, armas cajado e orbe. Usa o corpo do Vagante até ter arte própria.
+  próprio caminho. Skills de classe nos níveis 15, 18, 22 e 26.
+- Magias básicas (só com Graça, continuam depois de evoluir): Centelha (nível 1, projétil
+  130% do dano) e Alento (nível 4, cura 20 de vida em si). As três básicas de todos (Golpe
+  firme, Rolamento, Fôlego) valem para os dois nascimentos.
+- Vagante com Graça: vida 90 (+9/nível), mana 80 (+6), ataque 8 (+1), alcance 5, recarga
+  0,8 s, custo 6, armas cajado e orbe, kit cajado de carvalho. Usa o corpo do Vagante.
 - Personagens antigos: Vagantes contam como sem Graça; quem já evoluiu fica como está.
 - Implicação: o id da classe gravado no banco já diz a Graça (sem coluna nova); o servidor
   recusa evolução fora do caminho e escolha de nascimento depois da criação.
-- Pendente de confirmação do Leonardo: classe de partida com Graça, travar a evolução ao
-  caminho e os níveis das skills de classe.
+- Leonardo (2026-12-03): "Começa como vagante com acesso a magias básicas e simples. Depois
+  vira algo."; concordou com o caminho travado e com os níveis das skills. Números das magias
+  básicas são provisórios.
 
 ## Pendências
 

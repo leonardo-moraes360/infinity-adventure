@@ -8,7 +8,7 @@ extends PanelContainer
 ## muda depois e não aparece na barbeira.
 
 signal preview_changed(look: Dictionary)
-## `grace` só vale na criação: true = nasceu com Graça (Iniciado).
+## `grace` só vale na criação: true = nasceu com Graça (Vagante de mana).
 signal confirmed(look: Dictionary, grace: bool)
 signal cancelled
 
