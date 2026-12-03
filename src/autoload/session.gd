@@ -209,6 +209,9 @@ func save_all() -> int:
 	return count
 
 
+var _clock_left: float = WorldClock.RESEND_S
+
+
 func _process(delta: float) -> void:
 	if not store:
 		return
@@ -217,6 +220,12 @@ func _process(delta: float) -> void:
 		_unauthed[peer] += delta
 		if _unauthed[peer] > AUTH_TIMEOUT:
 			_kick(peer, "tempo de login esgotado")
+	_clock_left -= delta
+	if _clock_left <= 0.0:  # reenvia a hora do mundo (ADR-0005)
+		_clock_left = WorldClock.RESEND_S
+		for peer: int in _sessions:
+			if peer != multiplayer.get_unique_id() and multiplayer.get_peers().has(peer):
+				_rpc_world_clock.rpc_id(peer, WorldClock.now())
 	_autosave_left -= delta
 	if _autosave_left <= 0.0:
 		_autosave_left = AUTOSAVE_INTERVAL
@@ -369,6 +378,7 @@ func _finish_login(peer: int, account_id: int, name: String) -> void:
 	print("[session] %s entrou (peer %d, nível %d)" % [name, peer, int(character["level"])])
 	if peer != multiplayer.get_unique_id():
 		_reply(peer, true, "")
+		_rpc_world_clock.rpc_id(peer, WorldClock.now())  # hora do mundo (ADR-0005)
 	authenticated.emit(peer)
 
 
@@ -460,6 +470,19 @@ static func _new_character_data() -> Dictionary:
 ## Envia nome e senha ao servidor.
 func login(name: String, password: String) -> void:
 	_rpc_login.rpc_id(1, name, password)
+
+
+## Cliente: hora do servidor para o relógio do mundo (ADR-0005 decisão 1).
+@rpc("authority", "reliable")
+func _rpc_world_clock(server_unix: float) -> void:
+	var rtt: float = 0.0
+	var peer: MultiplayerPeer = multiplayer.multiplayer_peer
+	if peer is ENetMultiplayerPeer:
+		var server: ENetPacketPeer = (peer as ENetMultiplayerPeer).get_peer(1)
+		if server:
+			rtt = server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+	if WorldClock.set_offset(server_unix, rtt):
+		print("[session] relógio do mundo: desvio %.1f s" % WorldClock.offset)
 
 
 @rpc("authority", "reliable")

@@ -23,7 +23,7 @@ const LAYERS: Array = [
 const SUN_DIRECTION: Vector3 = Vector3(9, -8, -2)
 
 ## Duração de um dia completo no jogo, em segundos reais.
-const DAY_LENGTH: float = 1200.0
+const DAY_LENGTH: float = WorldClock.DAY_LENGTH
 
 var camera: Camera3D
 var motes: GPUParticles3D
@@ -236,15 +236,9 @@ static func _motes() -> GPUParticles3D:
 ## Fase do dia, 0..1: 0 = nascer do sol, 0,25 = meio-dia, 0,5 = pôr do sol, 0,75 =
 ## meia-noite. Vem do relógio do sistema, então todos os clientes veem a mesma hora.
 func day_phase() -> float:
-	if fixed_phase < 0.0:
-		for arg: String in OS.get_cmdline_user_args():
-			if arg.begins_with("--hora="):
-				fixed_phase = fposmod(arg.get_slice("=", 1).to_float(), 1.0)
-		if fixed_phase < 0.0:
-			fixed_phase = -2.0  # sem flag: não procura de novo
 	if fixed_phase >= 0.0:
 		return fixed_phase
-	return fposmod(Time.get_unix_time_from_system() / DAY_LENGTH, 1.0)
+	return WorldClock.day_phase()  # hora do mundo (do servidor; ADR-0005)
 
 
 const DAY_SUN := Color(1.0, 0.86, 0.62)
