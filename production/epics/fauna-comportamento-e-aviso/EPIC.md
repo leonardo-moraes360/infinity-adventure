@@ -61,8 +61,8 @@ Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Sl
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | [Preparo publicado do lobo e animais](story-001-preparo-publicado-lobo-e-animais.md) | Logic | Ready (slice 1) | ADR-0004 |
-| 002 | [Espécies em dados](story-002-especies-em-dados.md) | Logic | Ready | ADR-0006 |
-| 003 | [Nível por zona e escala](story-003-nivel-por-zona.md) | Logic | Ready | ADR-0006 |
+| 002 | [Espécies em dados](story-002-especies-em-dados.md) | Logic | Complete | ADR-0006 |
+| 003 | [Nível por zona e escala](story-003-nivel-por-zona.md) | Logic | Complete | ADR-0006 |
 | 004 | [Dia, noite e clima no comportamento](story-004-dia-noite-e-clima.md) | Logic | Ready | ADR-0006, ADR-0005 |
 | 005 | [Traços de comportamento](story-005-tracos.md) | Logic | Ready | ADR-0006 |
 | 006 | [Espécies novas e drops](story-006-especies-novas-e-drops.md) | Config/Data | Ready | ADR-0006 |
