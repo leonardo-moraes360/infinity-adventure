@@ -157,9 +157,9 @@ descartadas e as implicações para o servidor autoritativo.
   cajado ou orbe; Curador com cajado ou livro; Invocador com livro ou orbe.
 - Implicação: a camada visual de arma é por tipo de arma (não por classe); o servidor recusa
   equipar tipo não permitido.
-- Implementação (a balancear): só os tipos que já têm camada de arte. Vagante: porrete;
-  Guerreiro: espada e escudo, porrete; Mago: cajado; Arqueiro: arco; Curador: cajado de folha,
-  cajado; Invocador: livro. Machado, lança, besta, adagas e orbe entram com a arte. O alcance e
+- Implementação (a balancear): Vagante: porrete, adagas; Guerreiro: espada e escudo, machado,
+  lança, porrete; Mago: cajado, orbe; Arqueiro: arco, besta, adagas; Curador: cajado de folha,
+  cajado, livro; Invocador: livro, orbe. Dois tiers por tipo. O alcance e
   o padrão do golpe continuam por classe até a mira livre (D7). Ao evoluir, o personagem
   recebe o kit da classe (arma e, quando há, cabeça) e o que sai vai para o inventário.
 
