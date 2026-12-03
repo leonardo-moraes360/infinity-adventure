@@ -1,5 +1,5 @@
 ---
-status: em revisão (decisões de visão fechadas, 2026-12-03)
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 system: habilidades-e-efeitos
 depends-on: design/gdd/classes.md, docs/design/sistemas-de-personagem.md (D5, D7, D8, D24)
@@ -168,7 +168,7 @@ Valores de preparo/recuperação em s *(provisórios)*. "Mantém" = números atu
 | Clima | Visão / percepção | Projéteis | Estamina | Graça (mana) e Corrente (circuitos) |
 |---|---|---|---|---|
 | limpo, nublado | — | — | — | — |
-| neblina | percepção de inimigo ×0,75; nomes e barras de vida a mais de 8 m somem | alcance ×0,9 | — | — |
+| neblina | percepção ×0,75 para todo mob e pet, sem exceção de faro ou de autômato (fechado em 2026-12-03; este GDD é o dono, bestiário e pets citam); nomes e barras de vida a mais de 8 m somem | alcance ×0,9 | — | — |
 | garoa | — | — | regen ×0,9 | Em brasa dura ×0,75 |
 | chuva | abafa o som: raio de percepção/alerta ×0,8 (jogador e inimigos) | — | — | — |
 | vento | — | velocidade de projétil ×0,9 | — | `calm_delay` +0,5 s |
@@ -176,7 +176,7 @@ Valores de preparo/recuperação em s *(provisórios)*. "Mantém" = números atu
 
 Regras:
 1. **Simétrico:** valem para jogadores e inimigos (percepção, alcance e velocidade dos projéteis inimigos também).
-2. **Tetos:** nenhum multiplicador de penalidade abaixo de ×0,8 nem bônus acima de ×1,2 por eixo; o clima nunca muda preparo de inimigo, telegrafia (marcadores, poses, brilho de preparo e sons de aviso ficam sempre visíveis e audíveis), invulnerabilidade, custo ou recarga.
+2. **Tetos:** nenhum multiplicador de penalidade abaixo de ×0,75 nem bônus acima de ×1,2 por eixo (piso baixado de 0,8 para 0,75 em 2026-12-03 para caber a neblina e a garoa; os multiplicadores de comportamento ecológico do bestiário, como alarme entre bichos e abrigo, são do bestiário e ficam fora deste teto); o clima nunca muda preparo de inimigo, telegrafia (marcadores, poses, brilho de preparo e sons de aviso ficam sempre visíveis e audíveis), invulnerabilidade, custo ou recarga.
 3. **Equilíbrio de nascimento (V3, V6):** cada clima penaliza no máximo um dos dois recursos; garoa pesa na estamina, vento e cinza na Graça, e a **chuva abafa o som** (rodada 2: raio de percepção/alerta ×0,8 para jogador e inimigos, igual para os dois nascimentos), para não empilhar castigo num lado só. Clima vale para jogador e inimigos; a telegrafia (avisos, antecipações) nunca muda com o clima. Este GDD é dono dos números de efeito; estados, frequência, duração e aviso (60 s) são de `cenario-e-mapa.md`.
 4. O ícone do clima atual aparece no HUD com o efeito em uma linha (desenho: UX).
 5. Transição de clima (`T_TRANSICAO`, cenário §4.4): o efeito muda de uma vez no meio da transição, nunca no meio de uma ação já iniciada (a ação usa o valor do seu início).
@@ -194,9 +194,9 @@ Ex.: Guerreiro nível 20 (A = 52), Golpe esmagador rank 1 (m = 2,5, arma 1,0, g 
 
 **F4. Rendimento decrescente.** `dur_efetiva = dur × [1; 0,5; 0][n]`, n = controles duros aplicados durante a mesma Resistência (4 s).
 
-**F5. Em brasa.** `dps = 0,15 × A_autor` por `3 × k_brasa` s (k_brasa do clima, §3.8) → 45% de A no total sem chuva. Bola de fogo rank 1 (m 1,4) + Em brasa = 1,85 A no alvo principal; sob chuva, 1,4 + 0,225 = 1,625 A (o Mago ainda tem gelo e Trinca, então a chuva muda a escolha sem anular a classe).
+**F5. Em brasa.** `dps = 0,15 × A_autor` por `3 × k_brasa` s. `k_brasa` = 1,0 em todo clima exceto garoa (0,75, §3.8); **a chuva não mexe no Em brasa** (fechado em 2026-12-03: a chuva só abafa o som, regra 3; o antigo 0,5 saiu). Total: 45% de A (k 1,0) a 33,75% de A (k 0,75). Bola de fogo rank 1 (m 1,4) + Em brasa = 1,85 A no alvo principal; na garoa, 1,4 + 0,3375 = 1,74 A (2,25 s de queima).
 
-**F6. Clima.** `valor_efetivo = valor_base × k_clima[estado][eixo]`, com `k ∈ [0,8; 1,2]` (§3.8 regra 2); aditivos (`calm_delay` +0,5 s) ficam fora do multiplicador e têm teto de +0,5 s. Ex.: percepção do lobo 8 tiles na neblina = 6 tiles; alcance de flecha 10 m na neblina = 9 m.
+**F6. Clima.** `valor_efetivo = valor_base × k_clima[estado][eixo]`, com `k ∈ [0,75; 1,2]` (§3.8 regra 2); aditivos (`calm_delay` +0,5 s) ficam fora do multiplicador e têm teto de +0,5 s. Ex.: percepção do lobo 8 tiles na neblina = 6 tiles; alcance de flecha 10 m na neblina = 9 m.
 
 ## 5. Edge Cases
 
@@ -277,8 +277,8 @@ Funcionais (`tests/unit/skills/`, `tests/unit/status_effects/`):
 - Empurrão contra parede nunca deixa o alvo em célula não andável.
 - Varredura de `Skills.DEFS` e `Combat.PATTERNS`: toda ação com `windup` > 0,15 s tem `cancel` em `windup` ou `any`; nenhum trecho não cancelável passa de 0,15 s.
 - Rolamento enviado durante hit-stop local sai no tick seguinte (o hit-stop não atrasa o comando).
-- Tabela de clima em dados: todo multiplicador está em [0,8; 1,2]; nenhum clima altera `windup` de inimigo, custo ou recarga.
-- Sob chuva, alcance de flecha = 0,85 × base e Em brasa dura 1,5 s; sob neblina, percepção do lobo = 0,75 × base.
+- Tabela de clima em dados: todo multiplicador de combate está em [0,75; 1,2]; nenhum clima altera `windup` de inimigo, custo ou recarga.
+- Sob chuva, Em brasa dura 3 s (igual ao tempo limpo) e o raio de percepção/alerta é 0,8 × base; na garoa, Em brasa dura 2,25 s; sob neblina, a percepção do lobo, do veado e do autômato = 0,75 × base.
 
 Experienciais (teste de jogo; evidência em `production/qa/evidence/`):
 - Gravação lado a lado antes/depois: 3 de 3 observadores dizem que o "depois" tem mais peso.

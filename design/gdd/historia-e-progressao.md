@@ -1,5 +1,5 @@
 ---
-status: em revisão (decisões de visão fechadas, 2026-12-03)
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 owner: narrative-director
 fontes: design/game-brief.md; docs/design/regiao-inicial.md §0, §6; docs/design/sistemas-de-personagem.md D21–D26; roteiro Magicless v2.3 §1.2, §1.4.1, §1.4.3, §1.5–1.7, §4

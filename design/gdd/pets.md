@@ -1,5 +1,5 @@
 ---
-status: em revisão
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 owner: game-designer
 fontes: docs/design/sistemas-de-personagem.md D3, D17, D21, D24, D25 (aprovados; não reabertos); bestiario-e-ecologia.md §3.2–3.6, §4; habilidades-e-efeitos.md §3.3–3.5, §3.8; personagens-e-animacao.md §3.1–3.2; decisões V3, V6, V9, V12, V27, V28
@@ -73,7 +73,7 @@ Passiva desde a doma, ativa a partir do nível 8. O pet usa a ativa sozinho, qua
 
 | Espécie | Papel | Passiva | Ativa (nível 8) |
 | --- | --- | --- | --- |
-| Lobo | caçador | **Faro:** percepção ×1,0 na neblina (bestiário §3.2.1); marca com um ícone animais dormindo ou abrigados a até 10 m | **Bote no tendão:** recarga 12 s; mordida normal que aplica **Lento** 0,3 por 2 s |
+| Lobo | caçador | **Faro:** marca com um ícone animais dormindo ou abrigados a até 10 m | **Bote no tendão:** recarga 12 s; mordida normal que aplica **Lento** 0,3 por 2 s |
 | Javali | tanque | **Couro grosso:** vida ×1,4, dano recebido ×0,8 | **Investida:** recarga 10 s; preparo 0,6 s com pose; empurra 1,5 m e aplica **Desequilibrado** 1,5 s, que dá Brecha ao dono (habilidades §3.3/§3.5) |
 | Veado | batedor | **Lombo de carga:** +5 kg a mais sobre o +5 de D25 (total +10); velocidade 4,8 (já em `pets.gd:22`) | **Sentinela:** recarga 15 s; ao ver um hostil acordado a até 12 m fora da tela ou atrás do dono, bufa e mostra seta de direção por 2 s |
 
@@ -131,7 +131,7 @@ O pet **sente** o nascimento do dono, só na leitura e **sem número nenhum**. A
 
 ### 3.11 Clima (V12)
 
-O pet usa a tabela de percepção da espécie (bestiário §3.2.1) e os efeitos simétricos de habilidades §3.8; o Faro do lobo e o javali valem ×1,0 na neblina. O pet **não se abriga** (acompanha o dono). Leitura: na garoa e na chuva, ao parar, ele se sacode (tremor X de 2 px por 0,4 s, gotas por VFX); no vento, o veado olha em volta; na cinza, espirra 1 vez a cada 30 s.
+O pet usa a tabela de percepção da espécie (bestiário §3.2.1) e os efeitos simétricos de habilidades §3.8; na neblina, todo pet percebe a ×0,75 (habilidades F6, dono; o Faro não é exceção). O pet **não se abriga** (acompanha o dono). Leitura: na garoa e na chuva, ao parar, ele se sacode (tremor X de 2 px por 0,4 s, gotas por VFX); no vento, o veado olha em volta; na cinza, espirra 1 vez a cada 30 s.
 
 ## 4. Formulas
 
@@ -218,11 +218,12 @@ Tudo em `assets/data/pets/*.tres` (hoje constantes em `pets.gd:16-37`).
 12. Javali nível 8 usa Investida a cada ≥ 10 s; o alvo fica Desequilibrado 1,5 s e o golpe seguinte do dono conta Brecha (+20%).
 13. Soltar: segurar 1,5 s apaga `pet_json`; domar outro lobo antes de 5 min falha com aviso; outro javali na hora, vale.
 14. Nenhum número de combate ou fome muda entre dono com Graça e sem Graça (teste unitário: mesmas entradas, mesmo dano, vida e fome).
-15. Na neblina, o pet lobo percebe a 100% e o pet veado a 70%.
+15. Na neblina, o pet lobo e o pet veado percebem a 75% do raio normal (habilidades F6).
 16. **Experiencial** (3 testadores, 20 min com pet): sem ler texto, pelo menos 2 de 3 dizem quando o pet "está com fome" e "está com medo"; nenhum descreve o pet como "estátua" ou "cômico demais".
 17. Nenhum gesto do pet passa os limites de squash/stretch de `personagens-e-animacao.md` §3.1 (captura de 30 s).
 
 ## Perguntas abertas
 
-- **G1. Medo de autômato:** o pet se esconde atrás do dono (padrão deste documento) ou rosna e encara?
-- **G2. Despedida ao soltar:** some na mata (padrão) ou fica no mundo como animal neutro que reconhece o dono por um tempo?
+- **G1. Medo de autômato:** **Decidido (Leonardo, 2026-12-03; V34):** o pet se esconde atrás do dono diante de autômatos (regra padrão deste documento; não rosna nem encara).
+- **G2. Despedida ao soltar:** **Decidido (Leonardo, 2026-12-03; V35):** o pet solto some na mata; não fica no mundo como animal neutro.
+- **Neblina:** a percepção do pet lobo segue a regra de faro de `habilidades-e-efeitos.md` F6 (lobo ×0,75 na neblina; fechado em 2026-12-03); este documento só cita.

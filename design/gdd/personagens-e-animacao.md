@@ -1,5 +1,5 @@
 ---
-status: em revisão (decisões de visão fechadas, 2026-12-03)
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 owner: art-director
 system: Personagens e animação (apresentação)

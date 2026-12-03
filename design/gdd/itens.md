@@ -1,5 +1,5 @@
 ---
-status: em revisão (decisões de visão fechadas, 2026-12-03)
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 system: Itens (armas, armaduras, consumíveis, materiais, circuitos, raridade, feitios, qualidade de artesão)
 depends_on: D3, D4, D13, D15, D16, D24, D25 (docs/design/sistemas-de-personagem.md)
@@ -400,3 +400,5 @@ Todos ficam em dados (`Items`/recurso externo), não no código.
 - **G2. Capa é peça de corpo ou slot próprio?** **Decidido (Leonardo, 2026-12-03; V30):** a Capa encerada é peça de corpo e troca defesa por proteção; não há slot "capa".
 - Armas de fogo: **Decidido (Leonardo, 2026-12-03; V20)**, ver 3.1.
 - Corte de materiais para o slice (revisão C13): **fechado** na rodada 3, ver 3.8.
+- **Troca entre jogadores:** **Decidido (Leonardo, 2026-12-03; V32):** troca direta entre dois jogadores, sem casa de leilão (regras em `economia.md` §3.8). **Não há item vinculado** no slice: equipamento (com a durabilidade atual), circuitos, Relíquias, materiais, consumíveis e livros de skill (D14, negociáveis) trocam; só itens de missão e unidades reservadas por missão ativa ficam de fora.
+- **Rendição simultânea:** a regra é do bestiário (§3.8, dono): vale a primeira escolha confirmada que o servidor processa; este documento só cita.

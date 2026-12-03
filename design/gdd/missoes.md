@@ -1,5 +1,5 @@
 ---
-status: em revisão (decisões de visão fechadas, 2026-12-03)
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 owner: narrative-director
 fontes: docs/design/sistemas-de-personagem.md D23–D26; docs/design/regiao-inicial.md §0.4, §4, §6; design/gdd/historia-e-progressao.md
@@ -196,7 +196,7 @@ Este GDD define só o texto da caixa, a fala de sabor e como a rendição conta 
   tem volta").
 - Decide **o primeiro** que confirmar; para os outros a caixa fecha com "Outro decidiu.". A
   reputação muda **só para quem decidiu**.
-- Sem decisão na janela, conta como **poupar** (regra do bestiário) para quem deu o último golpe.
+- Sem decisão na janela, conta como **poupar** (regra do bestiário, dono).
 - XP é a mesma nas duas escolhas; o espólio difere (tributo ao poupar, drop do corpo ao matar:
   `itens.md` §3.13). O poupado solta uma fala de sabor (rumor, rota, nome; entra no códex quando
   for nome novo).
@@ -241,7 +241,7 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 - **Escolha numa missão em grupo:** é individual; cada um responde ao próprio NPC.
 - **Pista já coletada por outro jogador:** pistas são por personagem; não somem para os demais.
 - **Dois jogadores confirmam a rendição no mesmo tick:** vale o primeiro processado pelo
-  servidor; o outro recebe "Outro decidiu." e nenhuma mudança.
+  servidor; o outro recebe "Outro decidiu." e nenhuma mudança (regra do bestiário §5, dono; este documento só cita).
 - **Rendido atingido por área (AoE) durante a janela:** não sofre dano (não é alvo); não há
   execução acidental.
 - **Quem decidiu morre ou desconecta antes de confirmar:** a caixa fecha; o rendido segue a janela (bestiário).

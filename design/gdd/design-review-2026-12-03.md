@@ -67,6 +67,25 @@ cruzadas na seção 6 não acha mais nenhuma dependência sem volta.
 6. **Knobs sem faixa segura ou sem "o que afeta":** cenário (`X1`, `GAMA`, coluna "Onde"); som (a lista em prosa de antes da rodada 2); ux (tudo em prosa); personagens (`walk_speed_scale`, `flash`, sem coluna de efeito); habilidades e história (sem coluna de efeito); bestiário (linha de clima, 5 padrões × 3 faixas); itens (pesos de raridade, só a faixa da Relíquia).
 7. **Critério não verificável como escrito:** o critério 13 de `oficios-e-producao.md` ("3× exatamente") depende dos V da barra e da sucata e do `floor` por lote; reescrever com um lote cujo total seja múltiplo exato (ex.: N barras contra 3N sucatas) depois de confirmar os V.
 
+### 3.2a Fechado em 2026-12-03
+
+Status de todos os GDDs: `aprovado em visão (2026-12-03), números provisórios`.
+
+**Decisões do dono (lote 3):**
+- **V32** troca direta entre dois jogadores, sem leilão: regras em `economia.md` §3.8 (só na área segura da Vila, ≤ 5 m, confirmação dupla, atômica, alerta de troca desigual > 300); `itens.md`: sem item vinculado, livros de skill negociáveis (D14), só itens de missão ficam de fora; `game-brief.md` Out of scope agora corta só o leilão; `systems-index.md` sistema 33.
+- **V33** evolução custa **300** de ouro no Mestre de Classes (faixa 200–500; `economia.md` §4.8: B_15 ≈ 1 050 → 750 de reserva); `classes.md` §3.5 cita.
+- **V34/V35** (`pets.md`): pet se esconde atrás do dono diante de autômatos; pet solto some na mata.
+- **V36/V37** (`oficios-e-producao.md`): fisgada opcional, errar não perde o peixe; ramo do 50 definitivo.
+
+**Itens do §3 fechados (decisão técnica do systems-designer):**
+1. Neblina × lobo: percepção ×0,75 para todo mob e pet, sem exceção de faro ou autômato; dono `habilidades-e-efeitos.md` §3.8/F6; bestiário (tabela, §4, knob, critério 13) e pets (Faro, §3, critério 15) citam. Piso do teto de clima baixado para ×0,75; multiplicadores ecológicos do bestiário (alarme, abrigo) ficam fora do teto de combate.
+2. Em brasa: a chuva não mexe mais no Em brasa (`k_brasa` = 1,0; só garoa 0,75, dentro da faixa); F5 e critério refeitos.
+3. Desconto de reputação: só na compra da loja do Otávio; conserto (D16) e Ilsa (D22) fixos; faixa 0–15% (`economia.md` dono); `npcs.md` §3/§4/§7 alinhado.
+4. Rendição simultânea: dono bestiário; a caixa aparece para quem causou dano e vale a primeira confirmação processada; missões e itens citam.
+7. Critério 13 de ofícios reescrito com lotes N barras × 3N sucatas (3, 12, 30 de ouro).
+
+**Ainda aberto:** itens 5 e 6 (exemplos e faixas em cenário, som, UX, história, personagens) não foram feitos nesta passada.
+
 ### 3.3 Propostas pendentes de adoção
 8. **Proposta de ofícios para construções:** `construcoes.md` 4.3 adotar `f_dif` e a curva de ofícios, e 4.4 adotar os custos com tábua (ofícios §3.4).
 9. **Ids de som do pet:** os ids `pet_<espécie>_*` ainda precisam ser criados no manifesto (`som.md` §3.4, pedido de `pets.md`).

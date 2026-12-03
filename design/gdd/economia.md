@@ -1,5 +1,5 @@
 ---
-status: em revisão
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 system: Economia de ouro (fontes, sumidouros, loja do Otávio, conserto, tratamento da Ilsa, tributo de rendição, venda de materiais)
 depends_on: D16, D22, D9, D25, D26 (docs/design/sistemas-de-personagem.md); V5, V18, V19, V22 (decisões do Leonardo, 2026-12-03)
@@ -47,7 +47,7 @@ Equipamento, circuito e consumível **não viram ouro** em NPC (V18). Troca entr
 | **Loja do Otávio** — tier 1 Simples, grau Comum, sem feitio | arma 40, corpo 35 (Gibão encerado, Capa encerada, equivalentes da Academia), cabeça 25 (Elmo de chapa, Chapéu de aula, Capuz de pele de lobo) | compra de progresso | **sim** (catálogo finito; ver 3.5) |
 | **Taxas de ofício** (bancada, forja, desencaixe de circuito 30) | orçamento 20–40/h na faixa 10–15 (3.7); valores por receita em `oficios-e-producao.md` | recorrente | não |
 | **Comida de pet comprada** | orçamento 10–20/h; preço em `pets.md` | recorrente | não |
-| **Únicos** | respec 100 (Mestre de Classes), barbeira 20/50 (D18/D2) | pontual | sim |
+| **Únicos** | evolução de classe **300** (Mestre de Classes, V33; 4.8), respec 100 (Mestre de Classes), barbeira 20/50 (D18/D2) | pontual | sim |
 
 Preço final de compra = V × (1 − d), com d = desconto de reputação da Vila (`npcs.md`: 0/0/5/10%), arredondado meio para cima (4.5). Estoque infinito, sem flutuação de preço nesta rodada.
 
@@ -83,6 +83,17 @@ Este GDD não define receitas nem missões, mas fixa **quanto ouro** elas podem 
 | `oficios-e-producao.md` | taxas somadas 20–40/h para quem produz na faixa C; desencaixe de circuito 30 | é o maior sumidouro recorrente fora do conserto na faixa C |
 | `pets.md` | comida comprada 10–20/h para quem tem pet e não cozinha | sumidouro de conveniência, nunca obrigatório (cozinhar na fogueira é a alternativa grátis) |
 | `bestiario-e-ecologia.md` | caixas de suprimento + baús ≤ 40 ouro/h médios na faixa C | fonte escondida; contar em F |
+
+### 3.8 Troca entre jogadores (V32)
+
+**Decidido (Leonardo, 2026-12-03; V32):** troca direta de itens e ouro entre dois jogadores; **não há casa de leilão** nem venda assíncrona. Regras mínimas contra abuso (decisão técnica do systems-designer, 2026-12-03):
+
+1. **Onde:** só dentro da área segura da Vila (mesma área onde não há combate). Fora dela a opção não aparece. Motivo: tira a troca do meio da luta e dá um ponto de encontro.
+2. **Quem:** dois jogadores a ≤ 5 m, nenhum dos dois em combate, rendido ou caído. Um pede, o outro aceita; o pedido expira em 30 s.
+3. **Janela:** cada lado oferece até 6 pilhas de item + ouro. **Confirmação dupla:** (a) os dois travam a oferta; (b) os dois confirmam a tela final, que mostra o que cada um recebe. Qualquer mudança em qualquer lado destrava as duas ofertas e zera as confirmações.
+4. **Atômica no servidor:** valida espaço, peso e ouro dos dois no tick da confirmação; se algo falha, nada muda. Fechar a janela, afastar-se > 8 m, entrar em combate ou desconectar cancela sem perda.
+5. **O que não troca:** itens de missão e unidades reservadas por missão ativa (itens §5). Todo o resto troca: equipamento (com a durabilidade atual), circuitos, Relíquias, materiais, consumíveis e **livros de skill** (D14, negociáveis). Pet não é item e não troca.
+6. **Economia:** a troca move ouro e itens, não cria nem destrói; não entra em F nem em S (5). Telemetria registra toda troca; o servidor marca trocas com > 300 de ouro em um sentido e nada de volta (vigia de alt e de venda por dinheiro real).
 
 ## 4. Formulas
 
@@ -219,6 +230,18 @@ Todas as faixas ficam dentro de 0,25–0,45 e B_15 ≈ 1 050 cai no alvo 700–1
 | Capa + Capuz | 60 | C (197/h) | 0,30 | 0,2 |
 | Tratar 50 de Exposição (Exposto → 0) | 250 | C | 1,27 | 0,6 |
 
+### 4.8 Custo de evolução de classe (V33)
+
+`B_pós = B_15 − C_evo`
+
+| Símbolo | Tipo | Faixa | Descrição |
+|---|---|---|---|
+| B_15 | int | 700–1 300 (alvo) | saldo ao chegar ao nível 15 (4.7) |
+| C_evo | int | 200–500 (padrão **300**) | ouro pago ao Mestre de Classes para evoluir (V33) |
+| B_pós | int | 200–1 100 | reserva depois de evoluir |
+
+Faixa de saída: mínimo 700 − 500 = 200, máximo 1 300 − 200 = 1 100; nunca negativo, porque a evolução só é oferecida com ouro ≥ C_evo. Exemplo: B_15 = 1 050, C_evo = 300 → B_pós = **750**, que cobre o primeiro conserto de tier 2 e as taxas de forja da faixa seguinte. No piso (B_15 = 700) sobram 400. Quem chega ao 15 com menos de 300 junta a diferença em ≈ 1,5 h na faixa C (197/h).
+
 **`k_ouro_abate` = 0,7 confirmado.** Sensibilidade: k = 0,6 → R 0,36/0,36/0,31, B_15 ≈ 800; k = 0,8 → R 0,40/0,48/0,43, B_15 ≈ 1 300 (passa do teto na faixa B). A faixa segura é 0,6–0,75.
 
 ## 5. Edge Cases
@@ -236,7 +259,8 @@ Todas as faixas ficam dentro de 0,25–0,45 e B_15 ≈ 1 050 cai no alvo 700–1
 - **Item quebrado (0) e sem ouro:** o jogador pode lutar com a ferramenta grátis ou com o tier 1 mais barato; o sem-dinheiro nunca trava (piso: as ferramentas de graça e a 1ª arma de classe inicial).
 - **Rendido sem escolha em 20 s:** conta como poupar (bestiário §3.8); o tributo cai no chão com reserva.
 - **Venda em massa por bot/alt:** a cota é por personagem; alts somam cotas. Telemetria (8.9) vigia contas com venda > 3 cotas/dia.
-- **Troca entre jogadores:** move ouro sem criar nem destruir; não entra em F nem em S.
+- **Troca entre jogadores:** move ouro sem criar nem destruir; não entra em F nem em S. Regras em 3.8; falha de espaço, peso ou ouro em qualquer lado cancela tudo.
+- **Nível 15 sem ouro para evoluir:** o Mestre de Classes mostra "Faltam N de ouro" e o jogador segue na classe inicial, ganhando XP normalmente (a XP não se perde).
 
 ## 6. Dependencies
 
@@ -271,6 +295,10 @@ Todas as faixas ficam dentro de 0,25–0,45 e B_15 ≈ 1 050 cai no alvo 700–1
 | Desconto de reputação d | 0/0/5/10% | 0–15% no topo | valor da reputação com a Vila |
 | Alvo de R | 0,25–0,45 | 0,2–0,5 | aperto geral da economia |
 | Alvo de B_15 | 700–1 300 | 500–1 600 | reserva ao evoluir |
+| C_evo (evolução, V33) | 300 | 200–500 | peso do marco do 15; > 500 deixa o piso de B_15 sem reserva |
+| Distância de troca | 5 m (cancela a 8 m) | 3–10 m | facilidade de abrir troca na Vila |
+| Pilhas por lado na troca | 6 | 4–12 | tamanho da troca |
+| Alerta de troca desigual | 300 de ouro | 200–1 000 | sensibilidade da vigia de alt/RMT |
 
 Todos em dados (recurso externo de economia), não no código.
 
@@ -288,3 +316,5 @@ Todos em dados (recurso externo de economia), não no código.
 10. **Retenção (simulação):** um bot com as hipóteses de 3.4 chega ao nível 15 em 5,5–6,5 h com R de cada faixa em 0,25–0,45 e B_15 em 700–1 300.
 11. **Retenção (playtest):** em ≥ 5 playtests até o nível 15, mediana de R por faixa em 0,25–0,45; se R_B > 0,45 em 3 ou mais, baixar `k_ouro_abate` para 0,65 e repetir.
 12. **Ninguém trava:** em playtest, nenhum jogador fica > 10 min sem conseguir consertar a arma ou sem arma utilizável por falta de ouro.
+13. **Troca:** fora da área segura da Vila a opção não aparece; mudar a oferta depois de travar zera as duas confirmações; com o inventário do receptor cheio, a troca confirmada não move nada; item de missão não pode ser posto na janela; o ouro somado dos dois é igual antes e depois.
+14. **Evolução:** com 299 de ouro o Mestre de Classes recusa e mostra "Faltam 1 de ouro"; com 1 050, evoluir deixa 750.

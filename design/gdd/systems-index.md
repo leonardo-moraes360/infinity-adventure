@@ -1,5 +1,5 @@
 ---
-status: em revisão (decisões de visão fechadas, 2026-12-03)
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 ---
 
@@ -65,6 +65,7 @@ Mapa dos sistemas que existem no código (`src/`), do GDD que é dono de cada um
 | 30 | Som | Presentation | Implementado (cues) | `autoload/sfx.gd` | som | 8, 29 |
 | 31 | Feedback de golpe e skill (fx, números) | Polish | Implementado | `client/skill_fx.gd`, `floating_text.gd`, `nameplates.gd` | habilidades-e-efeitos + ux | 8, 29 |
 | 32 | Qualidade gráfica | Polish | Implementado | `shared/quality.gd` | ADR/técnico | 28 |
+| 33 | Troca entre jogadores (V32: direta, sem leilão) | Feature | Não iniciado | — | **economia** §3.8 (regras); itens (o que troca); ux (janela de troca) | 5, 14, 23, 29 |
 
 Nota: `quality.gd` é a qualidade **gráfica**; a qualidade de artesão (D13) é o sistema 15 e ainda não tem código.
 

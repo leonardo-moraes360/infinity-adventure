@@ -1,5 +1,5 @@
 ---
-status: em revisão
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 system: Ofícios e produção (coleta, pesca, forja, alquimia, construção; qualidade de artesão; circuitos na forja)
 depends_on: D10, D11, D12, D13, D20, D23, D24 (docs/design/sistemas-de-personagem.md, aprovados, não reabertos)
@@ -32,7 +32,7 @@ Cinco ofícios por uso (D10): **Coleta** e **Pesca** (livres, sem ramo) e **Forj
 
 - Ids: `coleta`, `pesca`, `forja`, `alquimia`, `construcao`. Curva única de D23: XP para o próximo nível = 50 × nível, 1 a 100.
 - **Trava do 50:** um ofício de produção no nível 50 só passa ao 51 se (a) o jogador tiver menos de 2 ofícios de produção acima do 50 e (b) tiver escolhido o ramo (D20) com o treinador: Bruno (forja: armeiro ou ferreiro de armas), herbolária da Estufa (alquimia: poções e elixires, ou venenos e óleos), carpinteiro da Serraria (construção: acampamento, ou bolsas e baús). Enquanto travado, a XP ganha é descartada e o HUD mostra "Escolha o ramo com [treinador]" ou "Já tem dois ofícios mestres".
-- O ramo é definitivo no slice *(pergunta P2)*.
+- O ramo é definitivo (**Decidido, V37**).
 - Receitas com L_rec > 50 exigem o ramo; o servidor valida ao fazer (D20).
 
 ### 3.2 Coleta e pesca (D11, D23 mantidos)
@@ -246,11 +246,12 @@ Exemplo: Poção de mana com 1 flor-da-lua (2) e 1 musgo-de-veio (3) no núcleo:
 10. Todo item feito tem `data.crafter` e o tooltip mostra "feito por [nome]".
 11. Machado de sapa feito no nível 30 dá 22 XP; no nível 42 ou acima, 0 XP.
 12. Desencaixe pelo serviço: em 10 000 tentativas simuladas, 10% ± 1% partem; ferreiro 100: 5% ± 1%.
-13. O Otávio paga por uma barra de ferro exatamente 3× o que paga por uma sucata (pela fórmula por lote de `economia.md` §4.2).
+13. Com s = 0,25 e dentro da cota diária (`economia.md` §4.2), vender 1 barra de ferro (V 12) rende 3 de ouro e 1 sucata (V 4) rende 1; um lote de N barras rende o mesmo ouro que um lote de 3N sucatas (testar N = 1, 4 e 10: 3, 12 e 30 de ouro). Refundir nunca rende ouro.
 14. Desmontar um Elmo de chapa Gasto devolve 2 itens; Avariado, 1.
 
 ## Perguntas abertas
 
-- **P1 (gosto) Pesca:** fisgada opcional (recomendada) / sem minigame / fisgada obrigatória.
-- **P2 (gosto) Ramo:** definitivo (padrão no texto) / trocável no treinador, voltando o ofício ao 50.
+- **P1 Pesca:** **Decidido (Leonardo, 2026-12-03; V36):** fisgada opcional; acertar o tempo dá bônus, errar não perde o peixe (a captura sai como sem minigame).
+- **P2 Ramo:** **Decidido (Leonardo, 2026-12-03; V37):** o ramo escolhido no 50 é definitivo; o treinador não troca.
+- **Troca entre jogadores:** **Decidido (Leonardo, 2026-12-03; V32):** itens produzidos por ofício podem ser trocados direto entre dois jogadores (regras em `economia.md`); não há casa de leilão. A produção não muda.
 - Escopo: quais nós novos (raiz-de-bruxa, flor-da-lua) entram no slice; sem eles, estamina e mana só vêm de drop e loja.

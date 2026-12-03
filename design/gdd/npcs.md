@@ -1,5 +1,5 @@
 ---
-status: em revisão (decisões de visão fechadas, 2026-12-03)
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 owner: narrative-director
 fontes: docs/design/regiao-inicial.md §0.1, §0.4–0.5, §4; docs/design/sistemas-de-personagem.md D21–D26; roteiro Magicless v2.3 §1.1, §1.4.3, §1.7, §4 (Abertura: "a periferia também não o acolhe")
@@ -185,8 +185,8 @@ da guerra" (gancho de missão secundária).
 no mesmo dia de jogo → Vila −20 e o guarda passa a dizer "Isso é coisa de herege, dizem na
 capital." (ecoa a tensão social do roteiro §4, Ato 2).
 
-**Reputação** (missoes §4): faixas na §4 abaixo. Efeitos: falas novas por faixa, desconto no
-conserto e no tratamento, a Lia dá um desenho (item decorativo) em "De casa", título "Filho de
+**Reputação** (missoes §4): faixas na §4 abaixo. Efeitos: falas novas por faixa, desconto na
+compra da loja do Otávio (só ali: conserto, D16, e tratamento da Ilsa, D22, têm preço fixo; fechado em 2026-12-03, `economia.md` é o dono), a Lia dá um desenho (item decorativo) em "De casa", título "Filho de
 Pedravale" em "Um dos nossos". Raízes: a bruxa aparece também de tarde em "Conhecido"; ensina o
 amuleto em "De casa".
 
@@ -225,9 +225,11 @@ de 0 a Trégua em 5 dias reais; começando em 100 (rota das raízes), em 4.
 Saída: reputação limitada a 0–1000 por povo (clamp). Ex.: poupar 5 goblins num dia → +60 (o 5º
 não conta); executar 2 → goblins −60, Vila +10.
 
-**Desconto de serviço:** `preço = base × (1 − d)`, `d` = 0 / 0 / 5% / 10% pela faixa.
-Ex.: tratar 40 pontos de Exposição (200 ouro, `Exposure.TREAT_PRICE_PER_POINT = 5`) em "Um dos
-nossos" → 180 ouro.
+**Desconto de compra (Vila):** este GDD fornece `d` = 0 / 0 / 5% / 10% pela faixa (Estranho,
+Conhecido, De casa, Um dos nossos); a fórmula e o arredondamento são de `economia.md` §4.5 (dono):
+`P = round(V · (1 − d))`. Vale **só na compra** na loja do Otávio; conserto (D16) e tratamento da
+Ilsa (D22) não têm desconto. Ex.: poção (15) em "Um dos nossos" → round(13,5) = 14; tratar 40
+pontos de Exposição custa 200 em qualquer faixa.
 
 **Carga de barks no servidor:** avaliação só para jogadores a ≤ 5 m de um NPC, a 2 Hz (mesmo
 `TICK_HZ` do diretor de spawn); custo por tick ∝ pares jogador-NPC próximos.
@@ -284,7 +286,7 @@ nossos" → 180 ouro.
 | Faixas dos povos hostis (Tolerado / Trégua) | 100 / 300 | 50–200 / 200–500 | ritmo da trégua (V5) |
 | Distância de aviso em Tolerado | 6 m | 4–10 | tensão perto do acampamento |
 | Balão de G: caracteres / duração | 120 / 4,5 s | 80–160 / 3–7 s | leitura (V15) |
-| Descontos por faixa | 0/0/5/10% | 0–20% | valor da reputação |
+| Descontos por faixa (só compra no Otávio) | 0/0/5/10% | 0–15% no topo (faixa de `economia.md` §7, dono) | valor da reputação com a Vila |
 | Tempo parado após G | 6 s | 3–15 | fluidez da praça |
 
 ## 8. Acceptance Criteria

@@ -1,5 +1,5 @@
 ---
-status: em revisão (decisões de visão fechadas, 2026-12-03)
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 system: classes
 depends-on: docs/design/sistemas-de-personagem.md (D5, D6, D15, D21, D22, D24), design/gdd/habilidades-e-efeitos.md
@@ -80,6 +80,8 @@ A recarga do básico deixa de ser só da classe: `cooldown_efetivo = cooldown_cl
 
 ### 3.5 Evolução no 15
 
+**Decidido (Leonardo, 2026-12-03; V33):** evoluir custa ouro, pago ao Mestre de Classes: **300** (faixa 200–500; o dono do valor é `economia.md` §4.8, que o mede contra o saldo de ≈ 1 050 no 15). Sem o ouro, o Mestre mostra "Faltam N de ouro" e o jogador segue Vagante, sem perder XP. O respec (100) continua à parte.
+
 Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto: acerte em sequência para bater mais forte"). As assinaturas são passivas da classe, não ocupam slot nem ponto.
 
 ## 4. Formulas
@@ -133,7 +135,7 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 - `bestiario-e-ecologia.md`: alvo dos autômatos (Graça primeiro, V6; dono) e expor o alvo atual do autômato para o Flanco (§3.2b).
 - habilidades §3.8: multiplicadores de clima sobre `stamina_regen` e `mana_regen` (V12).
 - `som.md`: Graça limpa × Carga suja (V3). `npcs.md`: desconfiança da vila com Graça (V3).
-- `economia.md` §3.3/§4.4: preço da Ilsa (Exposição, D22) e do respec (100) como sumidouros.
+- `economia.md` §3.3/§4.4/§4.8: preço da Ilsa (Exposição, D22), do respec (100) e da evolução (300, V33) como sumidouros.
 - `itens.md` §3.4/§4.2: viés de classe no drop usa as armas por classe (D15).
 - `personagens-e-animacao.md`: ofegar do sem Graça (estamina) e tremor sujo da Carga.
 

@@ -1,6 +1,6 @@
 ---
 title: Som, música e ambiência
-status: em revisão (decisões de visão fechadas, 2026-12-03)
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 owner: audio-director
 fontes: src/autoload/sfx.gd, assets/audio/README.md, assets/audio/sfx_manifest.json, tools/audio/sfx.py, tools/audio/musica.py, docs/design/sistemas-de-personagem.md (D21–D25), docs/design/regiao-inicial.md §0, docs/arte/GUIA_DE_ESTILO.md, design/gdd/cenario-e-mapa.md §3.7/§4.4 (clima), design/gdd/bestiario-e-ecologia.md §3.6/§3.8, decisões de visão V2, V3, V5, V6, V9, V11, V12 (Leonardo, 2026-12-03)

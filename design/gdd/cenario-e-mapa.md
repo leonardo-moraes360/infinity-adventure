@@ -1,6 +1,6 @@
 ---
 title: Cenário e mapa — leitura, variação, marcas da guerra, relevo, dia/noite e clima
-status: em revisão (decisões de visão fechadas, 2026-12-03)
+status: aprovado em visão (2026-12-03), números provisórios
 date: 2026-12-03
 owner: level-designer
 base: docs/design/regiao-inicial.md (escala e layout macro NÃO reabertos)
