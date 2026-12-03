@@ -28,6 +28,8 @@ var charge: float = 0.0
 var pet: Dictionary = {}
 ## Missões: {id: {state, count}}. Ver Quests.
 var quests: Dictionary = {}
+## Estado narrativo: {flags, rep, codex, dreams, chapter} (historia-e-progressao §3.9).
+var story: Dictionary = Quests.fresh_story()
 ## Ofícios (D10): {ofício: [nível, xp]}. Ver Crafts.
 var crafts: Dictionary = Crafts.fresh()
 ## Aparência (Appearance) e se a criação já foi feita (D2, D18).
@@ -390,7 +392,7 @@ func to_save() -> Dictionary:
 		"crafts_json": JSON.stringify(crafts),
 		"charge": charge,
 		"pet_json": JSON.stringify(pet),
-		"quests_json": JSON.stringify(quests),
+		"quests_json": JSON.stringify(Quests.pack_state(quests, story)),
 		"appearance_json": JSON.stringify(appearance),
 		"customized": 1 if customized else 0,
 		"skills_json": JSON.stringify(skills),
@@ -409,7 +411,9 @@ func apply_save(data: Dictionary) -> void:
 	burned = int(data.get("burned", 0)) != 0 and Exposure.burned_after(exposure, true)
 	charge = clampf(float(data.get("charge", 0.0)), 0.0, max_charge())
 	pet = Pets.sanitize(JSON.parse_string(str(data.get("pet_json", "{}"))))
-	quests = Quests.sanitize(JSON.parse_string(str(data.get("quests_json", "{}"))))
+	var qs: Dictionary = Quests.sanitize_state(JSON.parse_string(str(data.get("quests_json", "{}"))))
+	quests = qs["quests"]
+	story = qs["story"]
 	crafts = Crafts.sanitize(JSON.parse_string(str(data.get("crafts_json", "{}"))))
 	hp = clampf(float(data.get("hp", hp)), 0.0, max_hp())
 	mana = clampf(float(data.get("mana", mana)), 0.0, max_mana())

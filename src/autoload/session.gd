@@ -63,6 +63,9 @@ func start_server(db_path: String) -> Error:
 		store = null
 		return err
 	print("[session] banco em %s (versão %d)" % [ProjectSettings.globalize_path(db_path), store.schema_version()])
+	var purged: int = store.purge_expired_stash()
+	if purged > 0:
+		print("[session] guarda-volumes: %d itens vencidos apagados" % purged)
 	if not multiplayer.peer_connected.is_connected(_on_peer_connected):
 		multiplayer.peer_connected.connect(_on_peer_connected)
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)

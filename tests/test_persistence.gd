@@ -65,6 +65,7 @@ func test_migracao_7_manda_personagens_do_mapa_antigo_para_a_praca() -> void:
 	s.create_character(acc, "Dora", _sample())
 	for col: String in ["exposure", "burned", "crafts_json", "charge", "pet_json", "quests_json"]:  # volta ao formato da versão 6
 		s._db.query("ALTER TABLE character DROP COLUMN %s" % col)
+	s._db.query("ALTER TABLE item DROP COLUMN expires_at")  # migração 13
 	s.transaction(func() -> bool: return s._db.query("UPDATE schema_version SET version = 6"))
 	s.close()
 	s = _open()
@@ -217,3 +218,55 @@ func _wait_until(cond: Callable, max_frames: int = 300) -> void:
 			return
 		await frames(1)
 	failures.append("tempo esgotado esperando condição")
+
+
+## Item v2 (story estado-persistente-v2/004; itens §3.3, §3.5).
+func test_item_v2_feitios_qualidade_e_artesao() -> void:
+	var s: Store = _open()
+	var acc: int = s.create_account("Bruna", PackedByteArray([1]), PackedByteArray([2]), 10)
+	var id: int = s.create_character(acc, "Bruna", _sample())
+	var made: Dictionary = Items.new_gear("porrete")
+	made["data"]["feitios"] = [{"id": "afiada", "v": 4}, {"id": "afiada", "v": 9}, {"id": "dragao", "v": 1}, {"id": "leve", "v": 40}]
+	made["data"]["q"] = 140
+	made["data"]["crafter"] = "Bruno"
+	made["data"]["inscricao"] = "Para a Marta"
+	var old: Dictionary = Items.new_gear("porrete", {"attack": 2})
+	old["uid"] = 0
+	made["uid"] = 0
+	check(s.transaction(func() -> bool: return s.write_slots(id, Store.INVENTORY, {0: made, 1: old})), "grava")
+	var back: Array = s.load_items(id)
+	var got: Dictionary = back[0]["data"]
+	eq(got["feitios"], [{"id": "afiada", "v": 4}, {"id": "leve", "v": 40}], "sem repetir e sem feitio desconhecido")
+	eq(got["q"], 100, "q cortado em 100")
+	eq(Items.grade_of(got["q"]), "Obra-prima")
+	eq(got["crafter"], "Bruno")
+	eq(got["inscricao"], "Para a Marta", "inscrição fica na Obra-prima")
+	eq(back[1]["data"]["bonus"], {"attack": 2}, "item antigo com bonus intacto")
+	eq(Items.stat(back[1], "attack"), Items.gear("porrete")["attack"] + 2, "e continua somando")
+	eq(Items.sanitize_data({"q": 70, "inscricao": "x"}).has("inscricao"), false, "inscrição só em Obra-prima")
+	eq([Items.grade_of(0), Items.grade_of(60), Items.grade_of(85), Items.grade_of(98)], ["Comum", "Bom", "Fino", "Obra-prima"])
+	s.close()
+
+
+## Baú e guarda-volumes (story estado-persistente-v2/005; construcoes §3.6).
+func test_bau_vai_para_o_guarda_volumes_e_vence() -> void:
+	var s: Store = _open()
+	eq(s.schema_version(), 13, "migração 13")
+	var acc: int = s.create_account("Tito", PackedByteArray([1]), PackedByteArray([2]), 10)
+	var id: int = s.create_character(acc, "Tito", _sample())
+	var a: Dictionary = Items.new_instance("madeira", 5)
+	var b: Dictionary = Items.new_gear("porrete")
+	a["uid"] = 0
+	b["uid"] = 0
+	check(s.transaction(func() -> bool: return s.write_slots(id, Store.CHEST, {0: a, 1: b})), "baú gravado")
+	var inv_before: int = s.load_items(id).size()
+	eq(s.move_chest_to_stash(id, 1000), 2, "moveu os dois")
+	eq(s.load_items(id, Store.CHEST).size(), 0, "baú vazio")
+	var stash: Array = s.load_items(id, Store.STASH)
+	eq(stash.size(), 2)
+	eq(stash[0]["def"], "madeira")
+	eq(s.load_items(id).size(), inv_before, "inventário intocado")
+	eq(s.purge_expired_stash(1000 + Store.STASH_DAYS * 86400 - 1), 0, "dentro do prazo fica")
+	eq(s.purge_expired_stash(1000 + Store.STASH_DAYS * 86400), 2, "no prazo some")
+	eq(s.load_items(id, Store.STASH).size(), 0)
+	s.close()
