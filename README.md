@@ -60,6 +60,14 @@ godot --headless --path . -s tests/run_tests.gd
 ./tools/net_smoke.sh                          # servidor dedicado + cliente headless
 ```
 
+## Contas e saves
+
+O servidor grava contas e personagens em SQLite (addon `godot-sqlite`), em
+`user://server/world.db` (no Linux, `~/.local/share/godot/app_userdata/Infinity Adventure/server/`).
+Use `--data-dir=<pasta>` para outro lugar. Ao entrar num servidor, o cliente pede nome e senha
+(a conta é criada no primeiro login; para testes, `--account=` e `--password=`); jogando sozinho,
+entra direto na conta local `solo`. Decisões em [docs/adr/0002-persistencia.md](docs/adr/0002-persistencia.md).
+
 ## Arte
 
 Pixel art feita no canvas Paprika (MCP local). Os sprites atuais são placeholders gerados por
