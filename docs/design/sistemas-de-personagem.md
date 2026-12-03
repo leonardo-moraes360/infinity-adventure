@@ -104,8 +104,11 @@ descartadas e as implicações para o servidor autoritativo.
   - Invocador: Espírito lobo, Correntes sombrias, Drenar vida, Pacto.
   - Skills das classes nos níveis 10, 12, 15 e 20. Especial de exemplo: "Fúria do Urso", por
     livro raro do urso. Refazer os pontos no Mestre de Classes custa 100 de ouro.
-- Implementação (parte 1): pontos = nível; ranks 1 a 5; as básicas do Vagante já funcionam
-  (dados em `src/shared/skills.gd`). As das classes e a especial vêm na parte 2.
+- Implementação: pontos = nível; ranks 1 a 5; dados em `src/shared/skills.gd`. Efeitos no
+  servidor: atordoar, prender e deixar lento valem para lobos e animais (cor no sprite);
+  defesa, escudo, regeneração e ataque são buffs do jogador (`StatusEffects`). Projéteis e
+  áreas no `ShotSystem`; Armadilha e Espírito lobo são entidades replicadas. O livro da Fúria
+  do Urso cai do urso (10%), é negociável e some ao ser lido (D14).
 
 ### D6. Skills do Vagante permanecem após evoluir (aprovado em 2026-12-02)
 

@@ -6,7 +6,7 @@ extends RefCounted
 ## servidor (id da linha no banco, 0 enquanto não gravado), `def` é a chave em DEFS,
 ## `data` guarda o que for rolado por instância (durabilidade, bônus, artesão...).
 
-enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO, MOEDA }
+enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO, MOEDA, LIVRO }
 
 ## Moedas no chão: ao pegar viram ouro do personagem, não item do inventário.
 const GOLD: String = "ouro"
@@ -69,6 +69,8 @@ const BONUS_ROLLS: Dictionary = {"attack": [1, 3], "defense": [1, 2]}
 static var DEFS: Dictionary = _build_defs()
 
 const BASE_DEFS: Dictionary = {
+	"livro_furia_do_urso": {"name": "Livro: Fúria do Urso", "kind": Kind.LIVRO, "weight": 1.0, "stack": 1,
+		"icon": "res://assets/art/itens/livro_furia_do_urso.png"},
 	"ouro": {"name": "Moedas de ouro", "kind": Kind.MOEDA, "weight": 0.0, "stack": 999_999,
 		"icon": "res://assets/art/itens/ouro.png"},
 	"pocao_vida": {"name": "Poção de vida", "kind": Kind.CONSUMIVEL, "weight": 0.3, "stack": 20,
@@ -107,7 +109,7 @@ const DROPS: Dictionary = {
 	"veado": [["couro", 1, 0.8], ["carne", 2, 0.8]],
 	"cobra": [["couro", 1, 0.4]],
 	"javali": [["couro", 1, 0.8], ["carne", 2, 0.9]],
-	"urso": [["pele_urso", 1, 1.0], ["carne", 3, 1.0]],
+	"urso": [["pele_urso", 1, 1.0], ["carne", 3, 1.0], ["livro_furia_do_urso", 1, 0.1]],
 }
 
 enum Potion { VIDA, MANA, ESTAMINA }

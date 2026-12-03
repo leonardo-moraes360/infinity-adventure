@@ -32,6 +32,10 @@ const LEGACY_ANIMS: Dictionary = {"andar": "walk", "atacar": "attack"}
 @export var moving: bool = false
 @export var attack_seq: int = 0
 @export var aggro: bool = false  ## tem alvo (som de rosnado no cliente)
+## Efeitos de skills (atordoado, preso, lento); mask replicada para a cor no cliente.
+@export var status_mask: int = 0
+var status: StatusEffects = StatusEffects.new()
+var _shown_mask: int = 0
 
 var home: Vector3 = Vector3.ZERO
 var xp_reward: int = 40
@@ -100,6 +104,11 @@ func _physics_process(delta: float) -> void:
 
 func _server_tick(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
+	status.tick(delta)
+	status_mask = status.mask()
+	if status.has(StatusEffects.Kind.ATORDOADO) and not is_dead():
+		moving = false
+		return
 	if is_dead():
 		_respawn_left -= delta
 		if _respawn_left <= 0.0:
@@ -186,6 +195,11 @@ func _wander(delta: float) -> void:
 ## lado do deslize). Retorna false se ficou barrado (andou menos da metade): aí fica
 ## parado em vez de andar no lugar.
 func _move(motion: Vector3) -> bool:
+	var factor: float = status.speed_factor()
+	if factor <= 0.0:  # preso: fica parado, mas não conta como barrado
+		moving = false
+		return true
+	motion *= factor
 	var result: Vector3 = WorldLayout.slide(position, motion, RADIUS)
 	var moved := Vector3(result.x - position.x, 0.0, result.z - position.z)
 	if moved.length() < Vector2(motion.x, motion.z).length() * 0.5:
@@ -230,6 +244,9 @@ func _bar_quad(color: Color, z: float) -> MeshInstance3D:
 
 func _update_visuals() -> void:
 	visible = not is_dead()
+	if status_mask != _shown_mask:  # cor do efeito de skill
+		_shown_mask = status_mask
+		_sprite.modulate = status_tint(status_mask)
 	if attack_seq != _last_attack_seq:
 		_last_attack_seq = attack_seq
 		_attack_anim_left = 0.4
@@ -251,7 +268,7 @@ func _update_visuals() -> void:
 		FloatingText.spawn(self, "-%d" % (_last_hp - hp), Color(1, 0.9, 0.4))
 		var tween: Tween = create_tween()
 		_sprite.modulate = Color(1, 0.45, 0.45)
-		tween.tween_property(_sprite, "modulate", Color.WHITE, 0.2)
+		tween.tween_property(_sprite, "modulate", status_tint(status_mask), 0.2)
 	_last_hp = hp
 	if aggro and not _last_aggro and not is_dead():
 		Sfx.play(&"lobo_rosnado", position)
@@ -264,3 +281,13 @@ func _update_visuals() -> void:
 	var ratio: float = float(hp) / MAX_HP
 	_bar.visible = ratio < 1.0 and not is_dead()
 	_bar_fill.scale.x = maxf(0.001, ratio)
+
+## Cor do efeito mais forte (cliente): atordoado amarelo, preso roxo, lento azul.
+static func status_tint(mask: int) -> Color:
+	if mask & StatusEffects.BIT[StatusEffects.Kind.ATORDOADO]:
+		return Color(1.0, 0.95, 0.55)
+	if mask & StatusEffects.BIT[StatusEffects.Kind.PRESO]:
+		return Color(0.8, 0.6, 1.0)
+	if mask & StatusEffects.BIT[StatusEffects.Kind.LENTO]:
+		return Color(0.6, 0.8, 1.0)
+	return Color.WHITE

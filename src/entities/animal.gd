@@ -23,6 +23,10 @@ const FLEE_DETOURS: Array[float] = [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0
 @export var moving: bool = false
 @export var flying: bool = false
 @export var attack_seq: int = 0
+## Efeitos de skills (atordoado, preso, lento); mask replicada para a cor no cliente.
+@export var status_mask: int = 0
+var status: StatusEffects = StatusEffects.new()
+var _shown_mask: int = 0
 
 var home: Vector3 = Vector3.ZERO
 var xp_reward: int = 0
@@ -95,6 +99,11 @@ func _physics_process(delta: float) -> void:
 
 func _server_tick(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
+	status.tick(delta)
+	status_mask = status.mask()
+	if status.has(StatusEffects.Kind.ATORDOADO) and not is_dead():
+		moving = false
+		return
 	if is_dead():
 		_respawn_left -= delta
 		if _respawn_left <= 0.0:
@@ -267,6 +276,11 @@ func _give_up() -> void:
 ## Retorna false se ficou barrado (andou menos da metade): aí fica parado em vez de
 ## andar no lugar.
 func _move(motion: Vector3, fly: bool = false) -> bool:
+	var factor: float = status.speed_factor()
+	if factor <= 0.0:  # preso: fica parado, mas não conta como barrado
+		moving = false
+		return true
+	motion *= factor
 	var result: Vector3
 	if fly:
 		result = position + motion
@@ -299,11 +313,14 @@ func _build_visuals() -> void:
 
 func _update_visuals() -> void:
 	visible = not is_dead()
+	if status_mask != _shown_mask:  # cor do efeito de skill
+		_shown_mask = status_mask
+		_sprite.modulate = status_tint(status_mask)
 	if _last_hp >= 0 and hp < _last_hp:
 		FloatingText.spawn(self, "-%d" % (_last_hp - hp), Color(1, 0.9, 0.4))
 		var tween: Tween = create_tween()
 		_sprite.modulate = Color(1, 0.45, 0.45)
-		tween.tween_property(_sprite, "modulate", Color.WHITE, 0.2)
+		tween.tween_property(_sprite, "modulate", status_tint(status_mask), 0.2)
 	_last_hp = hp
 	if attack_seq != _last_attack_seq:
 		_last_attack_seq = attack_seq
@@ -324,3 +341,13 @@ func _update_visuals() -> void:
 		_sprite.pause()
 		_sprite.frame = 0
 	_shadow.visible = not is_dead()
+
+## Cor do efeito mais forte (cliente): atordoado amarelo, preso roxo, lento azul.
+static func status_tint(mask: int) -> Color:
+	if mask & StatusEffects.BIT[StatusEffects.Kind.ATORDOADO]:
+		return Color(1.0, 0.95, 0.55)
+	if mask & StatusEffects.BIT[StatusEffects.Kind.PRESO]:
+		return Color(0.8, 0.6, 1.0)
+	if mask & StatusEffects.BIT[StatusEffects.Kind.LENTO]:
+		return Color(0.6, 0.8, 1.0)
+	return Color.WHITE
