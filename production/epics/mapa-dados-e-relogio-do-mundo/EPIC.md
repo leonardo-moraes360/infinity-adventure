@@ -56,5 +56,5 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 |---|-------|------|--------|-----|
 | 001 | [Relógio do mundo e tabela de fases](story-001-relogio-do-mundo-e-fases.md) | Integration | Ready | ADR-0005 |
 | 002 | [Clima determinístico por zona](story-002-clima-deterministico.md) | Logic | Ready | ADR-0005 |
-| 003 | [Biomas e cicatriz no compilador](story-003-biomas-e-cicatriz-no-compilador.md) | Integration | Blocked | ADR-0003 (atualização) |
-| 004 | [Marcas, verticalidade e Pedra do Uivo](story-004-marcas-verticalidade-e-pedra-do-uivo.md) | Integration | Blocked | ADR-0003 (atualização) |
+| 003 | [Biomas e cicatriz no compilador](story-003-biomas-e-cicatriz-no-compilador.md) | Integration | Ready (adendo A aceito) | ADR-0003 adendo A |
+| 004 | [Marcas, verticalidade e Pedra do Uivo](story-004-marcas-verticalidade-e-pedra-do-uivo.md) | Integration | Ready (adendo A aceito) | ADR-0003 adendo A |
