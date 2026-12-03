@@ -357,6 +357,8 @@ static func _lantern(parent: Node3D, at: Vector3) -> void:
 	light.omni_range = 3.2
 	light.omni_attenuation = 1.4
 	light.shadow_enabled = false
+	light.light_volumetric_fog_energy = 2.0
+	light.add_to_group(&"lanternas")
 	parent.add_child(light)
 	Sfx.attach_loop(parent, &"lanterna_crepitar", at)
 
@@ -377,7 +379,7 @@ static func _build_vegetation(world: Node3D) -> void:
 				continue
 			if (in_map(x, z) and "HhPMOTF".contains(WorldLayout.cell(x, z))) or WorldLayout.is_stair(x, z):
 				continue
-			for i: int in GRASS_PER_TILE[kind]:
+			for i: int in roundi(GRASS_PER_TILE[kind] * Quality.grass_density()):
 				grass.append(_tuft_transform(rng, x, z))
 			if kind == WorldLayout.Ground.GRAMA and rng.randf() < FLOWER_CHANCE:
 				flowers.append(_tuft_transform(rng, x, z))

@@ -46,11 +46,7 @@ static func build(facing: String) -> Node3D:
 	# porta e janelas na fachada (+Z)
 	var fz: float = d * 0.5 + 0.05
 	_box(root, Vector3(0.48, 0.95, 0.06), Vector3(0.05, PLINTH + 0.475, fz), wood)
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color("#2a2010")
-	glow.emission_enabled = true
-	glow.emission = Color(1.0, 0.7, 0.35)
-	glow.emission_energy_multiplier = 1.4
+	var glow: StandardMaterial3D = window_material()
 	for x: float in [-0.62]:
 		_box(root, Vector3(0.38, 0.34, 0.06), Vector3(x, PLINTH + h * 0.62, fz), wood)
 		_box(root, Vector3(0.26, 0.22, 0.04), Vector3(x, PLINTH + h * 0.62, fz + 0.03), glow)
@@ -74,6 +70,20 @@ static func build(facing: String) -> Node3D:
 	root.add_child(gable)
 	_box(root, Vector3(0.32, 0.9, 0.32), Vector3(w * 0.26, top + rise * 0.75, -d * 0.2), stone)
 	return root
+
+
+static var _window: StandardMaterial3D
+
+
+## Material das janelas acesas, compartilhado: o ciclo de dia e noite muda o brilho.
+static func window_material() -> StandardMaterial3D:
+	if _window == null:
+		_window = StandardMaterial3D.new()
+		_window.albedo_color = Color("#2a2010")
+		_window.emission_enabled = true
+		_window.emission = Color(1.0, 0.7, 0.35)
+		_window.emission_energy_multiplier = 1.4
+	return _window
 
 
 static func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
