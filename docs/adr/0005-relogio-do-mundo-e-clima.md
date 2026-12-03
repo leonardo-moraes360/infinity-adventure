@@ -1,6 +1,6 @@
 # ADR 0005 — Relógio do mundo e clima determinístico (ADR-P2)
 
-- **Status:** proposto (rascunho de 2026-12-03, para o épico `mapa-dados-e-relogio-do-mundo`)
+- **Status:** aceito (Leonardo, 2026-12-03, "Concordo" no thread do slice; aceito como está)
 - **Data:** 2026-12-03
 - **Decisores:** Leonardo (dono); technical-director (redação)
 - **Relacionado:** ADR 0001 (servidor autoritativo ENet), ADR 0003 (mapa em zonas e chunks),
