@@ -89,6 +89,7 @@ RAMPAS: dict[str, list[str]] = {
 	"ferro": ["#9a9c98", "#6d706c", "#4a4c49", "#2e302e"],  # novo: ferro fosco rebitado
 	"latao": ["#d8bc7c", "#a98a4c", "#76602f", "#4c3d20"],  # novo: fivelas, aros, rebites
 	"couro_escuro": ["#7a5a40", "#5a402e", "#3e2c21", "#281d17"],  # novo: arreios, botas
+	"capote": ["#a8977b", "#86735b", "#605142", "#3f352c"],  # novo: capote cáqui-areia (ref. pixel art do Leonardo)
 	"tinta_vermelha": ["#a85a44", "#874232", "#622f26", "#42201c"],  # novo: placa pintada, lascada
 	"cristal": ["#e6fff8", "#7ef0e0", "#2fb8b4", "#1a6e78"],  # novo: acumulador de Corrente
 }

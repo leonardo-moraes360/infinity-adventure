@@ -17,11 +17,11 @@ Paprika em `pseudo_px.paprika.json`).
 | Densidade | **128 px por unidade de mundo** (2×) | 64 px por unidade |
 | Frame / pivô | 128×224, pivô (64, 208) | 64×112, pivô (32, 104) |
 | Altura | homem ~172 px, cabeça ~23 px | ~86 px, cabeça ~11,5 px |
-| Tons por material | **11**, interpolados das rampas de `paleta.py` em gama 2,2, mais 1 degrau de brilho quente | 7 |
-| Paleta | aberta: matizes e hue-shift das rampas mestre; sem limite de cores por sprite (o teste usa ~110) | fechada |
-| Luz pintada | luz de forma fraca (35 %) do alto-esquerda; o volume forte vem do normal map | só oclusão |
-| Contorno | seletivo: lado da luz no tom mais escuro do material, lado da sombra e base no `#1a1420` misturado | 1 px uniforme `#1a1420` |
-| Textura | micro-textura de material (trama de tecido, fios de cabelo, veio de madeira, grão de couro) + dithering ordenado 2×2 só em tecido, cabelo e couro | textura do modelo |
+| Tons por material | **7**: as 4 da rampa de `paleta.py` interpoladas em gama 2,2, mais 1 brilho quente e 1 sombra funda puxada para o contorno | 7 |
+| Paleta | aberta: matizes e hue-shift das rampas mestre; sem limite fixo de cores por sprite | fechada |
+| Luz pintada | luz de forma forte (85 %) do alto-esquerda, em planos grandes de luz e sombra (refs. 5 e 6) | só oclusão |
+| Contorno | seletivo: lado da luz no tom mais escuro do material, lado da sombra e base quase preto quente `#17100f` | 1 px uniforme `#1a1420` |
+| Textura | sem dithering e sem ruído fino: só dobras grandes do capote, fios de cabelo, faixas das perneiras e tinta lascada | textura do modelo |
 | Detalhe à mão | rosto (pálpebra, esclera, íris, brilho, nariz, boca), mechas, brilho de metal, costuras: camada `detalhes` no Paprika | nenhum |
 | Alfa | binário (0 ou 255) | binário |
 
@@ -42,6 +42,7 @@ personagens nem insígnias delas):
 | Acento | um só ponto saturado por personagem: a Corrente (`cristal`, ciano) ou uma placa pintada (`tinta_vermelha`, lascada). |
 | Formas | silhueta de soldado de trincheira: capote longo aberto, ombreira em lâminas num ombro, peitoral/couraça, perneiras enroladas, botas pesadas; capacete de aba (Brodie/Stahlhelm) e máscara de gás como peças de cabeça. |
 | Materiais | placas de ferro rebitadas sobre lona e lã; cota de malha à mostra em braços e colo; couro com fivelas de latão; cartucheiras, cantil, respirador e filtro pendurados no cinto. |
+| Acabamento | pixel art de jogo (refs. 5 e 6): planos de cor limpos, valores escuros (metade da figura abaixo de L 0,25), luz forte só nos planos virados para a luz, silhueta pesada de capote. |
 | Desgaste | barro subindo das botas até o joelho, tinta lascada, metal fosco (brilho só em rebite e aro). Gerador: `LAMA_ATE` e textura `lasca`. |
 | Classe social | sem Graça (Vagante, Guerreiro, Arqueiro) = equipamento de trincheira e circuitos; com Graça (Mago, Curador, Invocador) e nobreza = medieval ornamentado, com corte de sobrecasaca de oficial do séc. XIX (ref. 4), runas gravadas e menos sujeira. |
 
@@ -56,7 +57,7 @@ trocar a cor; pele e cabelo nas rampas remapeáveis; branco puro só em brilho p
 
 O código não precisa mudar para a densidade nova: `sprite_sheet.gd` lê `pixelsPerUnit` do
 JSON e o tamanho do frame de `frameSize`. Pendências antes de trocar os assets: decidir se
-a luz pintada (35 %) fica com a luz do jogo ou se volta a zero, e se a passada à mão do
+a luz pintada (85 %) convive com a luz do jogo ou se o normal map fica só para luzes locais, e se a passada à mão do
 rosto vale para as 8 direções (hoje só `s` parado tem).
 
 > **Atualização (96 px, 64 px por tile):** personagens em 64×96 e em camadas (corpo por

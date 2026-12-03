@@ -39,16 +39,15 @@ import rig3d as R  # noqa: E402
 FATOR = 2  # densidade em relação à arte de 96 px
 W, H, BASE_Y = P.W * FATOR, P.H * FATOR, P.BASE_Y * FATOR
 PPU = 64 * FATOR
-TONS = 11
-LUZ_FORMA = 0.35
-LIMIARES = tuple(np.linspace(0.93, 0.30, TONS - 1))
-CONTORNO = "#1a1420"
+TONS = 7
+LUZ_FORMA = 0.85
+LIMIARES = tuple(np.linspace(0.86, 0.36, TONS - 1))
+CONTORNO = "#17100f"  # quase preto quente, como nas referências de pixel art
 
 # micro-textura por material: (tipo, força em degraus de rampa)
 TEXTURAS = {
-	"tunica": "trama", "capa": "trama", "camisa": "trama", "calca": "trama",
-	"cabelo": "fios", "madeira": "veio", "couro": "grao", "avental": "grao",
-	"oliva": "trama", "caqui": "trama", "lona": "faixa", "couro_escuro": "grao", "ferro": "grao",
+	"cabelo": "fios",
+	"lona": "faixa",
 	"tinta_vermelha": "lasca",
 }
 
@@ -72,7 +71,8 @@ def rampa_longa(r4: list[str], n: int = TONS) -> list[str]:
 	if len(cores) == 1:
 		return [r4[0]] * n
 	luz = cores[0] + (np.array([255, 244, 214]) - cores[0]) * 0.28  # brilho quente, não branco
-	cores = [luz] + cores
+	funda = cores[-1] * 0.55 + _hex2rgb(CONTORNO) * 0.45  # sombra funda puxada para o contorno
+	cores = [luz] + cores + [funda]
 	pos = np.linspace(0, len(cores) - 1, n)
 	out = []
 	for p in pos:
@@ -129,6 +129,7 @@ def _lasca(Pm):
 FUNCS = {"trama": _trama, "fios": _fios, "veio": _veio, "grao": _grao, "faixa": _faixa, "lasca": _lasca}
 LAMA_ATE = 16.0  # altura (unidades de modelo) até onde barro e poeira escurecem a roupa
 BAYER = np.array([[0, 2], [3, 1]]) / 4.0
+DITHER = 0.0  # referências de pixel art (ref5, ref6): planos limpos, sem dithering
 
 
 # ---------------------------------------------------------------------------
@@ -139,7 +140,7 @@ def roupa_vagante_diesel(b, sexo, pose):
 	"""Vagante sem Graça, medieval + dieselpunk: capote de trincheira, colete de lona,
 	arreio de couro com fivelas de latão, cartucheiras, acumulador de Corrente e perneiras."""
 	from rig3d import box, ellipsoid, halfspace, intersect, round_cone, sphere, subtract, union
-	c = P.Manequim(b, sexo, pose, {"tronco": "lona", "braco": "oliva", "perna": "caqui", "canela": "lona",
+	c = P.Manequim(b, sexo, pose, {"tronco": "lona", "braco": "capote", "perna": "oliva", "canela": "lona",
 		"bota": "couro_escuro", "cinto": "couro_escuro", "pelve": "caqui", "mao": "couro"})
 	k = c.k
 	# capote: casca aberta na frente, do ombro até abaixo do joelho
@@ -148,10 +149,10 @@ def roupa_vagante_diesel(b, sexo, pose):
 	casca = intersect(ellipsoid((0, cy, -1.0), (10.8, ry, 7.2)), halfspace((0, 0, -1), -2.4), halfspace((0, -1, 0), -topo * k),
 		halfspace((0.10, 1.0, -0.12), (baixo + 3.0) * k))  # barra torta, mais curta atrás de um lado
 	casca = subtract(casca, ellipsoid((0, cy, -1.0), (10.0, ry - 0.8, 6.4)))
-	b.add("capote", c.T(casca), "oliva", "capote", textura=lambda Pm: P._dobras(Pm) * 1.2)
-	b.add("gola", c.T(ellipsoid((0, 69.8 * k, -0.6), (7.4, 2.8, 5.6))), "oliva", "gola")
+	b.add("capote", c.T(casca), "capote", "capote", textura=lambda Pm: P._dobras(Pm) * 1.6)
+	b.add("gola", c.T(ellipsoid((0, 69.8 * k, -0.6), (7.6, 3.0, 5.8))), "capote", "gola")
 	for s in (1, -1):  # lapelas dobradas
-		b.add("lapela", c.T(round_cone((s * 5.6, 68.0 * k, 3.4), (s * 4.0, 58.0 * k, 4.6), 1.3, 0.6)), "oliva", "lapela", vies=0.08)
+		b.add("lapela", c.T(round_cone((s * 5.6, 68.0 * k, 3.4), (s * 4.0, 58.0 * k, 4.6), 1.3, 0.6)), "capote", "lapela", vies=0.08)
 	# peitoral de ferro sobre o colete (placa medieval na roupa de trincheira)
 	b.add("peitoral", c.T(intersect(ellipsoid((0, 60.0 * k, 0.9), (7.4, 10.0, 5.4)), halfspace((0, 1, 0), 52.0 * k), halfspace((0, 0, 1), 1.0))), "ferro", "peitoral")
 	for x in (-5.0, 5.0):
@@ -252,9 +253,9 @@ def relaxar(b: R.Boneco, k: float = 1.0, forca: float = 1.0):
 			abre = 18.0 if mao_no_quadril else 3.5 * lado * forca
 			_mover(p, pivot=(sx, 68.0 * k, 0.0), rot_z=abre, rot_x=-4.0 * forca)
 		if p.nome in TRONCO:
-			_mover(p, pivot=(0.0, 44.0 * k, 0.0), rot_z=-2.5 * forca, rot_y=7.0 * forca)
+			_mover(p, pivot=(0.0, 44.0 * k, 0.0), rot_z=-2.5 * forca, rot_y=7.0 * forca, rot_x=4.0)  # ombros caídos à frente
 		if p.nome in CABECA:
-			_mover(p, pivot=(0.0, 71.0 * k, 0.0), rot_z=4.0 * forca, rot_y=-10.0 * forca, rot_x=-4.0 * forca)
+			_mover(p, pivot=(0.0, 71.0 * k, 0.0), rot_z=4.0 * forca, rot_y=-10.0 * forca, rot_x=1.5)  # cabeça um pouco baixa
 
 
 def montar(pose, sexo="m"):
@@ -286,7 +287,7 @@ def compor(r: R.Render, b: R.Boneco, rp: dict) -> np.ndarray:
 		tipo = TEXTURAS.get(p.material)
 		if tipo:
 			tom[sel] += FUNCS[tipo](r.pos[sel])
-			tom[sel] += (BAYER[ys[sel] % 2, xs[sel] % 2] - 0.375) * 0.9
+			tom[sel] += (BAYER[ys[sel] % 2, xs[sel] % 2] - 0.375) * DITHER
 	# barro de trincheira: escurece de baixo para cima, em manchas, até LAMA_ATE
 	alvo = r.mat >= 0
 	yv = r.pos[..., 1]
@@ -300,7 +301,7 @@ def compor(r: R.Render, b: R.Boneco, rp: dict) -> np.ndarray:
 		with np.errstate(invalid="ignore"):
 			dif = np.nan_to_num(viz - r.prof, nan=0.0, neginf=0.0, posinf=0.0)
 		atras = (r.mat >= 0) & (vm >= 0) & (dif > P.BORDA * FATOR)
-		tom = np.where(atras, tom + 3, tom)
+		tom = np.where(atras, tom + 2, tom)
 	tom = np.clip(np.round(tom), 0, TONS - 1).astype(int)
 	out = np.zeros((Hh, Ww, 4), np.uint8)
 	cache = {k: np.array([_hex2rgb(c) for c in v]) for k, v in rp.items()}
@@ -325,7 +326,7 @@ def compor(r: R.Render, b: R.Boneco, rp: dict) -> np.ndarray:
 			vy, vx = viz[0]
 			nome = troca[vy, vx] or mats[r.mat[vy, vx]]
 			escuro = cache[nome][-1]
-			cor = escuro * 0.85 if lado_luz else escuro * 0.35 + cont * 0.65
+			cor = escuro * 0.8 if lado_luz else escuro * 0.15 + cont * 0.85
 			out[y, x, :3] = np.clip(cor, 0, 255)
 			out[y, x, 3] = 255
 	return out
