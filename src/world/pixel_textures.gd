@@ -4,9 +4,14 @@ extends RefCounted
 ## cercas). São provisórias: quando a arte final existir em assets/art/cenario/<nome>.png,
 ## ela é usada no lugar (ver docs/arte/CONTRATO_CENARIO_3D.md).
 ##
-## Todas repetem sem emenda e valem 32 px por unidade de mundo.
+## Todas repetem sem emenda. As geradas valem 32 px por unidade de mundo; as finais da
+## arte valem ART_PX_PER_UNIT (mesma densidade dos sprites de 96 px).
 
 const ART_DIR: String = "res://assets/art/cenario/"
+## Densidade das texturas finais em assets/art/cenario/ (px por unidade de mundo).
+const ART_PX_PER_UNIT: float = 64.0
+## Densidade das texturas provisórias geradas aqui.
+const GENERATED_PX_PER_UNIT: float = 32.0
 
 static var _cache: Dictionary = {}
 
@@ -23,6 +28,11 @@ static func get_texture(name: String) -> Texture2D:
 		tex = _generate(name)
 	_cache[name] = tex
 	return tex
+
+
+## px por unidade de mundo da textura `name` (final da arte ou provisória).
+static func px_per_unit(name: String) -> float:
+	return ART_PX_PER_UNIT if ResourceLoader.exists(ART_DIR + name + ".png") else GENERATED_PX_PER_UNIT
 
 
 ## Normal map do material, se a arte final trouxer <nome>_n.png.
@@ -43,7 +53,7 @@ static func material(name: String, tint: Color = Color.WHITE) -> StandardMateria
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * (32.0 / tex.get_width())
+	m.uv1_scale = Vector3.ONE * (px_per_unit(name) / tex.get_width())
 	m.roughness = 1.0
 	var normal: Texture2D = get_normal(name)
 	if normal:
