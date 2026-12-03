@@ -28,7 +28,7 @@ const DEFS: Dictionary = {
 	"rolamento": {
 		"name": "Rolamento", "class": GameClasses.Id.VAGANTE, "level": 3,
 		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.5,
-		"effect": "esquiva", "distance": 3.0, "distance_per_rank": 0.2, "invuln": 0.4,
+		"effect": "esquiva", "distance": 3.0, "distance_per_rank": 0.2,
 		"desc": "Rola para a direção da mira e não leva dano durante o rolamento.",
 	},
 	"folego": {

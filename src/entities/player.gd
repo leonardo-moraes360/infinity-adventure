@@ -305,6 +305,8 @@ var _shown_fx: int = -1
 ## [seq, tipo, x, y, z, raio] do último efeito visual de skill (vai no state).
 var _fx_state: Array = []
 
+## Servidor: deslocamento em andamento (Rolamento, Investida, Recuo, Teleporte).
+var motion: Motion = Motion.new()
 ## Servidor: segundos restantes sem levar dano (Rolamento).
 var _invuln_left: float = 0.0
 ## Servidor: último alvo que o personagem acertou (o pet ataca o mesmo).
@@ -322,6 +324,14 @@ func _server_tick(delta: float) -> void:
 		stats.heal(status.power(StatusEffects.Kind.REGENERA) * delta)
 	var carried: float = load_ratio()
 	stats.tick(delta, carried <= Inventory.LOAD_HEAVY)
+	if motion.active():
+		if stats.is_dead():
+			motion.stop()
+		else:
+			position = motion.step(position)
+			moving = false
+			_tick_gather(delta)
+			return
 	if stats.is_dead():
 		moving = false
 		_respawn_left -= delta
@@ -406,7 +416,9 @@ func server_attack(dir: Vector2 = Vector2.ZERO) -> String:
 	var def: Dictionary = GameClasses.get_def(stats.class_id)
 	if def.has("heal_on_attack"):
 		stats.heal(def["heal_on_attack"])
-	_strike(aim, attack_power())
+	var basic_pat: Dictionary = Combat.pattern(_look["arma"])
+	var kb: float = Combat.KNOCKBACK_BASIC * (Combat.PROJECTILE_K if basic_pat["kind"] == Combat.Kind.PROJETIL else 1.0)
+	_strike(aim, attack_power(), {"knockback": kb})
 	_publish_state()
 	return ""
 
@@ -514,14 +526,16 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 				cue(&"ataque_erro")
 				return "Nenhum alvo ao alcance."
 			_pay(def)
-			_strike(aim, roundi(attack_power() * Skills.value(id, "mult", rank)))
+			_strike(aim, roundi(attack_power() * Skills.value(id, "mult", rank)),
+				{"knockback": Combat.KNOCKBACK_HEAVY * Combat.weapon_knockback_k(_look["arma"])})
 		"esquiva":
 			var aim: Vector3 = Combat.ground_dir(dir)
 			if aim == Vector3.ZERO:
 				aim = _facing_vec  # sem mira: rola para onde está virado
 			_pay(def)
+			var roll_ticks: int = Ticks.from_s(Combat.DASH_ACTIVE_S)
 			_dash(aim, Skills.value(id, "distance", rank))
-			_invuln_left = float(def["invuln"])
+			_invuln_left = Ticks.to_s(roll_ticks + Ticks.from_s(Combat.ROLL_INVULN_EXTRA_S))
 			cue(&"passo_trilha")
 		"recupera":
 			_pay(def)
@@ -556,7 +570,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			if aim == Vector3.ZERO:
 				return "Nenhum alvo ao alcance."
 			_pay(def)
-			var fx: Dictionary = {}
+			var fx: Dictionary = {"knockback": Combat.KNOCKBACK_HEAVY * Combat.weapon_knockback_k(_look["arma"])}
 			if def.has("stun"):
 				fx["stun"] = Skills.value(id, "stun", rank)
 			var arc: Array = [float(def["reach"]), float(def["angle"])] if def.has("angle") else []
@@ -574,11 +588,12 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			var first: Node3D = Combat.first_on_segment(targets, position, position + aim * dist)
 			if first:  # para logo antes do alvo
 				dist = maxf(0.0, Vector2(first.position.x - position.x, first.position.z - position.z).length() - 0.8)
-			_dash(aim, dist)
 			attack_seq += 1
-			attack_target = position + aim
-			if first:
-				server_apply_hit(first, dmg, {"stun": Skills.value(id, "stun", rank)})
+			attack_target = position + aim * (dist + 1.0)
+			var stun: float = Skills.value(id, "stun", rank)
+			_dash(aim, dist, func() -> void:  # acerta ao chegar (fim do ativo)
+				if first and is_instance_valid(first) and not stats.is_dead():
+					server_apply_hit(first, dmg, {"stun": stun}))
 		"buff":
 			_pay(def)
 			var kind: int = {"defesa": StatusEffects.Kind.DEFESA, "escudo": StatusEffects.Kind.ESCUDO,
@@ -652,9 +667,13 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			_pay(def)
 			_show_fx(&"teleporte", position, 0.8)
 			dest.y = WorldLayout.height_at(dest)
-			position = dest
 			_face(aim)
-			_show_fx(&"teleporte", position, 0.8)
+			if Combat.TELEPORT_TRAVERSE:  # percorrido no ativo, sem colisão no meio
+				motion.start_free(position, dest, Ticks.from_s(Combat.DASH_ACTIVE_S),
+					func() -> void: _show_fx(&"teleporte", dest, 0.8))
+			else:
+				position = dest
+				_show_fx(&"teleporte", position, 0.8)
 		"cura":
 			_pay(def)
 			var amount: float = Skills.value(id, "amount", rank)
@@ -760,12 +779,11 @@ func _pay(def: Dictionary) -> void:
 		stats.stamina -= cost
 
 
-## Desliza `distance` na direção, respeitando colisão (passos curtos).
-func _dash(dir: Vector3, distance: float) -> void:
-	var steps: int = ceili(distance / 0.25)
-	for i: int in steps:
-		position = WorldLayout.slide(position, dir * (distance / steps))
+## Desliza `distance` na direção ao longo do ativo do deslocamento, um passo por tick
+## (Motion; ADR-0004 decisão 8). `on_done` roda no último passo.
+func _dash(dir: Vector3, distance: float, on_done: Callable = Callable()) -> void:
 	_face(dir)
+	motion.start(position, dir, distance, Ticks.from_s(Combat.DASH_ACTIVE_S), on_done)
 
 
 ## Refaz os pontos com o Mestre de Classes, por ouro (D5). Ouro e skills na mesma linha.
@@ -809,8 +827,11 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 	var hp_before: int = int(target.get("hp"))
 	var killed: bool = target.server_take_damage(damage, self)
 	var kind: int = int(fx.get("kind", HitEvent.Kind.SKILL if (_casting or fx.get("summon", false)) else HitEvent.Kind.BASICO))
+	var push: Dictionary = {}
+	if not killed and float(fx.get("knockback", 0.0)) > 0.0:
+		push = CombatResolver.push(target, target.position - position, float(fx["knockback"]))
 	CombatResolver.emit(self, target, hp_before - int(target.get("hp")), kind,
-		&"leve" if kind == HitEvent.Kind.BASICO else &"medio", killed)
+		&"leve" if kind == HitEvent.Kind.BASICO else &"medio", killed, 1.0, 1.0, push)
 	if fx.has("lifesteal"):
 		stats.heal(damage * float(fx["lifesteal"]))
 	if not fx.get("summon", false):  # mordida do espírito não gasta a arma do dono

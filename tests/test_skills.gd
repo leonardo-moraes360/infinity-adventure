@@ -101,10 +101,24 @@ func test_rolamento_anda_e_protege() -> void:
 	var start: Vector3 = player.position
 	var slot: int = player.stats.skill_bar.find("rolamento")
 	eq(player.server_cast(slot, Vector2(0, 1)), "")
+	eq(player.position, start, "o deslocamento anda por tick, não teleporta")
+	var active: int = Ticks.from_s(Combat.DASH_ACTIVE_S)
+	for i: int in active / 2:
+		player._server_tick(1.0 / NetConfig.TICK_HZ)
+	var dist: float = Skills.value("rolamento", "distance", 1)
+	check(absf(player.position.distance_to(start) - dist * float(active / 2) / active) < 0.3,
+		"no meio do ativo ≈ metade (%.2f de %.2f m)" % [player.position.distance_to(start), dist])
+	for i: int in active - active / 2:
+		player._server_tick(1.0 / NetConfig.TICK_HZ)
 	check(player.position.distance_to(start) > 1.0, "rolou (%.2f m)" % player.position.distance_to(start))
 	var hp: float = player.stats.hp
 	player.server_take_damage(50)
 	eq(player.stats.hp, hp, "sem dano durante o rolamento")
+	# i-frame = ativo + 0,1 s: some depois disso
+	for i: int in Ticks.from_s(Combat.ROLL_INVULN_EXTRA_S) + 1:
+		player._server_tick(1.0 / NetConfig.TICK_HZ)
+	player.server_take_damage(50)
+	check(player.stats.hp < hp, "depois de ativo + 0,1 s volta a levar dano")
 
 
 func test_folego_recupera_estamina() -> void:

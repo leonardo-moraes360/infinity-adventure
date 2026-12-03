@@ -42,6 +42,23 @@ const KNOCKBACK_K: Dictionary = {
 	"": 0.8, "adagas": 0.6, "espada_escudo": 1.0, "porrete": 1.1, "lanca": 0.9, "machado": 1.4,
 }
 const PROJECTILE_K: float = 0.5
+## Empurrão base (k_skill) do 1º/2º elo do básico (habilidades §3.2: 0,2 m) e dos golpes
+## de skill/fecho (F3: 0,8 m × k_arma).
+const KNOCKBACK_BASIC: float = 0.2
+const KNOCKBACK_HEAVY: float = 0.8
+## Massa por espécie (F3); quem não está aqui pesa 1,0.
+const MASS: Dictionary = {"lobo": 1.0, "javali": 1.6, "urso": 3.0}
+## Deslocamentos (ADR-0004 decisão 8; habilidades §7): duração do ativo do dash, do
+## empurrão, i-frame extra do Rolamento, fator de empurrão em controlado e o
+## Desequilibrado de bater na parede (s).
+const DASH_ACTIVE_S: float = 0.18
+const KNOCKBACK_S: float = 0.12
+const ROLL_INVULN_EXTRA_S: float = 0.1
+const WALL_UNBALANCE_S: float = 0.2
+## Fator do empurrão em alvo atordoado ou preso (habilidades §3.3 item 2).
+const CONTROLLED_KNOCKBACK: float = 0.5
+## Teleporte percorrido ao longo do ativo (escolha do dono no ADR-0004) ou instantâneo.
+const TELEPORT_TRAVERSE: bool = true
 
 
 ## F1 (fonte única de dano): round(A × arma × m × e × g × v × (1 + 0,2·B) × (1 + 0,4·T)),
@@ -73,7 +90,12 @@ static func hitstop_ms(m: float, e: float, weight: StringName) -> int:
 ## F3: empurrão em metros = k_skill × k_arma ÷ massa; metade se atordoado/preso.
 static func knockback(k_skill: float, k_arma: float, massa: float, controlled: bool = false) -> float:
 	var kb: float = k_skill * k_arma / maxf(massa, 0.01)
-	return kb * 0.5 if controlled else kb
+	return kb * CONTROLLED_KNOCKBACK if controlled else kb
+
+
+## Massa de uma espécie para a F3.
+static func mass_of(species: String) -> float:
+	return float(MASS.get(species, 1.0))
 
 
 ## k_arma da F3 para um tipo de arma (projéteis: PROJECTILE_K).

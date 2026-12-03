@@ -77,8 +77,10 @@ func test_investida_avanca_e_atordoa() -> void:
 	var w: Wolf = _wolf_at(0, Vector3(3, 0, 0))
 	var start: Vector3 = player.position
 	eq(player.server_cast(slot, Vector2(1, 0)), "")
+	eq(w.hp, Wolf.MAX_HP, "ainda no ativo: não acertou")
+	_ticks(Ticks.from_s(Combat.DASH_ACTIVE_S))
 	check(player.position.distance_to(start) > 1.5, "avançou")
-	check(w.hp < Wolf.MAX_HP, "acertou")
+	check(w.hp < Wolf.MAX_HP, "acertou ao chegar (fim do ativo)")
 	check(w.status.has(StatusEffects.Kind.ATORDOADO), "atordoou")
 
 
@@ -132,6 +134,7 @@ func test_recuo_salta_para_tras() -> void:
 	var slot: int = _learn(GameClasses.Id.ARQUEIRO, "recuo")
 	var start: Vector3 = player.position
 	eq(player.server_cast(slot, Vector2(1, 0)), "")
+	_ticks(Ticks.from_s(Combat.DASH_ACTIVE_S))
 	check(player.position.x < start.x - 1.0, "foi para trás (x %.2f -> %.2f)" % [start.x, player.position.x])
 	eq(world.shots.active(), 1, "disparou para a frente")
 
@@ -169,6 +172,7 @@ func test_teleporte_move_na_mira() -> void:
 	var slot: int = _learn(GameClasses.Id.MAGO, "teleporte")
 	var start: Vector3 = player.position
 	eq(player.server_cast(slot, Vector2(0, 1)), "")
+	_ticks(Ticks.from_s(Combat.DASH_ACTIVE_S))
 	check(player.position.distance_to(start) > 2.0, "teleportou %.2f m" % player.position.distance_to(start))
 
 
@@ -245,3 +249,9 @@ func test_livro_ensina_furia_do_urso() -> void:
 	var base: int = player.attack_power()
 	eq(player.server_cast(player.stats.skill_bar.find("furia_do_urso"), Vector2.ZERO), "")
 	eq(player.attack_power(), roundi(base * 1.3), "+30% de ataque")
+
+
+## Avança n ticks do servidor do jogador (deslocamentos por tick, ADR-0004).
+func _ticks(n: int) -> void:
+	for i: int in n:
+		player._server_tick(1.0 / NetConfig.TICK_HZ)

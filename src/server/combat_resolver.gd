@@ -14,7 +14,8 @@ static func mob_hits_player(mob: Node3D, player: Player, amount: float) -> int:
 
 ## Monta e entrega o evento de um dano já aplicado.
 static func emit(attacker: Node3D, target: Node3D, damage: int, kind: int,
-		weight: StringName = &"leve", killed: bool = false, m: float = 1.0, e: float = 1.0) -> Dictionary:
+		weight: StringName = &"leve", killed: bool = false, m: float = 1.0, e: float = 1.0,
+		push: Dictionary = {}) -> Dictionary:
 	var world: World = World.find(target)
 	if world == null:
 		return {}
@@ -27,12 +28,33 @@ static func emit(attacker: Node3D, target: Node3D, damage: int, kind: int,
 		"kind": kind,
 		"material": material_of(target),
 		"pos": target.position,
-		"knockback": Vector2.ZERO,  # empurrão: story-003
+		"knockback": push.get("vec", Vector2.ZERO),
 		"hitstop_ms": Combat.hitstop_ms(m, e, weight),
-		"flags": HitEvent.FLAG_ABATE if killed else 0,
+		"flags": (HitEvent.FLAG_ABATE if killed else 0) | (HitEvent.FLAG_PAREDE if push.get("wall", false) else 0),
 	}
 	world.combat_feed.server_emit(evt, attacker, target)
 	return evt
+
+
+## Empurra o alvo (F3): `k` já com k_skill × k_arma; divide pela massa, metade se atordoado
+## ou preso, e anda ao longo de KNOCKBACK_S no servidor. Bater na parede soma
+## Desequilibrado. Devolve {vec: Vector2 (m no chão), wall: bool}; vazio se não empurra.
+static func push(target: Node3D, direction: Vector3, k: float) -> Dictionary:
+	var motion: Motion = target.get("motion")
+	if motion == null or k <= 0.0:
+		return {}
+	var st: StatusEffects = target.get("status")
+	var controlled: bool = st != null and (st.has(StatusEffects.Kind.ATORDOADO) or st.has(StatusEffects.Kind.PRESO))
+	var species: String = "lobo" if target is Wolf else str(target.get("species"))
+	var dist: float = Combat.knockback(k, 1.0, Combat.mass_of(species), controlled)
+	var dir := Vector3(direction.x, 0, direction.z)
+	if dir.length_squared() < 0.0001:
+		return {}
+	motion.start(target.position, dir, dist, Ticks.from_s(Combat.KNOCKBACK_S))
+	if motion.hit_wall and st != null:
+		st.apply(StatusEffects.Kind.DESEQUILIBRADO, Combat.WALL_UNBALANCE_S)
+	var n: Vector3 = dir.normalized() * dist
+	return {"vec": Vector2(n.x, n.z), "wall": motion.hit_wall}
 
 
 ## Material do alvo para o som do acerto (por espécie/classe: story de som por material).
