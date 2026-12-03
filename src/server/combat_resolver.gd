@@ -8,14 +8,15 @@ extends RefCounted
 static func mob_hits_player(mob: Node3D, player: Player, amount: float) -> int:
 	var applied: int = player.server_take_damage(amount)
 	if applied > 0:
-		emit(mob, player, applied, HitEvent.Kind.INIMIGO, &"leve", player.stats.is_dead())
+		emit(mob, player, applied, HitEvent.Kind.INIMIGO, &"leve", player.stats.is_dead(),
+			1.0, 1.0, {}, material_of(mob))
 	return applied
 
 
 ## Monta e entrega o evento de um dano já aplicado.
 static func emit(attacker: Node3D, target: Node3D, damage: int, kind: int,
 		weight: StringName = &"leve", killed: bool = false, m: float = 1.0, e: float = 1.0,
-		push: Dictionary = {}) -> Dictionary:
+		push: Dictionary = {}, material: int = -1) -> Dictionary:
 	var world: World = World.find(target)
 	if world == null:
 		return {}
@@ -26,7 +27,7 @@ static func emit(attacker: Node3D, target: Node3D, damage: int, kind: int,
 		"action_seq": action_seq_of(attacker),
 		"damage": damage,
 		"kind": kind,
-		"material": material_of(target),
+		"material": material if material >= 0 else material_of(target),
 		"pos": target.position,
 		"knockback": push.get("vec", Vector2.ZERO),
 		"hitstop_ms": Combat.hitstop_ms(m, e, weight),

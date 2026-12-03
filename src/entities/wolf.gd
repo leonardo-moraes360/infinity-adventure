@@ -23,6 +23,10 @@ const GIVE_UP_TIME: float = 1.0
 const IGNORE_TIME: float = 3.0
 const RADIUS: float = 0.3
 const POTION_DROP_CHANCE: float = 0.35
+## Preparação da mordida (s; bestiário §4, enxame: lobo 0,45).
+const WINDUP: float = 0.45
+## Material do acerto no lobo (som por material).
+const MATERIAL: int = HitEvent.Mat.PELO
 ## Tags dos placeholders antigos (só de lado, olhando à direita).
 const LEGACY_ANIMS: Dictionary = {"andar": "walk", "atacar": "attack"}
 
@@ -30,7 +34,8 @@ const LEGACY_ANIMS: Dictionary = {"andar": "walk", "atacar": "attack"}
 @export var hp: int = MAX_HP
 @export var facing: int = Dir8.SL  ## Dir8, relativo à tela
 @export var moving: bool = false
-@export var attack_seq: int = 0
+## Golpe corrente com preparo (ADR-0004 decisão 3); windup_until = start + windup.
+@export var action: PackedInt32Array = PackedInt32Array()
 @export var aggro: bool = false  ## tem alvo (som de rosnado no cliente)
 ## Efeitos de skills (atordoado, preso, lento); mask replicada para a cor no cliente.
 @export var status_mask: int = 0
@@ -59,7 +64,11 @@ var _sprite: AnimatedSprite3D
 var _bar: Node3D
 var _bar_fill: MeshInstance3D
 var _last_hp: int = MAX_HP
-var _last_attack_seq: int = 0
+var _view: ActionView = ActionView.new()
+var _bite_in: float = -1.0  # cliente: s até a mordida (fim do preparo)
+## Servidor: golpe com preparo.
+var attack: MobAttack = MobAttack.new(Engine.get_physics_frames())
+var hit_material: int = MATERIAL
 var _attack_anim_left: float = 0.0
 var _last_aggro: bool = false
 var _howl_left: float = randf_range(8.0, 40.0)
@@ -115,6 +124,13 @@ func _server_tick(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
 	status.tick(delta)
 	status_mask = status.mask()
+	if attack.busy() and (is_dead() or status.has(StatusEffects.Kind.ATORDOADO)):
+		attack.abort()  # morte ou atordoado no preparo: não morde
+		action = attack.packed()
+	attack.advance()
+	if attack.busy() and not motion.active():
+		moving = false  # parado no preparo, virado para onde mirou
+		return
 	if motion.active():  # empurrão em andamento: o corpo vai junto, a IA espera
 		if is_dead():
 			motion.stop()
@@ -146,11 +162,22 @@ func _server_tick(delta: float) -> void:
 			moving = false
 			facing = Dir8.from_world(to_target)
 			if _attack_cd <= 0.0:
-				_attack_cd = ATTACK_COOLDOWN
-				attack_seq += 1
-				CombatResolver.mob_hits_player(self, _target, DAMAGE)
+				_start_bite(to_target)
 	else:
 		_wander(delta)
+
+
+## Para, vira para o alvo e prepara a mordida; no fim do preparo morde se o alvo ainda
+## estiver a ≤ ATTACK_RANGE × 1,15 (bestiário §3.3, §4).
+func _start_bite(to_target: Vector3) -> void:
+	var target: Player = _target
+	attack.start(WINDUP, Vector2(to_target.x, to_target.z).normalized(),
+		func() -> void: _attack_cd = ATTACK_COOLDOWN,
+		func() -> void:
+			if is_instance_valid(target) and not is_dead() and not target.stats.is_dead() \
+					and MobAttack.in_reach(Vector2(target.position.x - position.x, target.position.z - position.z).length(), ATTACK_RANGE):
+				CombatResolver.mob_hits_player(self, target, DAMAGE))
+	action = attack.packed()
 
 
 func _pick_target() -> void:
@@ -265,10 +292,16 @@ func _update_visuals() -> void:
 	if status_mask != _shown_mask:  # cor do efeito de skill
 		_shown_mask = status_mask
 		_sprite.modulate = status_tint(status_mask)
-	if attack_seq != _last_attack_seq:
-		_last_attack_seq = attack_seq
-		_attack_anim_left = 0.4
-		Sfx.play(&"lobo_mordida", position)
+	var seen: Dictionary = _view.on_action(action)
+	if seen.get("event") == "start":
+		_bite_in = float(seen["fire_in"])  # segura o preparo; a pose é da animação cartum
+	elif seen.get("event") == "cancel":
+		_bite_in = -1.0
+	if _bite_in >= 0.0:
+		_bite_in -= get_physics_process_delta_time()
+		if _bite_in < 0.0:
+			_attack_anim_left = 0.4
+			Sfx.play(&"lobo_mordida", position)
 	_attack_anim_left -= get_physics_process_delta_time()
 	var attacking: bool = _attack_anim_left > 0.0
 	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "atacar" if attacking else "andar", facing, LEGACY_ANIMS)

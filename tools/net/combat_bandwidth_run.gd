@@ -74,11 +74,11 @@ func run(t: SceneTree) -> void:
 			b += (int(world.combat_feed.sent_batches.get(peer, 0)) - int(batches0.get(peer, 0))) * RPC_HEADER
 			_add(peer, sec, b)
 		for e: Node in players + tree.get_nodes_in_group("wolves"):
-			var v: Variant = e.get("action") if e is Player else e.get("attack_seq")
+			var v: Variant = e.get("action")
 			if last_action.get(e) != v:
 				last_action[e] = v
 				for peer: int in world.interest.peers_seeing(e):
-					_add(peer, sec, ACTION_BYTES if e is Player else SEQ_BYTES)
+					_add(peer, sec, ACTION_BYTES)
 	print("=== Banda de combate por peer (KB/s): 4 jogadores + 10 lobos, %d s ===" % SECONDS)
 	for peer: int in per_second:
 		var arr: Array = per_second[peer]

@@ -193,3 +193,21 @@ func test_virar_mantem_o_quadro_do_passo() -> void:
 	eq(spr.frame, 2, "mesmo quadro ao virar")
 	DirAnim.switch(spr, &"atacar_nl")
 	eq(spr.frame, 0, "ação nova começa do início")
+
+
+func test_lobo_para_e_vira_no_preparo() -> void:
+	var w: Wolf = tree.get_nodes_in_group("wolves")[0]
+	for o: Wolf in tree.get_nodes_in_group("wolves"):
+		o.set_physics_process(false)
+	player.set_physics_process(false)
+	w.position = player.position + Vector3(-0.9, 0, 0)
+	w.home = w.position
+	w.facing = Dir8.S
+	w._server_tick(1.0 / NetConfig.TICK_HZ)
+	check(w.attack.busy(), "preparando")
+	eq(w.facing, Dir8.from_world(Vector3(0.9, 0, 0)), "virou para o alvo")
+	var at: Vector3 = w.position
+	player.position += Vector3(3, 0, 0)  # foge: o lobo não persegue no meio do preparo
+	w._server_tick(1.0 / NetConfig.TICK_HZ)
+	eq(w.position, at, "parado no preparo")
+	eq(w.moving, false)

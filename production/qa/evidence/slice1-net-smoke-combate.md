@@ -13,4 +13,6 @@
 
 Meta do ADR: ≤ 2 KB/s sustentado, ≤ 8 KB/s de pico por 1 s. **Passa.**
 
-Desvio: a medição não usa bots de rede no `tools/net_smoke.sh` (o cliente não tem modo bot de combate); mede no servidor, que é quem decide o que vai para cada peer. Não inclui compressão do ENet (o número real tende a ser menor). Lobos ainda publicam `attack_seq` (o `action` deles chega na story fauna/001; recontar lá).
+Desvio: a medição não usa bots de rede no `tools/net_smoke.sh` (o cliente não tem modo bot de combate); mede no servidor, que é quem decide o que vai para cada peer. Não inclui compressão do ENet (o número real tende a ser menor). 
+
+**Recontagem na story fauna/001** (lobos publicando `action` de 44 B no lugar de `attack_seq`, mordida com preparo): média **1,53 KB/s**, pior segundo **2,20 KB/s** por peer. Continua dentro da meta.

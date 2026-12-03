@@ -153,7 +153,7 @@ func test_lobo_ataca_quem_chega_perto() -> void:
 	var wolf: Wolf = tree.get_nodes_in_group("wolves")[0]
 	player.position = wolf.position + Vector3(0.6, 0, 0)
 	var hp: float = player.stats.hp
-	await frames(10)
+	await frames(Ticks.from_s(Wolf.WINDUP) + 10)  # a mordida tem preparo (bestiário §4)
 	check(player.stats.hp < hp, "levou dano do lobo")
 
 
