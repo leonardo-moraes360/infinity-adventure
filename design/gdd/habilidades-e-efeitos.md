@@ -48,7 +48,7 @@ Regras:
 2. **Rolamento cancela** a recuperação de qualquer ação e o preparo de ações com `cancel` em `windup`/`any`. Cancelar no preparo **não** paga o custo e não inicia a recarga.
 3. Tomar dano não interrompe preparo (sem "interrupção" nesta rodada; fica para inimigos de elite).
 4. Deslocamentos (Rolamento, Investida, Recuo, Teleporte) acontecem ao longo de `active` (0,18 s *(provisório)*), em passos por tick no servidor; o cliente interpola. Invulnerabilidade do Rolamento cobre `active` + 0,1 s. Rolamento tem `recover` 0,08 s (aterrissagem com squash) e esse é o único `recover` que o próprio Rolamento não cancela.
-5. **Guarda da esquiva (V9, animação cartum).** A animação expressiva (antecipação e squash marcados; `personagens-e-animacao.md` §3.4) cabe **dentro** dos tempos de regra; nunca os alonga. Para a esquiva contra o preparo mais curto do bestiário continuar possível: (a) toda ação com `windup` > 0,15 s tem `cancel` = `windup` ou `any`; (b) todo `recover` é cancelável por Rolamento (regra 2); (c) o trecho não cancelável mais longo de qualquer ação do jogador é ≤ 0,15 s. Com o preparo de 0,35 s dos enxames (bestiário §4) e 75 ms de latência, sobra ≥ 0,12 s de reação mesmo no pior caso; com o lobo (0,45 s), ≥ 0,22 s.
+5. **Guarda da esquiva (V9, animação cartum).** A animação expressiva (antecipação e squash marcados; `personagens-e-animacao.md` §3.4) cabe **dentro** dos tempos de regra; nunca os alonga. Para a esquiva contra o preparo mais curto do bestiário continuar possível: (a) toda ação com `windup` > 0,15 s tem `cancel` = `windup` ou `any`; (b) todo `recover` é cancelável por Rolamento (regra 2); (c) o trecho não cancelável mais longo de qualquer ação do jogador é ≤ 0,15 s; (d) **compensação de latência da esquiva** *(novo, balanceamento 2026-12-03, `design/balance/relatorio-balanceamento-2026-12-03.md`)*: o cliente manda o Rolamento com o carimbo do tick local; o servidor aceita a esquiva contra um golpe cujo fim de preparo caiu até `R_ESQUIVA` = 150 ms antes de o comando chegar, desde que o carimbo seja anterior ao fim do preparo (o servidor volta no tempo só para esse teste; dano já aplicado não volta). Motivo: sem isso o aviso precisa ir e o comando voltar, e com 100 ms de ida o preparo de 0,45 s do lobo deixa ≈ 0,23 s de margem, e o Rolamento sai a tempo em só ≈ 31–45% das vezes (reação média de 0,24 s); com a compensação, ≈ 86–97%. Margens com 100 ms de ida e compensação (pior caso com trava de 0,15 s): enxames 0,40 s (bestiário §4) → 0,28 s (0,13 s); lobo 0,45 s → 0,33 s (0,18 s).
 6. **Hit-stop não prende o jogador:** comando recebido durante o hit-stop local entra no buffer; Rolamento encerra o hit-stop do atacante na hora (o servidor nunca pausa, §3.3).
 
 ### 3.2 Cadeia do ataque básico
@@ -148,7 +148,7 @@ Valores de preparo/recuperação em s *(provisórios)*. "Mantém" = números atu
 - Purificar: também tira Em brasa e dá 2 s de imunidade a controle duro aos aliados.
 
 **Invocador (Presa)**
-- Espírito lobo: prioriza a Presa; mordida leve com empurrão 0,3 m.
+- Espírito lobo: prioriza a Presa; mordida leve com empurrão 0,3 m; mordida de **35% do ataque** a cada 1,1 s *(era 60% em `skills.gd`; balanceamento 2026-12-03: com a Presa (+35%) o Invocador matava 30% mais rápido que a média das evoluções no 15)*.
 - Correntes sombrias: Preso como hoje; +50% em alvo com Presa.
 - Drenar vida: em alvo com Presa, devolve 70% em vez de 50%.
 - Pacto: mantém; efeito visual vermelho escuro com o personagem curvado 0,3 s.
@@ -260,7 +260,7 @@ Ex.: Guerreiro nível 20 (A = 52), Golpe esmagador rank 1 (m = 2,5, arma 1,0, g 
 | fecho: windup / recover | 0,12 / 0,22 s | 0,08–0,16 / 0,15–0,3 | feel |
 | recover 1º/2º elo; Rolamento | 0,10 / 0,08 s | 0,05–0,15 / 0–0,1 | feel |
 | trecho não cancelável máx. | 0,15 s | 0,1–0,15 (teto) | gate |
-| multiplicadores de clima | §3.8 | 0,8–1,2 (teto) | curva |
+| multiplicadores de clima | §3.8 | 0,75–1,2 (teto; §3.8 regra 2) | curva |
 | calm_delay extra no vento | +0,5 s | 0–0,5 | curva |
 
 ## 8. Acceptance Criteria

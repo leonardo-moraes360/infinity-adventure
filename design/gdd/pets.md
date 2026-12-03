@@ -177,7 +177,7 @@ O pet usa a tabela de percepção da espécie (bestiário §3.2.1) e os efeitos 
 | `som.md` | ids por espécie | lista de sons (§3.2) | citação feita em 2026-12-03 (som §3.5 e §6); criar os ids no manifesto |
 | UX | roda de comandos, painel, caixa de nome, ícones | regras de exibição | spec de tela |
 | `cenario-e-mapa.md` | estado de clima | — | nenhuma |
-| `economia.md` | orçamento de comida (§3.7) | comida comprada como sumidouro | nenhuma (economia §6 já cita) |
+| `economia.md` | orçamento de comida (§3.7) | comida comprada como sumidouro: **0** (ninguém vende comida, V18; balanceamento 2026-12-03) | nenhuma (economia §6 já cita) |
 | Código | `src/shared/pets.gd`, `src/entities/pet.gd`, `player.gd` (comandos, socorro), migração de `pet_json` | — | — |
 
 ## 7. Tuning Knobs

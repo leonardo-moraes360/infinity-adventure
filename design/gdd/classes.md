@@ -80,7 +80,7 @@ A recarga do básico deixa de ser só da classe: `cooldown_efetivo = cooldown_cl
 
 ### 3.5 Evolução no 15
 
-**Decidido (Leonardo, 2026-12-03; V33):** evoluir custa ouro, pago ao Mestre de Classes: **300** (faixa 200–500; o dono do valor é `economia.md` §4.8, que o mede contra o saldo de ≈ 1 050 no 15). Sem o ouro, o Mestre mostra "Faltam N de ouro" e o jogador segue Vagante, sem perder XP. O respec (100) continua à parte.
+**Decidido (Leonardo, 2026-12-03; V33):** evoluir custa ouro, pago ao Mestre de Classes: **500** (faixa 300–700; o dono do valor é `economia.md` §4.8, que o mede contra o saldo no 15: ≈ 1 265 na simulação de 2026-12-03; o 300 daqui estava desatualizado). Sem o ouro, o Mestre mostra "Faltam N de ouro" e o jogador segue Vagante, sem perder XP. O respec (100) continua à parte.
 
 Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto: acerte em sequência para bater mais forte"). As assinaturas são passivas da classe, não ocupam slot nem ponto.
 
@@ -92,7 +92,7 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 
 **F3. Fluxo (com Graça).** `regen = calma ? 9 : 3` mana/s. Mago (100, custo 10/1,0 s): 10 magias seguidas, depois 1,5 s + 100/9 ≈ 12,6 s para encher do zero; reposição parcial típica de 3 s entre grupos de lobos rende ≈ 1,5×3 + 1,5×9 = 18 mana.
 
-**F1b/F3b. Clima no recurso (V12).** `regen_efetiva = regen × k_clima_recurso`, com `k_clima_recurso ∈ [0,8; 1,0]` dado por habilidades §3.8/F6 (estamina em garoa; mana em vento/cinza; a chuva, desde a rodada 2, abafa o som e não toca recurso). Ex.: Vagante sem Graça sob garoa (×0,85): 14 × 0,85 = 11,9/s; respiro de 0 a 60 = 0,6 + 60/11,9 ≈ 5,6 s (razão 1:0,93, ainda dentro do alvo 1:0,6–1:1). Pior caso (×0,8): 0,6 + 60/11,2 ≈ 6,0 s = 1:1, o teto do alvo. O teto ×0,8 existe para isso.
+**F1b/F3b. Clima no recurso (V12).** `regen_efetiva = regen × k_clima_recurso`, com `k_clima_recurso ∈ [0,8; 1,0]` dado por habilidades §3.8/F6 (estamina em garoa; mana em vento/cinza; a chuva, desde a rodada 2, abafa o som e não toca recurso). Ex.: Vagante sem Graça sob garoa (×0,9, habilidades §3.8): 14 × 0,9 = 12,6/s; respiro de 0 a 60 = 0,6 + 60/12,6 ≈ 5,4 s (razão 1:0,89, ainda dentro do alvo 1:0,6–1:1). Pior caso (×0,8): 0,6 + 60/11,2 ≈ 6,0 s = 1:1, o teto do alvo. O teto ×0,8 existe para isso.
 
 **F4. Ímpeto.** `dano × (1 + 0,06 × impeto)`; máx. +18%.
 
@@ -103,6 +103,20 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 **F7. Graça guardada.** `cura × (1 + 0,15 × cargas)`; com 5 cargas, ×1,75.
 
 **F8. Runa hesitante.** `dano_recebido = dano_autômato × 0,85` quando o alvo tem Graça; aplicado depois da fórmula de dano (habilidades F1) e antes do mínimo 1. Ex.: golpe de autômato de 40 num Mago → 34. Faixa do knob: 0,75–0,95.
+
+**F9. Ataque e recarga base por classe** *(novo; balanceamento 2026-12-03, `design/balance/relatorio-balanceamento-2026-12-03.md`; antes só em `game_classes.gd`)*. `ataque(L) = round(ataque_1 + por_nível × (L − 1))` (o código passa a aceitar `attack_per_level` fracionário). Vida, recurso, alcance e custo ficam como em `game_classes.gd`. Alvo: no nível 15, no Pinheiral, o tempo para abater (TTK) de cada evolução fica a ±20% da média das cinco.
+
+| Classe | ataque_1 | por nível | Ataque no 15 (sem arma) | Recarga do básico | TTK no 15 vs média (antes → depois) |
+|---|---|---|---|---|---|
+| Vagante sem Graça | 8 | 1 | 22 | 0,6 | — |
+| Vagante com Graça | 8 | 1 | 22 | **0,75** (era 0,8) | (vs sem Graça nas mesmas zonas: +18–28% → +12–17%) |
+| Guerreiro | **12** (era 14) | **1,5** (era 2) | 33 (era 42) | 0,7 | −34% → −15% |
+| Arqueiro | 11 | **1,25** (era 1) | 29 (era 25) | 0,8 | +13% → +10% |
+| Mago | 16 | 2 | 44 | 1,0 | −12% → +2% |
+| Curador | **16** (era 8) | **1,5** (era 1) | 37 (era 22) | 0,8 | +64% → +17% |
+| Invocador | 12 | 2 | 40 | 0,9 | −30% → −13% (com o Espírito lobo a 35%, habilidades §3.7) |
+
+O Curador continua o de menor dano (Graça guardada não bate), mas deixa de levar 1,6× mais tempo para matar sozinho; se a intenção é "dano baixo" de verdade, ver a pergunta aberta no relatório.
 
 ## 5. Edge Cases
 
@@ -159,6 +173,7 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 | graca_guardada máx / bônus | 5 / 15% | 3–6 / 10–20% | curva | |
 | presa_tempo / bônus espírito | 4 s / 35% | 3–6 s / 20–50% | curva | |
 | transbordar (Carga 100) | +25% | 0–40% | curva | |
+| ataque base e por nível (F9) | tabela F9 | ±15% por classe | curva | TTK das evoluções no 15 a ±20% da média |
 
 Todos em dados (`GameClasses.DEFS`, `Combat.PATTERNS`); nenhum valor no código de regra.
 

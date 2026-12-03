@@ -108,6 +108,7 @@ Toda planta tem a qualidade dominante do bestiário §3.10 (Fluidez, Fixidez, Ar
 
 - **Fontes de material:** coleta, pesca, drops (bestiário, dono), desmonte. **Fonte de ouro:** só a venda de materiais ao Otávio a 25% (V18); item feito não se vende a NPC.
 - **Sumidouros:** consumo de poções e ataduras, desgaste (D16), desencaixe, estruturas que expiram, circuitos que se partem.
+- **Taxa de estação da vila** *(novo, balanceamento 2026-12-03; `design/balance/relatorio-balanceamento-2026-12-03.md`)*: cada produção na forja, estufa, serraria ou bancada **da vila** cobra **3 de ouro** (desmontar também); estação de acampamento do próprio jogador (`construcoes.md`) não cobra. É o que torna real o orçamento de 20–40 ouro/h de `economia.md` §3.7 (≈ 7–13 produções por hora de quem produz); sem ela o R da faixa 5–10 sobe de 0,42 para 0,49, acima do teto de 0,45. Knob: 2–5 de ouro.
 - **Sem arbitragem:** o V de um intermediário é a soma dos V dos insumos (barra = 3 × V da sucata; tábua = 2 × V da madeira), para refundir nunca render ouro no Otávio.
 - O Otávio continua emprestando ferramentas (D23) até a loja abrir; depois as vende em Comum. Preços, descontos e metas de ouro por hora: `economia.md`.
 
@@ -230,6 +231,7 @@ Exemplo: Poção de mana com 1 flor-da-lua (2) e 1 musgo-de-veio (3) no núcleo:
 | X_base | 3.4 | ±30% | horas até o 50 (61 250 XP) |
 | Redução por grau de ferramenta | 5/10/15% | 0–20% | valor da ferramenta feita |
 | p_quebra | 0,10 | 0,05–0,20 | risco de mexer em circuito |
+| Taxa de estação da vila (3.8) | 3 de ouro | 2–5 | sumidouro de quem produz; < 2 deixa o R da faixa 5–10 acima de 0,45 (`economia.md` §4.7) |
 | r_d do desmonte | 0,5 / 0,25 | 0,25–0,6 | reciclagem; acima de 0,6 desmontar e refazer vira lucro |
 
 ## 8. Acceptance Criteria

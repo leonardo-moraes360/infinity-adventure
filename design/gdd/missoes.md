@@ -213,8 +213,10 @@ jogador) e `xp_to_next(L) = 100 × L` (`progression.gd:12`).
 - Ex.: passo de história nível 6 → 0,6 × 600 = 360 XP. Contrato nível 10 → 100 XP; 3 por dia = 300.
 - Missão de vários passos divide `XP` entre os passos (50% no último).
 
-**Ouro**: `ouro = round(g_tipo × L)`, `g`: história 12, secundária 8, contrato 5, evento 4.
-Ex.: secundária nível 3 → 24 ouro (perto dos 20–30 de hoje).
+**Ouro**: `ouro = round(g_tipo × L)`, `g`: história **4**, secundária **3**, contrato 5, evento 4 *(balanceamento
+2026-12-03, `design/balance/relatorio-balanceamento-2026-12-03.md`; eram 12 e 8: com elas as únicas até o 15 davam
+≈ 1 050 de ouro, 2,6× o orçamento de `economia.md` §3.7, e o R passava de 0,75)*. As cinco do D26 mantêm o ouro
+aprovado (165). Ex.: secundária nível 3 → 9 ouro; passo de história nível 12 → round(4 × 12 / 1,5) = 32.
 
 **Recompensa fora de faixa**: jogador com nível `P > L + 4` recebe `XP × max(0,2; 1 − 0,15 × (P − L − 4))`.
 Ex.: L = 5, P = 12 → 1 − 0,45 = 0,55.
@@ -279,6 +281,7 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 | Vida do alvo de passo sem combate | 3 min | 1–5 | frustração |
 | Período de evento de área | 2–3 ciclos | 1–5 | vida do mundo |
 | Corte de XP fora de faixa | 4 níveis, 15%/nível | 3–6, 10–25% | farm de missão baixa |
+| `g_tipo` história/secundária/contrato | 4 / 3 / 5 | 3–6 / 2–4 / 4–6 | ouro de missão (orçamento de `economia.md` §3.7: únicas ≤ 500 até o 15) |
 
 Rendição (rodada 2): janela no bestiário §7, reputação em `npcs.md` §4/§7, tributo τ em `economia.md` §7 (dono desde a rodada 3).
 
