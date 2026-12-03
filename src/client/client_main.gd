@@ -15,6 +15,8 @@ const FOREST_START_X: float = 23.0
 var hud: Hud
 var inventory_window: InventoryWindow
 var repair_window: RepairWindow
+var creation_window: CreationWindow
+var _creation_offered: bool = false
 var world: World
 var _last_dir: Vector2 = Vector2.ZERO
 var _resend_left: float = 0.0
@@ -46,6 +48,18 @@ func _ready() -> void:
 	inventory_window.discard_requested.connect(func(slot: int) -> void:
 		if _bound_player:
 			_bound_player.rpc_discard_item.rpc_id(1, slot))
+	creation_window = CreationWindow.new()
+	hud.add_child(creation_window)
+	creation_window.preview_changed.connect(func(look: Dictionary) -> void:
+		if _bound_player:
+			_bound_player.preview_look = look)
+	creation_window.confirmed.connect(func(look: Dictionary) -> void:
+		if _bound_player:
+			_bound_player.rpc_customize.rpc_id(1, look)
+			_bound_player.preview_look = {})
+	creation_window.cancelled.connect(func() -> void:
+		if _bound_player:
+			_bound_player.preview_look = {})
 	repair_window = RepairWindow.new()
 	hud.add_child(repair_window)
 	repair_window.repair_requested.connect(func(container: int, slot: int) -> void:
@@ -94,6 +108,11 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.update_state(player.state)
+	# Personagem ainda sem aparência escolhida: abre a criação uma vez.
+	if not player.state.is_empty() and not player.state.get("criado", true) and not _creation_offered \
+			and not Network.has_flag("--smoke-test"):
+		_creation_offered = true
+		creation_window.open(player.state.get("aparencia", {}), false, player.gold)
 	if inventory_window.visible:
 		inventory_window.set_stats(int(player.state.get("attack", 0)), int(player.state.get("defense", 0)))
 	camera.position = camera.position.lerp(player.position + Iso.camera_offset(), minf(1.0, delta * 8.0))
@@ -113,6 +132,8 @@ func _process(delta: float) -> void:
 		hint = "E — falar com o Mestre de Classes"
 	elif villager and villager.kind == "ferreiro":
 		hint = "E — consertar com %s" % villager.display_name()
+	elif villager and villager.kind == "barbeira":
+		hint = "E — mudar o visual com %s" % villager.display_name()
 	elif villager:
 		hint = "E — falar com %s" % villager.display_name()
 	hud.set_hint(hint if not hud.dialog.visible else "")
@@ -172,7 +193,11 @@ func _interact() -> void:
 	var p: Player = _bound_player
 	if p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
 		var villager: Villager = _near_villager(p)
-		if villager and villager.kind == "ferreiro":
+		if villager and villager.kind == "barbeira":
+			Sfx.play(&"ui_abrir")
+			hud.show_message(villager.next_line())
+			creation_window.open(p.state.get("aparencia", {}), true, p.gold)
+		elif villager and villager.kind == "ferreiro":
 			Sfx.play(&"ui_abrir")
 			hud.show_message(villager.next_line())
 			_on_inventory_changed()
@@ -255,7 +280,8 @@ func _smoke_check(delta: float) -> void:
 ## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes;
 ## --evolve-demo [--classe-demo=N] sobe ao nível de evolução (e evolui para a classe N);
 ## --inventory-demo abre o inventário com alguns materiais; --loot-demo põe itens no chão;
-## --repair-demo abre o conserto do ferreiro com equipamento gasto; --equip-demo=<item> equipa.
+## --repair-demo abre o conserto do ferreiro com equipamento gasto; --equip-demo=<item> equipa;
+## --look-demo=sexo,cabelo,cor_cabelo,pele,olhos aplica uma aparência.
 var _shot_setup: bool = false
 
 
@@ -300,6 +326,12 @@ func _screenshot_check(delta: float) -> void:
 				_bound_player.position = WorldLayout.mestre_position() + Vector3(0, 0, 1)
 				_bound_player.server_evolve(demo_class.to_int())
 				_bound_player.position = back
+		var demo_look: PackedStringArray = _arg_value("--look-demo=").split(",")  # sexo,cabelo,cor,pele,olhos
+		if demo_look.size() == 5:
+			_bound_player.server_customize({"sexo": demo_look[0], "cabelo": demo_look[1],
+				"cor_cabelo": demo_look[2], "cor_pele": demo_look[3], "cor_olhos": demo_look[4]})
+			creation_window.visible = false
+			_creation_offered = true
 		var demo_gear: String = _arg_value("--equip-demo=")  # equipa um item (ex.: machado_ferro)
 		if Items.is_gear(demo_gear):
 			_bound_player.server_give_item(demo_gear, 1, Items.new_gear(demo_gear)["data"])
