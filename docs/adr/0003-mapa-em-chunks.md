@@ -166,3 +166,30 @@ sem código extra de spawn.
 Testes: compilador (cada validação com um mapa pequeno inválido), `chunk_of`/`chunk_rect`,
 interesse (entra a 3 × 3, sai só fora de 5 × 5, dono sempre visível), regressão de
 `test_world_layout` e `test_game_flow` com o mapa compilado.
+
+## Adendo A (proposto, 2026-12-03): marcas, tinta, cicatriz e tipos de construção
+
+**Status do adendo:** proposto (pedido por `design/gdd/cenario-e-mapa.md` §6 e
+`design/gdd/construcoes.md` §3.3/§6; bloqueia as histórias 003 e 004 do épico
+`mapa-dados-e-relogio-do-mundo`). O resto do ADR continua aceito.
+
+1. **Camada nova `marcas.png`** (1 px = 1 tile, transparente = nada, cores em
+   `assets/mapa/PALETA.md`): carroça, estaca, cerca de espinho, cratera, estandarte, amuleto de
+   galho, marco de cemitério, pinheiro gigante, trincheira, e "força cicatriz = m" (canal alfa ou
+   cor própria). O compilador a lê junto das outras camadas; tile marcado que bloqueia entra na
+   colisão como hoje.
+2. **Campos novos no `MapData`**: `tinta` (RGB8 por tile, `PackedByteArray` de 3 × N) e
+   `cicatriz` (8 bits por tile) — **só cliente**: o servidor não lê nem usa para regra (o carregamento
+   do servidor pode descartá-los). Calculados no compilador (mistura de raio `R_MISTURA`, fórmulas
+   4.1 e 4.2 do GDD), com os parâmetros de bioma em `data/cenario/biomas.tres`.
+3. **`entidades.json`**: entrada `"rampa"` (mesma conta de `height_at` das escadas) e, em
+   `casas`, campos opcionais `tipo`, `estado`, `semente` (construcoes §6). Entradas antigas sem
+   esses campos continuam válidas.
+4. **Validações novas do compilador** (falham o build): trincheira sem rampa a cada ≤ 20 tiles;
+   paredão de 2+ níveis com face sul; Círculo do Rito a < 20 tiles da arena ou < 12 de âncora de
+   spawn. **Aviso** (não falha): tile andável a > 30 tiles de elemento alto.
+5. **Tamanho**: `tinta` + `cicatriz` = 4 B por tile → 600 × 480 ≈ 1,15 MB a mais no `.res` do
+   cliente (aceitável; comprime bem). Sem mudança de rede.
+
+Escolha para o dono: aceitar o adendo como está (recomendado), ou guardar `tinta` fora do
+`MapData` (gerada no cliente ao carregar; custa ~0,3 s na abertura).
