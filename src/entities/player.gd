@@ -191,6 +191,20 @@ func rpc_customize(look: Dictionary, grace: bool = false) -> void:
 
 
 ## Tratar a Exposição com a curandeira.
+## Coleta ou pesca no ponto mais perto (D11).
+@rpc("any_peer", "call_local", "reliable")
+func rpc_gather() -> void:
+	if _from_owner():
+		server_start_gather()
+
+
+## Pede ao mercador as ferramentas de coleta que faltam.
+@rpc("any_peer", "call_local", "reliable")
+func rpc_ask_tools() -> void:
+	if _from_owner():
+		server_give_tools()
+
+
 @rpc("any_peer", "call_local", "reliable")
 func rpc_treat_exposure() -> void:
 	if _from_owner():
@@ -286,6 +300,8 @@ var _fx_state: Array = []
 
 ## Servidor: segundos restantes sem levar dano (Rolamento).
 var _invuln_left: float = 0.0
+## Servidor: coleta em andamento {tile, left, total, src}; vazio = nenhuma (D11).
+var _gather: Dictionary = {}
 
 
 func _server_tick(delta: float) -> void:
@@ -318,6 +334,7 @@ func _server_tick(delta: float) -> void:
 		if moving:
 			position = WorldLayout.slide(position, _input_dir * speed * delta)
 			_face(_input_dir)
+	_tick_gather(delta)
 	_publish_state()
 
 
@@ -338,6 +355,7 @@ func _publish_state() -> void:
 	d["defense"] = defense()
 	d["status"] = status.mask()
 	d["fx"] = _fx_state
+	d["canal"] = [_gather["label"], snappedf(1.0 - _gather["left"] / _gather["total"], 0.05)] if not _gather.is_empty() else []
 	if d != state:
 		state = d
 		state_changed.emit()
@@ -970,6 +988,91 @@ func server_treat_exposure() -> String:
 	return ""
 
 
+## Começa a coletar ou pescar no ponto mais perto (D11): confere ferramenta, alcance e
+## cargas; o resultado sai em _tick_gather depois do tempo da ação. Retorna "" ou o motivo.
+func server_start_gather() -> String:
+	var reason: String = ""
+	var tile: Vector2i = Gathering.find_target(position, _facing_vec)
+	var src: Dictionary = Gathering.source_at(tile) if tile.x >= 0 else {}
+	if stats.is_dead():
+		reason = "Você está caído."
+	elif not _gather.is_empty():
+		reason = "Você já está coletando."
+	elif src.is_empty():
+		reason = "Nada para coletar aqui."
+	elif inventory.count(src["tool"]) <= 0:
+		reason = "Precisa de %s. O mercador Otávio, na praça, empresta." % Items.display_name(src["tool"]).to_lower()
+	elif World.find(self).gathering.charges(tile, _now()) <= 0:
+		reason = "Esgotado. Volta em %d s." % ceili(World.find(self).gathering.respawn_in(tile, _now()))
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	_face(Vector3(tile.x + 0.5 - position.x, 0, tile.y + 0.5 - position.z))
+	var verb: String = "Pescando" if src["craft"] == Crafts.PESCA else "Coletando"
+	_gather = {"tile": tile, "left": float(src["time"]), "total": float(src["time"]), "src": src,
+		"label": "%s: %s" % [verb, Items.display_name(Gathering.item_at(tile))]}
+	_publish_state()
+	return ""
+
+
+## Servidor: avança a coleta; cancela se andou ou caiu, entrega quando o tempo acaba.
+func _tick_gather(delta: float) -> void:
+	if _gather.is_empty():
+		return
+	if stats.is_dead() or moving:
+		_cancel_gather("Coleta interrompida.")
+		return
+	_gather["left"] -= delta
+	if _gather["left"] > 0.0:
+		return
+	var tile: Vector2i = _gather["tile"]
+	var src: Dictionary = _gather["src"]
+	_gather = {}
+	if not World.find(self).gathering.take(tile, _now()):
+		notify("Alguém chegou antes: o ponto se esgotou.")
+		cue(&"ui_erro")
+		return
+	var item: String = Gathering.item_at(tile)
+	if server_give_item(item, 1) <= 0:
+		return
+	var craft: String = src["craft"]
+	var ups: int = stats.add_craft_xp(craft, int(src["xp"]))
+	notify("+1 %s (+%d XP de %s)" % [Items.display_name(item), int(src["xp"]), Crafts.NAMES[craft]])
+	if ups > 0:
+		notify("%s nível %d!" % [Crafts.NAMES[craft], Crafts.level_of(stats.crafts, craft)])
+
+
+func _cancel_gather(text: String) -> void:
+	if _gather.is_empty():
+		return
+	_gather = {}
+	notify(text)
+	_publish_state()
+
+
+## Relógio da coleta (s). Usa o tempo do processo: as cargas vivem só em memória.
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## O mercador Otávio entrega as ferramentas de coleta que faltam (grátis até haver loja).
+func server_give_tools() -> String:
+	if not near_villager_kind("mercador"):
+		notify("Procure o mercador Otávio na praça.")
+		cue(&"ui_erro")
+		return "longe"
+	var given: Array[String] = []
+	for tool: String in Gathering.TOOLS:
+		if inventory.count(tool) <= 0 and server_give_item(tool, 1) > 0:
+			given.append(Items.display_name(tool).to_lower())
+	if given.is_empty():
+		notify("Otávio: Você já tem tudo o que eu empresto. Volte com o que a floresta der.")
+		return "tem tudo"
+	notify("Otávio: Leve %s. Por conta da casa, até eu abrir a loja." % ", ".join(given))
+	return ""
+
+
 ## Lê um livro de skill especial (D14): consome o livro e a skill fica no personagem.
 func server_read_book(slot: int, skill_id: String) -> String:
 	if int(stats.skills.get(skill_id, 0)) > 0:
@@ -1242,6 +1345,7 @@ static func mitigate(amount: float, def_points: int) -> float:
 func server_take_damage(amount: float) -> void:
 	if stats.is_dead() or _invuln_left > 0.0:
 		return
+	_cancel_gather("Coleta interrompida pelo ataque.")
 	stats.take_damage(status.absorb(mitigate(amount, defense())))
 	wear(Items.Slot.CABECA, 1)
 	wear(Items.Slot.CORPO, 1)

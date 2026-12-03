@@ -1,6 +1,7 @@
 """Ícones de item 16×16 (inventário e item no chão): materiais e equipamentos.
 
-Uso: python3 tools/art/icones.py   (grava assets/art/itens/<id>.png + .json)
+Uso: python3 tools/art/icones.py [id ...]   (grava assets/art/itens/<id>.png + .json;
+sem ids, grava todos)
 
 Cada ícone é montado com formas simples (linhas grossas, discos, polígonos) num mapa de
 materiais; o tom sai da posição na forma: borda voltada para o alto-esquerda clara,
@@ -149,6 +150,71 @@ def pele_urso():
 
 def pena():
 	return Icone().poli([(13, 2), (9, 4), (4, 10), (3, 13), (6, 12), (11, 7)], "penas").linha(13, 2, 2, 14, "branco", 1)
+
+
+# --- Coleta e pesca (D23) ---------------------------------------------------------
+
+def madeira():
+	"""Duas toras empilhadas, com o anel da ponta à mostra."""
+	i = Icone()
+	for y in (11, 6):
+		i.linha(2, y, 12, y - 2, "casca", 3.6)
+		i.disco(12.5, y - 2, 2.0, "madeira", 1.9).ponto(12, y - 2, "casca")
+	return i
+
+
+def erva():
+	i = Icone()
+	for x0, x1, y1 in ((8, 4, 3), (8, 8, 2), (8, 12, 4), (8, 5, 8), (8, 11, 7)):
+		i.linha(x0, 14, x1, y1, "folha", 1.6)
+	return i.linha(6, 13, 10, 13, "camisa", 1.2)  # amarrado
+
+
+def fruta_silvestre():
+	i = Icone().linha(8, 2, 8, 6, "casca", 1).poli([(8, 4), (12, 2), (11, 6)], "folha")
+	for x, y in ((6, 9), (10, 9), (8, 12), (5, 13), (11, 13)):
+		i.disco(x, y, 2.2, "amora")
+	return i
+
+
+def maca():
+	return Icone().disco(8, 9.5, 5.6, "maca", 5.0).linha(8, 5, 9, 2, "casca", 1.2).poli([(9, 3), (13, 1), (12, 5)], "folha")
+
+
+def _peixe(corpo, comprido):
+	cx = 7 if comprido else 7.5
+	i = Icone().disco(cx, 8, 6.2 if comprido else 5.0, corpo, 2.6 if comprido else 3.2)
+	i.poli([(12, 8), (15, 4), (15, 12)], corpo)
+	return i.ponto(3 if comprido else 4, 7, "olho")
+
+
+def peixe_lambari():
+	return _peixe("aco_claro", False).linha(4, 9, 11, 9, "ouro", 1)
+
+
+def peixe_truta():
+	i = _peixe("tunica", True)
+	for x in (5, 8, 10):
+		i.ponto(x, 7, "pelo_escuro")
+	return i.linha(3, 9, 12, 9, "flor", 1)
+
+
+def machado_lenhador():
+	i = Icone().linha(3, 14, 11, 4, "madeira", 1.6)
+	return i.poli([(9, 2), (14, 3), (13, 8), (10, 6)], "metal").linha(14, 3, 13, 8, "aco_claro", 1)
+
+
+def foice():
+	i = Icone().linha(4, 15, 7, 8, "madeira", 1.6)
+	pts = [(7, 8), (6, 5), (8, 2), (12, 2), (14, 4)]
+	for a, b in zip(pts, pts[1:]):
+		i.linha(*a, *b, "metal", 1.6)
+	return i.linha(8, 2, 12, 2, "aco_claro", 1)
+
+
+def vara_pesca():
+	i = Icone().linha(2, 14, 13, 2, "madeira", 1.3).linha(13, 2, 13, 10, "branco", 1)
+	return i.disco(13, 11, 1.2, "capa_vermelha").disco(4, 12, 1.8, "metal")  # boia e molinete
 
 
 # --- Armas ----------------------------------------------------------------------
@@ -344,6 +410,9 @@ ICONES = {
 	"adagas_ferro": adagas, "adagas_aco": lambda: adagas(True),
 	"orbe_cristal": orbe, "orbe_arcano": lambda: orbe(True),
 	"ouro": ouro,
+	"madeira": madeira, "erva": erva, "fruta_silvestre": fruta_silvestre, "maca": maca,
+	"peixe_lambari": peixe_lambari, "peixe_truta": peixe_truta,
+	"machado_lenhador": machado_lenhador, "foice": foice, "vara_pesca": vara_pesca,
 }
 
 
@@ -354,7 +423,9 @@ def meta(id_: str) -> dict:
 
 def main():
 	OUT.mkdir(parents=True, exist_ok=True)
-	for id_, fab in ICONES.items():
+	ids = sys.argv[1:] or list(ICONES)
+	for id_ in ids:
+		fab = ICONES[id_]
 		img = fab().rgba()
 		Image.fromarray(img, "RGBA").save(OUT / f"{id_}.png")
 		(OUT / f"{id_}.json").write_text(json.dumps(meta(id_), indent="\t", ensure_ascii=False) + "\n")

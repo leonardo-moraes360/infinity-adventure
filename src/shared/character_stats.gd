@@ -22,6 +22,8 @@ var gold: int = 0
 var exposure: float = 0.0
 ## Queimado: chegou ao máximo de Exposição e ainda não baixou de Exposure.RECOVER_BELOW.
 var burned: bool = false
+## Ofícios (D10): {ofício: [nível, xp]}. Ver Crafts.
+var crafts: Dictionary = Crafts.fresh()
 ## Aparência (Appearance) e se a criação já foi feita (D2, D18).
 var appearance: Dictionary = Appearance.default_look()
 var customized: bool = false
@@ -104,6 +106,13 @@ func treat_exposure() -> int:
 	_set_exposure(maxf(0.0, exposure - points))
 	progressed.emit()
 	return points
+
+
+## Soma XP no ofício. Retorna quantos níveis do ofício subiu.
+func add_craft_xp(id: String, amount: int) -> int:
+	var gained: int = Crafts.add_xp(crafts, id, amount)
+	progressed.emit()
+	return gained
 
 
 ## Muda a Exposição, atualiza o estado Queimado e corta vida e estamina aos máximos novos.
@@ -264,6 +273,7 @@ func to_dict() -> Dictionary:
 		"graca": has_grace(),
 		"exposicao": int(ceil(exposure)),
 		"queimado": burned,
+		"oficios": crafts.duplicate(true),
 		"aparencia": appearance.duplicate(),
 		"sexo": appearance["sexo"],
 		"criado": customized,
@@ -342,6 +352,7 @@ func to_save() -> Dictionary:
 		"gold": gold,
 		"exposure": exposure,
 		"burned": 1 if burned else 0,
+		"crafts_json": JSON.stringify(crafts),
 		"appearance_json": JSON.stringify(appearance),
 		"customized": 1 if customized else 0,
 		"skills_json": JSON.stringify(skills),
@@ -358,6 +369,7 @@ func apply_save(data: Dictionary) -> void:
 	xp = clampi(int(data.get("xp", xp)), 0, maxi(0, Progression.xp_to_next(level) - 1))
 	exposure = 0.0 if has_grace() else clampf(float(data.get("exposure", 0.0)), 0.0, Exposure.MAX)
 	burned = int(data.get("burned", 0)) != 0 and Exposure.burned_after(exposure, true)
+	crafts = Crafts.sanitize(JSON.parse_string(str(data.get("crafts_json", "{}"))))
 	hp = clampf(float(data.get("hp", hp)), 0.0, max_hp())
 	mana = clampf(float(data.get("mana", mana)), 0.0, max_mana())
 	stamina = clampf(float(data.get("stamina", stamina)), 0.0, max_stamina())

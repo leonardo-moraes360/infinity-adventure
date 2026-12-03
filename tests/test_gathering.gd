@@ -1,0 +1,129 @@
+extends TestCase
+## Ofícios de coleta e pesca (D10, D11, D23): XP de ofício, cargas compartilhadas,
+## ferramenta, alcance, canalização interrompida e entrega do item.
+
+const WorldScene: PackedScene = preload("res://scenes/world/world.tscn")
+
+var world: World
+var player: Player
+
+
+func before_each() -> void:
+	Session.start_server(":memory:")
+	world = WorldScene.instantiate()
+	world.name = "World"
+	world.host_has_player = true
+	tree.root.add_child(world)
+	await frames(2)
+	player = world.get_player(1)
+
+
+func after_each() -> void:
+	world.queue_free()
+	await frames(1)
+	Session.stop_server()
+
+
+func test_xp_de_oficio_sobe_de_nivel() -> void:
+	var c: Dictionary = Crafts.fresh()
+	eq(Crafts.level_of(c, Crafts.COLETA), 1)
+	eq(Crafts.add_xp(c, Crafts.COLETA, 49), 0)
+	eq(Crafts.add_xp(c, Crafts.COLETA, 1), 1, "50 XP no nível 1")
+	eq(Crafts.add_xp(c, Crafts.COLETA, 100 + 150), 2, "sobe dois de uma vez")
+	eq(c[Crafts.COLETA], [4, 0])
+	eq(Crafts.level_of(c, Crafts.PESCA), 1, "ofícios separados")
+	eq(Crafts.sanitize({"coleta": [500, 9999], "forja": [3, 0]}), {"coleta": [100, 0], "pesca": [1, 0]}, "corrige o banco")
+
+
+func test_cargas_compartilhadas_e_recarga() -> void:
+	var g := Gathering.new()
+	var t := Vector2i(3, 4)
+	for i: int in Gathering.CHARGES:
+		check(g.take(t, 10.0), "carga %d" % i)
+	check(not g.take(t, 11.0), "esgotado")
+	eq(g.charges(t, 10.0 + Gathering.RESPAWN - 1.0), 0)
+	eq(g.charges(t, 10.0 + Gathering.RESPAWN), Gathering.CHARGES, "encheu de novo")
+
+
+func test_oficios_gravam_e_voltam() -> void:
+	var s := CharacterStats.new()
+	s.add_craft_xp(Crafts.PESCA, 120)
+	var t := CharacterStats.new()
+	t.apply_save(s.to_save())
+	eq(t.crafts[Crafts.PESCA], [2, 70])
+	eq(t.to_dict()["oficios"][Crafts.PESCA], [2, 70])
+
+
+func test_cortar_madeira_com_machado() -> void:
+	var tree_tile: Vector2i = _stand_next_to("O")
+	check(tree_tile.x >= 0, "achou carvalho no mapa de teste")
+	eq(player.server_start_gather(), "Precisa de machado de lenhador. O mercador Otávio, na praça, empresta.")
+	player.server_give_item("machado_lenhador", 1)
+	eq(player.server_start_gather(), "")
+	eq(player.server_start_gather(), "Você já está coletando.")
+	player._tick_gather(1.0)
+	eq(player.inventory.count("madeira"), 0, "ainda canalizando")
+	eq(player.state["canal"][0], "Coletando: Madeira")
+	player._tick_gather(1.1)
+	eq(player.inventory.count("madeira"), 1)
+	eq(player.stats.crafts[Crafts.COLETA], [1, 10])
+	for i: int in Gathering.CHARGES - 1:
+		player.server_start_gather()
+		player._tick_gather(2.1)
+	eq(player.inventory.count("madeira"), Gathering.CHARGES)
+	check(player.server_start_gather().begins_with("Esgotado"), "ponto esgotado para todos")
+
+
+func test_andar_ou_apanhar_interrompe() -> void:
+	_stand_next_to("O")
+	player.server_give_item("machado_lenhador", 1)
+	eq(player.server_start_gather(), "")
+	player.moving = true
+	player._tick_gather(0.1)
+	eq(player.state.get("canal", []), [], "andou: cancelou")
+	player.moving = false
+	eq(player.server_start_gather(), "")
+	player.server_take_damage(1)
+	player._tick_gather(2.5)
+	eq(player.inventory.count("madeira"), 0, "apanhou: não coletou")
+
+
+func test_pescar_na_beira_da_agua() -> void:
+	var water: Vector2i = _stand_next_to("~")
+	check(water.x >= 0, "achou água andável ao lado")
+	player.server_give_item("vara_pesca", 1)
+	eq(player.server_start_gather(), "")
+	player._tick_gather(4.1)
+	var fish: String = Gathering.item_at(water)
+	check(fish.begins_with("peixe_"), "peixe: %s" % fish)
+	eq(player.inventory.count(fish), 1)
+	eq(player.stats.crafts[Crafts.PESCA], [1, 12])
+
+
+func test_mercador_empresta_ferramentas() -> void:
+	eq(player.server_give_tools(), "longe")
+	var seller: Villager = null
+	for v: Villager in tree.get_nodes_in_group("villagers"):
+		if v.kind == "mercador":
+			seller = v
+	check(seller != null, "mercador na vila")
+	player.position = seller.position + Vector3(0.5, 0, 0)
+	eq(player.server_give_tools(), "")
+	for tool: String in Gathering.TOOLS:
+		eq(player.inventory.count(tool), 1, tool)
+	eq(player.server_give_tools(), "tem tudo", "não dá duas vezes")
+
+
+## Põe o jogador num tile andável vizinho de um tile `ch` e devolve o tile da fonte.
+func _stand_next_to(ch: String) -> Vector2i:
+	for z: int in WorldLayout.height():
+		for x: int in WorldLayout.width():
+			if WorldLayout.cell(x, z) != ch:
+				continue
+			for n: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var at := Vector3(x + n.x + 0.5, 0, z + n.y + 0.5)
+				if WorldLayout.is_walkable(at) and Gathering.find_target(at) == Vector2i(x, z):
+					at.y = WorldLayout.height_at(at)
+					player.position = at
+					return Vector2i(x, z)
+	return Vector2i(-1, -1)
