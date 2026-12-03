@@ -84,7 +84,10 @@ Status de todos os GDDs: `aprovado em visão (2026-12-03), números provisórios
 4. Rendição simultânea: dono bestiário; a caixa aparece para quem causou dano e vale a primeira confirmação processada; missões e itens citam.
 7. Critério 13 de ofícios reescrito com lotes N barras × 3N sucatas (3, 12, 30 de ouro).
 
-**Ainda aberto:** itens 5 e 6 (exemplos e faixas em cenário, som, UX, história, personagens) não foram feitos nesta passada.
+5. Fórmulas com exemplo e faixa: `cenario-e-mapa.md` 4.1–4.3 e 4.5; `som.md` §4 (todas); `ux` F1–F9 (exemplos; F5–F9 reordenados); `historia-e-progressao.md` §4 (tabela de variáveis e exemplos).
+6. Knobs com faixa segura e coluna "Afeta": cenário (`X1`, `GAMA`, coluna nova); som (lista em prosa virou tabela); ux (tabela); personagens (`walk_speed_scale`, `flash`, coluna nova); história (coluna nova). Números e regras existentes não mudaram; as faixas novas são provisórias.
+
+**Ainda aberto do item 6:** habilidades (coluna de efeito), bestiário (linha de clima) e itens (pesos de raridade), que estão fora desta passada.
 
 ### 3.3 Propostas pendentes de adoção
 8. **Proposta de ofícios para construções:** `construcoes.md` 4.3 adotar `f_dif` e a curva de ofícios, e 4.4 adotar os custos com tábua (ofícios §3.4).

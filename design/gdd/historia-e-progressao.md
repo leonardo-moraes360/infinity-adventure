@@ -210,6 +210,18 @@ Ver `design/gdd/missoes.md` §3.2.
 - **Limiar de sonho:** fragmento `i` (1..6) exige `Exposição ≥ 15 + 10 × i` *(provisório)*:
   25, 35, 45, 55, 65, 75.
 
+| Variável | Tipo | Faixa | O que é |
+| --- | --- | --- | --- |
+| `f_missões` | float | 0,35–0,6 (padrão 0,5) | fração do XP até o 15 que vem de missões |
+| `total_xp_for_level(15)` | int | 10.500 (curva de XP; = 5.250 / 0,5) | XP acumulado até o nível 15 |
+| `XP_missões` | int | 3.675–6.300 | `f_missões × total_xp_for_level(15)` |
+| `i` | int | 1–6 | índice do fragmento de sonho |
+| `L1`, `passo` | int | 15–40 / 5–15 (padrão 25 / 10) | limiar do 1º sonho e passo; `limiar(i) = L1 + passo × (i − 1)` |
+| `limiar(i)` | int | 25–75 no padrão; teto 100 (Exposição) | Exposição mínima para o fragmento `i` |
+
+Ex.: `f_missões` 0,5 × 10.500 = 5.250 XP. Ex.: fragmento 4 → 15 + 10 × 4 = 55; um jogador com
+Exposição 50 já viu os fragmentos 1–3. Ex. de ritmo: 30 + 50 + 70 + 50 = 200 min ≈ 3 h 20.
+
 ## 5. Edge Cases
 
 - **Jogador chega ao 15 sem fazer o arco:** evolui normalmente; o arco continua disponível e as
@@ -251,16 +263,16 @@ Ver `design/gdd/missoes.md` §3.2.
 
 ## 7. Tuning Knobs
 
-| Knob | Padrão | Faixa |
-| --- | --- | --- |
-| Fração de XP vinda de missões até o 15 | 0,5 | 0,35–0,6 |
-| Limiar do 1º sonho / passo | 25 / 10 | 15–40 / 5–15 |
-| Duração do fragmento de sonho | 4 s | 3–6 s |
-| Níveis de início de capítulo | 1 / 4 / 8 / 12 | ±1 |
-| Reputação do desfecho (qualquer rota) | +150 | 50–300 |
-| Duração do rito / pedras / tempo por pedra | 90 s / 3 / 4 s | 60–150 s / 2–4 / 2–6 s |
-| Intervalo das investidas de aviso no rito | 6–8 s | 4–12 s |
-| Espera para recomeçar o rito quebrado | 3 min | 1–10 min |
+| Knob | Padrão | Faixa | Afeta |
+| --- | --- | --- | --- |
+| Fração de XP vinda de missões até o 15 | 0,5 | 0,35–0,6 | quanto a história puxa a subida × caça livre |
+| Limiar do 1º sonho / passo | 25 / 10 | 15–40 / 5–15 | quando e com que ritmo o passado do Cinzento se revela |
+| Duração do fragmento de sonho | 4 s | 3–6 s | intrusão do sonho no jogo |
+| Níveis de início de capítulo | 1 / 4 / 8 / 12 | ±1 | ritmo dos capítulos |
+| Reputação do desfecho (qualquer rota) | +150 | 50–300 | recompensa social do fim do arco |
+| Duração do rito / pedras / tempo por pedra | 90 s / 3 / 4 s | 60–150 s / 2–4 / 2–6 s | dificuldade e tensão da rota pacífica |
+| Intervalo das investidas de aviso no rito | 6–8 s | 4–12 s | pressão durante o rito |
+| Espera para recomeçar o rito quebrado | 3 min | 1–10 min | custo de falhar o rito |
 
 ## 8. Acceptance Criteria
 

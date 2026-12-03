@@ -214,30 +214,30 @@ Todos os valores em px de arte são convertidos por `px / pixelsPerUnit` e arred
 
 Num recurso de perfil por classe/espécie (`assets/data/motion_profiles` *(provisório)*):
 
-| Knob | Padrão | Faixa segura |
-| --- | --- | --- |
-| `breath_px` / `breath_period` | 2 px / 3,4 s | 0–2 px (teto da faixa sustentada) / 1,5–5 s |
-| `lean_max_px` | 4 (sem Graça 5) | 0–6 |
-| `spring_omega` / `spring_zeta` | 18 / 0,4 | 10–30 / 0,35–1,0 (abaixo de 0,35 aparece o segundo rebote: borracha) |
-| `squash_max` por faixa (sustentada/ação/pico) | 0,03 / 0,08 / 0,15 | teto 0,04 / 0,10 / 0,18; acima disso o detalhe do tronco duplica linhas visivelmente |
-| `stretch_max` por faixa | 0,03 / 0,08 / 0,10 | teto 0,04 / 0,10 / 0,12 |
-| `volume_comp_min/max` | 0,93 / 1,08 | 0,9–1,0 / 1,0–1,12 |
-| `env_omega` / `env_zeta` (envelope) | 22 / 0,4 | 14–30 / 0,35–0,8 |
-| `step_squash` | 0,03 (com Graça 0,02) | 0–0,04 |
-| `hit_recoil_px` leve/médio/pesado | 3 / 4 / 6 | 0–4 / 0–6 / 0–8 |
-| `hit_shake_px` / `hit_shake_hz` | 1 (pesado 2) / 30 | 0–2 / 20–40 |
-| `death_toss_px` / `death_hold_ms` | 6 / 400 | 0–10 / 200–800 |
-| `cloth_lag_ms` | 90 | 40–150 |
-| `smear_subsamples` (gerador) | 3 | 2–4 |
-| `low_stamina_threshold` (ofegar) | 25% (volta em 40%) | 10–40% |
-| `walk_speed_scale_min/max` | 0,6 / 1,6 | — |
-| hit-stop | ver `habilidades-e-efeitos.md` F2/§7 (dono) | — |
-| `flash_ms` / `flash_color` | 90 / `#fff1d6` | — |
-| `death_dissolve_ms` | 500 | 300–900 |
-| `cloth_amp_px` / `cloth_freq` | 1 px (2 correndo) / 1,4 Hz | 0–3 / 0,5–3 |
-| `idle_speed_jitter` | 8% | 0–15% |
-| `npc_look_radius` | 3 m | 0–6 |
-| `attack_max_fraction_of_cooldown` | 0,85 | 0,6–1,0 |
+| Knob | Padrão | Faixa segura | Afeta |
+| --- | --- | --- | --- |
+| `breath_px` / `breath_period` | 2 px / 3,4 s | 0–2 px (teto da faixa sustentada) / 1,5–5 s | vida no personagem parado; cansaço |
+| `lean_max_px` | 4 (sem Graça 5) | 0–6 | sensação de velocidade e peso ao andar |
+| `spring_omega` / `spring_zeta` | 18 / 0,4 | 10–30 / 0,35–1,0 (abaixo de 0,35 aparece o segundo rebote: borracha) | rigidez × elasticidade da inclinação |
+| `squash_max` por faixa (sustentada/ação/pico) | 0,03 / 0,08 / 0,15 | teto 0,04 / 0,10 / 0,18; acima disso o detalhe do tronco duplica linhas visivelmente | força do impacto e do cartum |
+| `stretch_max` por faixa | 0,03 / 0,08 / 0,10 | teto 0,04 / 0,10 / 0,12 | leitura de ataque e salto |
+| `volume_comp_min/max` | 0,93 / 1,08 | 0,9–1,0 / 1,0–1,12 | quanto o corpo engorda/afina no squash |
+| `env_omega` / `env_zeta` (envelope) | 22 / 0,4 | 14–30 / 0,35–0,8 | rebote depois do golpe |
+| `step_squash` | 0,03 (com Graça 0,02) | 0–0,04 | peso do passo; leveza da Graça |
+| `hit_recoil_px` leve/médio/pesado | 3 / 4 / 6 | 0–4 / 0–6 / 0–8 | leitura do peso do acerto |
+| `hit_shake_px` / `hit_shake_hz` | 1 (pesado 2) / 30 | 0–2 / 20–40 | impacto do acerto |
+| `death_toss_px` / `death_hold_ms` | 6 / 400 | 0–10 / 200–800 | drama e clareza da morte |
+| `cloth_lag_ms` | 90 | 40–150 | atraso do pano |
+| `smear_subsamples` (gerador) | 3 | 2–4 | rastro do golpe × custo de geração |
+| `low_stamina_threshold` (ofegar) | 25% (volta em 40%) | 10–40% | quando o sem Graça mostra cansaço |
+| `walk_speed_scale_min/max` | 0,6 / 1,6 | 0,5–0,8 / 1,3–2,0 | pé deslizando × caminhada acelerada demais |
+| hit-stop | ver `habilidades-e-efeitos.md` F2/§7 (dono) | — | — |
+| `flash_ms` / `flash_color` | 90 / `#fff1d6` | 60–150 ms / cor quente clara, nunca vermelha | leitura de "levei dano" sem cegar |
+| `death_dissolve_ms` | 500 | 300–900 | quanto o corpo fica na tela |
+| `cloth_amp_px` / `cloth_freq` | 1 px (2 correndo) / 1,4 Hz | 0–3 / 0,5–3 | movimento de capote |
+| `idle_speed_jitter` | 8% | 0–15% | NPCs dessincronizados |
+| `npc_look_radius` | 3 m | 0–6 | NPC que olha para o jogador |
+| `attack_max_fraction_of_cooldown` | 0,85 | 0,6–1,0 | ataque terminar antes da recarga |
 
 ## 8. Acceptance Criteria
 

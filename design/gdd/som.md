@@ -165,19 +165,19 @@ Seeds seguem o esquema atual (`1101`, `1201`...) com uma faixa nova por centena.
 
 ## 4. Formulas
 
-- Variação: `pitch = 1 + U(-pitch_var, pitch_var)`; `vol_db = base + U(-vol_var, vol_var) + offset`. *(provisório)*
-- Peso do acerto: `peso = clamp(dano / vida_max_alvo, 0, 1)`; `vol_contato = -6 + 6 * peso` dB; camada grave se `peso >= 0,25` ou Brecha/Trinca; `pitch_contato -= 0,08 * peso`. *(provisório)*
-- Carga: `pitch_carga_ganho = 0,8 + 0,4 * (carga / 100)`. *(provisório)*
-- Cadência: `intervalo_passo = 0,34 * (vel_base / max(vel_atual, 0,1))`, limitada a [0,22; 0,6] s; com `load_ratio > 0,8`, ×1,15. *(provisório)*
-- Vida baixa: se `hp_ratio < 0,3`, `corte_hz = lerp(1200, 20000, hp_ratio / 0,3)`. *(provisório)*
+- Variação: `pitch = 1 + U(-pitch_var, pitch_var)`; `vol_db = base + U(-vol_var, vol_var) + offset`. *(provisório)* Faixa: pitch em [1 − pitch_var, 1 + pitch_var]. Ex.: `pitch_var` 0,05, U = 0,02 → 1,02; base -6, U = -1, offset 0 → -7 dB.
+- Peso do acerto: `peso = clamp(dano / vida_max_alvo, 0, 1)`; `vol_contato = -6 + 6 * peso` dB; camada grave se `peso >= 0,25` ou Brecha/Trinca; `pitch_contato -= 0,08 * peso`. *(provisório)* Faixa: -6 a 0 dB; pitch -0,08 a 0. Ex.: 30 de dano em 120 de vida → 0,25 → -4,5 dB, camada grave, pitch -0,02.
+- Carga: `pitch_carga_ganho = 0,8 + 0,4 * (carga / 100)`. *(provisório)* Faixa 0,8–1,2. Ex.: carga 50 → 1,0.
+- Cadência: `intervalo_passo = 0,34 * (vel_base / max(vel_atual, 0,1))`, limitada a [0,22; 0,6] s; com `load_ratio > 0,8`, ×1,15. *(provisório)* Ex.: vel_base 5, vel_atual 4 → 0,425 s; com load_ratio 0,9 → 0,489 s.
+- Vida baixa: se `hp_ratio < 0,3`, `corte_hz = lerp(1200, 20000, hp_ratio / 0,3)`. *(provisório)* Faixa 1 200–20 000 Hz. Ex.: hp_ratio 0,15 → 10 600 Hz.
 - Silêncio entre voltas (V11): `SILENCIO = U(60, 150)` s, sem multiplicador noturno (a rodada 1 tinha ×1,5 à noite, o que passava dos 2,5 min decididos). Ex.: `U` = 0,4 → 60 + 0,4 × 90 = 96 s.
 - Dosagem de guerra na cama (V2): `mix_guerra = clamp(dose_zona + 0,5 * cicatriz(t), 0, 0,8)`, com `dose_zona` = fração de guerra de §3.1 (0,1 a 0,6) e `cicatriz(t)` de `cenario-e-mapa` §4.2 (0–1). Volume da camada de guerra = `-24 + 12 * mix_guerra` dB; peso de sorteio dos eventos soltos de guerra = `mix_guerra`. Ex.: Floresta (0,4) num tile com cicatriz 0,1 → 0,45 → camada a -18,6 dB. *(provisório)*
-- Antecipação (V9): `antecipa` dispara em `t0` = primeiro quadro de antecipação; swing em `t0 + duracao_antecipacao` (dado da animação). Com Graça, `pitch_antecipa = 1,0 + 0,25 * (t / preparo)` para `t` ∈ [0, preparo]. *(provisório)*
-- Aviso de autômato (V6): `aviso = max(0,8, preparo_ataque)` s entre `automato_trava` e o primeiro golpe; se o autômato estiver pronto para atacar antes disso, **espera** (a regra é do bestiário; o som pede o mínimo). *(provisório)*
-- Aviso de clima (V12): toca em `inicio_proxima_janela - T_AVISO_CLIMA`, `T_AVISO_CLIMA` = `T_AVISO` de `cenario-e-mapa.md` §7 (60 s; dono do valor), sempre ≤ `JANELA_CLIMA`. *(provisório)*
-- Neblina: `alcance_alerta = MAX_DISTANCE * 1,25`, `vol_alerta += 3` dB. Chuva: `vol_outros_longe -= 4` dB se distância > 12 m. *(provisório)*
-- Histerese de zona: troca só depois de 1,5 s dentro da nova zona ou 2 m além da fronteira. *(provisório)*
-- Eventos soltos: intervalo `U(6, 18)` s por zona, sem o mesmo evento duas vezes seguidas. *(provisório)*
+- Antecipação (V9): `antecipa` dispara em `t0` = primeiro quadro de antecipação; swing em `t0 + duracao_antecipacao` (dado da animação). Com Graça, `pitch_antecipa = 1,0 + 0,25 * (t / preparo)` para `t` ∈ [0, preparo]. *(provisório)* Faixa 1,0–1,25. Ex.: preparo 0,6 s, t = 0,3 → 1,125.
+- Aviso de autômato (V6): `aviso = max(0,8, preparo_ataque)` s entre `automato_trava` e o primeiro golpe; se o autômato estiver pronto para atacar antes disso, **espera** (a regra é do bestiário; o som pede o mínimo). *(provisório)* Faixa ≥ 0,8 s. Ex.: preparo 0,5 → 0,8 s; preparo 1,2 → 1,2 s.
+- Aviso de clima (V12): toca em `inicio_proxima_janela - T_AVISO_CLIMA`, `T_AVISO_CLIMA` = `T_AVISO` de `cenario-e-mapa.md` §7 (60 s; dono do valor), sempre ≤ `JANELA_CLIMA`. *(provisório)* Ex.: janela nova em t = 1 800 s → aviso em 1 740 s.
+- Neblina: `alcance_alerta = MAX_DISTANCE * 1,25`, `vol_alerta += 3` dB. Chuva: `vol_outros_longe -= 4` dB se distância > 12 m. *(provisório)* Ex.: MAX_DISTANCE 40 m (ilustrativo) → 50 m; alerta a -10 dB → -7 dB. Chuva: golpe alheio a 15 m e -8 dB → -12 dB; a 10 m, sem mudança.
+- Histerese de zona: troca só depois de 1,5 s dentro da nova zona ou 2 m além da fronteira. *(provisório)* Ex.: 1,0 s e 1,5 m dentro → não troca; 1,6 s → troca.
+- Eventos soltos: intervalo `U(6, 18)` s por zona, sem o mesmo evento duas vezes seguidas. *(provisório)* Faixa 6–18 s. Ex.: U = 0,5 → 12 s.
 
 ## 5. Edge Cases
 
@@ -218,7 +218,23 @@ Seeds seguem o esquema atual (`1101`, `1201`...) com uma faixa nova por centena.
 ## 7. Tuning Knobs
 
 Todos em dados (manifesto ou `assets/audio/mix.json`):
-`vol_var`, `pitch_var`, `max_instancias`, `min_gap` por id · vozes 3D/2D (32/8) · `UNIT_SIZE`, `MAX_DISTANCE` · ducking (-4 dB/0,5 s) · limiar de vida baixa (lido de UX F6: entra 0,25, sai 0,3) · silêncio entre voltas (60–150 s) · histerese (1,5 s/2 m) · tempos de crossfade (combate 1,0/3,0 s; zona 3 s; período 20 s) · atraso de saída do combate (6 s) · limiares de Carga (20/35/100) · intervalo de eventos soltos (6–18 s) · dosagem medieval/guerra por zona (§3.1) · volume de `SFX_Outros` (-6 dB).
+
+| Knob | Padrão | Faixa segura | Afeta |
+| --- | --- | --- | --- |
+| `vol_var`, `pitch_var` por id | manifesto | 0–3 dB, 0–0,1 | quanto repetições soam iguais |
+| `max_instancias`, `min_gap` por id | manifesto | 1–8, 0,03–0,2 s | empilhamento e ruído em luta cheia |
+| vozes 3D/2D | 32/8 | 24–48 / 6–12 | sons cortados × custo de CPU |
+| `UNIT_SIZE`, `MAX_DISTANCE` | manifesto | ±25% | a que distância se ouve o mundo |
+| ducking | -4 dB / 0,5 s | -2 a -8 dB / 0,3–1 s | destaque do som prioritário |
+| limiar de vida baixa | entra 0,25, sai 0,3 (UX F6, dono) | — | quando o filtro de perigo liga |
+| silêncio entre voltas | 60–150 s | 45–180 s | cansaço × ausência de música |
+| histerese | 1,5 s / 2 m | 1–3 s / 1–4 m | ping-pong na fronteira |
+| crossfades | combate 1,0/3,0 s; zona 3 s; período 20 s | ×0,5–×2 | suavidade das trocas |
+| atraso de saída do combate | 6 s | 4–10 s | música de combate "grudando" ou cortando cedo |
+| limiares de Carga | 20/35/100 | ±10 (ordem mantida) | quando o som de Carga muda de estágio |
+| eventos soltos | 6–18 s | mín. 4, máx. 30 s | densidade da ambiência |
+| dosagem medieval/guerra por zona | §3.1 | 0,1–0,6 | quanto a guerra se ouve na cama |
+| volume de `SFX_Outros` | -6 dB | -3 a -10 dB | destaque do jogador local sobre os outros |
 
 Novos na rodada 2 (faixa segura → o que afeta):
 | Knob | Padrão | Faixa segura | Afeta |

@@ -238,15 +238,15 @@ Implementação: `UiKit.theme() -> Theme` cobre `Button`, `PanelContainer`, `Lab
 
 ## 4. Formulas
 
-- **F1. Duração do toast**: `d = clamp(2,0 + 0,045 × caracteres, 3,0, 8,0)` s *(provisório)*. Perigo: `d + 1,0`.
-- **F2. Tamanho do número flutuante**: `fs = fs_base × (1 + 0,6 × clamp(dano / vida_max_alvo, 0, 1))`, `fs_base` = 28 (equivale ao 36 × 0,008 atual em tela); Brecha/Trinca × 1,3. *(provisório)*
-- **F3. Empilhamento**: o n-ésimo número no mesmo alvo dentro de 0,4 s nasce `n × 0,25` m mais alto e alterna ±0,15 m na horizontal; após 4, soma num único número "−N".
-- **F4. Alfa do nameplate e do balão**: com `k = fator_visao` (1 sem efeito de clima; valor de `cenario-e-mapa.md`), `a = 1` até `8k` m; `a = lerp(1, 0, (dist − 8k) / 6k)` até `14k` m; 0 depois. Hostil em combate sempre 1; fala dirigida ao jogador nunca abaixo de 0,6.
-- **F8. Duração do balão**: `d = clamp(1,5 + 0,05 × caracteres_da_página, 2,5, 7,0)` s *(provisório)*; respeita a velocidade de texto (instantâneo não muda a duração).
-- **F9. Empilhamento de balões**: ordenar por distância crescente; para cada balão `b`, enquanto o retângulo de `b` em tela cruzar o de um balão já posto, subir `b` por (sobreposição + `sp_1`); teto de subida = 2 × altura de `b`. Se ainda cruza no teto, `b` volta à âncora e fica recuado. Recalcula a cada 0,1 s *(provisório)*, com o deslocamento animado em `t_hover` para não saltar.
-- **F5. Barra fantasma**: ao cair de `v0` para `v1`, a principal vai a `v1` em `t_barra`; a fantasma fica em `v0` por `t_sangria_espera` e vai a `v1` em `t_sangria`. Ao subir, a principal anima e não há fantasma. Quedas seguidas reiniciam a espera, sem passar de 1,0 s acumulado.
-- **F6. Vida baixa**: aviso quando `hp / hp_max < 0,25`; desliga ao passar de 0,30 (histerese).
-- **F7. Escala da interface**: `escala = opção × clamp(altura_janela / 720, 1, 2)`, arredondada a 0,25 para manter o pixel inteiro nas molduras.
+- **F1. Duração do toast**: `d = clamp(2,0 + 0,045 × caracteres, 3,0, 8,0)` s *(provisório)*. Perigo: `d + 1,0`. Faixa 3–8 s (perigo 4–9). Ex.: 40 caracteres → 2,0 + 1,8 = 3,8 s; perigo 4,8 s.
+- **F2. Tamanho do número flutuante**: `fs = fs_base × (1 + 0,6 × clamp(dano / vida_max_alvo, 0, 1))`, `fs_base` = 28 (equivale ao 36 × 0,008 atual em tela); Brecha/Trinca × 1,3. *(provisório)* Faixa 28–44,8 (com ×1,3: até 58,2). Ex.: 30 de dano em 120 de vida → 28 × 1,15 = 32,2; com Brecha 41,9.
+- **F3. Empilhamento**: o n-ésimo número no mesmo alvo dentro de 0,4 s nasce `n × 0,25` m mais alto e alterna ±0,15 m na horizontal; após 4, soma num único número "−N". Faixa 0,25–1,0 m. Ex.: 3º número → 0,75 m acima; o 5º funde todos num "−N".
+- **F4. Alfa do nameplate e do balão**: com `k = fator_visao` (1 sem efeito de clima; valor de `cenario-e-mapa.md`), `a = 1` até `8k` m; `a = lerp(1, 0, (dist − 8k) / 6k)` até `14k` m; 0 depois. Hostil em combate sempre 1; fala dirigida ao jogador nunca abaixo de 0,6. Faixa `a` 0–1. Ex.: k = 1, 11 m → 0,5; k = 0,75, 8 m → 1 − 2/4,5 = 0,56.
+- **F5. Barra fantasma**: ao cair de `v0` para `v1`, a principal vai a `v1` em `t_barra`; a fantasma fica em `v0` por `t_sangria_espera` e vai a `v1` em `t_sangria`. Ao subir, a principal anima e não há fantasma. Quedas seguidas reiniciam a espera, sem passar de 1,0 s acumulado. Ex.: 0,8 → 0,5: principal em 0,5 aos 0,15 s; fantasma parte aos 0,35 s e chega aos 0,80 s.
+- **F6. Vida baixa**: aviso quando `hp / hp_max < 0,25`; desliga ao passar de 0,30 (histerese). Ex.: 24/100 liga; 28/100 segue ligado; 31/100 desliga.
+- **F7. Escala da interface**: `escala = opção × clamp(altura_janela / 720, 1, 2)`, arredondada a 0,25 para manter o pixel inteiro nas molduras. Faixa: opção × [1, 2]. Ex.: opção 1, 900 px → 1,25; 1 600 px → 2,0.
+- **F8. Duração do balão**: `d = clamp(1,5 + 0,05 × caracteres_da_página, 2,5, 7,0)` s *(provisório)*; respeita a velocidade de texto (instantâneo não muda a duração). Faixa 2,5–7 s. Ex.: 60 caracteres → 4,5 s.
+- **F9. Empilhamento de balões**: ordenar por distância crescente; para cada balão `b`, enquanto o retângulo de `b` em tela cruzar o de um balão já posto, subir `b` por (sobreposição + `sp_1`); teto de subida = 2 × altura de `b`. Se ainda cruza no teto, `b` volta à âncora e fica recuado. Recalcula a cada 0,1 s *(provisório)*, com o deslocamento animado em `t_hover` para não saltar. Faixa de subida 0 a 2 × altura. Ex.: balão de 40 px cruzando 10 px → sobe 14 px; teto 80 px.
 
 ## 5. Edge Cases
 
@@ -292,7 +292,30 @@ Implementação: `UiKit.theme() -> Theme` cobre `Button`, `PanelContainer`, `Lab
 
 ## 7. Tuning Knobs
 
-Todos em `UiKit`/`ui_tokens`: as cores, tamanhos, espaços e tempos de 3.1; F1 (base, por caractere, mínimo, máximo); F2 (base, fator, Brecha/Trinca); F3 (janela, passo, limite de soma); F4 (distâncias); F5 (espera, duração, teto); F6 (limiares); máx. de toasts (3), de missões no rastreador (3), de números vivos (24); atraso do tooltip (0,35 s); velocidade do texto de diálogo (60 car/s); amplitudes do cartum (deslocamento 12 px, escala 0,90–1,08, rotação ±4°, antecipação 0,03 s); F8 (base, por caractere, mínimo, máximo); F9 (teto de subida, intervalo); máx. de balões (4), espera do balão (2 s), alfa de recuado (60%), largura do balão (240 px), linhas do registro (50); `t_segurar` (0,8 s), alcance do cartão (3 m abre, 4 m fecha); retrato (96 px); cores de raridade.
+Todos em `UiKit`/`ui_tokens`.
+
+| Knob | Padrão | Faixa segura | Afeta |
+| --- | --- | --- | --- |
+| cores, tamanhos, espaços, tempos | 3.1 | tempos ×0,5–×2; tamanhos ±25%; cores com contraste ≥ 4,5:1 | identidade e leitura geral |
+| F1 base / por caractere / mín. / máx. | 2,0 / 0,045 / 3,0 / 8,0 s | 1,5–3 / 0,03–0,06 / 2–4 / 6–10 | tempo para ler um aviso |
+| F2 base / fator / Brecha-Trinca | 28 / 0,6 / ×1,3 | 22–34 / 0,3–1,0 / ×1,1–1,5 | leitura do peso do golpe |
+| F3 janela / passo / limite de soma | 0,4 s / 0,25 m / 4 | 0,2–0,8 / 0,15–0,4 / 3–6 | poluição de números em golpes rápidos |
+| F4 distâncias | 8 / 14 m | 6–12 / +4–8 m | quantos nomes e balões se veem |
+| F5 espera / duração / teto | 0,35 / 0,45 / 1,0 s | 0,2–0,6 / 0,3–0,8 / 0,8–1,5 | leitura do dano recebido |
+| F6 limiares | 0,25 / 0,30 | 0,2–0,35, saída ≥ entrada + 0,05 | quando o perigo é anunciado |
+| F7 arredondamento | 0,25 | 0,25 fixo (pixel inteiro) | nitidez das molduras |
+| F8 base / por caractere / mín. / máx. | 1,5 / 0,05 / 2,5 / 7,0 s | 1–2,5 / 0,03–0,07 / 2–3,5 / 5–9 | tempo para ler um balão |
+| F9 teto de subida / intervalo | 2 × altura / 0,1 s | 1–3 × / 0,05–0,25 s | sobreposição × balões saltando |
+| máx. toasts / missões no rastreador / números vivos | 3 / 3 / 24 | 2–5 / 2–5 / 12–40 | poluição da tela |
+| atraso do tooltip | 0,35 s | 0,2–0,8 s | tooltip intrusivo × lento |
+| velocidade do texto | 60 car/s | 30–120 | ritmo do diálogo |
+| cartum: deslocamento / escala / rotação / antecipação | 12 px / 0,90–1,08 / ±4° / 0,03 s | 6–16 / 0,85–1,12 / ±2–6° / 0,02–0,06 | quanto a interface "pula" |
+| máx. balões / espera / alfa recuado / largura | 4 / 2 s / 60% / 240 px | 3–6 / 1–4 s / 40–80% / 200–320 | conversa legível em grupo |
+| linhas do registro | 50 | 30–200 | histórico × memória |
+| `t_segurar` | 0,8 s | 0,5–1,5 s | ação segurada acidental × lenta |
+| alcance do cartão | 3 m abre / 4 m fecha | 2–5 m, fecha ≥ abre + 1 | quando o cartão de NPC aparece |
+| retrato | 96 px | 64–128 (múltiplo de 32) | leitura do rosto |
+| cores de raridade | 3.1 | distinguíveis em daltonismo | reconhecer raridade |
 
 ## 8. Acceptance Criteria
 

@@ -225,17 +225,23 @@ só o espaço.
 **4.1 Mistura de bioma (compilador).** Para o tile *t*, com `R_MISTURA` = 6 *(provisório)*:
 `peso_z(t) = (nº de tiles da zona z no quadrado de lado 2R+1 em volta de t) / (2R+1)²`;
 `tinta(t) = Σ_z peso_z(t) · tinta_z`. Mesmo cálculo para densidade de capim e chance de flor.
+Faixa: `peso_z` em [0, 1], Σ_z = 1. Ex.: R = 6 → 169 tiles; 120 de Bruxas e 49 de Pinheiral →
+peso 0,71 e 0,29; tinta = 0,71·tinta_3 + 0,29·tinta_4.
 
 **4.2 Cicatriz.** Com `x` em tiles, `X0` = 300, `X1` = 580, `GAMA` = 1,5 *(provisório)*:
 `base(t) = clamp((x − X0) / (X1 − X0), 0, 1) ^ GAMA`;
 `cicatriz(t) = max(base(t), Σ_z peso_z(t) · cicatriz_min_z)`, e se `marcas.png` força valor
 `m`, `cicatriz(t) = m`. `cicatriz_min`: vila 0, orla 0, bruxas 0,1, pinheiral 0,55, campos 0,
 colinas 0,05 (o lado leste das colinas recebe `base`).
+Faixa: `cicatriz` em [0, 1] (0 com x ≤ X0, 1 com x ≥ X1). Ex.: x = 440 → (440 − 300)/280 = 0,5;
+0,5^1,5 = 0,35; no pinheiral, max(0,35; 0,55) = 0,55.
 
 **4.3 Manchas.** `n(t)` = ruído de valor com período `P_MANCHA` = 24 tiles, 0–1, semente fixa
 por região. `fator(t) = smoothstep(LIMIAR_CLAREIRA, 1, n)` com `LIMIAR_CLAREIRA` = 0,3.
 Capim do tile = `round(densidade_capim · (0,3 + 1,2 · fator) · Quality.grass_density())`;
 chance de espalhado = `0,07 · (0,5 + fator)`; flores só onde `n < 0,5` (flor em clareira).
+Faixa: `fator` em [0, 1]; multiplicador de capim 0,3–1,5; espalhado 0,035–0,105. Ex.: n = 0,65 →
+t = 0,5, fator = 0,5; densidade 2, qualidade 1 → round(2 · 0,9) = 2 tufos; espalhado 0,07.
 
 **4.4 Clima.** `janela = floor(unix / JANELA_CLIMA)`, `JANELA_CLIMA` = 900 s *(provisório)*.
 `r = (hash(janela, zona, SEMENTE) % 1000) / 1000`; estado = primeiro da tabela cumulativa da
@@ -259,6 +265,8 @@ combate, o servidor aplica a mesma conta ao tile de cada entidade.
 
 **4.5 Distância a marco.** Aviso do compilador se `min_dist(t, marco_alto) > DIST_MARCO` = 30
 para algum tile andável fora da vila.
+Faixa: `min_dist` ≥ 0 tiles (saída é aviso sim/não). Ex.: tile a 34 tiles do marco alto mais
+perto → 34 > 30 → aviso; a 28 tiles → sem aviso.
 
 ## 5. Edge Cases
 
@@ -312,20 +320,20 @@ para algum tile andável fora da vila.
 
 ## 7. Tuning Knobs
 
-| Knob | Padrão | Faixa segura | Onde |
-| --- | --- | --- | --- |
-| `R_MISTURA` | 6 | 3–12 | compilador |
-| `X0`, `X1`, `GAMA` | 300, 580, 1,5 | X0 260–340 | `biomas.tres` |
-| `cicatriz_min` por zona | ver 4.2 | 0–1 | `biomas.tres` |
-| `P_MANCHA`, `LIMIAR_CLAREIRA` | 24, 0,3 | 12–48, 0,1–0,5 | `biomas.tres` |
-| `densidade_capim`, `chance_flor` | tabela 3.1 | 0–4, 0–0,4 | `biomas.tres` |
-| `JANELA_CLIMA` | 900 s | 600–1800 (abaixo de 600 o combate muda rápido demais para ler) | `biomas.tres` |
-| `T_AVISO` (= `T_TRANSICAO`) | 60 s | 30–120; sempre < `JANELA_CLIMA` / 5 | `biomas.tres` |
-| `MAX_JANELAS_SEGUIDAS` | 2 | 1–3 | quanto tempo uma chuva/neblina pode durar |
-| pesos de clima por zona | ver 4.4 | soma 1; efeito de combate ≤ 50% fora do Pinheiral | `biomas.tres` |
-| raio do Círculo do Rito à arena | 20 tiles | 16–30 | separação das rotas do Cinzento |
-| `DIST_MARCO` | 30 | 20–45 | compilador |
-| espaçamento de amuletos | 8–12 tiles | 6–16 | `marcas.png` (pintado) |
+| Knob | Padrão | Faixa segura | Onde | Afeta |
+| --- | --- | --- | --- | --- |
+| `R_MISTURA` | 6 | 3–12 | compilador | largura da transição de cor entre zonas |
+| `X0`, `X1`, `GAMA` | 300, 580, 1,5 | X0 260–340; X1 540–620 (X1 − X0 ≥ 200); GAMA 1,0–2,5 | `biomas.tres` | onde a guerra começa a aparecer e quão rápido piora para o leste |
+| `cicatriz_min` por zona | ver 4.2 | 0–1 | `biomas.tres` | piso de destruição visível por zona |
+| `P_MANCHA`, `LIMIAR_CLAREIRA` | 24, 0,3 | 12–48, 0,1–0,5 | `biomas.tres` | tamanho e frequência das clareiras |
+| `densidade_capim`, `chance_flor` | tabela 3.1 | 0–4, 0–0,4 | `biomas.tres` | densidade visual do chão e custo de render |
+| `JANELA_CLIMA` | 900 s | 600–1800 (abaixo de 600 o combate muda rápido demais para ler) | `biomas.tres` | frequência das viradas de clima |
+| `T_AVISO` (= `T_TRANSICAO`) | 60 s | 30–120; sempre < `JANELA_CLIMA` / 5 | `biomas.tres` | tempo para o jogador reagir à virada |
+| `MAX_JANELAS_SEGUIDAS` | 2 | 1–3 | `biomas.tres` | quanto tempo uma chuva/neblina pode durar |
+| pesos de clima por zona | ver 4.4 | soma 1; efeito de combate ≤ 50% fora do Pinheiral | `biomas.tres` | fatia do tempo com modificador de combate |
+| raio do Círculo do Rito à arena | 20 tiles | 16–30 | mapa | separação das rotas do Cinzento |
+| `DIST_MARCO` | 30 | 20–45 | compilador | orientação: distância máxima sem ver marco |
+| espaçamento de amuletos | 8–12 tiles | 6–16 | `marcas.png` (pintado) | leitura da trilha das bruxas |
 
 ## 8. Acceptance Criteria
 
