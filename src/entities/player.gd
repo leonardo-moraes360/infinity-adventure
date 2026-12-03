@@ -1108,6 +1108,8 @@ func server_start_gather() -> String:
 		reason = "Precisa de %s. O mercador Otávio, na praça, empresta." % Items.display_name(src["tool"]).to_lower()
 	elif World.find(self).gathering.charges(tile, _now()) <= 0:
 		reason = "Esgotado. Volta em %d s." % ceili(World.find(self).gathering.respawn_in(tile, _now()))
+	elif inventory.room_for(Gathering.item_at(tile)) <= 0:
+		reason = "Sem espaço."
 	if reason != "":
 		notify(reason)
 		cue(&"ui_erro")
@@ -1133,11 +1135,16 @@ func _tick_gather(delta: float) -> void:
 	var tile: Vector2i = _gather["tile"]
 	var src: Dictionary = _gather["src"]
 	_gather = {}
+	var item: String = Gathering.item_at(tile)
+	if inventory.room_for(item) <= 0:  # encheu durante a ação: a carga fica no ponto
+		notify("Sem espaço.")
+		cue(&"ui_erro")
+		_publish_state()
+		return
 	if not World.find(self).gathering.take(tile, _now()):
 		notify("Alguém chegou antes: o ponto se esgotou.")
 		cue(&"ui_erro")
 		return
-	var item: String = Gathering.item_at(tile)
 	if server_give_item(item, 1) <= 0:
 		return
 	var craft: String = src["craft"]
