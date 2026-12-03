@@ -207,10 +207,38 @@ class Render:
 	pos: np.ndarray      # (H, W, 3) posição no modelo
 
 
+def _marcha_esfera(boneco, sx, sy, X, U, V, M, escala, passo, alcance, folga=0.6):
+	"""Sphere tracing: anda max(d·folga, passo) por raio; devolve (dentro, último fora) ou NaN.
+
+	O passo mínimo é o mesmo da marcha fixa, então nada mais fino que `passo` é pulado
+	a mais do que na marcha antiga; longe do boneco o raio anda pela distância do SDF.
+	"""
+	n = sx.size
+	t = np.full(n, float(alcance))
+	ant = np.full(n, float(alcance) + passo)
+	lo = np.full(n, np.nan)
+	hi = np.full(n, np.nan)
+	ativo = np.arange(n)
+	while ativo.size:
+		ta = t[ativo]
+		Pw = np.outer(sx[ativo], X) + np.outer(sy[ativo], U) + np.outer(ta, V)
+		d, _ = boneco.avaliar(Pw @ M)
+		dentro = d < 0
+		acertou = ativo[dentro]
+		lo[acertou] = ta[dentro]
+		hi[acertou] = ant[acertou]
+		segue = ~dentro
+		a = ativo[segue]
+		ant[a] = t[a]
+		t[a] = t[a] - np.maximum(d[segue] * escala * folga, passo)
+		ativo = a[t[a] >= -alcance]
+	return lo, hi
+
+
 def render(boneco: Boneco, phi_deg: float, W: int, H: int, base_y: int,
 		chao_y: float = 0.0, passo: float = 0.25, alcance: float = 40.0,
 		limiares=(0.80, 0.50, 0.30), ao_forca: float = 0.9, escala: float = 1.0, elevacao: float | None = None, orto: bool = False,
-		luz_pintada: bool | float = True) -> Render:
+		luz_pintada: bool | float = True, esfera: bool = False) -> Render:
 	"""Renderiza o boneco virado para phi_deg na tela.
 
 	base_y: linha (de cima para baixo) onde fica o chão do modelo (y=0) no pé.
@@ -224,25 +252,33 @@ def render(boneco: Boneco, phi_deg: float, W: int, H: int, base_y: int,
 	sx = sx.ravel()
 	sy = sy.ravel()
 	n = sx.size
-	ts = np.arange(alcance, -alcance, -passo)
-	hit_t = np.full(n, np.nan)
-	# marcha de frente (perto da câmera) para trás
-	for t in ts:
-		todo = np.isnan(hit_t)
-		if not todo.any():
-			break
-		ii = np.nonzero(todo)[0]
-		Pw = np.outer(sx[ii], X) + np.outer(sy[ii], U) + np.outer(np.full(ii.size, t), V)
-		Pm = Pw @ M  # mundo -> modelo (M ortonormal: P @ M == Minv @ P)
-		d, _ = boneco.avaliar(Pm)
-		dentro = d < 0
-		hit_t[ii[dentro]] = t
-	ok = ~np.isnan(hit_t)
-	ii = np.nonzero(ok)[0]
-	# refina por bissecção entre t e t+passo
-	lo = hit_t[ii].copy()
-	hi = lo + passo
-	for _ in range(6):
+	if esfera:
+		lo_all, hi_all = _marcha_esfera(boneco, sx, sy, X, U, V, M, escala, passo, alcance)
+		ok = ~np.isnan(lo_all)
+		ii = np.nonzero(ok)[0]
+		lo = lo_all[ii]
+		hi = hi_all[ii]
+	else:
+		ts = np.arange(alcance, -alcance, -passo)
+		hit_t = np.full(n, np.nan)
+		# marcha de frente (perto da câmera) para trás
+		for t in ts:
+			todo = np.isnan(hit_t)
+			if not todo.any():
+				break
+			ii = np.nonzero(todo)[0]
+			Pw = np.outer(sx[ii], X) + np.outer(sy[ii], U) + np.outer(np.full(ii.size, t), V)
+			Pm = Pw @ M  # mundo -> modelo (M ortonormal: P @ M == Minv @ P)
+			d, _ = boneco.avaliar(Pm)
+			dentro = d < 0
+			hit_t[ii[dentro]] = t
+		ok = ~np.isnan(hit_t)
+		ii = np.nonzero(ok)[0]
+		lo = hit_t[ii].copy()
+		hi = lo + passo
+	# refina por bissecção entre o ponto dentro (lo) e o último fora (hi)
+	largura = float(np.max(hi - lo)) if ii.size else passo
+	for _ in range(max(6, int(math.ceil(math.log2(max(largura, passo) / passo * 64))))):
 		mid = (lo + hi) / 2
 		Pw = np.outer(sx[ii], X) + np.outer(sy[ii], U) + np.outer(mid, V)
 		d, _ = boneco.avaliar(Pw @ M)

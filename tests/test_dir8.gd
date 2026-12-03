@@ -39,6 +39,21 @@ func test_prefere_tags_de_8_direcoes() -> void:
 	check(DirAnim.has_eight_directions(f))
 
 
+func test_parado_quando_a_sheet_tem_a_pose() -> void:
+	var names: Array = []
+	for d: String in ["s", "sl", "l", "nl", "n", "no", "o", "so"]:
+		names.append("parado_" + d)
+		names.append("andar_" + d)
+		names.append("atacar_" + d)
+	var f := _frames(names)
+	eq(Player.anim_action(f, false, false), "parado")
+	eq(Player.anim_action(f, true, false), "andar")
+	eq(Player.anim_action(f, false, true), "atacar")
+	eq(DirAnim.resolve(f, Player.anim_action(f, false, false), Dir8.SL, Player.LEGACY_ANIMS), [&"parado_sl", false])
+	var antiga := _frames(["andar_s", "andar_n", "atacar_s"])
+	eq(Player.anim_action(antiga, false, false), "andar", "sheet sem parado fica no quadro 0 de andar")
+
+
 func test_cai_no_placeholder_legado() -> void:
 	var f := _frames(["walk_down", "walk_up", "walk_side"])
 	eq(DirAnim.resolve(f, "andar", Dir8.O, Player.LEGACY_ANIMS), [&"walk_side", true], "esquerda espelha")

@@ -51,6 +51,28 @@ com o joelho à frente), tronco girado ~7° e inclinado contra o quadril, cabeç
 ~10°, cotovelos dobrados e uma mão apoiada no cinto; roupa longa com barra irregular.
 No gerador: `PARADO` e `relaxar()` em `tools/art/pseudo_px.py` (metade da torção na caminhada).
 
+### Personagens jogáveis no jogo (camadas, 2026-12-03)
+
+`python3 tools/art/pseudo_px.py camadas [nome|tipo ...]` gera as camadas que o cliente
+empilha (corpo → arma → cabeça), com os mesmos nomes de arquivo da arte de 96 px, que elas
+substituem em `assets/art/personagens/{corpo,cabeca,arma}/`:
+
+| Camada | Arquivos | Renderizada em |
+| --- | --- | --- |
+| corpo | `vagante`, `guerreiro`, `mago`, `arqueiro`, `curador`, `invocador` × `m`/`f` | a classe, sem as peças de cabeça e arma; rosto pintado pela regra `rosto()` |
+| cabeça | `cabelo_curto`, `cabelo_longo` (Vagante), `elmo` (capacete de aba + máscara de gás, Guerreiro), `chapeu_mago` (cartola, Mago), `capuz_verde` (capuz oliva + cachecol, Arqueiro), `capuz_roxo` (cabelo + meia-máscara de porcelana, Invocador) | classe de origem; fica só o visível + contorno |
+| arma | `porrete` (clava), `espada_escudo`, `cajado` (gaiola de cristal), `arco` (composto), `cajado_folha` (bastão com lanterna), `livro` (orbe com anel; o livro fica acorrentado no corpo) | classe de origem |
+| arma extra | `machado`, `lanca`, `besta`, `adagas`, `orbe` (`tools/art/armas_diesel.py`) | Vagante, na mão direita |
+
+Layout de cada sheet: 72 quadros de 128×224, tags `parado_<dir>` (1 quadro, contraposto),
+`andar_<dir>` (4) e `atacar_<dir>` (4) nas 8 direções; JSON com `pivot` (64, 208) e
+`pixelsPerUnit` 128. O cliente usa `parado_<dir>` quando o personagem está quieto
+(`Player.anim_action`). Pele e cabelo usam as rampas de 7 tons de `paleta.rampas_hd()`
+(sem o brilho quente e a sombra funda) para a troca de cor da aparência continuar valendo;
+íris no tom `EYE_SOURCE`. Limite conhecido: no quadro parado, Vagante, Mago e Curador
+apoiam a mão esquerda no cinto, então arco, escudo e orbe roxo (mão esquerda) ficam
+afastados da mão se uma dessas classes os equipar.
+
 Regras que continuam: luz única do alto-esquerda; 8 direções desenhadas (sem espelho);
 normal map OpenGL no mesmo layout; íris no tom `EYE_SOURCE` (`#2a1e3a`) para a customização
 trocar a cor; pele e cabelo nas rampas remapeáveis; branco puro só em brilho pontual.
