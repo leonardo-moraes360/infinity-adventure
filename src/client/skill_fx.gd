@@ -8,6 +8,11 @@ const COLORS: Dictionary = {
 	"regenera": Color(0.6, 1.0, 0.6), "ataque": Color(1.0, 0.45, 0.3), "chuva_de_flechas": Color(0.95, 0.85, 0.6),
 	"luz_sagrada": Color(1.0, 0.95, 0.6), "teleporte": Color(0.75, 0.55, 1.0), "cura": Color(0.6, 1.0, 0.7),
 	"pacto": Color(0.8, 0.2, 0.35), "invocar": Color(0.7, 0.5, 1.0),
+	# Cores de toda skill com área, marcador ou preparo no chão (habilidades §3.4, §3.7).
+	"golpe_esmagador": Color(1.0, 0.7, 0.35), "circuito_descarga": Color(0.35, 0.85, 1.0),
+	"bola_de_fogo": Color(1.0, 0.5, 0.25), "raio_gelido": Color(0.6, 0.85, 1.0),
+	"armadilha": Color(0.75, 0.6, 0.4), "correntes_sombrias": Color(0.55, 0.35, 0.75),
+	"circuito_lamina": Color(0.35, 0.85, 1.0), "centelha": Color(1.0, 0.92, 0.65),
 }
 const TIME: float = 0.5
 ## Marcador de área (habilidades §3.4): some este tempo depois do impacto, com clarão.
