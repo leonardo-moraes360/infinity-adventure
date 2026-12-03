@@ -18,6 +18,7 @@ const RESPAWN_TIME: float = 3.0
 const DEFENSE_FACTOR: float = 0.5
 const TrapScene: PackedScene = preload("res://scenes/entities/trap.tscn")
 const SpiritScene: PackedScene = preload("res://scenes/entities/spirit.tscn")
+const PetScene: PackedScene = preload("res://scenes/entities/pet.tscn")
 ## Intervalo entre passos (som) enquanto anda.
 const STEP_INTERVAL: float = 0.34
 ## Som de ataque por classe (assets/audio/README.md).
@@ -300,6 +301,10 @@ var _fx_state: Array = []
 
 ## Servidor: segundos restantes sem levar dano (Rolamento).
 var _invuln_left: float = 0.0
+## Servidor: último alvo que o personagem acertou (o pet ataca o mesmo).
+var last_hit_target: Node3D
+## Servidor: o pet em campo (D17), ou null.
+var pet_node: Pet
 ## Servidor: coleta em andamento {tile, left, total, src}; vazio = nenhuma (D11).
 var _gather: Dictionary = {}
 
@@ -335,6 +340,7 @@ func _server_tick(delta: float) -> void:
 			position = WorldLayout.slide(position, _input_dir * speed * delta)
 			_face(_input_dir)
 	_tick_gather(delta)
+	_check_pet_hunger()
 	_publish_state()
 
 
@@ -768,6 +774,7 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 			st.apply(StatusEffects.Kind.PRESO, float(fx["root"]))
 		if fx.has("slow"):
 			st.apply(StatusEffects.Kind.LENTO, float(fx["slow"][1]), float(fx["slow"][0]))
+	last_hit_target = target
 	var killed: bool = target.server_take_damage(damage, self)
 	if fx.has("lifesteal"):
 		stats.heal(damage * float(fx["lifesteal"]))
@@ -782,6 +789,9 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 func server_on_kill(target: Node3D) -> void:
 	server_grant_xp(target.xp_reward)
 	stats.add_charge(Circuits.KILL_CHARGE)  # sem Graça absorve a Corrente do abatido (D24)
+	if not stats.pet.is_empty():  # o pet cresce junto (D17)
+		if Pets.add_xp(stats.pet, int(target.xp_reward) / 2) > 0:
+			notify("Seu %s subiu para o nível %d!" % [Pets.display_name(stats.pet).to_lower(), stats.pet["level"]])
 	var loot: Array = []
 	if randf() < float(target.potion_drop_chance):
 		loot.append([Items.potion_def(Items.POTIONS.keys().pick_random()), 1])
@@ -814,7 +824,12 @@ func server_on_kill(target: Node3D) -> void:
 func load_ratio() -> float:
 	if inventory == null or stats == null:
 		return 0.0
-	return (inventory.weight() + equipment.weight()) / Inventory.max_weight(stats.level)
+	return (inventory.weight() + equipment.weight()) / max_carry()
+
+
+## Peso máximo: o do nível, mais o bônus do pet (D17).
+func max_carry() -> float:
+	return Inventory.max_weight(stats.level) + (Pets.CARRY_BONUS if not stats.pet.is_empty() else 0.0)
 
 
 # --- Equipamento (servidor) ---------------------------------------------------
@@ -1265,6 +1280,8 @@ func server_use_item(slot: int) -> String:
 		return "vazio"
 	if Items.is_gear(inventory.slots[slot]["def"]):
 		return server_equip(slot)
+	if inventory.slots[slot]["def"] == Pets.TAME_ITEM or Pets.FOOD.has(inventory.slots[slot]["def"]):
+		return server_use_food(slot)
 	if inventory.slots[slot]["def"] == Circuits.CRYSTAL:
 		return server_use_crystal(slot)
 	var taught: String = Skills.taught_by(inventory.slots[slot]["def"])
@@ -1276,6 +1293,101 @@ func server_use_item(slot: int) -> String:
 		cue(&"ui_erro")
 		return "não usável"
 	return server_use_potion(kind)
+
+
+## Carne ou peixe: alimenta o pet; sem pet, a carne serve de isca para domar (D17).
+func server_use_food(slot: int) -> String:
+	var def: String = inventory.slots[slot]["def"]
+	var why: String = ""
+	var tame: Node3D = null
+	if stats.is_dead():
+		why = "Você está caído."
+	elif not stats.pet.is_empty():
+		if float(stats.pet["hunger"]) >= Pets.HUNGER_MAX - 1.0:
+			why = "Seu %s não está com fome." % Pets.display_name(stats.pet).to_lower()
+	elif def != Pets.TAME_ITEM:
+		why = "Sem pet para alimentar. Para domar, enfraqueça um lobo ou javali e use carne crua."
+	else:
+		tame = _tame_candidate()
+		if tame == null:
+			why = "Enfraqueça um lobo ou javali (vida até %d%%) e chegue perto para domar." % roundi(Pets.TAME_HP_RATIO * 100)
+	if why != "":
+		notify(why)
+		cue(&"ui_erro")
+		return why
+	var snap: Array = inventory.snapshot()
+	if not Session.commit_inventory(self, inventory.remove_at(slot, 1), snap):
+		send_inventory()
+		return "erro"
+	send_inventory()
+	if tame == null:
+		stats.pet["hunger"] = minf(Pets.HUNGER_MAX, float(stats.pet["hunger"]) + float(Pets.FOOD[def]))
+		stats.progressed.emit()
+		notify("Seu %s comeu. Fome %d/100." % [Pets.display_name(stats.pet).to_lower(), int(stats.pet["hunger"])])
+		cue(&"pocao_beber")
+		_publish_state()
+		return ""
+	if randf() >= Pets.TAME_CHANCE:
+		notify("O animal recusou a isca. Tente de novo.")
+		cue(&"ui_erro")
+		return "falhou"
+	var species: String = Pets.species_of(tame)
+	tame.server_take_damage(int(tame.get("hp")), null)  # sai do mundo (renasce se for de ninho), sem XP
+	stats.pet = Pets.new_pet(species)
+	stats.progressed.emit()
+	server_spawn_pet()
+	notify("Você domou um %s! Ele vai segui-lo e lutar ao seu lado." % Pets.display_name(stats.pet).to_lower())
+	cue(&"level_up")
+	send_inventory()  # a carga máxima cresce com o pet
+	_publish_state()
+	return ""
+
+
+var _pet_hunger_warned: bool = false
+
+
+## Avisa uma vez quando o pet fica com fome (bate a metade).
+func _check_pet_hunger() -> void:
+	if stats.pet.is_empty():
+		return
+	var hungry: bool = float(stats.pet["hunger"]) < Pets.HUNGRY_BELOW
+	if hungry and not _pet_hunger_warned:
+		notify("Seu %s está com fome e bate menos. Use carne ou peixe do inventário." % Pets.display_name(stats.pet).to_lower())
+	_pet_hunger_warned = hungry
+
+
+## Lobo ou javali enfraquecido ao alcance para domar, ou null.
+func _tame_candidate() -> Node3D:
+	for t: Node in get_tree().get_nodes_in_group("targets"):
+		var n: Node3D = t as Node3D
+		if n == null or n.is_dead() or Pets.species_of(n) == "":
+			continue
+		var max_hp: float = float(Wolf.MAX_HP) if n is Wolf else float(n.max_hp())
+		if n.position.distance_to(position) <= Pets.TAME_RANGE and float(n.get("hp")) <= max_hp * Pets.TAME_HP_RATIO:
+			return n
+	return null
+
+
+## Põe o pet do personagem em campo (servidor). Nada se não tem pet ou se já está.
+func server_spawn_pet() -> void:
+	if stats == null or stats.pet.is_empty() or (pet_node and is_instance_valid(pet_node)):
+		return
+	var world: World = World.find(self)
+	if world == null:
+		return
+	pet_node = PetScene.instantiate()
+	pet_node.name = "Pet%d" % peer_id
+	pet_node.species = stats.pet["species"]
+	pet_node.owner_peer = peer_id
+	pet_node.level = int(stats.pet["level"])
+	pet_node.master = self
+	pet_node.position = position + Vector3(0.6, 0, 0.6)
+	world.monsters.add_child(pet_node, true)
+
+
+func _exit_tree() -> void:
+	if pet_node and is_instance_valid(pet_node):
+		pet_node.queue_free()
 
 
 ## Quebra um cristal de Corrente e absorve a carga (só sem Graça).
@@ -1321,7 +1433,7 @@ func send_inventory() -> void:
 	if not multiplayer.is_server() or inventory == null:
 		return
 	var w: float = snappedf(inventory.weight(), 0.01)
-	var wmax: float = Inventory.max_weight(stats.level)
+	var wmax: float = max_carry()
 	w = snappedf(w + equipment.weight(), 0.01)
 	if peer_id == multiplayer.get_unique_id():
 		rpc_inventory(inventory.to_view(), equipment.to_view(), w, wmax, stats.gold)

@@ -105,6 +105,10 @@ const MIGRATIONS: Array = [
 	[
 		"ALTER TABLE character ADD COLUMN charge REAL NOT NULL DEFAULT 0",
 	],
+	# 11: pet domado (D17, D25)
+	[
+		"ALTER TABLE character ADD COLUMN pet_json TEXT NOT NULL DEFAULT '{}'",
+	],
 ]
 
 ## Contêineres de item do personagem.
@@ -114,7 +118,7 @@ const EQUIPMENT: String = "equip"
 const CHARACTER_FIELDS: PackedStringArray = [
 	"class_id", "level", "xp", "hp", "mana", "stamina", "pos_x", "pos_z", "gold",
 	"appearance_json", "customized", "skills_json", "skill_bar_json", "exposure", "burned",
-	"crafts_json", "charge",
+	"crafts_json", "charge", "pet_json",
 ]
 
 var _db: SQLite

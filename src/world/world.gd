@@ -76,6 +76,7 @@ func spawn_player(peer_id: int) -> Player:
 	player.position = WorldLayout.spawn_point() + Vector3(randf_range(-0.6, 0.6), 0, randf_range(0.4, 0.9))
 	players.add_child(player, true)
 	Session.attach(player)  # posição e progresso gravados
+	player.server_spawn_pet()
 	print("[world] jogador %d entrou" % peer_id)
 	return player
 

@@ -353,7 +353,8 @@ func _smoke_check(delta: float) -> void:
 ## --repair-demo abre o conserto do ferreiro com equipamento gasto; --equip-demo=<item> equipa;
 ## --look-demo=sexo,cabelo,cor_cabelo,pele,olhos aplica uma aparência;
 ## --exposicao-demo=N soma a Exposição de N mortes; --coleta-demo dá as ferramentas e começa
-## a coletar no ponto mais perto (use com --spawn-at=); --circuito-demo encaixa um circuito.
+## a coletar no ponto mais perto (use com --spawn-at=); --circuito-demo encaixa um circuito;
+## --pet-demo=lobo|javali já começa com o pet.
 var _shot_setup: bool = false
 
 
@@ -426,6 +427,10 @@ func _screenshot_check(delta: float) -> void:
 			for i: int in demo_deaths.to_int():
 				_bound_player.stats.on_death()
 			_bound_player.stats.refill()
+		var demo_pet: String = _arg_value("--pet-demo=")  # já com pet (lobo ou javali)
+		if Pets.DEFS.has(demo_pet):
+			_bound_player.stats.pet = Pets.new_pet(demo_pet)
+			_bound_player.server_spawn_pet()
 		if Network.has_flag("--circuito-demo"):  # encaixa a Lâmina carregada e enche 60 de Carga
 			_bound_player.server_give_item("circuito_lamina", 1)
 			for i: int in _bound_player.inventory.slots.size():

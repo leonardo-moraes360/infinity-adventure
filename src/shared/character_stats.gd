@@ -24,6 +24,8 @@ var exposure: float = 0.0
 var burned: bool = false
 ## Carga de Corrente de quem nasceu sem Graça (0 a Circuits.MAX_CHARGE). Ver Circuits.
 var charge: float = 0.0
+## Pet domado (D17): {species, level, xp, hunger}; vazio = nenhum. Ver Pets.
+var pet: Dictionary = {}
 ## Ofícios (D10): {ofício: [nível, xp]}. Ver Crafts.
 var crafts: Dictionary = Crafts.fresh()
 ## Aparência (Appearance) e se a criação já foi feita (D2, D18).
@@ -74,6 +76,8 @@ func tick(delta: float, regen_stamina: bool = true) -> void:
 		if skill_cooldowns[id] <= 0.0:
 			skill_cooldowns.erase(id)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	if not pet.is_empty():
+		pet["hunger"] = maxf(0.0, float(pet["hunger"]) - Pets.HUNGER_PER_SECOND * delta)
 	if is_dead():
 		return
 	if exposure > 0.0:
@@ -295,6 +299,7 @@ func to_dict() -> Dictionary:
 		"queimado": burned,
 		"oficios": crafts.duplicate(true),
 		"carga": int(charge),
+		"pet": {} if pet.is_empty() else {"especie": pet["species"], "nivel": pet["level"], "fome": int(pet["hunger"])},
 		"max_carga": max_charge(),
 		"aparencia": appearance.duplicate(),
 		"sexo": appearance["sexo"],
@@ -382,6 +387,7 @@ func to_save() -> Dictionary:
 		"burned": 1 if burned else 0,
 		"crafts_json": JSON.stringify(crafts),
 		"charge": charge,
+		"pet_json": JSON.stringify(pet),
 		"appearance_json": JSON.stringify(appearance),
 		"customized": 1 if customized else 0,
 		"skills_json": JSON.stringify(skills),
@@ -399,6 +405,7 @@ func apply_save(data: Dictionary) -> void:
 	exposure = 0.0 if has_grace() else clampf(float(data.get("exposure", 0.0)), 0.0, Exposure.MAX)
 	burned = int(data.get("burned", 0)) != 0 and Exposure.burned_after(exposure, true)
 	charge = clampf(float(data.get("charge", 0.0)), 0.0, max_charge())
+	pet = Pets.sanitize(JSON.parse_string(str(data.get("pet_json", "{}"))))
 	crafts = Crafts.sanitize(JSON.parse_string(str(data.get("crafts_json", "{}"))))
 	hp = clampf(float(data.get("hp", hp)), 0.0, max_hp())
 	mana = clampf(float(data.get("mana", mana)), 0.0, max_mana())
