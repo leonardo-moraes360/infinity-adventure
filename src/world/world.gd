@@ -28,6 +28,8 @@ var shots: ShotSystem
 var _loot_seq: int = 0
 ## Servidor: área de interesse por jogador (ADR 0003).
 var interest: Interest
+## Cliente: visual do mapa por chunk em volta do personagem (ADR 0003).
+var streamer: ChunkStreamer
 
 
 static func visuals_enabled() -> bool:
@@ -41,7 +43,8 @@ static func find(from: Node) -> World:
 func _ready() -> void:
 	add_to_group("world")
 	if visuals_enabled():
-		WorldVisuals.build(self)
+		streamer = ChunkStreamer.new()
+		add_child(streamer)
 	if multiplayer.is_server():
 		shots = ShotSystem.new()
 		shots.name = "Shots"
