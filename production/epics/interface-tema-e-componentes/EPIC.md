@@ -4,7 +4,7 @@
 > **GDD**: design/ux/interface-e-componentes.md
 > **Architecture Module**: `src/client/ui_kit.gd`, `hud.gd`, `inventory_window.gd`, `skill_book.gd`, `skill_bar_view.gd`, `repair_window.gd`, `minimap.gd`, `nameplates.gd`, `floating_text.gd`, `login_panel.gd`, `creation_window.gd`
 > **Status**: Ready — números flutuantes (F do texto de dano) entram no **primeiro slice**
-> **Stories**: Not yet created — run `/create-stories interface-tema-e-componentes`
+> **Stories**: 1 (só o recorte do slice 1; resto do épico ainda sem stories)
 
 ## Overview
 
@@ -36,6 +36,14 @@
 ## GDD Requirements
 
 O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: []`). Até `/architecture-review` registrar TR-IDs, os requisitos deste épico são os critérios de **§8 Acceptance Criteria** de `design/ux/interface-e-componentes.md` dentro das seções listadas em Escopo. Números de balanceamento: ler sempre o GDD vigente (outra frente pode editá-lo); não copiar para as stories.
+
+## Stories
+
+Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Slice 1 — ordem de execução"). Blocked = ADR-0004 Proposto.
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Número flutuante por tipo (F2, F3) | UI | Blocked | ADR-0004 |
 
 ## Definition of Done
 

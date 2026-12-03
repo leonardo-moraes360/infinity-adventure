@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/habilidades-e-efeitos.md
 > **Architecture Module**: `src/shared/combat.gd`, `src/shared/skills.gd`, `src/server/shot_system.gd`, `src/entities/player.gd` (ações), `src/client/skill_fx.gd`, `src/client/floating_text.gd`
 > **Status**: Ready (bloqueado até ADR-P1) — **primeiro slice**
-> **Stories**: Not yet created — run `/create-stories combate-fases-e-impacto`
+> **Stories**: 8 (só o recorte do slice 1; resto do épico ainda sem stories)
 
 ## Overview
 
@@ -44,6 +44,21 @@
 ## GDD Requirements
 
 O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: []`). Até `/architecture-review` registrar TR-IDs, os requisitos deste épico são os critérios de **§8 Acceptance Criteria** de `design/gdd/habilidades-e-efeitos.md` dentro das seções listadas em Escopo. Números de balanceamento: ler sempre o GDD vigente (outra frente pode editá-lo); não copiar para as stories.
+
+## Stories
+
+Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Slice 1 — ordem de execução"). Blocked = ADR-0004 Proposto.
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 000 | Spike de rede no Godot 4.7.2 (etapa 0) + captura "antes" | Integration | Ready | ADR-0004 (pré-condição) |
+| 001 | Base pura — Ticks, ActionRunner, HitEvent, F1–F3 | Logic | Blocked | ADR-0004 |
+| 002 | Acerto confirmado — CombatResolver e CombatFeed | Integration | Blocked | ADR-0004, ADR-0003 |
+| 003 | Deslocamento por ticks (dash e empurrão) | Logic | Blocked | ADR-0004 |
+| 004 | Fases do jogador no servidor e cadeia do básico | Logic | Blocked | ADR-0004 |
+| 005 | Campo action, predição e telegrafia até o impacto | Integration | Blocked | ADR-0004 |
+| 006 | Esquiva compensada (DodgeHistory, PendingHits) | Logic | Blocked | ADR-0004 |
+| 007 | Validação do slice — antes × depois e playtest | Integration | Blocked | ADR-0004 |
 
 ## Definition of Done
 
