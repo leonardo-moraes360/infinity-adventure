@@ -77,7 +77,7 @@ func test_missoes_gravam() -> void:
 	s.quests = {"lenha_forja": {"state": Quests.ACTIVE, "count": 0}, "inventada": {"state": Quests.DONE}}
 	var t := CharacterStats.new()
 	t.apply_save(s.to_save())
-	eq(t.quests, {"lenha_forja": {"state": Quests.ACTIVE, "count": 0}})
+	eq(t.quests, {"lenha_forja": {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}})
 
 
 func _near(kind: String) -> void:
@@ -85,3 +85,37 @@ func _near(kind: String) -> void:
 		if v.kind == kind:
 			player.position = v.position + Vector3(0.5, 0, 0)
 			v.position = player.position + Vector3(0.5, 0, 0)
+
+
+## Estado v2 (story estado-persistente-v2/002; missoes §3.2, história §3.9, npcs §3.5).
+func test_estado_v2_migra_o_formato_antigo() -> void:
+	var id: String = Quests.DEFS.keys()[0]
+	var st: Dictionary = Quests.sanitize_state({id: {"state": Quests.ACTIVE, "count": 2}})
+	eq(st["quests"][id], {"state": Quests.ACTIVE, "passo": 0, "count": 2, "escolhas": {}}, "passo 0, progresso mantido")
+	eq(st["story"], Quests.fresh_story(), "estado narrativo vazio")
+
+
+func test_estado_v2_limites_e_exclusivas() -> void:
+	var st: Dictionary = Quests.sanitize_state({"quests": {}, "chapter": 9, "rep": {"vila": 120, "dragoes": 5},
+		"flags": ["amuleto_bruxa", "coracao_raizes", "amuleto_bruxa", "cinzento_acalmado"], "codex": ["Cinzento", "Cinzento"], "dreams": 3})
+	eq(st["story"]["chapter"], 4)
+	eq(st["story"]["rep"]["vila"], 120)
+	check(not st["story"]["rep"].has("dragoes"), "povo desconhecido sai")
+	eq(st["story"]["rep"]["orcs"], 0)
+	eq(st["story"]["flags"], ["amuleto_bruxa", "coracao_raizes"], "sem repetição; só o primeiro desfecho")
+	eq(st["story"]["codex"], ["Cinzento"])
+	eq(st["story"]["dreams"], [])
+
+
+func test_estado_v2_ida_e_volta() -> void:
+	var id: String = Quests.DEFS.keys()[0]
+	var s := CharacterStats.new()
+	s.quests = {id: {"state": Quests.DONE, "passo": 2, "count": 0, "escolhas": {"1": 0}}}
+	s.story = Quests.fresh_story()
+	s.story["chapter"] = 2
+	s.story["flags"] = ["sonho_emprestado"]
+	s.story["rep"]["raizes"] = -15
+	var back := CharacterStats.new()
+	back.apply_save(s.to_save())
+	eq(back.quests, s.quests)
+	eq(back.story, s.story)

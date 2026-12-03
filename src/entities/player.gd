@@ -1026,7 +1026,7 @@ func server_quest_talk(kind: String) -> String:
 	var offer: Array[String] = Quests.available(stats.quests, kind, stats.level)
 	if active == "" and not offer.is_empty():
 		var id: String = offer[0]
-		stats.quests[id] = {"state": Quests.ACTIVE, "count": 0}
+		stats.quests[id] = {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}
 		stats.progressed.emit()
 		notify(Quests.DEFS[id]["text"])
 		notify("Missão aceita: %s." % Quests.DEFS[id]["name"])
