@@ -1,29 +1,30 @@
 class_name Villager
 extends Node3D
-## Aldeão de Pedravale. Anda pela vila no servidor (posição replicada) e conversa
+## Aldeão de Pedravale, vila da periferia do Império perto do antigo front (universo
+## Magicless, docs/design/regiao-inicial.md seção 0). Anda pela vila no servidor (posição replicada) e conversa
 ## com o jogador que aperta E por perto (falas no cliente).
 
 ## kind -> [arquivo da sheet, nome mostrado, falas]
 const KINDS: Dictionary = {
 	"ferreiro": ["aldeao_ferreiro", "Ferreiro Bruno", [
-		"Ferreiro: Lâmina boa é a que volta inteira da mata.",
-		"Ferreiro: Ouvi uivos ontem à noite, lá pelos pinheiros.",
-		"Ferreiro: Um dia ainda forjo uma espada digna do Mestre."]],
+		"Ferreiro: Na guerra eu forjava ponta de lança para o front. Hoje conserto o que volta.",
+		"Ferreiro: Ouvi uivos ontem à noite, lá pelos pinheiros queimados.",
+		"Ferreiro: A runa do portão pede Graça. Aqui ninguém tem, então pus uma manivela."]],
 	"camponesa": ["aldeao_camponesa", "Marta", [
-		"Marta: As maçãs deste ano estão doces que só!",
+		"Marta: Meus campos alimentaram o exército a guerra inteira. Agora sobra para nós.",
 		"Marta: Cuidado com os lobos. Levaram duas galinhas minhas.",
-		"Marta: O poço da praça nunca secou, nem no verão."]],
+		"Marta: O poço tem runa de nobre. A gente puxa a corda mesmo."]],
 	"mercador": ["aldeao_mercador", "Mercador Otávio", [
 		"Otávio: Poções? Os lobos às vezes deixam cair algumas, sabia?",
-		"Otávio: Venho de longe. Pedravale é a vila mais calma da estrada.",
-		"Otávio: Um dia abro uma loja aqui na praça."]],
+		"Otávio: Pedravale é a última vila antes do Campo de Cinzas. Daqui para lá, só estrada vazia.",
+		"Otávio: Com a paz, as carroças do exército pararam. Um dia abro uma loja aqui na praça."]],
 	"barbeira": ["aldeao_barbeira", "Barbeira Rosa", [
 		"Rosa: Cabelo novo, vida nova! Fale comigo para mudar o visual.",
-		"Rosa: Tenho tinturas de todas as cores, até o ruivo das montanhas.",
+		"Rosa: Tenho tinturas de todas as cores. Dizem que as bruxas da floresta fazem melhores.",
 		"Rosa: O espelho não mente, mas eu ajudo um pouco."]],
 	"guarda": ["aldeao_guarda", "Guarda", [
-		"Guarda: A trilha a leste leva à Mata dos Lobos. Vá preparado.",
-		"Guarda: Fique na vila se estiver ferido. Aqui os lobos não entram.",
+		"Guarda: A trilha a leste corta a Floresta das Bruxas até o Pinheiral das Cinzas. Vá preparado.",
+		"Guarda: Depois do Pinheiral fica o Campo de Cinzas. O armistício não chegou até os lobos.",
 		"Guarda: Fale com o Mestre de Classes quando ficar mais forte."]],
 	"curandeira": ["aldeao_curandeira", "Curandeira Ilsa", [
 		"Ilsa: Quem nasce sem Graça e cai muitas vezes acaba marcado pela Queima.",
@@ -31,7 +32,7 @@ const KINDS: Dictionary = {
 		"Ilsa: Do campo de batalha ainda chegam feridos. Nem todos voltam inteiros."]],
 	"crianca": ["aldeao_crianca", "Lia", [
 		"Lia: Você é um aventureiro de verdade?",
-		"Lia: Quando crescer vou ser maga!",
+		"Lia: Quando crescer vou ser maga! Mamãe diz que sem Graça não dá, mas eu treino.",
 		"Lia: Aposto que você não me pega!"]],
 }
 const ART: String = "res://assets/art/personagens/%s.png"
