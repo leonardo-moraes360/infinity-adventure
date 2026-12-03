@@ -180,7 +180,7 @@ func _forget_target() -> void:
 ## dá para alcançar andando em até tantos tiles.
 func _nearest_player(radius: float, path_limit: int = 0) -> Node3D:
 	var best: Node3D = null
-	var best_d: float = radius
+	var best_d: float = radius * Weather.perception_factor(position)  # clima (habilidades §3.8)
 	for p: Player in get_tree().get_nodes_in_group("players"):
 		if p.stats == null or p.stats.is_dead():
 			continue

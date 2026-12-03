@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/cenario-e-mapa.md (lado de dados) + design/gdd/construcoes.md §3.3 (tipos no mapa)
 > **Architecture Module**: `src/shared/world_layout.gd`, `map_data.gd`, `map_palette.gd`, `tools/mapa/compilar.gd`, `src/client/day_clock.gd`, `src/shared/spawn_tables.gd` (`is_night`)
 > **Status**: Ready (stories de clima bloqueadas até ADR-P2)
-> **Stories**: Not yet created — run `/create-stories mapa-dados-e-relogio-do-mundo`
+> **Stories**: 4 (2 Ready, 2 Blocked no ADR-0003)
 
 ## Overview
 
@@ -33,7 +33,7 @@
 
 ## ADRs que faltam (pré-requisito)
 
-- **ADR-P2 — Relógio do mundo e clima determinístico**: fonte do tempo (servidor), semente, como cliente e servidor chegam ao mesmo estado sem rede, o que acontece com cliente dessincronizado. O clima mexe em combate (V12), então é decisão de servidor autoritativo.
+- ~~ADR-P2~~ → **ADR-0005, aceito em 2026-12-03** — relógio do mundo e clima determinístico: fonte do tempo (servidor), semente, como cliente e servidor chegam ao mesmo estado sem rede, o que acontece com cliente dessincronizado. O clima mexe em combate (V12), então é decisão de servidor autoritativo.
 - Atualização de ADR-0003 (camada `marcas.png`, campos `tinta`/`tipo`/`estado`) — `cenario-e-mapa.md` §6 já pede.
 
 ## GDD Requirements
@@ -47,3 +47,14 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+`/create-stories` em 2026-12-03, modo autônomo (pedido do dono = aprovação). QL-STORY-READY pulado — modo solo.
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Relógio do mundo e tabela de fases](story-001-relogio-do-mundo-e-fases.md) | Integration | Ready | ADR-0005 |
+| 002 | [Clima determinístico por zona](story-002-clima-deterministico.md) | Logic | Ready | ADR-0005 |
+| 003 | [Biomas e cicatriz no compilador](story-003-biomas-e-cicatriz-no-compilador.md) | Integration | Blocked | ADR-0003 (atualização) |
+| 004 | [Marcas, verticalidade e Pedra do Uivo](story-004-marcas-verticalidade-e-pedra-do-uivo.md) | Integration | Blocked | ADR-0003 (atualização) |
