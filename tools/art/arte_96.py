@@ -41,7 +41,7 @@ def renderizar(spec):
 	import rig3d as R
 	kind = spec[0]
 	if kind == "pers":
-		import personagens as P
+		import manequim as P
 		img, r = P.quadro(*spec[1:])
 		return R.para_rgba(img), R.normal_map(r, img)
 	if kind == "lobo":
@@ -83,6 +83,8 @@ def planejar(grupos):
 	plano = []
 	piv = (P.W // 2, P.BASE_Y)
 	if "personagens" in grupos:
+		import manequim as P  # corpo esguio (aprovado): substitui o chibi de personagens.py
+		piv = (P.W // 2, P.BASE_Y)
 		for sexo in ("m", "f"):
 			for classe in P.ROUPAS:
 				plano.append(_sheet(f"{classe}_{sexo}", f"personagens/corpo/{classe}_{sexo}.png", P.tarefas("corpo", classe, sexo), piv))
@@ -96,6 +98,8 @@ def planejar(grupos):
 				for sexo in ("m", "f"):
 					plano.append(_sheet(f"{arma}_{sexo}", f"personagens/arma/{arma}_{sexo}.png", P.tarefas("arma", arma, sexo), piv))
 	if "npcs" in grupos:
+		import manequim as P
+		piv = (P.W // 2, P.BASE_Y)
 		for npc in P.NPCS:
 			item, specs = _sheet(npc, f"personagens/{npc}.png", P.tarefas("npc", npc), piv)
 			if npc == "mestre_de_classes":  # parado olhando para s
