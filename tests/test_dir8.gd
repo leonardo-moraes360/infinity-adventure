@@ -16,7 +16,8 @@ func test_direcoes_de_tela() -> void:
 func test_mundo_para_tela() -> void:
 	eq(Dir8.from_world(Iso.SCREEN_RIGHT), Dir8.L)
 	eq(Dir8.from_world(Iso.SCREEN_UP), Dir8.N)
-	eq(Dir8.from_world(Vector3(1, 0, 0)), Dir8.SL, "+X aparece descendo à direita")
+	eq(Dir8.from_world(Vector3(1, 0, 0)), Dir8.L, "+X aparece à direita")
+	eq(Dir8.from_world(Vector3(0, 0, 1)), Dir8.S, "+Z aparece para baixo")
 
 
 func _frames(names: Array) -> SpriteFrames:

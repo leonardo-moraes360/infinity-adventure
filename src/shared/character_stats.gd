@@ -6,6 +6,8 @@ extends RefCounted
 ## com to_dict()/from_dict() para o cliente desenhar o HUD.
 
 signal leveled_up(new_level: int)
+## Mudou algo que precisa ser gravado na hora (XP, nível, classe, poções).
+signal progressed
 
 var class_id: int = GameClasses.Id.VAGANTE
 var level: int = 1
@@ -78,6 +80,8 @@ func add_xp(amount: int) -> int:
 	if gained > 0:
 		refill()
 		leveled_up.emit(level)
+	if amount != 0:
+		progressed.emit()
 	return gained
 
 
@@ -123,11 +127,13 @@ func use_potion(kind: int) -> String:
 			stamina = minf(max_stamina(), stamina + amount)
 	potions[kind] -= 1
 	potion_cooldown = Items.POTION_COOLDOWN
+	progressed.emit()
 	return ""
 
 
 func add_potion(kind: int, count: int = 1) -> void:
 	potions[kind] = mini(Items.MAX_STACK, potions.get(kind, 0) + count)
+	progressed.emit()
 
 
 ## Custo e recurso do ataque básico. Retorna "" se pode atacar, ou o motivo.
@@ -175,6 +181,7 @@ func evolve(target: int) -> String:
 		return reason
 	class_id = target
 	refill()
+	progressed.emit()
 	return ""
 
 
@@ -193,3 +200,33 @@ func to_dict() -> Dictionary:
 		"potions": potions.duplicate(),
 		"potion_cd": snappedf(potion_cooldown, 0.1),
 	}
+
+
+## Campos que o servidor grava (ver Store). Não inclui recargas.
+func to_save() -> Dictionary:
+	return {
+		"class_id": class_id,
+		"level": level,
+		"xp": xp,
+		"hp": hp,
+		"mana": mana,
+		"stamina": stamina,
+		"potions": potions.duplicate(),
+	}
+
+
+## Restaura o que veio do banco, corrigindo valores fora da faixa.
+func apply_save(data: Dictionary) -> void:
+	class_id = int(data.get("class_id", class_id))
+	if not GameClasses.DEFS.has(class_id):
+		class_id = GameClasses.Id.VAGANTE
+	level = clampi(int(data.get("level", level)), 1, Progression.MAX_LEVEL)
+	xp = clampi(int(data.get("xp", xp)), 0, maxi(0, Progression.xp_to_next(level) - 1))
+	hp = clampf(float(data.get("hp", hp)), 0.0, max_hp())
+	mana = clampf(float(data.get("mana", mana)), 0.0, max_mana())
+	stamina = clampf(float(data.get("stamina", stamina)), 0.0, max_stamina())
+	var saved: Dictionary = data.get("potions", {})
+	for kind: int in Items.POTIONS:
+		potions[kind] = clampi(int(saved.get(kind, potions.get(kind, 0))), 0, Items.MAX_STACK)
+	if is_dead():  # caiu morto: volta inteiro, como no renascer
+		refill()

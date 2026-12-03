@@ -28,7 +28,7 @@ python3 tools/art/folha_previa.py assets/art/personagens/mago.png docs/arte/prev
 | --- | --- | --- | --- | --- |
 | Realismo | chibi estilizado, ~3 cabeças | estilizado | estilizado | estilizado |
 | Tamanho | 32×48, cabeça ~16 px | 48×48 | casa 104×120, árvores 48–64 × 64–80 | tile 32×32; serra 320×120, mata 256×64 |
-| Vista | 3/4 quase frontal (16°) | 28° | isométrica de verdade (35,26°), grade na diagonal | de cima (tiles) |
+| Vista | 3/4 quase frontal (16°) | 28° | frontal a 35° (casas agora são geometria 3D) | de cima (tiles) |
 | Direções | 8 (`s sl l nl n no o so`, relativas à tela) | 8 | casa em 4 (`casa_s/l/n/o` = porta para +z/+x/−z/−x do mundo) | — |
 | Contorno | completo `#1a1420` | completo | completo | sem contorno |
 

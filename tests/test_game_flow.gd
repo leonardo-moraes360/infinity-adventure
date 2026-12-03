@@ -9,6 +9,7 @@ var player: Player
 
 
 func before_each() -> void:
+	Session.start_server(":memory:")  # banco descartável; o jogador local entra como "solo"
 	World.force_visuals = true  # exercita também o código de desenho
 	world = WorldScene.instantiate()
 	world.name = "World"
@@ -22,6 +23,7 @@ func after_each() -> void:
 	world.queue_free()
 	World.force_visuals = false
 	await frames(1)
+	Session.stop_server()
 
 
 func test_mundo_cria_jogador_e_lobos() -> void:
