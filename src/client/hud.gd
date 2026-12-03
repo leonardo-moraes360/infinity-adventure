@@ -95,10 +95,14 @@ func set_hint(text: String) -> void:
 
 
 func open_dialog() -> void:
+	if not dialog.visible:
+		Sfx.play(&"ui_abrir")
 	dialog.visible = true
 
 
 func close_dialog() -> void:
+	if dialog.visible:
+		Sfx.play(&"ui_fechar")
 	dialog.visible = false
 
 
@@ -294,6 +298,7 @@ func _build_dialog() -> void:
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.pressed.connect(func() -> void:
+			Sfx.play(&"ui_clique")
 			evolve_requested.emit(class_id)
 			close_dialog())
 		box.add_child(button)

@@ -39,4 +39,7 @@ func _run() -> void:
 				for f: String in case.failures:
 					print("         %s" % f)
 	print("\n%d passaram, %d falharam" % [passed, failed])
+	# Deixa o AudioServer soltar os sons parados antes de sair (senão viram vazamento).
+	root.get_node(^"Sfx").stop_all()
+	await create_timer(0.3).timeout
 	quit(1 if failed > 0 else 0)

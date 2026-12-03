@@ -8,6 +8,8 @@ extends Node3D
 const CAMERA_OFFSET: Vector3 = Vector3(10, 10, 10)
 const INPUT_RESEND: float = 0.2
 const SMOKE_TIMEOUT: float = 15.0
+## A partir desta coluna do mapa (x) o ambiente é o da Mata dos Lobos.
+const FOREST_START_X: float = 23.0
 
 @onready var camera: Camera3D = $Camera3D
 
@@ -63,6 +65,8 @@ func _process(delta: float) -> void:
 		return
 	hud.update_state(player.state)
 	camera.position = camera.position.lerp(player.position + CAMERA_OFFSET, minf(1.0, delta * 8.0))
+	Sfx.set_listener(player.position, camera.global_transform.basis)
+	Sfx.set_ambience(&"amb_floresta" if player.position.x >= FOREST_START_X else &"amb_vila")
 	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
 	hud.set_hint("E — falar com o Mestre de Classes" if near_mestre and not hud.dialog.visible else "")
 	if not near_mestre and hud.dialog.visible:
@@ -110,8 +114,10 @@ func _interact() -> void:
 		return
 	var level: int = int(p.state.get("level", 1))
 	if p.class_id() != GameClasses.Id.VAGANTE:
+		Sfx.play(&"ui_notificacao")
 		hud.show_message("Mestre: Siga firme no caminho do %s." % GameClasses.display_name(p.class_id()))
 	elif level < Progression.EVOLUTION_LEVEL:
+		Sfx.play(&"ui_notificacao")
 		hud.show_message("Mestre: Volte quando chegar ao nível %d. Os lobos da mata a leste são um bom começo." % Progression.EVOLUTION_LEVEL)
 	else:
 		hud.open_dialog()

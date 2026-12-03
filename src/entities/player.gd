@@ -8,6 +8,17 @@ signal state_changed
 
 const SHEET: String = "res://assets/art/personagens/vagante.png"
 const RESPAWN_TIME: float = 3.0
+## Intervalo entre passos (som) enquanto anda.
+const STEP_INTERVAL: float = 0.34
+## Som de ataque por classe (assets/audio/README.md).
+const ATTACK_SOUNDS: Dictionary = {
+	GameClasses.Id.VAGANTE: &"golpe_espada",
+	GameClasses.Id.GUERREIRO: &"golpe_espada",
+	GameClasses.Id.ARQUEIRO: &"disparo_flecha",
+	GameClasses.Id.MAGO: &"magia_fogo",
+	GameClasses.Id.CURADOR: &"magia_luz",
+	GameClasses.Id.INVOCADOR: &"magia_sombra",
+}
 ## Tags dos placeholders antigos (4 direções, lado espelhado).
 const LEGACY_ANIMS: Dictionary = {
 	"andar": {"s": "walk_down", "so": "walk_down", "sl": "walk_down", "n": "walk_up",
@@ -31,6 +42,8 @@ var _label: Label3D
 var _last_attack_seq: int = 0
 var _last_hp: int = -1
 var _attack_anim_left: float = 0.0
+var _step_left: float = 0.0
+var _last_sound_state: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -100,6 +113,12 @@ func rpc_notify(text: String) -> void:
 	notified.emit(text)
 
 
+## Som que só o dono do personagem ouve (ação recusada, ataque sem alvo...).
+@rpc("authority", "call_local", "reliable")
+func rpc_cue(id: StringName) -> void:
+	Sfx.play(id)
+
+
 func _from_owner() -> bool:
 	return multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id
 
@@ -111,6 +130,15 @@ func notify(text: String) -> void:
 		notified.emit(text)
 	elif multiplayer.get_peers().has(peer_id):
 		rpc_notify.rpc_id(peer_id, text)
+
+
+func cue(id: StringName) -> void:
+	if not multiplayer.is_server():
+		return
+	if peer_id == multiplayer.get_unique_id():
+		rpc_cue(id)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_cue.rpc_id(peer_id, id)
 
 
 # --- Regras (servidor) --------------------------------------------------------
@@ -157,10 +185,12 @@ func server_attack() -> String:
 	if reason != "":
 		if reason != "cooldown":
 			notify(reason)
+			cue(&"ui_erro")
 		return reason
 	var def: Dictionary = GameClasses.get_def(stats.class_id)
 	var target: Wolf = World.find(self).nearest_wolf(position, def["range"])
 	if target == null:
+		cue(&"ataque_erro")
 		return "Nenhum alvo ao alcance."
 	stats.spend_attack()
 	_face(target.position - position)
@@ -202,6 +232,7 @@ func server_use_potion(kind: int) -> String:
 	var reason: String = stats.use_potion(kind)
 	if reason != "":
 		notify(reason)
+		cue(&"pocao_vazia")
 	_publish_state()
 	return reason
 
@@ -209,10 +240,12 @@ func server_use_potion(kind: int) -> String:
 func server_evolve(target_class: int) -> String:
 	if position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS + 0.5:
 		notify("Chegue mais perto do Mestre de Classes.")
+		cue(&"ui_erro")
 		return "longe"
 	var reason: String = stats.evolve(target_class)
 	if reason != "":
 		notify(reason)
+		cue(&"ui_erro")
 	else:
 		notify("Você agora é %s!" % GameClasses.display_name(target_class))
 	_publish_state()
@@ -270,6 +303,57 @@ func _update_visuals() -> void:
 	if attack_seq != _last_attack_seq:
 		_last_attack_seq = attack_seq
 		_play_attack_fx()
+	_update_sounds()
+
+
+# --- Som (cliente) ------------------------------------------------------------
+
+func _update_sounds() -> void:
+	if moving and not is_dead():
+		_step_left -= get_physics_process_delta_time()
+		if _step_left <= 0.0:
+			_step_left = STEP_INTERVAL
+			Sfx.play(_step_sound(), position, 0.0 if is_local() else -4.0)
+	else:
+		_step_left = STEP_INTERVAL * 0.5
+	if state.is_empty():
+		return
+	var before: Dictionary = _last_sound_state
+	_last_sound_state = state.duplicate(true)
+	if before.is_empty():
+		return
+	var hp: int = int(state.get("hp", 0))
+	var hp_before: int = int(before.get("hp", 0))
+	if hp < hp_before:
+		Sfx.play(&"morte_jogador" if hp <= 0 else &"dano_jogador", position)
+	if not is_local():
+		return
+	# Daqui para baixo, só o próprio jogador ouve (progressão e inventário).
+	if hp > 0 and hp_before <= 0:
+		Sfx.play(&"retorno_vila")
+	if int(state.get("class_id", 0)) != int(before.get("class_id", 0)):
+		Sfx.play(&"classe_escolhida")
+	elif int(state.get("level", 1)) > int(before.get("level", 1)):
+		Sfx.play(&"level_up")
+	elif int(state.get("xp", 0)) > int(before.get("xp", 0)):
+		Sfx.play(&"xp_ganho")
+	var potions: Dictionary = state.get("potions", {})
+	var potions_before: Dictionary = before.get("potions", {})
+	for kind: Variant in potions:
+		var n: int = int(potions[kind])
+		var n_before: int = int(potions_before.get(kind, n))
+		if n < n_before:
+			Sfx.play(&"pocao_beber")
+		elif n > n_before:
+			Sfx.play(&"item_drop")
+
+
+func _step_sound() -> StringName:
+	var ch: String = WorldLayout.cell(floori(position.x), floori(position.z))
+	match WorldLayout.ground(ch):
+		WorldLayout.Ground.GRAMA, WorldLayout.Ground.FLORESTA:
+			return &"passo_grama"
+	return &"passo_trilha"
 
 
 func _play_attack_fx() -> void:
@@ -285,5 +369,12 @@ func _play_attack_fx() -> void:
 	tween.tween_property(_sprite, "position", lunge, 0.06)
 	tween.tween_property(_sprite, "position", Vector3.ZERO, 0.1)
 	var def: Dictionary = GameClasses.get_def(class_id())
+	Sfx.play(ATTACK_SOUNDS.get(class_id(), &"golpe_espada"), position)
+	var hit_delay: float = 0.06
 	if def["range"] > 3.0:
-		Projectile.spawn(get_parent(), position + Vector3(0, 0.6, 0), attack_target + Vector3(0, 0.4, 0), class_id())
+		var from: Vector3 = position + Vector3(0, 0.6, 0)
+		var to: Vector3 = attack_target + Vector3(0, 0.4, 0)
+		Projectile.spawn(get_parent(), from, to, class_id())
+		hit_delay = Projectile.flight_time(from, to)
+	var hit_at: Vector3 = attack_target
+	get_tree().create_timer(hit_delay).timeout.connect(func() -> void: Sfx.play(&"ataque_acerto", hit_at))

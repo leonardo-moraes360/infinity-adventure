@@ -18,6 +18,9 @@ properties/3/replication_mode = 2
 properties/4/path = NodePath(".:attack_seq")
 properties/4/spawn = true
 properties/4/replication_mode = 2
+properties/5/path = NodePath(".:aggro")
+properties/5/spawn = true
+properties/5/replication_mode = 2
 
 [node name="Wolf" type="Node3D"]
 script = ExtResource("1")

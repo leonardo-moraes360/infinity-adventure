@@ -44,6 +44,24 @@ O jogo lê `res://assets/audio/sfx_manifest.json`:
   (ou a opção *Loop* no import).
 - Formato: mono, 44,1 kHz, 16 bits, pico em -1 dBFS (ambientes em -2 dBFS).
 
+## Como o jogo toca
+
+O autoload `Sfx` (`src/autoload/sfx.gd`) lê o manifesto e cria os barramentos `SFX`,
+`Ambiente` e `UI` se ainda não existirem. Ele só age onde há visual
+(`World.visuals_enabled()`), então o servidor dedicado não toca nada.
+
+```gdscript
+Sfx.play(&"golpe_espada", position)   # posicional (ouvinte no jogador, virado como a câmera)
+Sfx.play(&"level_up")                 # sem posição: interface / só o jogador local
+Sfx.set_ambience(&"amb_floresta")     # crossfade de 2 s
+Sfx.attach_loop(no, &"lanterna_crepitar", posicao)
+```
+
+Sons que dependem de regra do servidor (ação recusada, ataque sem alvo, poção sem
+estoque) chegam ao dono do personagem por `Player.cue()` → RPC `rpc_cue`. O resto é
+deduzido no cliente do estado replicado (vida, nível, XP, classe, poções, `attack_seq`,
+`aggro` do lobo).
+
 ## Ids e onde tocar
 
 | Id | Quando |
