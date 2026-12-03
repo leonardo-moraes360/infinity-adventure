@@ -22,8 +22,16 @@ const LAYERS: Array = [
 ## Para onde a luz do sol aponta: vem da esquerda, baixa e um pouco de frente.
 const SUN_DIRECTION: Vector3 = Vector3(9, -8, -2)
 
+## Duração de um dia completo no jogo, em segundos reais.
+const DAY_LENGTH: float = 1200.0
+
 var camera: Camera3D
 var motes: GPUParticles3D
+var env: Environment
+var sun: DirectionalLight3D
+## Hora do dia fixa (0..1, 0,25 = meio da manhã... ver day_phase) para capturas;
+## negativo = segue o relógio. --hora=0.3 na linha de comando.
+var fixed_phase: float = -1.0
 var _layers: Array[Dictionary] = []
 
 
@@ -43,11 +51,17 @@ static func setup(parent: Node3D, cam: Camera3D, env_node: WorldEnvironment, sun
 	env.tonemap_white = 1.6
 	env.ambient_light_color = Color(0.55, 0.62, 0.85)  # sombra puxada para o frio
 	env.ambient_light_energy = 0.42
-	env.glow_enabled = true
+	env.glow_enabled = Quality.at_least(Quality.Level.MEDIA)
 	env.glow_intensity = 0.6
 	env.glow_bloom = 0.06
 	env.glow_hdr_threshold = 0.95
-	env.ssao_enabled = true
+	env.ssao_enabled = Quality.at_least(Quality.Level.MEDIA)
+	# névoa volumétrica: raios de luz entre árvores e halo das lanternas
+	env.volumetric_fog_enabled = Quality.at_least(Quality.Level.ALTA)
+	env.volumetric_fog_density = 0.01
+	env.volumetric_fog_albedo = Color(1.0, 0.95, 0.85)
+	env.volumetric_fog_anisotropy = 0.6
+	env.volumetric_fog_length = 48.0
 	env.ssao_intensity = 3.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
@@ -59,7 +73,8 @@ static func setup(parent: Node3D, cam: Camera3D, env_node: WorldEnvironment, sun
 	sun.light_color = Color(1.0, 0.86, 0.62)
 	sun.light_energy = 1.5
 	sun.shadow_opacity = 0.9
-	sun.directional_shadow_max_distance = 40.0
+	sun.directional_shadow_max_distance = 40.0 if Quality.at_least(Quality.Level.MEDIA) else 24.0
+	sun.light_volumetric_fog_energy = 1.5
 	sun.look_at_from_position(Vector3.ZERO, SUN_DIRECTION)
 	parent.add_child(_vignette())
 	var motes := _motes()
@@ -67,6 +82,8 @@ static func setup(parent: Node3D, cam: Camera3D, env_node: WorldEnvironment, sun
 	var atmo := Atmosphere.new()
 	atmo.camera = cam
 	atmo.motes = motes
+	atmo.env = env
+	atmo.sun = sun
 	parent.add_child(atmo)
 	return atmo
 
@@ -121,6 +138,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if camera == null:
 		return
+	if env and sun:
+		_apply_time_of_day(day_phase())
 	if motes:  # poeira e pólen acompanham o ponto que a câmera olha
 		motes.global_position = camera.global_position - camera.global_basis.z * Iso.camera_distance() + Vector3(0, 1.2, 0)
 	var view: Vector2 = get_viewport().get_visible_rect().size
@@ -207,3 +226,55 @@ static func _motes() -> GPUParticles3D:
 	p.draw_pass_1 = quad
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
+
+
+# --- Dia e noite ----------------------------------------------------------------
+
+## Fase do dia, 0..1: 0 = nascer do sol, 0,25 = meio-dia, 0,5 = pôr do sol, 0,75 =
+## meia-noite. Vem do relógio do sistema, então todos os clientes veem a mesma hora.
+func day_phase() -> float:
+	if fixed_phase < 0.0:
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with("--hora="):
+				fixed_phase = fposmod(arg.get_slice("=", 1).to_float(), 1.0)
+		if fixed_phase < 0.0:
+			fixed_phase = -2.0  # sem flag: não procura de novo
+	if fixed_phase >= 0.0:
+		return fixed_phase
+	return fposmod(Time.get_unix_time_from_system() / DAY_LENGTH, 1.0)
+
+
+const DAY_SUN := Color(1.0, 0.86, 0.62)
+const DUSK_SUN := Color(1.0, 0.55, 0.3)
+const MOON := Color(0.55, 0.65, 1.0)
+const DAY_AMBIENT := Color(0.55, 0.62, 0.85)
+const NIGHT_AMBIENT := Color(0.22, 0.28, 0.55)
+const DAY_FOG := Color(0.75, 0.68, 0.5)
+const NIGHT_FOG := Color(0.12, 0.16, 0.3)
+
+
+## Sol (ou lua) cruzando da esquerda para a direita, cores, névoa, lanternas e janelas.
+func _apply_time_of_day(phase: float) -> void:
+	var a: float = phase * TAU
+	var height: float = sin(a)  # >0 de dia
+	var day: float = smoothstep(-0.08, 0.2, height)  # 0 noite, 1 dia
+	var low: float = 1.0 - smoothstep(0.0, 0.45, absf(height))  # perto do horizonte
+	# de onde vem a luz; mesmo ao meio-dia o sol fica baixo (sombras longas, estilo HD-2D)
+	var from := Vector3(-cos(a), 0.25 + absf(height) * 0.45, 0.35)
+	if height < 0.0:
+		from.x = -from.x  # a lua cruza no mesmo sentido
+	sun.look_at_from_position(Vector3.ZERO, -from.normalized())
+	sun.light_color = MOON.lerp(DAY_SUN.lerp(DUSK_SUN, low), day)
+	sun.light_energy = lerpf(0.35, 1.5, day)
+	env.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day)
+	env.ambient_light_energy = lerpf(0.3, 0.42, day)
+	env.fog_light_color = NIGHT_FOG.lerp(DAY_FOG.lerp(DUSK_SUN * 0.8, low * 0.5), day)
+	env.volumetric_fog_albedo = Color(0.6, 0.7, 1.0).lerp(Color(1.0, 0.95, 0.85), day)
+	var lamp: float = lerpf(2.2, 0.7, day)
+	for light: Node in get_tree().get_nodes_in_group(&"lanternas"):
+		(light as OmniLight3D).light_energy = lamp
+	House3D.window_material().emission_energy_multiplier = lerpf(3.0, 0.9, day)
+	if motes:  # de noite a poeira vira vaga-lume
+		var m := (motes.draw_pass_1 as QuadMesh).material as StandardMaterial3D
+		m.emission = Color(1.0, 0.9, 0.5).lerp(Color(0.7, 1.0, 0.35), 1.0 - day)
+		m.emission_energy_multiplier = lerpf(6.0, 3.0, day)

@@ -27,6 +27,11 @@ godot --headless --path . -- --server
 
 # Servidor em outra porta
 godot --headless --path . -- --server --port=7878
+
+# Qualidade gráfica (padrão: alta) e hora do dia fixa (0 = nascer, 0.25 = meio-dia,
+# 0.5 = pôr do sol, 0.75 = meia-noite; sem a flag, segue o relógio, um dia a cada 20 min)
+godot --path . -- --qualidade=baixa
+godot --path . -- --hora=0.75
 ```
 
 ## Controles

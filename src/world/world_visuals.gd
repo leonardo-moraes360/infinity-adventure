@@ -141,6 +141,8 @@ static func _build_cliffs_and_stairs(world: Node3D) -> void:
 	world.add_child(node)
 	var faces: Array[Transform3D] = []
 	var lips: Array[Transform3D] = []
+	var fence_posts: Array[Transform3D] = []
+	var fence_rails: Array[Transform3D] = []
 	var lh: float = WorldLayout.LEVEL_HEIGHT
 	for z: int in range(-BORDER_NORTH, WorldLayout.height() + BORDER_SOUTH):
 		for x: int in range(-BORDER_SIDES, WorldLayout.width() + BORDER_SIDES):
@@ -159,11 +161,22 @@ static func _build_cliffs_and_stairs(world: Node3D) -> void:
 				var basis := Basis(Vector3.UP, atan2(float(d.x), float(d.y)))
 				faces.append(Transform3D(basis.scaled(Vector3(1.0, drop, 1.0)), edge + Vector3(0, drop * 0.5, 0)))
 				lips.append(Transform3D(basis, Vector3(edge.x, top * lh - 0.03, edge.z) + Vector3(d.x, 0, d.y) * 0.03))
+				if in_map(x, z) and ground_at(x, z) == WorldLayout.Ground.GRAMA and WorldLayout.cell(x, z) == ".":
+					var at := Vector3(edge.x, top * lh, edge.z) - Vector3(d.x, 0, d.y) * 0.14
+					var along := basis
+					fence_posts.append(Transform3D(Basis(), at + along.x * 0.5 + Vector3(0, 0.3, 0)))
+					fence_posts.append(Transform3D(Basis(), at - along.x * 0.5 + Vector3(0, 0.3, 0)))
+					fence_rails.append(Transform3D(along, at + Vector3(0, 0.22, 0)))
+					fence_rails.append(Transform3D(along, at + Vector3(0, 0.46, 0)))
 	node.add_child(_multimesh("Paredao", _quad(Vector2.ONE), PixelTextures.material("paredao"), faces, true))
 	var lip := BoxMesh.new()
 	lip.size = Vector3(1.0, 0.08, 0.14)
 	var grass_mat := PixelTextures.material("beirada")
 	node.add_child(_multimesh("Beirada", lip, grass_mat, lips, false))
+	var fence_parts: Array[Mesh] = Props3D.fence_mesh_parts()
+	var wood: Material = PixelTextures.material("madeira")
+	node.add_child(_multimesh("CercaPostes", fence_parts[0], wood, fence_posts, true))
+	node.add_child(_multimesh("CercaTabuas", fence_parts[1], wood, fence_rails, true))
 	var stone: Material = PixelTextures.material("pedra")
 	for cell: Vector2i in WorldLayout.STAIRS:
 		var dir: Vector2 = WorldLayout.STAIR_DIRS[WorldLayout.STAIRS[cell]]
@@ -231,6 +244,7 @@ static func _build_props(world: Node3D) -> void:
 				var house: Node3D = House3D.build(WorldLayout.house_facing(x, z))
 				house.position = at + Vector3(0.5, 0, 0.5)
 				props.add_child(house)
+				_decorate_house(props, house, absi(hash(Vector2i(x, z))))
 				_lantern(props, house.position + house.basis * House3D.LANTERN_LOCAL)
 			elif PROP_SPRITES.has(ch):
 				var candidates: Array = PROP_SPRITES[ch].map(func(p: String) -> String: return ART + p)
@@ -244,6 +258,7 @@ static func _build_props(world: Node3D) -> void:
 				elif ch == "M":
 					props.add_child(name_label("Mestre de Classes", at, SpriteSheet.frame_size(png).y))
 	_build_border_trees(props)
+	_scatter_small_props(props)
 
 
 ## Mata fechando o anel de fora do mapa: mais densa quanto mais longe do mapa.
@@ -268,6 +283,50 @@ static func _build_border_trees(parent: Node3D) -> void:
 			if dist > 4:
 				sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(sprite)
+
+
+## Barris, caixotes, lenha e varal encostados nas laterais e nos fundos da casa (fora
+## do caminho da porta). `h` sorteia a combinação, sempre a mesma para a mesma casa.
+static func _decorate_house(parent: Node3D, house: Node3D, h: int) -> void:
+	var hw: float = House3D.WIDTH * 0.5
+	var hd: float = House3D.DEPTH * 0.5
+	var spots: Array = [
+		[Props3D.barrel, Vector3(hw + 0.28, 0, hd - 0.25)],
+		[Props3D.crate, Vector3(hw + 0.3, 0, hd - 0.75)],
+		[Props3D.woodpile, Vector3(-hw - 0.22, 0, -0.1)],
+		[Props3D.barrel, Vector3(-hw - 0.28, 0, hd - 0.3)],
+		[Props3D.crate.bind(0.32), Vector3(hw + 0.25, 0, -hd + 0.3)],
+	]
+	for i: int in spots.size():
+		if (h >> i) & 1 == 0 and i > 0:
+			continue
+		var make: Callable = spots[i][0]
+		var node: Node3D = make.call()
+		var local: Vector3 = spots[i][1]
+		node.position = house.position + house.basis * local
+		node.rotation.y = house.rotation.y + (0.0 if i != 2 else PI / 2.0)
+		parent.add_child(node)
+	if h % 3 == 0:  # varal no quintal ao lado
+		var line: Node3D = Props3D.clothesline(h)
+		line.position = house.position + house.basis * Vector3(-hw - 0.9, 0, hd + 0.4)
+		line.rotation.y = house.rotation.y + PI / 2.0
+		parent.add_child(line)
+
+
+## Pedras e tocos espalhados (poucos) em grama e chão da floresta livres.
+static func _scatter_small_props(parent: Node3D) -> void:
+	for z: int in WorldLayout.height():
+		for x: int in WorldLayout.width():
+			var ch: String = WorldLayout.cell(x, z)
+			if not ".,".contains(ch) or WorldLayout.is_stair(x, z):
+				continue
+			var h: int = absi(hash(Vector2i(x * 31, z * 17)))
+			if h % 100 >= 7:
+				continue
+			var prop: Node3D = Props3D.stump() if ch == "," and h % 2 == 0 else Props3D.rock(0.12 + (h % 5) * 0.03)
+			prop.position = WorldLayout.cell_center(x, z) + Vector3(float(h % 5) * 0.12 - 0.24, 0, float(h / 5 % 5) * 0.12 - 0.24)
+			prop.rotation.y = float(h % 628) / 100.0
+			parent.add_child(prop)
 
 
 static func _sprite(parent: Node3D, png: String, at: Vector3) -> void:
@@ -298,6 +357,8 @@ static func _lantern(parent: Node3D, at: Vector3) -> void:
 	light.omni_range = 3.2
 	light.omni_attenuation = 1.4
 	light.shadow_enabled = false
+	light.light_volumetric_fog_energy = 2.0
+	light.add_to_group(&"lanternas")
 	parent.add_child(light)
 	Sfx.attach_loop(parent, &"lanterna_crepitar", at)
 
@@ -318,7 +379,7 @@ static func _build_vegetation(world: Node3D) -> void:
 				continue
 			if (in_map(x, z) and "HhPMOTF".contains(WorldLayout.cell(x, z))) or WorldLayout.is_stair(x, z):
 				continue
-			for i: int in GRASS_PER_TILE[kind]:
+			for i: int in roundi(GRASS_PER_TILE[kind] * Quality.grass_density()):
 				grass.append(_tuft_transform(rng, x, z))
 			if kind == WorldLayout.Ground.GRAMA and rng.randf() < FLOWER_CHANCE:
 				flowers.append(_tuft_transform(rng, x, z))
@@ -335,7 +396,7 @@ static func _tuft_transform(rng: RandomNumberGenerator, x: int, z: int) -> Trans
 static func _tuft_mesh(node_name: String, texture: String, transforms: Array[Transform3D]) -> MultiMeshInstance3D:
 	var tex: Texture2D = PixelTextures.get_texture(texture)
 	var quad := QuadMesh.new()
-	quad.size = Vector2(tex.get_width(), tex.get_height()) * Iso.PIXEL_SIZE * Vector2(1.0, Iso.BILLBOARD_Y_SCALE)
+	quad.size = Vector2(tex.get_width(), tex.get_height()) / PixelTextures.px_per_unit(texture) * Vector2(1.0, Iso.BILLBOARD_Y_SCALE)
 	quad.center_offset = Vector3(0, quad.size.y * 0.5, 0)
 	var mat := ShaderMaterial.new()
 	mat.shader = GrassShader
