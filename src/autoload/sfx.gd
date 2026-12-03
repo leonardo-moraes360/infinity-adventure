@@ -163,7 +163,11 @@ func attach_loop(parent: Node3D, id: StringName, at: Vector3) -> AudioStreamPlay
 	p.position = at
 	p.tree_exiting.connect(p.stop)  # libera o playback no AudioServer junto com o cenário
 	parent.add_child(p)
-	p.play(randf() * p.stream.get_length())
+	var offset: float = randf() * p.stream.get_length()
+	if p.is_inside_tree():
+		p.play(offset)
+	else:  # cenário montado fora da árvore (chunk do mapa): toca ao entrar
+		p.tree_entered.connect(func() -> void: p.play(offset), CONNECT_ONE_SHOT)
 	return p
 
 

@@ -3,6 +3,11 @@ extends RefCounted
 ## Tudo o que o cliente desenha a partir de WorldLayout: chão com bordas irregulares,
 ## anel de cenário em volta do mapa, árvores e arbustos (sprites), casas em geometria,
 ## lanternas e capim com vento. Só visual; o servidor não usa nada daqui.
+##
+## O desenho é por chunk (WorldLayout.CHUNK, ADR 0003): build_chunk() monta um Node3D com
+## tudo o que fica nos tiles daquele chunk (o anel de fora do mapa também é dividido em
+## chunks, de coordenada negativa). ChunkStreamer carrega e descarta chunks em volta da
+## câmera; build() monta todos de uma vez (testes e mapas pequenos).
 
 const ART: String = "res://assets/art/"
 const GroundShader: Shader = preload("res://src/world/ground.gdshader")
@@ -50,11 +55,49 @@ const GRASS_PER_TILE: Dictionary = {WorldLayout.Ground.GRAMA: 2, WorldLayout.Gro
 const FLOWER_CHANCE: float = 0.35
 
 
+## Monta todos os chunks de uma vez.
 static func build(world: Node3D) -> void:
-	_build_ground(world)
-	_build_cliffs_and_stairs(world)
-	_build_props(world)
-	_build_vegetation(world)
+	var r: Rect2i = chunk_range()
+	for cz: int in range(r.position.y, r.end.y):
+		for cx: int in range(r.position.x, r.end.x):
+			world.add_child(build_chunk(Vector2i(cx, cz)))
+
+
+## Tiles desenhados: o mapa mais o anel de cenário em volta.
+static func visual_rect() -> Rect2i:
+	return Rect2i(-BORDER_SIDES, -BORDER_NORTH,
+		WorldLayout.width() + BORDER_SIDES * 2, WorldLayout.height() + BORDER_NORTH + BORDER_SOUTH)
+
+
+## Faixa de chunks (inclusive o anel) que tem algo para desenhar.
+static func chunk_range() -> Rect2i:
+	var v: Rect2i = visual_rect()
+	var c := WorldLayout.CHUNK
+	var first := Vector2i(floori(v.position.x / float(c)), floori(v.position.y / float(c)))
+	var last := Vector2i(floori((v.end.x - 1) / float(c)), floori((v.end.y - 1) / float(c)))
+	return Rect2i(first, last - first + Vector2i.ONE)
+
+
+## Tiles do chunk `c` que entram no desenho (vazio se o chunk está fora).
+static func chunk_tiles(c: Vector2i) -> Rect2i:
+	return Rect2i(c * WorldLayout.CHUNK, Vector2i.ONE * WorldLayout.CHUNK).intersection(visual_rect())
+
+
+## Monta o visual de um chunk num Node3D chamado "Chunk_<x>_<z>" (ainda fora da árvore).
+static func build_chunk(c: Vector2i) -> Node3D:
+	var root := Node3D.new()
+	root.name = chunk_node_name(c)
+	var tiles: Rect2i = chunk_tiles(c)
+	if tiles.has_area():
+		_build_ground(root, tiles)
+		_build_cliffs_and_stairs(root, tiles)
+		_build_props(root, tiles)
+		_build_vegetation(root, tiles, c)
+	return root
+
+
+static func chunk_node_name(c: Vector2i) -> String:
+	return "Chunk_%d_%d" % [c.x, c.y]
 
 
 ## Tipo de chão em (x, z); fora do mapa, continua o da borda mais próxima (sem trilha
@@ -74,14 +117,14 @@ static func in_map(x: int, z: int) -> bool:
 
 # --- Chão ---------------------------------------------------------------------
 
-static func _build_ground(world: Node3D) -> void:
+static func _build_ground(world: Node3D, tiles: Rect2i) -> void:
 	var ground := Node3D.new()
 	ground.name = "Ground"
 	world.add_child(ground)
 	# um MultiMesh por textura (tipo de chão + variação); custom = lados que avançam
 	var cells: Dictionary = {}
-	for z: int in range(-BORDER_NORTH, WorldLayout.height() + BORDER_SOUTH):
-		for x: int in range(-BORDER_SIDES, WorldLayout.width() + BORDER_SIDES):
+	for z: int in range(tiles.position.y, tiles.end.y):
+		for x: int in range(tiles.position.x, tiles.end.x):
 			if WorldLayout.is_stair(x, z):
 				continue
 			var kind: int = ground_at(x, z)
@@ -99,14 +142,7 @@ static func _build_ground(world: Node3D) -> void:
 	for png: String in cells:
 		var quad := PlaneMesh.new()
 		quad.size = Vector2.ONE * (1.0 + GROUND_EXTEND * 2.0)
-		var mat := ShaderMaterial.new()
-		mat.shader = GroundShader
-		mat.set_shader_parameter(&"albedo_tex", load(png))
-		mat.set_shader_parameter(&"extend", GROUND_EXTEND)
-		var normal_png: String = SpriteSheet.normal_map_path(png)
-		if SpriteSheet.exists(normal_png):
-			mat.set_shader_parameter(&"normal_tex", load(normal_png))
-		quad.material = mat
+		quad.material = _ground_material(png)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
@@ -123,6 +159,19 @@ static func _build_ground(world: Node3D) -> void:
 		ground.add_child(mmi)
 
 
+static func _ground_material(png: String) -> ShaderMaterial:
+	if not _ground_materials.has(png):
+		var mat := ShaderMaterial.new()
+		mat.shader = GroundShader
+		mat.set_shader_parameter(&"albedo_tex", load(png))
+		mat.set_shader_parameter(&"extend", GROUND_EXTEND)
+		var normal_png: String = SpriteSheet.normal_map_path(png)
+		if SpriteSheet.exists(normal_png):
+			mat.set_shader_parameter(&"normal_tex", load(normal_png))
+		_ground_materials[png] = mat
+	return _ground_materials[png]
+
+
 ## O tile (x, z) avança a borda sobre o vizinho (nx, nz)? Só no mesmo nível e sobre
 ## tipo de chão de prioridade menor (paredões e escadas têm borda própria).
 static func _covers(x: int, z: int, nx: int, nz: int, prio: int) -> bool:
@@ -135,7 +184,7 @@ static func _covers(x: int, z: int, nx: int, nz: int, prio: int) -> bool:
 
 ## Paredão de terra em toda borda entre tiles de níveis diferentes (com beirada de
 ## grama em cima) e escadas de pedra nos tiles de WorldLayout.stairs().
-static func _build_cliffs_and_stairs(world: Node3D) -> void:
+static func _build_cliffs_and_stairs(world: Node3D, tiles: Rect2i) -> void:
 	var node := Node3D.new()
 	node.name = "Relevo"
 	world.add_child(node)
@@ -144,8 +193,8 @@ static func _build_cliffs_and_stairs(world: Node3D) -> void:
 	var fence_posts: Array[Transform3D] = []
 	var fence_rails: Array[Transform3D] = []
 	var lh: float = WorldLayout.LEVEL_HEIGHT
-	for z: int in range(-BORDER_NORTH, WorldLayout.height() + BORDER_SOUTH):
-		for x: int in range(-BORDER_SIDES, WorldLayout.width() + BORDER_SIDES):
+	for z: int in range(tiles.position.y, tiles.end.y):
+		for x: int in range(tiles.position.x, tiles.end.x):
 			var top: int = WorldLayout.level(x, z)
 			for d: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
 				var nx: int = x + d.x
@@ -179,6 +228,8 @@ static func _build_cliffs_and_stairs(world: Node3D) -> void:
 	node.add_child(_multimesh("CercaTabuas", fence_parts[1], wood, fence_rails, true))
 	var stone: Material = PixelTextures.material("pedra")
 	for cell: Vector2i in WorldLayout.stairs():
+		if not tiles.has_point(cell):
+			continue
 		var dir: Vector2 = WorldLayout.STAIR_DIRS[WorldLayout.stairs()[cell]]
 		var base: float = WorldLayout.level(cell.x, cell.y) * lh
 		var steps: int = 5
@@ -217,13 +268,20 @@ static func _multimesh(node_name: String, mesh: Mesh, mat: Material, transforms:
 	return mmi
 
 
+static var _variants: Dictionary = {}  ## png base -> Array[String] de variações
+static var _ground_materials: Dictionary = {}  ## png -> ShaderMaterial (compartilhado entre chunks)
+
+
 ## Escolhe, de forma fixa por tile, entre <base>.png, <base>_2.png, <base>_3.png...
 static func variant(base_png: String, x: int, z: int) -> String:
-	var options: Array[String] = [base_png]
-	var n: int = 2
-	while SpriteSheet.exists("%s_%d.png" % [base_png.get_basename(), n]):
-		options.append("%s_%d.png" % [base_png.get_basename(), n])
-		n += 1
+	if not _variants.has(base_png):
+		var found: Array[String] = [base_png]
+		var n: int = 2
+		while SpriteSheet.exists("%s_%d.png" % [base_png.get_basename(), n]):
+			found.append("%s_%d.png" % [base_png.get_basename(), n])
+			n += 1
+		_variants[base_png] = found
+	var options: Array[String] = _variants[base_png]
 	if options.size() == 1:
 		return base_png
 	var h: int = absi(hash(Vector2i(x, z)))
@@ -232,12 +290,13 @@ static func variant(base_png: String, x: int, z: int) -> String:
 
 # --- Props ----------------------------------------------------------------------
 
-static func _build_props(world: Node3D) -> void:
+static func _build_props(world: Node3D, tiles: Rect2i) -> void:
 	var props := Node3D.new()
 	props.name = "Props"
 	world.add_child(props)
-	for z: int in WorldLayout.height():
-		for x: int in WorldLayout.width():
+	var in_map_tiles: Rect2i = tiles.intersection(Rect2i(Vector2i.ZERO, Vector2i(WorldLayout.width(), WorldLayout.height())))
+	for z: int in range(in_map_tiles.position.y, in_map_tiles.end.y):
+		for x: int in range(in_map_tiles.position.x, in_map_tiles.end.x):
 			var ch: String = WorldLayout.cell(x, z)
 			var at: Vector3 = WorldLayout.cell_center(x, z)
 			if ch == "H":
@@ -257,18 +316,18 @@ static func _build_props(world: Node3D) -> void:
 					Sfx.attach_loop(props, &"poco_agua", at)
 				elif ch == "M":
 					props.add_child(name_label("Mestre de Classes", at, SpriteSheet.frame_size(png).y))
-	_build_border_trees(props)
-	_scatter_small_props(props)
+	_build_border_trees(props, tiles)
+	_scatter_small_props(props, in_map_tiles)
 
 
 ## Mata fechando o anel de fora do mapa: mais densa quanto mais longe do mapa.
-static func _build_border_trees(parent: Node3D) -> void:
+static func _build_border_trees(parent: Node3D, tiles: Rect2i) -> void:
 	var oak: String = SpriteSheet.first_existing([ART + "props/arvore_carvalho.png"])
 	var pine: String = SpriteSheet.first_existing([ART + "props/arvore_pinheiro.png"])
 	if oak.is_empty() or pine.is_empty():
 		return
-	for z: int in range(-BORDER_NORTH, WorldLayout.height() + BORDER_SOUTH):
-		for x: int in range(-BORDER_SIDES, WorldLayout.width() + BORDER_SIDES):
+	for z: int in range(tiles.position.y, tiles.end.y):
+		for x: int in range(tiles.position.x, tiles.end.x):
 			if in_map(x, z) or ground_at(x, z) == WorldLayout.Ground.AGUA:
 				continue
 			var cx: int = clampi(x, 0, WorldLayout.width() - 1)
@@ -314,9 +373,9 @@ static func _decorate_house(parent: Node3D, house: Node3D, h: int) -> void:
 
 
 ## Pedras e tocos espalhados (poucos) em grama e chão da floresta livres.
-static func _scatter_small_props(parent: Node3D) -> void:
-	for z: int in WorldLayout.height():
-		for x: int in WorldLayout.width():
+static func _scatter_small_props(parent: Node3D, tiles: Rect2i) -> void:
+	for z: int in range(tiles.position.y, tiles.end.y):
+		for x: int in range(tiles.position.x, tiles.end.x):
 			var ch: String = WorldLayout.cell(x, z)
 			if not ".,".contains(ch) or WorldLayout.is_stair(x, z):
 				continue
@@ -367,13 +426,13 @@ static func _lantern(parent: Node3D, at: Vector3) -> void:
 
 ## Tufos de capim e flores com vento, em MultiMesh, nos tiles de grama e floresta
 ## livres (sem árvore, casa, água, trilha ou calçamento).
-static func _build_vegetation(world: Node3D) -> void:
+static func _build_vegetation(world: Node3D, tiles: Rect2i, c: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 2026
+	rng.seed = hash(Vector3i(c.x, c.y, 2026))  # fixo por chunk: o capim volta igual ao recarregar
 	var grass: Array[Transform3D] = []
 	var flowers: Array[Transform3D] = []
-	for z: int in range(-BORDER_NORTH, WorldLayout.height() + BORDER_SOUTH):
-		for x: int in range(-BORDER_SIDES, WorldLayout.width() + BORDER_SIDES):
+	for z: int in range(tiles.position.y, tiles.end.y):
+		for x: int in range(tiles.position.x, tiles.end.x):
 			var kind: int = ground_at(x, z)
 			if not GRASS_PER_TILE.has(kind):
 				continue

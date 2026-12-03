@@ -9,6 +9,7 @@ extends RefCounted
 const SHADOW_PNG: String = "res://assets/art/fx/sombra.png"
 
 static var _cache: Dictionary = {}
+static var _exists_cache: Dictionary = {}
 static var _meta_cache: Dictionary = {}
 
 
@@ -90,7 +91,10 @@ static func normal_map_path(png_path: String) -> String:
 
 
 static func exists(path: String) -> bool:
-	return ResourceLoader.exists(path)
+	# cache: o mapa por chunk pergunta pelas mesmas variações de arte milhares de vezes
+	if not _exists_cache.has(path):
+		_exists_cache[path] = ResourceLoader.exists(path)
+	return _exists_cache[path]
 
 
 ## Primeiro caminho que existe, ou "".

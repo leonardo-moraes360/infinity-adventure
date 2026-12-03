@@ -223,6 +223,8 @@ func _bind(player: Player) -> void:
 		_bound_player.inventory_changed.disconnect(_on_inventory_changed)
 	_bound_player = player
 	hud.set_minimap_focus(player)
+	if world and world.streamer:
+		world.streamer.focus = player
 	if player == null:
 		return
 	player.notified.connect(hud.show_message)
