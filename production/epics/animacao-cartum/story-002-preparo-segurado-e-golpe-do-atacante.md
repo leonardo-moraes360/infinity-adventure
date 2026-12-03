@@ -1,7 +1,7 @@
 # Story 002: Preparo segurado até `windup_until` e golpe do atacante (antecipação, stretch, arco)
 
 > **Epic**: Animação cartum (motor e gerador)
-> **Status**: Blocked — BLOQUEADA: ADR-0004 está Proposto — aceitar com `/architecture-decision accept ADR-0004` depois da story-000
+> **Status**: Ready — ADR-0004 aceito pelo Leonardo em 2026-12-03; segue a ordem do slice (a story-000 vem antes e pode reabrir o ADR se o spike falhar)
 > **Layer**: Presentation
 > **Type**: Visual/Feel
 > **Estimate**: M

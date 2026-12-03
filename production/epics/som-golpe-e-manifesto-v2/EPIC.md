@@ -40,13 +40,13 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 
 ## Stories
 
-Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Slice 1 — ordem de execução"). Blocked = ADR-0004 Proposto.
+Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Slice 1 — ordem de execução"). ADR-0004 aceito em 2026-12-03: todas Ready.
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | Manifesto v2 — variação e anti-repetição | Logic | Ready | N/A — nenhum ADR cobre áudio |
 | 002 | Prioridade, barramentos e limite de vozes | Logic | Ready | N/A — nenhum ADR cobre áudio |
-| 003 | Acerto só na confirmação, por material; aviso e antecipação | Integration | Blocked | ADR-0004 |
+| 003 | Acerto só na confirmação, por material; aviso e antecipação | Integration | Ready | ADR-0004 |
 
 ## Definition of Done
 

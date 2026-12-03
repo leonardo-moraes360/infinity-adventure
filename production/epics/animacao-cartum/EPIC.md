@@ -39,13 +39,13 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 
 ## Stories
 
-Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Slice 1 — ordem de execução"). Blocked = ADR-0004 Proposto.
+Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Slice 1 — ordem de execução"). ADR-0004 aceito em 2026-12-03: todas Ready.
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | SpriteMotion base — respiração, passo, virada, morte | Visual/Feel | Ready | N/A — não depende do acerto (ADR-0001 referência) |
-| 002 | Preparo segurado até windup_until e golpe do atacante | Visual/Feel | Blocked | ADR-0004 |
-| 003 | Reação ao acerto — hit-stop, vibração, flash, recuo, câmera | Visual/Feel | Blocked | ADR-0004 |
+| 002 | Preparo segurado até windup_until e golpe do atacante | Visual/Feel | Ready | ADR-0004 |
+| 003 | Reação ao acerto — hit-stop, vibração, flash, recuo, câmera | Visual/Feel | Ready | ADR-0004 |
 
 ## Definition of Done
 

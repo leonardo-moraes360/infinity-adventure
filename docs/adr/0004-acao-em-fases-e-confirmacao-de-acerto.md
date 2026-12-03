@@ -1,7 +1,8 @@
 # ADR 0004 — Ação em fases e confirmação de acerto
 
-- **Status:** proposto (escrito a pedido do Leonardo em 2026-12-03, como ADR-P1 de
-  `production/epics/index.md`; aceitar é decisão dele)
+- **Status:** aceito (Leonardo, 2026-12-03, "Aceitar como está": golpe inimigo espera até
+  min(150 ms, latência de ida), Rolamento e teleporte por ticks, este ADR antes do ADR-P5). Se o
+  spike da etapa 0 (story-000) falhar em algum ponto, o ADR volta a proposto naquele ponto.
 - **Data:** 2026-12-03
 - **Última verificação:** 2026-12-03 (contra o código em `src/` e os GDDs vigentes)
 - **Decisores:** Leonardo (dono); technical-director (redação)
