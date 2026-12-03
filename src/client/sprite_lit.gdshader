@@ -4,8 +4,8 @@ shader_type spatial;
 // 1) Billboard em Y de frente para quem está "olhando": no passe normal é a câmera;
 //    no passe de sombra é a luz. Assim a sombra projetada tem a silhueta inteira do
 //    sprite (antes era um risco fino quando o sol vinha de lado). No passe de sombra o
-//    plano também recua ao longo do raio da luz, para não sombrear o próprio sprite;
-//    recuar ao longo do raio não muda a sombra no chão.
+//    plano também recua ao longo do raio da luz (nada nos pés, mais no alto), para não
+//    sombrear o próprio sprite sem descolar a sombra dos pés.
 // 2) Luz com "wrap" e terminador suave: a passagem da luz para a sombra no corpo é uma
 //    rampa larga e um pouco quente, em vez de metade clara e metade chapada.
 render_mode cull_disabled, depth_draw_opaque;
@@ -23,7 +23,7 @@ uniform float terminator_strength = 0.35;
 // quanto da sombra projetada de outros objetos chega no sprite (1 = toda)
 uniform float received_shadow = 0.85;
 // recuo do plano no passe de sombra, em unidades
-uniform float shadow_push = 0.35;
+uniform float shadow_push = 0.45;
 
 void vertex() {
 	vec3 facing = INV_VIEW_MATRIX[2].xyz;  // de onde o observador olha
@@ -37,12 +37,17 @@ void vertex() {
 		vec4(0.0, 0.0, 0.0, 1.0));
 	bool shadow_pass = distance(INV_VIEW_MATRIX[2].xyz, MAIN_CAM_INV_VIEW_MATRIX[2].xyz) > 0.001
 		|| distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.001;
-	if (shadow_pass) {
-		// recua ao longo do raio da luz (para longe dela)
-		bb[3].xyz -= facing * shadow_push;
-	}
 	MODELVIEW_MATRIX = VIEW_MATRIX * bb;
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+	// No passe de sombra, recua ao longo do raio da luz (para longe dela), mais no alto
+	// do sprite e nada nos pés: a sombra fica colada nos pés e o corpo não sombreia a si
+	// mesmo. (POSITION escrito sempre: o Godot passa a usá-lo em todos os passes.)
+	vec4 world = bb * vec4(VERTEX, 1.0);
+	if (shadow_pass) {
+		float height = world.y - bb[3].y;
+		world.xyz -= facing * shadow_push * clamp(height / 0.8, 0.0, 1.0);
+	}
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * world;
 }
 
 void fragment() {
