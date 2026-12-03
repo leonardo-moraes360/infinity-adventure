@@ -37,7 +37,7 @@ Formato escolhido: MORPG no universo. Jogadores criam personagens próprios no I
 **Intent:**
 
 ## Look and references
-- Look: 2.5D com pseudo pixel art detalhada: arte com leitura de pixel art, mas em alta resolução e rica em detalhe, sem a grade e a paleta restritas da pixel art estrita. Cenário 3D com personagens em sprite. *(você disse)* Luz e pós-processamento quentes; marcas da guerra na paisagem perto do front. *(guessed)*
+- Look: 2.5D com pseudo pixel art detalhada: arte com leitura de pixel art, mas em alta resolução e rica em detalhe, sem a grade e a paleta restritas da pixel art estrita. Cenário 3D com personagens em sprite. *(você disse)* Diretriz de mundo medieval + dieselpunk: trincheira da 1ª Guerra com armadura de placas, máquinas de circuito movidas pela Corrente (`docs/arte/GUIA_DE_ESTILO.md`). *(você disse, 2026-12-03)* Luz e pós-processamento quentes; marcas da guerra na paisagem perto do front. *(guessed)*
 - References: técnica 2.5D com sprites sobre cenário 3D (sem copiar obras); cuidados de originalidade da §7 do roteiro (Fullmetal Alchemist, Witch Hat Atelier, Fate, Stormlight).
 - View: 2.5D · Camera: perspectiva frontal-isométrica, mais próxima.
 

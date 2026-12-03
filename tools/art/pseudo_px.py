@@ -1,7 +1,8 @@
 """Pseudo pixel art detalhada (brief de 2026-12-03): leitura de pixel art em alta resolução.
 
-Personagem-base de teste: o Vagante (homem, cabelo curto, porrete) no corpo esguio já
-aprovado, renderizado no dobro da densidade da arte de 96 px. O mundo não muda de tamanho:
+Personagem-base de teste: o Vagante (homem, cabelo curto) no corpo esguio já aprovado,
+vestido na diretriz medieval + dieselpunk (capote de trincheira, arreio, acumulador de
+Corrente, óculos de proteção, clava rebitada),, renderizado no dobro da densidade da arte de 96 px. O mundo não muda de tamanho:
 o JSON declara pixelsPerUnit = 128 e o cliente (`sprite_sheet.gd`) lê esse valor.
 
 Diferenças para a arte de 96 px (ver docs/arte/GUIA_DE_ESTILO.md):
@@ -47,6 +48,8 @@ CONTORNO = "#1a1420"
 TEXTURAS = {
 	"tunica": "trama", "capa": "trama", "camisa": "trama", "calca": "trama",
 	"cabelo": "fios", "madeira": "veio", "couro": "grao", "avental": "grao",
+	"oliva": "trama", "caqui": "trama", "lona": "faixa", "couro_escuro": "grao", "ferro": "grao",
+	"tinta_vermelha": "lasca",
 }
 
 
@@ -111,7 +114,20 @@ def _grao(Pm):
 	return np.where(f > 0.88, 1, np.where(f < 0.10, -1, 0))
 
 
-FUNCS = {"trama": _trama, "fios": _fios, "veio": _veio, "grao": _grao}
+def _faixa(Pm):
+	# perneira enrolada: faixas diagonais de ~1,2 unidade
+	s = np.sin((Pm[:, 1] + Pm[:, 0] * 0.6) * 2.6)
+	return np.where(s > 0.55, -1, np.where(s < -0.75, 2, 0))
+
+
+def _lasca(Pm):
+	# tinta lascada: manchas onde aparece o metal (tom bem mais escuro) e arranhões claros
+	h = np.sin(Pm[:, 0] * 3.1 + np.sin(Pm[:, 2] * 2.3) * 2.0) * np.sin(Pm[:, 1] * 2.7)
+	return np.where(h > 0.7, 3, np.where(h < -0.8, -1, 0))
+
+
+FUNCS = {"trama": _trama, "fios": _fios, "veio": _veio, "grao": _grao, "faixa": _faixa, "lasca": _lasca}
+LAMA_ATE = 16.0  # altura (unidades de modelo) até onde barro e poeira escurecem a roupa
 BAYER = np.array([[0, 2], [3, 1]]) / 4.0
 
 
@@ -119,11 +135,85 @@ BAYER = np.array([[0, 2], [3, 1]]) / 4.0
 # Montagem e composição
 # ---------------------------------------------------------------------------
 
+def roupa_vagante_diesel(b, sexo, pose):
+	"""Vagante sem Graça, medieval + dieselpunk: capote de trincheira, colete de lona,
+	arreio de couro com fivelas de latão, cartucheiras, acumulador de Corrente e perneiras."""
+	from rig3d import box, ellipsoid, halfspace, intersect, round_cone, sphere, subtract, union
+	c = P.Manequim(b, sexo, pose, {"tronco": "lona", "braco": "oliva", "perna": "caqui", "canela": "lona",
+		"bota": "couro_escuro", "cinto": "couro_escuro", "pelve": "caqui", "mao": "couro"})
+	k = c.k
+	# capote: casca aberta na frente, do ombro até abaixo do joelho
+	topo, baixo = 69.5, 20.0
+	cy, ry = (topo + baixo) / 2 * k, (topo - baixo) / 2 * k + 1.0
+	casca = intersect(ellipsoid((0, cy, -0.8), (10.4, ry, 6.8)), halfspace((0, 0, -1), -2.4), halfspace((0, -1, 0), -topo * k))
+	casca = subtract(casca, ellipsoid((0, cy, -0.8), (9.6, ry - 0.8, 6.0)))
+	b.add("capote", c.T(casca), "oliva", "capote", textura=lambda Pm: P._dobras(Pm) * 1.2)
+	b.add("gola", c.T(ellipsoid((0, 69.8 * k, -0.6), (7.4, 2.8, 5.6))), "oliva", "gola")
+	for s in (1, -1):  # lapelas dobradas
+		b.add("lapela", c.T(round_cone((s * 5.6, 68.0 * k, 3.4), (s * 4.0, 58.0 * k, 4.6), 1.3, 0.6)), "oliva", "lapela", vies=0.08)
+	# peitoral de ferro sobre o colete (placa medieval na roupa de trincheira)
+	b.add("peitoral", c.T(intersect(ellipsoid((0, 60.0 * k, 0.9), (7.4, 10.0, 5.4)), halfspace((0, 1, 0), 52.0 * k), halfspace((0, 0, 1), 1.0))), "ferro", "peitoral")
+	for x in (-5.0, 5.0):
+		b.add("rebite", c.T(sphere((x, 64.6 * k, 4.4), 0.4)), "latao", "rebite_p", vies=0.1)
+	# ombreira de ferro pintada (tinta lascada) no ombro esquerdo, em lâminas
+	sx = c.ombro_x
+	lams = union(*(intersect(ellipsoid((sx * (1.02 + 0.03 * i), (69.2 - i * 2.0) * k, 0), (3.9 - i * 0.2, 2.6, 4.0 - i * 0.2)), halfspace((0, 1, 0), (67.0 - i * 2.0) * k)) for i in range(3)))
+	b.add("ombreira", c.T(lams), "tinta_vermelha", "ombreira")
+	for i in range(3):
+		b.add("rebite", c.T(sphere((sx * 1.02 + (i - 1) * 1.6, 70.6 * k, 2.7), 0.45)), "latao", "rebite", vies=0.1)
+	# joelheira de ferro na perna esquerda (segue a coxa)
+	ce = pose[0]
+	q = (3.8, 41.5 * k, 0.0)
+	b.add("joelheira", R.transformed(sphere((3.65, 22.0 * k, 2.2), 2.4), pivot=q, rot_x=ce, offset=(0, pose[4] * 0.6, 0)), "ferro", "joelheira", vies=0.05)
+	# respirador pendurado no quadril direito: máscara de lona e filtro de ferro
+	b.add("mascara", c.T(ellipsoid((6.2, 42.5 * k, 3.6), (1.9, 2.4, 1.3))), "lona", "mascara")
+	b.add("filtro", c.T(round_cone((6.4, 40.4 * k, 4.2), (6.6, 38.2 * k, 4.6), 1.1, 1.1)), "ferro", "filtro")
+	# arreio cruzado e cinto com cartucheiras
+	alca = union(round_cone((6.4, 68.0 * k, 3.6), (-2.0, 52.0 * k, 5.0), 0.8, 0.8), round_cone((-2.0, 52.0 * k, 5.0), (-6.6, 46.0 * k, 3.6), 0.8, 0.8))
+	b.add("arreio", c.T(alca), "couro_escuro", "arreio")
+	b.add("fivela_peito", c.T(box((1.8, 60.4 * k, 5.4), (0.9, 0.9, 0.4), 0.15)), "latao", "fivela2", vies=0.1)
+	for i, x in enumerate((-3.6, -1.4, 3.0)):
+		b.add("cartucheira", c.T(box((x, 46.0 * k, 4.6), (0.95, 1.4, 0.9), 0.3)), "couro_escuro" if i != 1 else "lona", "cartucheira")
+		b.add("tampa", c.T(sphere((x, 47.2 * k, 5.4), 0.35)), "latao", "botao", vies=0.1)
+	# acumulador de Corrente: cilindro de ferro com janela de cristal, preso no quadril
+	b.add("acumulador", c.T(round_cone((-7.8, 46.0 * k, 1.6), (-7.8, 39.6 * k, 1.8), 1.7, 1.7)), "ferro", "acumulador")
+	b.add("aro", c.T(union(round_cone((-7.8, 46.4 * k, 1.6), (-7.8, 45.6 * k, 1.6), 1.95, 1.95), round_cone((-7.8, 40.0 * k, 1.8), (-7.8, 39.2 * k, 1.8), 1.95, 1.95))), "latao", "aro_acum")
+	b.add("janela", c.T(box((-7.8, 42.8 * k, 3.3), (0.7, 2.0, 0.4), 0.2)), "cristal", "janela", vies=0.25)
+	return c
+
+
+def oculos(c):
+	"""Óculos de proteção na testa, com tira de couro em volta da cabeça (camada cabeça)."""
+	from rig3d import ellipsoid, halfspace, intersect, sphere, subtract
+	b, k = c.b, c.k
+	b.camada_atual = "cabeca"
+	y0 = 84.4 * k
+	tira = intersect(ellipsoid((0, y0, -0.6), (5.25, 1.2, 5.75)), halfspace((0, 1, 0), y0 - 0.55), halfspace((0, -1, 0), -(y0 + 0.55)))
+	b.add("tira", c.T(subtract(tira, ellipsoid((0, y0, -0.6), (4.7, 2.0, 5.2)))), "couro_escuro", "tira")
+	for s in (1, -1):
+		b.add("aro_oculos", c.T(sphere((s * 1.9, y0, 4.5), 1.35)), "latao", "aro_oc")
+		b.add("lente", c.T(sphere((s * 1.9, y0 + 0.1, 5.25), 0.95)), "vidro", "lente", vies=0.15)
+
+
+def arma_chave(c):
+	"""Clava de trincheira: cabo de madeira, cabeça de ferro com rebites e cinta de latão."""
+	from rig3d import round_cone, sphere
+	c.b.camada_atual = "arma"
+	mx, my, mz = c.mao(-1)
+	c.b.add("cabo", c.na_mao(-1, round_cone((mx, my + 1.4, mz + 0.4), (mx, my - 1.0, mz + 7.2), 0.65, 0.75)), "madeira", "arma")
+	c.b.add("cinta", c.na_mao(-1, round_cone((mx, my - 1.0, mz + 7.0), (mx, my - 1.2, mz + 7.8), 1.05, 1.05)), "latao", "cinta")
+	c.b.add("cabeca_clava", c.na_mao(-1, round_cone((mx, my - 1.2, mz + 8.0), (mx, my - 1.8, mz + 11.6), 1.5, 1.8)), "ferro", "cabeca_clava")
+	for dz in (8.9, 10.7):
+		for dx in (-1.6, 1.6):
+			c.b.add("cravo", c.na_mao(-1, sphere((mx + dx, my - 1.4, mz + dz), 0.45)), "ferro", "cravo", vies=0.15)
+
+
 def montar(pose, sexo="m"):
 	b = R.Boneco(fusao=1.2)
-	c = P.roupa_vagante(b, sexo, pose)
+	c = roupa_vagante_diesel(b, sexo, pose)
 	P.cabeca_cabelo_curto(c)
-	P.arma_porrete(c)
+	oculos(c)
+	arma_chave(c)
 	b.camada_atual = "corpo"
 	return b
 
@@ -146,6 +236,12 @@ def compor(r: R.Render, b: R.Boneco, rp: dict) -> np.ndarray:
 		if tipo:
 			tom[sel] += FUNCS[tipo](r.pos[sel])
 			tom[sel] += (BAYER[ys[sel] % 2, xs[sel] % 2] - 0.375) * 0.9
+	# barro de trincheira: escurece de baixo para cima, em manchas, até LAMA_ATE
+	alvo = r.mat >= 0
+	yv = r.pos[..., 1]
+	mancha = np.sin(r.pos[..., 0] * 1.7 + yv * 0.9) * np.sin(r.pos[..., 2] * 1.3 - yv * 0.6)
+	lama = np.clip((LAMA_ATE - yv) / LAMA_ATE, 0, 1) * (1.4 + mancha)
+	tom = np.where(alvo, tom + np.clip(lama, 0, 2.2), tom)
 	# borda interna: atrás de uma peça mais próxima escurece 3 degraus (linha de 1 px)
 	for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
 		viz = np.roll(np.roll(r.prof, dy, 0), dx, 1)

@@ -81,6 +81,16 @@ RAMPAS: dict[str, list[str]] = {
 	"nariz": ["#2a2228"],
 	"dente": ["#f4f0e4", "#c8c0ae"],
 	"lingua": ["#d85a5a", "#a83a40"],
+	# medieval + dieselpunk (2026-12-03): trincheira dessaturada (s 0,05-0,30 nas referências do Leonardo),
+	# placas de ferro sobre lona, couro e latão gastos; só a Corrente (cristal) é saturada
+	"oliva": ["#868468", "#66654d", "#4a4a39", "#32322a"],  # novo: capote de trincheira
+	"caqui": ["#ab9b7e", "#877960", "#625746", "#433c31"],  # novo: calça de campanha
+	"lona": ["#a8a08c", "#857e6c", "#615b4f", "#423e37"],  # novo: colete, perneiras
+	"ferro": ["#9a9c98", "#6d706c", "#4a4c49", "#2e302e"],  # novo: ferro fosco rebitado
+	"latao": ["#d8bc7c", "#a98a4c", "#76602f", "#4c3d20"],  # novo: fivelas, aros, rebites
+	"couro_escuro": ["#7a5a40", "#5a402e", "#3e2c21", "#281d17"],  # novo: arreios, botas
+	"tinta_vermelha": ["#a85a44", "#874232", "#622f26", "#42201c"],  # novo: placa pintada, lascada
+	"cristal": ["#e6fff8", "#7ef0e0", "#2fb8b4", "#1a6e78"],  # novo: acumulador de Corrente
 }
 
 

@@ -25,6 +25,26 @@ Paprika em `pseudo_px.paprika.json`).
 | Detalhe à mão | rosto (pálpebra, esclera, íris, brilho, nariz, boca), mechas, brilho de metal, costuras: camada `detalhes` no Paprika | nenhum |
 | Alfa | binário (0 ou 255) | binário |
 
+### Diretriz de mundo: medieval + dieselpunk (Leonardo, 2026-12-03)
+
+Base medieval feudal (Império, nobreza, Academia, vilas de pedra e madeira) atravessada pela
+tecnologia da Grande Guerra: trincheira da 1ª Guerra Mundial misturada a armadura de placas.
+No universo Magicless a "máquina" não queima diesel: é circuito alimentado pela Corrente,
+guardada em acumuladores de cristal. No texto do jogo continuam proibidos termos modernos
+(diretriz de escrita do roteiro); a regra aqui é só visual.
+
+Ficha das referências (`docs/arte/referencias/dieselpunk/`, só o generalizável; não copiar
+personagens nem insígnias delas):
+
+| | Regra |
+| --- | --- |
+| Paleta | muito dessaturada (saturação 0,05–0,30 medida nas referências): oliva, cáqui, lona, ferro fosco, couro gasto, latão sem brilho. Rampas `oliva`, `caqui`, `lona`, `ferro`, `latao`, `couro_escuro`, `tinta_vermelha` em `tools/art/paleta.py`. |
+| Acento | um só ponto saturado por personagem: a Corrente (`cristal`, ciano) ou uma placa pintada (`tinta_vermelha`, lascada). |
+| Formas | silhueta de soldado de trincheira: capote longo aberto, ombreira em lâminas num ombro, peitoral/couraça, perneiras enroladas, botas pesadas; capacete de aba (Brodie/Stahlhelm) e máscara de gás como peças de cabeça. |
+| Materiais | placas de ferro rebitadas sobre lona e lã; cota de malha à mostra em braços e colo; couro com fivelas de latão; cartucheiras, cantil, respirador e filtro pendurados no cinto. |
+| Desgaste | barro subindo das botas até o joelho, tinta lascada, metal fosco (brilho só em rebite e aro). Gerador: `LAMA_ATE` e textura `lasca`. |
+| Classe social | sem Graça (Vagante, Guerreiro, Arqueiro) = equipamento de trincheira e circuitos; com Graça (Mago, Curador, Invocador) e nobreza = medieval ornamentado, com corte de sobrecasaca de oficial do séc. XIX (ref. 4), runas gravadas e menos sujeira. |
+
 Regras que continuam: luz única do alto-esquerda; 8 direções desenhadas (sem espelho);
 normal map OpenGL no mesmo layout; íris no tom `EYE_SOURCE` (`#2a1e3a`) para a customização
 trocar a cor; pele e cabelo nas rampas remapeáveis; branco puro só em brilho pontual.
