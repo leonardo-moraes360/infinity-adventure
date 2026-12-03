@@ -21,3 +21,4 @@ script = ExtResource("1")
 
 [node name="Sync" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SceneReplicationConfig_villager")
+public_visibility = false
