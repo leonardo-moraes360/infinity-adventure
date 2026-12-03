@@ -18,6 +18,7 @@ var world: World
 var _last_dir: Vector2 = Vector2.ZERO
 var _resend_left: float = 0.0
 var _bound_player: Player
+var atmosphere: Atmosphere
 var _smoke_left: float = SMOKE_TIMEOUT
 var _shot_left: float = 3.0
 
@@ -26,7 +27,7 @@ func _ready() -> void:
 	print("[client] Infinity Adventure iniciado")
 	Controls.ensure_actions()
 	Iso.setup_camera(camera)
-	Atmosphere.setup(self, camera, $WorldEnvironment, $Sun)
+	atmosphere = Atmosphere.setup(self, camera, $WorldEnvironment, $Sun)
 	Nameplates.setup(self, camera)
 	hud = Hud.new()
 	add_child(hud)
@@ -68,6 +69,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if atmosphere and hud.day_clock:
+		hud.day_clock.set_phase(atmosphere.day_phase())
 	var player: Player = world.get_player(multiplayer.get_unique_id()) if world else null
 	if player != _bound_player:
 		_bind(player)

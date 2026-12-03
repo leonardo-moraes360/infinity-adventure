@@ -25,6 +25,7 @@ var hint: Label
 var dialog: PanelContainer
 
 var _messages: VBoxContainer
+var day_clock: DayClock
 
 
 func _ready() -> void:
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_build_messages()
 	_build_hint()
 	_build_dialog()
+	_build_day_clock()
 
 
 # --- Atualização --------------------------------------------------------------
@@ -360,6 +362,14 @@ func _build_hint() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.visible = false
 	add_child(hint)
+
+
+## Marcador da hora do ciclo de dia e noite, no canto de cima à direita.
+func _build_day_clock() -> void:
+	day_clock = DayClock.new()
+	day_clock.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	day_clock.position = Vector2(-DayClock.W * DayClock.SCALE - 16, 12)
+	add_child(day_clock)
 
 
 func _build_dialog() -> void:
