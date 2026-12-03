@@ -1,0 +1,79 @@
+{
+	"frameSize": {
+		"w": 9,
+		"h": 9
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 9,
+			"h": 9,
+			"duration": 1000
+		},
+		{
+			"frame": 1,
+			"x": 9,
+			"y": 0,
+			"w": 9,
+			"h": 9,
+			"duration": 1000
+		},
+		{
+			"frame": 2,
+			"x": 18,
+			"y": 0,
+			"w": 9,
+			"h": 9,
+			"duration": 1000
+		},
+		{
+			"frame": 3,
+			"x": 27,
+			"y": 0,
+			"w": 9,
+			"h": 9,
+			"duration": 1000
+		},
+		{
+			"frame": 4,
+			"x": 36,
+			"y": 0,
+			"w": 9,
+			"h": 9,
+			"duration": 1000
+		},
+		{
+			"frame": 5,
+			"x": 45,
+			"y": 0,
+			"w": 9,
+			"h": 9,
+			"duration": 1000
+		},
+		{
+			"frame": 6,
+			"x": 54,
+			"y": 0,
+			"w": 9,
+			"h": 9,
+			"duration": 1000
+		},
+		{
+			"frame": 7,
+			"x": 63,
+			"y": 0,
+			"w": 9,
+			"h": 9,
+			"duration": 1000
+		}
+	],
+	"image": "minimapa_seta.png",
+	"scale": 1,
+	"size": {
+		"w": 72,
+		"h": 9
+	},
+	"tags": []
+}
