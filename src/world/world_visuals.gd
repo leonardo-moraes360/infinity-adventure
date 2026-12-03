@@ -291,16 +291,17 @@ static func _decorate_house(parent: Node3D, house: Node3D, h: int) -> void:
 	var hw: float = House3D.WIDTH * 0.5
 	var hd: float = House3D.DEPTH * 0.5
 	var spots: Array = [
-		[Props3D.barrel(), Vector3(hw + 0.28, 0, hd - 0.25)],
-		[Props3D.crate(), Vector3(hw + 0.3, 0, hd - 0.75)],
-		[Props3D.woodpile(), Vector3(-hw - 0.22, 0, -0.1)],
-		[Props3D.barrel(), Vector3(-hw - 0.28, 0, hd - 0.3)],
-		[Props3D.crate(0.32), Vector3(hw + 0.25, 0, -hd + 0.3)],
+		[Props3D.barrel, Vector3(hw + 0.28, 0, hd - 0.25)],
+		[Props3D.crate, Vector3(hw + 0.3, 0, hd - 0.75)],
+		[Props3D.woodpile, Vector3(-hw - 0.22, 0, -0.1)],
+		[Props3D.barrel, Vector3(-hw - 0.28, 0, hd - 0.3)],
+		[Props3D.crate.bind(0.32), Vector3(hw + 0.25, 0, -hd + 0.3)],
 	]
 	for i: int in spots.size():
 		if (h >> i) & 1 == 0 and i > 0:
 			continue
-		var node: Node3D = spots[i][0]
+		var make: Callable = spots[i][0]
+		var node: Node3D = make.call()
 		var local: Vector3 = spots[i][1]
 		node.position = house.position + house.basis * local
 		node.rotation.y = house.rotation.y + (0.0 if i != 2 else PI / 2.0)
