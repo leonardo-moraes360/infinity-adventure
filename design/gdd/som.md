@@ -47,7 +47,7 @@ Regra de dosagem *(Pergunta aberta P1)*: padrão do rascunho = **gradiente geogr
 
 ### 3.2 Música
 - Novo autoload `Musica` (cliente, só com visual, como `Sfx`), barramento `Musica`. Lê `musica_manifest.json`.
-- Estado de música = `(zona, período, modo)`. Zona vem de `MapPalette.ZONE_NAMES`; período de `Atmosphere.day_phase()`: **amanhecer** [0,94–0,06), **dia** [0,06–0,44), **entardecer** [0,44–0,56), **noite** [0,56–0,94). Amanhecer/entardecer usam a faixa de dia com filtro e volume -2 dB; noite usa a variante `_noite` se existir.
+- Estado de música = `(zona, período, modo)`. Zona vem de `MapPalette.ZONE_NAMES`; período de `Atmosphere.day_phase()` pela **tabela única fase → período de `cenario-e-mapa.md` §3.6** (madrugada, manhã, tarde, crepúsculo, noite; a noite de regra é 0,55–0,95; revisão C26); este GDD não define fases próprias. Os períodos de transição usam a faixa de dia com filtro e volume -2 dB; noite usa a variante `_noite` se existir.
 - **Pausas** *(Pergunta aberta P3)*: padrão = a faixa de exploração toca 1 volta e entra em silêncio por `SILENCIO_MIN–MAX`; troca de zona ou de período reinicia a música (com crossfade). Em combate e chefe não há pausa.
 - **Combate**: entra quando o jogador local tem ≥1 inimigo com aggro nele por ≥1,5 s, ou recebe dano de inimigo; sai 6 s depois do último aggro/dano. Faixa `combate_<bioma>`. Entrada em 1,0 s, saída em 3,0 s.
 - **Chefe** (`chefe_cinzento`): ativa por gatilho de arena; tem prioridade sobre combate.
@@ -75,11 +75,11 @@ Cada id ganha campos novos (todos opcionais, com padrão):
 - Mínimo de arquivos: 4 para id de alta frequência (passos, golpes, acertos, dano), 3 para combate em geral, 2 para UI. A síntese em `sfx.py` gera variantes mudando seed e parâmetros.
 
 ### 3.5 Combate
-- **Ataque por arma**, não por classe: espada, machado, maça, arco, cajado, orbe (id `ataque_<arma>`). Skills com som próprio: Golpe firme (swing pesado), Giro, Golpe esmagador, Centelha, Alento, Rolamento (`rolamento`: capote + rolagem na terra + fivelas), Fôlego (`folego`: inspiração funda).
+- **Ataque por arma**, não por classe: um id `ataque_<arma>` para cada um dos 11 tipos de D15 (porrete, adagas, espada e escudo, machado, lança, arco, besta, cajado, cajado de folha, orbe, livro), agrupados por família de som para não gerar 11 sons: lâmina leve (adagas), lâmina pesada (espada, machado), contundente (porrete), haste (lança), corda (arco, besta), foco (cajado, cajado de folha, orbe, livro) (revisão C34). Skills com som próprio: Golpe firme (swing pesado), Giro, Golpe esmagador, Centelha, Alento, Rolamento (`rolamento`: capote + rolagem na terra + fivelas), Fôlego (`folego`: inspiração funda).
 - **Acerto confirmado pelo servidor**: o som de contato só toca quando o servidor resolve o golpe (`server_apply_hit`), replicado no estado do alvo (seq de dano) em vez do timer cego de `player.gd:1758`. Até lá o cliente toca só o *swing*.
-- **Material do alvo**: `acerto_pelo` (lobo, urso, javali), `acerto_carne` (coelho, veado), `acerto_placa` (futuro, humanos), `acerto_espirito`. Peso: camada grave extra se o golpe tirar ≥25% da vida do alvo ou for crítico (§4).
+- **Material do alvo**: `acerto_pelo` (lobo, urso, javali), `acerto_carne` (coelho, veado), `acerto_placa` (futuro, humanos), `acerto_espirito`. Peso: camada grave extra se o golpe tirar ≥25% da vida do alvo ou for Brecha/Trinca (§4; o jogo não tem crítico aleatório, revisão C8).
 - **Abate**: som de morte da criatura + `abate_confirma` curto (só para quem deu o golpe final).
-- **Fauna**: cada espécie de `fauna.gd` com `alerta`, `ataque`, `dano`, `morte`; urso e javali com aviso sonoro 0,4 s antes do ataque (telegrafia). Pet usa ids `pet_<espécie>_*` mais agudos/menos ameaçadores que os do lobo selvagem.
+- **Fauna**: cada espécie de `fauna.gd` com `alerta`, `ataque`, `dano`, `morte`; o aviso sonoro de ataque (telegrafia) toca **no início do preparo** (evento `windup_until`), não num tempo fixo; os tempos de preparo são de `bestiario-e-ecologia.md` §4 (revisão C2). Pet usa ids `pet_<espécie>_*` mais agudos/menos ameaçadores que os do lobo selvagem.
 
 ### 3.6 Graça × Carga *(Pergunta aberta P2)*
 Padrão do rascunho: **contraste social explícito**.
@@ -104,7 +104,7 @@ Barramentos: `Master` ← `Musica`, `Ambiente`, `SFX` (← `SFX_Local`, `SFX_Out
 | 4 | passos de outros, eventos soltos de ambiência |
 - Voz nova rouba a de **menor prioridade** (empate: a mais avançada). Prioridade 0 nunca é roubada.
 - Vozes 3D: 32; 2D: 8. Teto de instâncias por id e por prioridade 3–4: 3.
-- Ducking: prioridade 0 abaixa `Musica` e `SFX_Outros` em -4 dB por 0,5 s. Vida < 30%: passa-baixa em `Ambiente` e `Musica` + batimento (`vida_baixa_pulso`) a cada 0,9 s.
+- Ducking: prioridade 0 abaixa `Musica` e `SFX_Outros` em -4 dB por 0,5 s. Vida baixa (entra abaixo de 25%, sai acima de 30%; limiar de UX F6, revisão C33): passa-baixa em `Ambiente` e `Musica` + batimento (`vida_baixa_pulso`) a cada 0,9 s.
 - Alvos de nível: música -18 LUFS-I, cama de ambiência -26 LUFS-I, SFX pico -1 dBTP (mantém o formato do README: mono 44,1 kHz 16 bits; música em OGG estéreo).
 
 ### 3.9 UI
@@ -136,7 +136,7 @@ Seeds seguem o esquema atual (`1101`, `1201`...) com uma faixa nova por centena.
 ## 4. Formulas
 
 - Variação: `pitch = 1 + U(-pitch_var, pitch_var)`; `vol_db = base + U(-vol_var, vol_var) + offset`. *(provisório)*
-- Peso do acerto: `peso = clamp(dano / vida_max_alvo, 0, 1)`; `vol_contato = -6 + 6 * peso` dB; camada grave se `peso >= 0,25` ou crítico; `pitch_contato -= 0,08 * peso`. *(provisório)*
+- Peso do acerto: `peso = clamp(dano / vida_max_alvo, 0, 1)`; `vol_contato = -6 + 6 * peso` dB; camada grave se `peso >= 0,25` ou Brecha/Trinca; `pitch_contato -= 0,08 * peso`. *(provisório)*
 - Carga: `pitch_carga_ganho = 0,8 + 0,4 * (carga / 100)`. *(provisório)*
 - Cadência: `intervalo_passo = 0,34 * (vel_base / max(vel_atual, 0,1))`, limitada a [0,22; 0,6] s; com `load_ratio > 0,8`, ×1,15. *(provisório)*
 - Vida baixa: se `hp_ratio < 0,3`, `corte_hz = lerp(1200, 20000, hp_ratio / 0,3)`. *(provisório)*
@@ -169,7 +169,7 @@ Seeds seguem o esquema atual (`1101`, `1201`...) com uma faixa nova por centena.
 ## 7. Tuning Knobs
 
 Todos em dados (manifesto ou `assets/audio/mix.json`):
-`vol_var`, `pitch_var`, `max_instancias`, `min_gap` por id · vozes 3D/2D (32/8) · `UNIT_SIZE`, `MAX_DISTANCE` · ducking (-4 dB/0,5 s) · limiar de vida baixa (0,3) · silêncio entre voltas (60–150 s) · histerese (1,5 s/2 m) · tempos de crossfade (combate 1,0/3,0 s; zona 3 s; período 20 s) · atraso de saída do combate (6 s) · limiares de Carga (20/35/100) · intervalo de eventos soltos (6–18 s) · dosagem medieval/guerra por zona (§3.1) · volume de `SFX_Outros` (-6 dB).
+`vol_var`, `pitch_var`, `max_instancias`, `min_gap` por id · vozes 3D/2D (32/8) · `UNIT_SIZE`, `MAX_DISTANCE` · ducking (-4 dB/0,5 s) · limiar de vida baixa (lido de UX F6: entra 0,25, sai 0,3) · silêncio entre voltas (60–150 s) · histerese (1,5 s/2 m) · tempos de crossfade (combate 1,0/3,0 s; zona 3 s; período 20 s) · atraso de saída do combate (6 s) · limiares de Carga (20/35/100) · intervalo de eventos soltos (6–18 s) · dosagem medieval/guerra por zona (§3.1) · volume de `SFX_Outros` (-6 dB).
 
 ## 8. Acceptance Criteria
 

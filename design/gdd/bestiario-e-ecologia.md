@@ -50,12 +50,14 @@ Reescrever a vida da região como **ecologia legível**: cada espécie é um con
 ### 3.2 Dia e noite (`Atmosphere.day_phase`, o mesmo de `SpawnTables.is_night`)
 
 - `diel`: **diurno**, **noturno**, **crepuscular** (ativo nas bordas da noite, fase 0,50–0,60 e 0,90–1,00) ou **sempre**.
-- Fora do horário, o bicho **dorme** perto do `home`: não vaga, o raio de medo cai a 40% e o primeiro golpe acerta com +50% (caça furtiva). Bicho dormindo é mais fácil de domar (D25).
-- Noturno à noite: raio de alerta ×1,3. Os pesos de nascimento atuais continuam.
+- As fases de cada período (madrugada, manhã, tarde, crepúsculo, noite) vêm da tabela única de `cenario-e-mapa.md` §3.6 (revisão C26); a noite de regra continua 0,55–0,95.
+- Fora do horário, o bicho **dorme** perto do `home`: não vaga, o raio de medo cai a 40% e o primeiro golpe acerta com +50% (caça furtiva). Bicho dormindo é mais fácil de domar (D25). Dormir vale para urso, veado e bichos do dia; o **lobo é `sempre`** e não dorme (revisão C28).
+- Noturno à noite: raio de alerta ×1,3. Os pesos de nascimento atuais continuam. O lobo, embora `sempre`, fica **mais ousado à noite** com o mesmo raio ×1,3 e o peso de nascimento noturno 1,6 de hoje.
 
 ### 3.3 Ataque com aviso e papéis de combate
 
 - Todo golpe tem **preparação** (`windup`): o bicho para, vira para o alvo e a animação "atacar" começa. O dano só entra se o alvo ainda estiver ao alcance (×1,15) no fim. Isso dá ao Rolamento e à mira livre (D7) algo para ler.
+- **Este GDD é o dono dos tempos de preparo de inimigo** (§4). A preparação publica o evento `windup_until`: a animação segura o quadro de preparo ("agacha" no lobo) até esse instante, e o som de aviso toca no início da preparação. Habilidades, personagens e som citam este GDD em vez de repetir números (revisão C1, C2).
 - **Papéis**: **enxame** (pouca vida, muitos, cercam), **bruto** (preparação longa, dano alto), **controle** (prende ou deixa lento, fica longe), **elite** (janela de fraqueza depois de um golpe forte), **chefe**.
 
 ### 3.4 Nível e variantes
@@ -79,11 +81,11 @@ Zonas: 2 Orla 1–4, 3 Floresta das Bruxas 4–10, 4 Pinheiral das Cinzas 10–1
 | Raposa *(nova)* | 2, 3, 5 | 3–5 | predador de coelho, foge do jogador; crepuscular | — | pele de raposa 70% |
 | Veado | 2, 3 | 3–6 | presa, manada (2–4), alarme; diurno | — | couro 80%, carne 80%, galhada 25% |
 | Cobra | 3, 5 (Remanso) | 4–7 | revida, territorial; diurna | controle (veneno: lento 3 s) | glândula de veneno 40% |
-| Javali | 3, 4, 6 (pedreira) | 5–10 | revida, manada (1–3); sempre | bruto (investida em linha, preparação de 0,8 s) | couro 80%, carne 90%, presa de javali 30% |
-| Lobo | 3, 4 | 5–12 | predador, matilha (2–5), evita urso; noturno | enxame | pele de lobo 70%, carne 50%, cristal 15% |
-| Urso | 4, 6 | 11–15 | territorial; diurno, dorme à noite | bruto (patada de 1,0 s) | pele de urso, carne 3, livro 10% |
-| Lobo Marcado | 4 (raro em 3) | 10–15 | matilha, atraido_carga; sempre | elite de matilha | + cristal 40%, veia de Corrente 20% |
-| **O Cinzento** | Pedra do Uivo | 15 (chefe) | matilha (chama 3 lobos em 70% e 35% da vida) | chefe de grupo | troféu do Cinzento 100%, circuito 50% |
+| Javali | 3, 4, 6 (pedreira) | 5–10 | revida, manada (1–3); sempre | bruto (investida em linha, preparação de 0,8 s) | couro 80%, carne 90%, presa de javali 30%, cristal 10% (D24), circuito 4% (D24) |
+| Lobo | 3, 4 | 5–12 | predador, matilha (2–5), evita urso; sempre, mais ousado à noite (§3.2) | enxame (preparação de 0,45 s) | pele de lobo 70%, carne 50%, cristal 15% (D24), circuito 4% (D24) |
+| Urso | 4, 6 | 11–15 | territorial; diurno, dorme à noite | bruto (patada de 1,0 s) | pele de urso, carne 3, livro 10%, cristal 50% (D24), circuito 25% (D24) |
+| Lobo Marcado | 4 (em 3 só como alvo de passo, §4) | 10–15 | matilha, atraido_carga; sempre | elite de matilha | drops do lobo **mais** um adicional: cristal +40%, veia de Corrente 20% |
+| **O Cinzento** | Pedra do Uivo | 15 (chefe) | matilha (chama 3 lobos em 70% e 35% da vida) | chefe de grupo | Coração de Cinza 100% (o "troféu" de `regiao-inicial.md` §0.4; recompensa definida em `historia-e-progressao.md`) |
 
 Os Campos ganham galinhas (neutras, vila e galinheiro, sem XP), que entram na missão do galinheiro como presa do lobo.
 
@@ -94,8 +96,8 @@ Máquinas de circuito do exército imperial, com runas que pedem Graça. Sem die
 | Nome *(provisório)* | Comportamento | Papel | Drops |
 | --- | --- | --- | --- |
 | Caixa de suprimento | Objeto quebrável perto de carroças | — | poções, ataduras, ouro |
-| Mula de carga | Neutra, anda em rota fixa de estrada antiga. Atacada, foge e larga carga. | — | sucata, cristal rachado |
-| Rastejante de arame | Sai das cercas de espinho em grupos de 3–5; corte rápido | enxame (deixa lento) | arame, sucata de cobre-claro |
+| Mula de carga | Neutra, anda em rota fixa de estrada antiga. Atacada, foge e larga carga. | — | sucata de trincheira, cristal rachado |
+| Rastejante de arame | Sai das cercas de espinho em grupos de 3–5; corte rápido | enxame (deixa lento) | arame, sucata de trincheira |
 | Sentinela de trincheira | Fixa; acorda num raio de 7; arpão em linha reta com aviso de 1 s; fraca pelas costas | controle | engrenagem, circuito 5% |
 | Andador de cerco | Grande e lento; investida em linha; depois dela, o cristal-núcleo fica exposto 3 s (dano ×2) | elite de grupo | núcleo de andador, circuito 20% |
 
@@ -142,20 +144,21 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 
 ### 3.11 Regras de drop
 
+- **Este GDD é o dono da tabela de drops por criatura**, inclusive poção; itens e o índice citam esta seção em vez de repetir números (revisão C12).
 - Animais **não soltam poção** (`POTION_DROP_CHANCE = 0` para fauna). Poção vem de caixas de suprimento, acampamentos, missões e alquimia. O lobo fica com 10% até a alquimia existir *(provisório)*.
-- Cada espécie solta **um material próprio** com uso declarado (alquimia, forja ou missão), além de carne ou couro.
-- Cristal e circuito ficam com Marcados, autômatos e ecos. Os animais comuns mantêm as chances de D24 até a migração.
+- Cada espécie solta **um material próprio** com uso declarado (alquimia, forja ou missão), além de carne ou couro. **O catálogo de materiais é de `itens.md` §3.8**: este GDD só pode soltar o que está lá. Materiais citados aqui que ainda não estão no catálogo são provisórios até entrarem em itens (revisão C13).
+- **Cristal e circuito seguem D24** nos animais comuns (lobo, javali, urso; tabela §3.5). Marcados, autômatos e ecos ganham chances **adicionais**; migrar as fontes para fora dos animais seria emenda de D24 (revisão C10).
 
 ## 4. Formulas
 
 - Nível: `L = randi_range(zmin, zmax)`, com peso 2× nos dois terços de baixo da faixa.
 - `d = L − L_base(espécie)`. Vida `= hp_base × (1 + 0,12·d)`; dano `= dmg_base × (1 + 0,08·d)`; XP `= xp_base × (1 + 0,15·d)` *(provisório)*.
 - Exemplo: lobo (base nível 5, 30 de vida, 7 de dano, 40 de XP) no nível 10: d = 5, vida 30 × 1,6 = 48, dano 7 × 1,4 ≈ 10, XP 40 × 1,75 = 70. Se for Marcado: 72 de vida, 12 de dano, 140 de XP.
-- Marcado: vida ×1,5, dano ×1,2, XP ×2. Chance de nascer Marcado: zona 2: 0, zona 3: 3%, zona 4: 12%, Campo de Cinzas: 35%.
+- Marcado: vida ×1,5, dano ×1,2, XP ×2. Chance de nascer Marcado: zona 2: 0, zona 3: 0 (o lobo marcado da história nasce ali só como alvo de passo, para quem tem o passo depois do cap. 2; revisão C29), zona 4: 12%, Campo de Cinzas: 35%.
 - Atração pela Carga (só contra jogador sem Graça): `aggro = aggro_base + Carga / 25` tiles, até +4.
 - Moral da matilha: recua para o `home` quando `vivos / iniciais < 0,5` **e** o alfa está morto, ou quando um membro sozinho fica com menos de 25% de vida.
 - Fome do predador: caça a cada `rand(120, 240)` s; se não acha presa em 30 s, volta ao normal.
-- Preparação do golpe (s): enxame 0,35; padrão 0,5; bruto 0,8–1,0; estouro 0,8; arpão 1,0.
+- Preparação do golpe (s) (**fonte única**; revisão C1): lobo 0,45 (com 75 ms de latência de ida, 0,35 s deixaria ~0,25 s de reação); demais enxames 0,35; padrão 0,5; bruto 0,8–1,0; estouro 0,8; arpão 1,0.
 - Acerto no fim da preparação: `dist(alvo) ≤ attack_range × 1,15`.
 
 ## 5. Edge Cases
@@ -196,11 +199,11 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 
 ## 8. Acceptance Criteria
 
-1. Com `--hora=0.3`, um urso fica parado no `home` (dormindo) e só reage a golpe ou a quem chegar a menos de 40% do raio. Com `--hora=0.7`, ele vaga.
+1. Com `--hora=0.7`, um urso fica parado no `home` (dormindo) e só reage a golpe ou a quem chegar a menos de 40% do raio. Com `--hora=0.3`, ele vaga. Em qualquer hora, lobos vagam (não dormem).
 2. Um lobo com fome a menos de 10 tiles de um veado o persegue sem nenhum jogador perto. O veado e os veados a até 6 tiles fogem.
 3. Numa matilha de 4 que vê o jogador, os lobos chegam por ângulos diferentes (no mínimo 60° entre dois deles). Morto o alfa e com 2 de 4 vivos, os restantes voltam ao `home`.
 4. O jogador que sai do alcance durante a preparação não leva dano (teste unitário do acerto no fim da preparação).
-5. Lobos na zona 3 nascem com nível entre 5 e 10 e na zona 4 entre 10 e 12; vida e XP seguem §4 (teste unitário com RNG semeado).
+5. Lobos na zona 3 nascem com nível entre 5 e 10 e na zona 4 entre 10 e 12; vida e XP seguem §4 (teste unitário com RNG semeado). A preparação do lobo dura 0,45 s.
 6. As zonas 5 e 6 têm âncoras e mobs (Campos: coelho, pássaro, raposa, cobra no Remanso; Colinas: javali, corvo, urso).
 7. Matar 100 coelhos não solta nenhuma poção.
 8. Um Lobo Marcado percebe um jogador sem Graça com Carga 100 a `aggro_base + 4` tiles e um jogador com Graça só a `aggro_base`.
@@ -212,3 +215,5 @@ Cada planta tem uma **qualidade dominante** (roteiro §1.3.1): **Fluidez** (esta
 - **P1. Tom dos Marcados.** (a) estranho e triste: bichos confusos e doentes, que fazem mal sem ódio, como a cria *(recomendada; padrão do rascunho)*; (b) horror do corpo; (c) belo e estranho, com cristal e luz.
 - **P2. A quem os autômatos atacam.** (a) a quem não tem o selo da Graça; quem tem Graça só é atacado depois de golpear *(recomendada)*; (b) a todos; (c) primeiro a quem tem Graça, porque sentem o núcleo.
 - **P3. Derrota de humanoides dos povos.** (a) rendição sem morte; espólio do acampamento *(recomendada; padrão)*; (b) morte normal, só em facções hostis com nome; (c) rendição, e o jogador escolhe poupar ou não (com reputação).
+- **Pergunta aberta (revisão C20, emenda de D26).** Não há lobo na zona 2. Se o Leonardo aprovar a emenda da missão da Marta (raposas na Orla + 1 lobo solitário), este GDD registra esse lobo como exceção de missão (nível 3). Até lá, nada muda aqui.
+- **Pergunta aberta (revisão C9, cura da Queima).** O musgo-de-veio (§3.10) "tira 3 de Exposição" contra a regra de classes/itens. A recomendação é virar ingrediente do unguento de resina; aguarda a resposta "cura da Queima".

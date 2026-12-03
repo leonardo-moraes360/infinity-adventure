@@ -89,7 +89,11 @@ A ondulação precisa de uma **máscara** `<nome>_m.png` (canal R = peso 0 a 1),
 
 Regra: a duração total do ataque é no máximo 85% da recarga da classe; se a recarga for menor, o motor encurta só antecipação e recuperação, nunca o impacto.
 
-**Lobo:** parado 1 (respiração mais rápida, 2,2 s, ofegante) · andar 4 (140, 120, 140, 120) · correr: mesmo ciclo com `speed_scale` 1,5 e inclinação maior (galope dedicado de 4 quadros fica para C) · atacar 4 (agacha 160, bote 60, morde 100, volta 120 = 440, cabe nos 0,4 s com ajuste) · rabo com máscara.
+**Exceção do básico do sem Graça (revisão C5):** o servidor aplica o dano no quadro do comando (classes §3.1 regra 3), então a antecipação é só visual e fica comprimida a **≤ 40 ms no 1º e 2º elos**; a antecipação longa (140) vale só no fecho da cadeia e em skills com `windup` > 0 (habilidades §3.2).
+
+**Inimigos (revisão C1):** este GDD define só as **poses**; o tempo de preparo de cada ataque é de `bestiario-e-ecologia.md` §4. O quadro de preparo é **segurado até `windup_until`** em vez de ter duração fixa.
+
+**Lobo:** parado 1 (respiração mais rápida, 2,2 s, ofegante) · andar 4 (140, 120, 140, 120) · correr: mesmo ciclo com `speed_scale` 1,5 e inclinação maior (galope dedicado de 4 quadros fica para C) · atacar 4 (agacha **segurado até `windup_until`** (preparo do bestiário), bote 60, morde 100, volta 120) · rabo com máscara.
 **Animais:** parado com respiração; coelho e esquilo com "tique" de orelha/cabeça via cisalhamento de 1 px a cada 2–5 s; pássaro voa com sombra que encolhe; veado com pausa de alerta (para, olha o jogador 400 ms, depois foge).
 **Aldeões:** parado + respiração + olhar; os que têm ofício recebem 2 quadros de trabalho (ferreiro martela, camponesa varre) na fase C.
 
@@ -121,7 +125,7 @@ Todos os valores em px de arte são convertidos por `px / pixelsPerUnit` e arred
 - **Respiração:** `s(t) = A · sin(2π·t/T + φ)`; `escala_y = 1 + s`, `escala_x = 1 − s/2`. `A` = 1,5 px / altura do sprite em px; `T` = 3,6 s (lobo 2,2); `φ` sorteado em [0, 2π).
 - **Inclinação (mola):** `alvo = clamp(v_tela_x / v_ref, −1, 1) · L_max`; `a = ω²·(alvo − x) − 2ζω·v`; `ω` = 18 rad/s, `ζ` = 0,55 (dá ~10% de overshoot). `L_max` = 2 px no topo (sem Graça 3 px). Cisalhamento por vértice: `dx = x · (altura_vértice / altura_sprite)`.
 - **Velocidade da caminhada:** `speed_scale = clamp(v_real / v_ref, 0,6, 1,6)`; `v_ref` = velocidade base da classe/espécie (`GameClasses`/`Fauna`). `v_real` é suavizado: `v ← v + (medido − v)·(1 − e^(−12·dt))`.
-- **Hit-stop:** `h = 50 ms + 40 ms · clamp(dano / vida_máx_alvo · 4, 0, 1)`; teto 90 ms; skills com `stun` +20 ms.
+- **Hit-stop:** a duração vem pronta em `hit_seq`, calculada pela fórmula única de `habilidades-e-efeitos.md` F2 (revisão C3); este GDD só a aplica (congela atacante e alvo). O teto final depende da pergunta "peso do impacto" (habilidades P2).
 - **Flash:** `flash(t) = 1 − t/90 ms`, cor `#fff1d6`, mistura no albedo (não multiplica).
 - **Dissolução:** pixel some quando `bayer4(px) / 16 < t / 500 ms`.
 - **Sombra:** `escala = (1 − 0,5·s) · (1 + 0,15·|x|/L_max)`; em voo `escala = 1 / (1 + 0,6·altura)` e alfa × o mesmo fator.
@@ -162,7 +166,7 @@ Num recurso de perfil por classe/espécie (`assets/data/motion_profiles` *(provi
 | `spring_omega` / `spring_zeta` | 18 / 0,55 | 10–30 / 0,4–1,0 |
 | `step_squash_px` | 1 (sem Graça 2) | 0–3 |
 | `walk_speed_scale_min/max` | 0,6 / 1,6 | — |
-| `hitstop_base_ms` / `hitstop_max_ms` | 50 / 90 | 0–120 |
+| hit-stop | ver `habilidades-e-efeitos.md` F2/§7 (dono) | — |
 | `flash_ms` / `flash_color` | 90 / `#fff1d6` | — |
 | `death_dissolve_ms` | 500 | 300–900 |
 | `cloth_amp_px` / `cloth_freq` | 1 px (2 correndo) / 1,4 Hz | 0–3 / 0,5–3 |
@@ -176,7 +180,7 @@ Num recurso de perfil por classe/espécie (`assets/data/motion_profiles` *(provi
 2. O ciclo `andar_*` não contém a pose parada; contato E e D aparecem uma vez cada por ciclo; os braços oscilam em oposição às pernas.
 3. Com Lento ou carga pesada, o ritmo do passo cai na mesma proporção da velocidade (medir: passos por metro constantes ±10%).
 4. Virar 90° andando não volta ao quadro 0 (jogador, aldeão, lobo, animal).
-5. Um acerto corpo a corpo mostra antecipação visível antes do avanço e congela atacante e alvo por 50–90 ms; o servidor registra o mesmo tempo de dano com e sem o efeito.
+5. Um fecho de cadeia corpo a corpo mostra antecipação visível antes do avanço (1º e 2º elos do sem Graça: ≤ 40 ms) e congela atacante e alvo pelo tempo recebido em `hit_seq` (habilidades F2); o lobo segura "agacha" até `windup_until`; o servidor registra o mesmo tempo de dano com e sem o efeito.
 6. Levar dano clareia o sprite (não escurece) e o jogador também reage.
 7. Morrer não faz o sprite sumir em um quadro: dissolve em ≥ 300 ms.
 8. Teste de silhueta: as 6 classes preenchidas de preto a 64 px se distinguem por 3 pessoas sem legenda; Vagante com e sem Graça se distinguem parados (acento) e andando (postura).

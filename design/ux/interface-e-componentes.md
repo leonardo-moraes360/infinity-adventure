@@ -66,7 +66,7 @@ Ficam em `UiKit` como constantes (e num `ui_tokens.tres` *(provisório)* quando 
 | `tinta_900` | `#2a1e16` | texto sobre papel |
 | `texto_claro` | `#f4ecdc` | texto sobre couro (já existe) |
 | `texto_mudo` | `#a89a84` | ajuda, legenda, desativado |
-| `corrente` | `#7ef0e0` / `#2fb8b4` | **único acento**: foco, pronto, novo, rastreado |
+| `corrente` | `#7ef0e0` / `#2fb8b4` | **único acento**: foco, pronto, novo, rastreado. Vermelho (`carimbo`) é perigo/hostil. Relíquia não usa nenhum dos dois: `latao_300` com selo/ícone próprio (revisão C32) |
 | `carimbo` | `#a85a44` | carimbo, aviso, perigo (tinta vermelha lascada) |
 | `vida` | `#c8402e` | barra de vida (mais quente e menos saturada que `#d8342c`) |
 | `mana` | `#4a6ad0` | barra de mana |
@@ -145,9 +145,9 @@ Implementação: `UiKit.theme() -> Theme` cobre `Button`, `PanelContainer`, `Lab
 
 **Diálogo com NPC** — *Pergunta aberta P3.* Padrão: caixa de papel ancorada acima da barra de baixo, com nome do NPC numa plaquinha, retrato quando houver (silhueta até lá), texto que se escreve a 60 caracteres/s (clique ou G completa; outro G avança), e botões de serviço (Consertar, Tratar, Missão) quando o NPC tiver. Some sozinho 4 s após a última linha se o jogador se afastar mais de 4 m.
 
-**Rastreador de missão**: tira de papel por missão, título + "3/5 lobos" com mini-barra; avanço = número conta (`t_numero`) e a linha pisca `corrente` uma vez; objetivo cumprido = carimbo "CUMPRIDO" e a linha indica o NPC de entrega ("Fale com Marta"). Máx. 3 visíveis.
+**Rastreador de missão**: tira de papel por missão, título + "3/5 lobos" com mini-barra; avanço = número conta (`t_numero`) e a linha pisca `corrente` uma vez; objetivo cumprido = carimbo "CUMPRIDO" e a linha indica o NPC de entrega ("Fale com Marta"). Máx. 3 visíveis: a de história sempre + 2 escolhidas pelo jogador entre as ativas (revisão C25; o limite de ativas é de `missoes.md` §3.1).
 
-**Inventário**: abas futuras (Mochila / Ofícios) já previstas no layout. Barra de peso própria: **alça de mochila** em couro com marcas em 100% e 150% *(provisório, conforme `Inventory.LOAD_*`)*, cor `latao` → `carimbo`, e o texto "Pesado"/"Travado" com ícone de bigorna. Ouro sai da barra de peso para uma linha própria com ícone. Prévia de arrasto = o ícone do item a 80% com a quantidade. A lixeira só aparece realçada durante o arrasto.
+**Inventário**: abas futuras (Mochila / Ofícios) já previstas no layout. Barra de peso própria: **alça de mochila** em couro com marcas em 100% e **120%** (D9: lento de 100% a 120%, travado acima de 120%; valores lidos de `Inventory.LOAD_*`; revisão C31), cor `latao` → `carimbo`, e o texto "Pesado"/"Travado" com ícone de bigorna. Ouro sai da barra de peso para uma linha própria com ícone. Prévia de arrasto = o ícone do item a 80% com a quantidade. A lixeira só aparece realçada durante o arrasto.
 
 **Livro de skills**: caderneta com duas colunas (Básicas / da Classe). Cada linha: ícone, nome, pips de rank (●●○○○), botão "+" de 32 px, seletor de atalho ‹Q›. Skill travada mostra cadeado + "Nível 9". Atualiza **no lugar** (sem recriar linhas). Subir rank: pip enche com batida + som. Arrastar o ícone para Q/E/R/F também vincula (D8).
 
@@ -159,7 +159,7 @@ Implementação: `UiKit.theme() -> Theme` cobre `Button`, `PanelContainer`, `Lab
 
 **Nameplates**: cor por relação (jogador `texto_claro`, NPC de serviço `latao_300` com ícone do serviço, hostil `carimbo`, item no chão `papel_100` menor); NPC com missão mostra "!" (aceitar) ou "?" (entregar) em `corrente`. Alfa cai com a distância (F4).
 
-**Texto flutuante**: tipos — dano causado (latão claro), dano recebido (vida), crítico (maior, com "!"), cura (estamina, "+"), errou ("errou", `texto_mudo`), XP (latão, menor), Exposição (+1 violeta). Tamanho pela fórmula F2, leve arco para o lado, números próximos empilham (F3).
+**Texto flutuante**: tipos — dano causado (latão claro), dano recebido (vida), Brecha/Trinca (maior, com "!"; não há crítico aleatório, revisão C8), cura (estamina, "+"), errou ("errou", `texto_mudo`), XP (latão, menor), Exposição (+1 violeta). Tamanho pela fórmula F2, leve arco para o lado, números próximos empilham (F3).
 
 **Minimapa**: mantém arte; adiciona marcador de missão rastreada (borda do círculo quando fora do alcance) e "!" dos NPCs. Sem zoom nesta rodada.
 
@@ -176,7 +176,7 @@ Implementação: `UiKit.theme() -> Theme` cobre `Button`, `PanelContainer`, `Lab
 ## 4. Formulas
 
 - **F1. Duração do toast**: `d = clamp(2,0 + 0,045 × caracteres, 3,0, 8,0)` s *(provisório)*. Perigo: `d + 1,0`.
-- **F2. Tamanho do número flutuante**: `fs = fs_base × (1 + 0,6 × clamp(dano / vida_max_alvo, 0, 1))`, `fs_base` = 28 (equivale ao 36 × 0,008 atual em tela); crítico × 1,3. *(provisório)*
+- **F2. Tamanho do número flutuante**: `fs = fs_base × (1 + 0,6 × clamp(dano / vida_max_alvo, 0, 1))`, `fs_base` = 28 (equivale ao 36 × 0,008 atual em tela); Brecha/Trinca × 1,3. *(provisório)*
 - **F3. Empilhamento**: o n-ésimo número no mesmo alvo dentro de 0,4 s nasce `n × 0,25` m mais alto e alterna ±0,15 m na horizontal; após 4, soma num único número "−N".
 - **F4. Alfa do nameplate**: `a = 1` até 8 m; `a = lerp(1, 0, (dist − 8) / 6)` até 14 m; hostil em combate sempre 1.
 - **F5. Barra fantasma**: ao cair de `v0` para `v1`, a principal vai a `v1` em `t_barra`; a fantasma fica em `v0` por `t_sangria_espera` e vai a `v1` em `t_sangria`. Ao subir, a principal anima e não há fantasma. Quedas seguidas reiniciam a espera, sem passar de 1,0 s acumulado.
@@ -201,13 +201,13 @@ Implementação: `UiKit.theme() -> Theme` cobre `Button`, `PanelContainer`, `Lab
 - **Arte de UI** (`tools/art/ui_kit.py`): novas peças 9-slice de couro, latão e papel; carimbos; ícones de estado (rachadura, cadeado, bigorna, aviso). Não é sprite de personagem.
 - **Fontes**: escolha e licença (P2).
 - **Áudio** (`assets/audio/sfx_manifest.json`): usa `ui_clique`, `ui_abrir`, `ui_fechar`, `ui_erro`, `ui_notificacao`; novos `ui_carimbo`, `ui_pegar`, `ui_soltar`, `nivel_subiu`, `vida_baixa` *(provisório)*.
-- **Servidor/estado**: tipo do golpe (crítico, errou, cura) e XP por abate no evento de dano, para o texto flutuante; progresso por objetivo em `missoes` (hoje é texto pronto); relação NPC↔missão para "!"/"?".
+- **Servidor/estado**: tipo do golpe (Brecha/Trinca, errou, cura) e XP por abate no evento de dano, para o texto flutuante; progresso por objetivo em `missoes` (hoje é texto pronto); relação NPC↔missão para "!"/"?".
 - **Regras**: D8 (barra), D9 (peso), D16 (durabilidade), D21 (nascimento), D22 (Exposição), D24 (Carga), D26 (missões). Nada aqui as altera.
 - **Configurações**: um lugar para guardar escala, reduzir movimento e velocidade de texto (não existe menu de opções hoje).
 
 ## 7. Tuning Knobs
 
-Todos em `UiKit`/`ui_tokens`: as cores, tamanhos, espaços e tempos de 3.1; F1 (base, por caractere, mínimo, máximo); F2 (base, fator, crítico); F3 (janela, passo, limite de soma); F4 (distâncias); F5 (espera, duração, teto); F6 (limiares); máx. de toasts (3), de missões no rastreador (3), de números vivos (24); atraso do tooltip (0,35 s); velocidade do texto de diálogo (60 car/s).
+Todos em `UiKit`/`ui_tokens`: as cores, tamanhos, espaços e tempos de 3.1; F1 (base, por caractere, mínimo, máximo); F2 (base, fator, Brecha/Trinca); F3 (janela, passo, limite de soma); F4 (distâncias); F5 (espera, duração, teto); F6 (limiares); máx. de toasts (3), de missões no rastreador (3), de números vivos (24); atraso do tooltip (0,35 s); velocidade do texto de diálogo (60 car/s).
 
 ## 8. Acceptance Criteria
 

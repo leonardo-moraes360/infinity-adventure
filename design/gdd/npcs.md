@@ -33,7 +33,9 @@ Os NPCs passam a ser **dados**: um perfil (papel, voz, rotina, falas condicionad
 único `Villager` no servidor. Cada NPC tem uma **rotina** de 4 períodos do dia, solta **barks**
 (falas curtas sobre a cabeça) quando o jogador passa, e escolhe a fala de conversa por
 **condições** (nascimento, Exposição, reputação, capítulo do arco, hora, eventos). O G abre a
-janela de conversa (missoes §3.4) com o serviço do NPC como uma das opções. A meta é que
+janela de conversa com o serviço do NPC como uma das opções. Donos (revisão C30): aparência e
+controles em ux §3.3; oferta e escolhas em missoes §3.4; este GDD decide só qual fala e em que
+condições. A meta é que
 Pedravale pareça uma vila de periferia cansada da guerra, que trata cada jogador pelo que ele é.
 
 ## 2. Player Fantasy
@@ -63,8 +65,10 @@ Mestre e guarda só "Graça" (regiao-inicial §0.5).
 
 ### 3.2 Rotinas
 
-- O dia tem 4 períodos (`DayClock.period_name`): Madrugada, Manhã, Tarde, Noite. O ciclo inteiro
-  dura 20 min (`Atmosphere.DAY_LENGTH`).
+- Os períodos do dia vêm da **tabela única fase → período de `cenario-e-mapa.md` §3.6**
+  (madrugada, manhã, tarde, crepúsculo, noite; a noite de regra é 0,55–0,95; revisão C26). As
+  rotinas usam 4 colunas: o crepúsculo segue a âncora da coluna Noite. O ciclo inteiro dura
+  20 min (`Atmosphere.DAY_LENGTH`).
 - Cada NPC tem até 4 **âncoras** (ponto + raio de passeio + animação: trabalhar, sentar, andar)
   e um período para cada. Exemplo:
 
@@ -151,8 +155,10 @@ conserto e no tratamento, a Lia dá um desenho (item decorativo) em "De casa", t
 Pedravale" em "Um dos nossos". Raízes: a bruxa aparece também de tarde em "Conhecido"; ensina o
 amuleto em "De casa".
 
-**Mundo:** quando o Cinzento cai (qualquer grupo), a vila comemora por 1 ciclo: barks de festa,
-a taverna toca, o guarda deixa o portão aberto à noite.
+**Mundo (revisão C23):** o Cinzento renasce a cada 30 min (missoes §3.6), então a festa é
+**por jogador**: quem tem a flag `cinzento_vencido` naquele dia real ouve falas e barks de festa.
+A festa de mundo (barks de festa para todos, a taverna toca, o guarda deixa o portão aberto à
+noite) dura 1 ciclo e só acontece na **primeira queda do dia real**.
 
 ## 4. Formulas
 

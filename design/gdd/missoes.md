@@ -53,11 +53,13 @@ lembra. E um quadro de avisos onde sempre há alguma coisa útil para os 20 minu
 | Tipo | Quem dá | Repete | Rastreador | Exemplo |
 | --- | --- | --- | --- | --- |
 | História | NPC do arco | não | sempre fixo no topo | "As raízes" (cap. 2) |
-| Secundária | qualquer aldeão | não | até 3 fixadas | "A carta do filho da Marta" |
-| Contrato | Quadro de avisos | sim, por dia | até 3 | "Patrulha da Orla" |
+| Secundária | qualquer aldeão | não | se escolhida (ver abaixo) | "A carta do filho da Marta" |
+| Contrato | Quadro de avisos | sim, por dia | se escolhido (ver abaixo) | "Patrulha da Orla" |
 | Evento de área | o mundo | sim, por ciclo | aparece ao entrar na área | "Matilha no galinheiro" |
 
-Limites: 1 de história + 6 secundárias ativas + 3 contratos *(provisório)*. Mais de uma missão
+Rastreador (revisão C25; aparência em ux §3.3): **no máximo 3 visíveis**, a de história sempre + 2 escolhidas pelo jogador entre secundárias e contratos ativos.
+
+Limites: 1 de história + 4 secundárias ativas + 3 contratos *(provisório)*. Mais de uma missão
 ativa do mesmo aldeão é permitida; o diálogo lista todas.
 
 ### 3.2 Estrutura em dados
@@ -80,8 +82,8 @@ Estado por personagem: `{id: {state, passo, count, escolhas{}}}` mais `flags`, `
 
 | Objetivo | Como cumpre | Regra |
 | --- | --- | --- |
-| `matar` | abate de espécie | opcional `onde` (zona ou raio de marco) e `marcado` |
-| `matar_marcado` | abate de um alvo especial que só nasce para quem tem o passo | ver §3.6 |
+| `matar` | abate de espécie | opcional `onde` (zona ou raio de marco) e `variante` (ex.: Marcado, do bestiário §3.4) |
+| `matar_alvo_de_passo` | abate de um **alvo de passo**: alvo especial que só nasce para quem tem o passo | ver §3.6 |
 | `entregar` | item no inventário, tirado na entrega | igual hoje |
 | `coletar_pista` | G num objeto de pista visível só com o passo (rastro, amuleto, carroça) | some para quem já coletou |
 | `ir` | chegar a até R de um marco | R padrão 6 tiles |
@@ -90,7 +92,8 @@ Estado por personagem: `{id: {state, passo, count, escolhas{}}}` mais `flags`, `
 | `falar` | falar com outro NPC | |
 | `escoltar` | NPC anda uma rota; falha se morrer ou ficar a > 25 tiles do jogador por 20 s | refaz do início do passo |
 | `defender` | resistir a N ondas ou T segundos num raio | falha ao sair do raio por 10 s |
-| `oficio` | pescar, coletar ou domar algo específico (D23, D25) | ex.: "truta à noite" |
+| `oficio` | pescar ou coletar algo específico (D23) | ex.: "truta à noite" |
+| `guiar` | atrair um animal com isca da dieta dele (D25) até um marco, sem domá-lo nem virar pet | não exige pet livre (D25: um pet por personagem; revisão C24) |
 | `estar_a_noite` | estar no marco entre fases da noite | |
 | `escolher` | responder no diálogo | o passo é a própria escolha |
 
@@ -100,8 +103,9 @@ espírito conta para o dono (D25).
 
 ### 3.4 Diálogo com escolha
 
-- G num NPC com missão abre a **janela de conversa** (não mais aviso passageiro): retrato,
-  nome, fala e até 4 respostas.
+- G num NPC com missão abre a **janela de conversa** (não mais aviso passageiro). Aparência e
+  controles são de `ux/interface-e-componentes.md` §3.3; qual fala aparece é de `npcs.md`; este
+  GDD define só oferta, aceitar/recusar e escolhas (revisão C30).
 - Toda oferta tem "Aceitar" e "Agora não". Recusar não apaga a oferta.
 - Respostas de sabor (perguntar sobre a guerra, sobre a Graça) mostram uma fala extra e voltam.
 - Respostas de **escolha** gravam flags e reputação e não podem ser desfeitas; a janela avisa
@@ -126,22 +130,26 @@ Exemplo (cap. 2, passo "o amuleto"):
   custa ouro (1 troca grátis por dia).
 - Famílias de contrato (todas usam objetivos de §3.3): caça com `onde` (javalis na pedreira),
   coleta para um NPC (ervas para a Ilsa), pesca, patrulha (`ir` a 3 marcos), entrega ao posto,
-  doma de um animal para o curral do Bruno.
+  guiar um javali com isca até o curral do Bruno (`guiar`, sem doma).
 - Recompensa: XP, ouro, reputação Vila. Sem itens raros (não competir com caça e ofícios).
 - O aviso tem um remetente e uma frase com cor local ("A viúva do moleiro pede..."); 3 variantes
   de texto por família.
 
-### 3.6 Eventos de área e alvos marcados
+### 3.6 Eventos de área e alvos de passo
 
 - **Evento de área**: começa sozinho num marco, a cada 2–3 ciclos de dia, preferindo a noite.
   Ex.: "Matilha no galinheiro" (defender, 3 ondas), "Carroça dos lenhadores" (defender 90 s),
-  "Cinza no vento" (Pinheiral, matar os lobos marcados que aparecem). Todos na área entram
+  "Cinza no vento" (Pinheiral, matar os Lobos Marcados que aparecem). Todos na área entram
   automaticamente; recompensa por contribuição.
-- **Alvo marcado**: lobo com cinza no pelo (contorno mais claro, nome "Lobo chamuscado"). Nasce
-  perto do jogador que tem o passo, só ele e o grupo dele veem e acertam (instância leve). Some
-  em 3 min sem combate e volta a nascer em 30 s.
-- **O Cinzento** é chefe de mundo na Pedra do Uivo: renasce a cada 30 min; ao ser atacado, chama
-  2 matilhas. Pensado para 3–5 jogadores do nível 13–15.
+- **Alvo de passo** (revisão N1, C29): lobo com cinza no pelo (contorno mais claro, nome "Lobo
+  chamuscado"). É o mesmo alvo que `historia-e-progressao.md` chama de pista do cap. 3; um nome
+  só. Nasce perto do jogador que tem o passo, só ele e o grupo dele veem e acertam (instância
+  leve). Some em 3 min sem combate e volta a nascer em 30 s.
+- **O Cinzento** é chefe de mundo na Pedra do Uivo. Donos (revisão C22): este GDD decide
+  **nascimento e renascimento** (renasce a cada 30 min); a luta (chamados de lobos em 70% e 35%
+  da vida) é de `bestiario-e-ecologia.md` §3.5; a recompensa (Coração de Cinza) é de
+  `historia-e-progressao.md`. Pensado para 3–5 jogadores do nível 13–15. A festa da vila é por
+  jogador (npcs §3.5; revisão C23).
 
 ### 3.7 Recompensas por nascimento
 
@@ -158,10 +166,14 @@ Item de recompensa com efeito só para um nascimento tem par equivalente:
 História (cap. 1–4, historia-e-progressao §3.4): 12 passos em 6 missões. Secundárias (8): a
 carta do filho da Marta (`falar` + `ir` ao cemitério), o pega-pega da Lia (`seguir_rastro` na
 vila), a enfermaria da Ilsa (`oficio`: truta à noite), a manivela do portão (`usar_em`, Bruno),
-o ex-soldado no posto (`escoltar`), a viúva do moleiro (`entregar` trigo), o curral (`oficio`:
-domar um javali), a colmeia (`matar` urso em `onde`). As 5 atuais entram como passos: "Lenha",
+o ex-soldado no posto (`escoltar`), a viúva do moleiro (`entregar` trigo), o curral (`guiar`
+um javali com isca), a colmeia (`matar` urso em `onde`). As 5 atuais entram como passos: "Lenha",
 "Ervas" e "Peixe" no cap. 1; "Galinheiro" muda para raposas e um lobo solitário da Orla;
 "Rastros do Cinzento" vira o início do cap. 2.
+
+**Pergunta aberta (revisão C20, emenda de D26):** a mudança do "Galinheiro" da Marta (D26
+aprovado: 3 lobos) para raposas + 1 lobo solitário é emenda de decisão aprovada e aguarda o
+Leonardo. Até lá vale D26.
 
 ## 4. Formulas
 
@@ -205,7 +217,7 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 - D3 (crédito por dano), D23 (ofícios), D24 (Carga), D25 (doma, pet), D26 (substituído por
   este doc na parte de objetivos; aceite por G continua).
 - Servidor: `SpawnTables.current_phase` para condições de hora; spawn por jogador para alvos
-  marcados e pistas (interest).
+  de passo e pistas (interest).
 - HUD: janela de conversa, rastreador com pista de direção, quadro de avisos.
 - Persistência: `quests_json` passa a guardar `passo`, `escolhas`, `flags`, `rep`.
 
@@ -215,9 +227,9 @@ Checagem: história ≈ 12 passos de nível médio 8 → 12 × 0,6 × 800 / 1,5 
 | --- | --- | --- | --- |
 | `f_tipo` história/secundária/contrato | 0,6 / 0,35 / 0,1 | 0,3–0,8 / 0,2–0,5 / 0,05–0,2 | ritmo até o 15 |
 | Contratos por dia | 3 | 2–5 | sessões curtas |
-| Missões ativas (sec./contrato) | 6 / 3 | 3–10 / 2–5 | carga no rastreador |
+| Missões ativas (sec./contrato) | 4 / 3 | 3–6 / 2–5 | carga no diário (rastreador fixo em 3) |
 | Respawn do Cinzento | 30 min | 15–60 | fila e espera |
-| Vida do alvo marcado sem combate | 3 min | 1–5 | frustração |
+| Vida do alvo de passo sem combate | 3 min | 1–5 | frustração |
 | Período de evento de área | 2–3 ciclos | 1–5 | vida do mundo |
 | Corte de XP fora de faixa | 4 níveis, 15%/nível | 3–6, 10–25% | farm de missão baixa |
 

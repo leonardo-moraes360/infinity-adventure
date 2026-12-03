@@ -26,7 +26,7 @@ Estética MDA principal: **Challenge** e **Sensation**, com **Fantasy** de class
 
 - **Sem Graça: o corpo como ferramenta.** "Eu luto com o que tenho, até o fôlego acabar." Golpes imediatos e pesados, pausas para respirar, e picos de poder que vêm da Corrente roubada dos mortos (Carga) e cobram no corpo (Exposição). Força que custa.
 - **Com Graça: o privilégio que flui.** "A Graça me obedece, desde que eu tenha calma." Cada magia tem um instante de preparo (o brilho na mão) e alcance maior; errar custa tempo, nunca o corpo. Quem tem Graça raramente fica sem nada, mas é punido por pressa.
-- Guerreiro: a muralha que ganha **ímpeto** a cada golpe. Arqueiro: o caçador que **firma o pé** e acerta onde quer. Mago: o erudito que **combina** fogo e gelo. Curador: quem **guarda** a Graça do que fere para devolver como cura. Invocador: quem **marca** a presa e deixa o espírito terminar.
+- Guerreiro: a muralha que ganha **ímpeto** a cada golpe. Arqueiro: o caçador que **firma o pé** e acerta onde quer. Mago: o erudito que **combina** fogo e gelo. Curador: quem **guarda** a Graça do que fere para devolver como cura. Invocador: quem **escolhe a Presa** e deixa o espírito terminar.
 
 SDT: Autonomia pela escolha de arma e de ranks; Competência pelo ritmo legível (sei por que fiquei sem fôlego); Relação pelas assinaturas que se completam em grupo (o Arqueiro prende, o Guerreiro aproveita a brecha).
 
@@ -34,10 +34,10 @@ SDT: Autonomia pela escolha de arma e de ranks; Competência pelo ritmo legível
 
 ### 3.1 Ritmo por nascimento
 
-**Sem Graça (estamina, "fôlego")**
+**Sem Graça (estamina)** (o nome "Fôlego" fica só para a skill de D5; revisão N3)
 1. Gastar estamina pausa a regeneração por `stamina_regen_delay` (0,6 s *(provisório)*). Depois a estamina volta a 14/s *(provisório; hoje 10/s)*.
-2. Chegar a 0 de estamina causa **Sem fôlego** por 1,2 s *(provisório)*: movimento ×0,7 e o próximo básico sai sem custo, mas não pode usar skill de estamina. É um aviso, não uma punição longa.
-3. O básico do sem Graça **não tem preparo** (sai no quadro em que o comando chega). O peso vem do hit-stop e do empurrão (ver habilidades-e-efeitos §3.3).
+2. Chegar a 0 de estamina causa **Exausto** por 1,2 s *(provisório)*: movimento ×0,7 e o próximo básico sai sem custo, mas não pode usar skill de estamina (exceção: o Rolamento, ver §5). É um aviso, não uma punição longa.
+3. O básico do sem Graça **não tem preparo de regra** (o servidor aplica o dano no quadro em que o comando chega). O peso vem do hit-stop e do empurrão (ver habilidades-e-efeitos §3.3). A antecipação visual é separada e comprimida a ≤ 40 ms nos 1º e 2º elos (habilidades §3.2; personagens §3.4; revisão C5).
 4. Carga e circuitos (D24) seguem iguais. Novo: circuito usado com a Carga em 100 ganha +25% de efeito ("transbordar") *(provisório)*, para dar uma razão de guardar Carga em vez de gastar assim que dá.
 
 **Com Graça (mana, "fluxo")**
@@ -62,9 +62,9 @@ Cada uma é uma regra só, mostrada no HUD como um marcador pequeno ao lado da b
 |---|---|---|
 | Guerreiro | **Ímpeto** | Cada acerto do básico ou de skill corpo a corpo dá 1 Ímpeto (máx. 3). Cada Ímpeto: +6% de dano e +10% de resistência a empurrão. Perde tudo após 2,5 s sem acertar. Golpe esmagador **consome** o Ímpeto: +0,25 s de atordoar por Ímpeto. |
 | Arqueiro | **Pé firme** | Ficar sem andar por 0,5 s arma o Pé firme (o arco brilha). O próximo disparo (básico ou skill de projétil) sai com +30% de dano e +40% de velocidade, e consome. Rolamento e Recuo **não** quebram o Pé firme já armado (recompensa quem reposiciona e para). |
-| Mago | **Afinidade** | Bola de fogo deixa **Chamuscado**; Raio gélido deixa **Lento**. Acertar um alvo Chamuscado com gelo, ou Lento com fogo, causa **Estilhaço**: +40% de dano nesse acerto e remove os dois efeitos. |
-| Curador | **Graça guardada** | Substitui `heal_on_attack`. Cada acerto do básico guarda 1 marca (máx. 5) em vez de curar na hora. Cura e Bênção consomem as marcas: +15% de efeito por marca. Sem grupo, o Curador ainda se cura bem; em grupo, decide quando devolver. |
-| Invocador | **Marca** | O básico marca o alvo atingido por 4 s (um alvo por vez). O Espírito lobo prioriza o alvo marcado e causa +35% de dano nele. Correntes sombrias em alvo marcado dura +50%. |
+| Mago | **Afinidade** | Bola de fogo deixa **Em brasa**; Raio gélido deixa **Lento**. Acertar um alvo Em brasa com gelo, ou Lento com fogo, causa **Trinca** (nome provisório; revisão N2): +40% de dano nesse acerto e remove os dois efeitos. |
+| Curador | **Graça guardada** | Substitui `heal_on_attack`. Cada acerto do básico guarda 1 carga (máx. 5) em vez de curar na hora. Cura e Bênção consomem as cargas: +15% de efeito por carga. Sem grupo, o Curador ainda se cura bem; em grupo, decide quando devolver. |
+| Invocador | **Presa** (nome provisório; revisão N1) | O básico põe Presa no alvo atingido por 4 s (um alvo por vez). O Espírito lobo prioriza o alvo com Presa e causa +35% de dano nele. Correntes sombrias em alvo com Presa dura +50%. |
 
 ### 3.4 Cadência da arma
 
@@ -76,9 +76,9 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 
 ## 4. Formulas
 
-**F1. Fôlego (sem Graça).** Por tick: se `t_desde_gasto ≥ regen_delay`, `estamina += regen × dt`. Vagante: 60 de estamina, básico 6 a cada 0,6 s → rajada de 10 golpes ≈ 6,0 s; recuperação de 0 a 60 = 0,6 + 60/14 ≈ 4,9 s. Guerreiro com espada (80, custo 8, 0,7 s): 10 golpes ≈ 7,0 s; volta em ≈ 6,3 s. Alvo de desenho: razão rajada:respiro entre 1:0,6 e 1:1.
+**F1. Estamina (sem Graça).** Por tick: se `t_desde_gasto ≥ regen_delay`, `estamina += regen × dt`. Vagante: 60 de estamina, básico 6 a cada 0,6 s → rajada de 10 golpes ≈ 6,0 s; recuperação de 0 a 60 = 0,6 + 60/14 ≈ 4,9 s. Guerreiro com espada (80, custo 8, 0,7 s): 10 golpes ≈ 7,0 s; volta em ≈ 6,3 s. Alvo de desenho: razão rajada:respiro entre 1:0,6 e 1:1.
 
-**F2. Cadência e dano da arma.** `recarga = cooldown_classe × c`; `dano_basico = ataque × (0,6 + 0,4 × c)`. Assim o dano por segundo cai devagar com armas lentas (machado c=1,3: dano ×1,12, recarga ×1,3, DPS ×0,86) e o que compensa é empurrão, arco largo e hit-stop. Adagas c=0,75: dano ×0,9, DPS ×1,2, arco estreito, quase sem empurrão.
+**F2. Cadência e dano da arma.** `recarga = cooldown_classe × c`; `dano_basico = ataque × (0,6 + 0,4 × c)` (é o fator `arma(c)` da fórmula única de dano, habilidades F1; F4–F7 abaixo só dão o valor de cada multiplicador; revisão C6). Assim o dano por segundo cai devagar com armas lentas (machado c=1,3: dano ×1,12, recarga ×1,3, DPS ×0,86) e o que compensa é empurrão, arco largo e hit-stop. Adagas c=0,75: dano ×0,9, DPS ×1,2, arco estreito, quase sem empurrão.
 
 **F3. Fluxo (com Graça).** `regen = calma ? 9 : 3` mana/s. Mago (100, custo 10/1,0 s): 10 magias seguidas, depois 1,5 s + 100/9 ≈ 12,6 s para encher do zero; reposição parcial típica de 3 s entre grupos de lobos rende ≈ 1,5×3 + 1,5×9 = 18 mana.
 
@@ -86,32 +86,32 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 
 **F5. Pé firme.** `dano × 1,3`, `velocidade × 1,4`. Arqueiro alternando "para, atira, rola, para" ≈ 1 disparo firme a cada 1,3 s.
 
-**F6. Estilhaço.** `dano × 1,4` no acerto que fecha a combinação.
+**F6. Trinca.** `dano × 1,4` no acerto que fecha a combinação.
 
-**F7. Graça guardada.** `cura × (1 + 0,15 × marcas)`; com 5 marcas, ×1,75.
+**F7. Graça guardada.** `cura × (1 + 0,15 × cargas)`; com 5 cargas, ×1,75.
 
 ## 5. Edge Cases
 
-- **Sem fôlego e Rolamento:** Rolamento custa estamina; sem fôlego, não sai. Fica de propósito: fugir exige ter guardado fôlego. Se o teste mostrar frustração, o Rolamento passa a sair com custo reduzido em Sem fôlego.
+- **Exausto e Rolamento:** em Exausto, o Rolamento **sai com custo zero e a recarga cheia** (habilidades §3.7; revisão C7). Contra matilha com preparo curto, travar a única fuga seria frustração, não decisão; o custo fica na recarga.
 - **Fôlego (skill) durante o atraso de regeneração:** Fôlego não conta como gasto (custo 0) e não reinicia o atraso.
 - **Ímpeto com Giro:** Giro acertando 4 alvos dá 1 Ímpeto, não 4 (um ganho por ação), para o Giro não encher o medidor sozinho.
 - **Pé firme e mira assistida (Espaço):** vale igual; o bônus é de parar, não de mirar.
-- **Estilhaço em grupo:** vale entre jogadores diferentes (Mago A queima, Mago B gela). É bom: cria jogo em grupo.
-- **Graça guardada ao morrer ou trocar de mapa:** as marcas zeram.
-- **Marca e alvo morto:** a marca some; o espírito volta a seguir `last_hit_target`.
+- **Trinca em grupo:** vale entre jogadores diferentes (Mago A queima, Mago B gela). É bom: cria jogo em grupo.
+- **Graça guardada ao morrer ou trocar de mapa:** as cargas zeram.
+- **Presa e alvo morto:** a Presa some; o espírito volta a seguir `last_hit_target`.
 - **Arma trocada no meio da rajada:** a nova cadência vale no próximo golpe; a recarga corrente não é recalculada.
 - **Personagens antigos sem arma (soco):** c = 0,9.
 - **Degenerado: Arqueiro parado o tempo todo.** Pé firme exige 0,5 s parado e os lobos se aproximam; com ataque telegrafado dos inimigos (habilidades §3.4), ficar parado tem custo. Monitorar.
-- **Degenerado: Curador guardando 5 marcas para cura gigante.** Teto em 5 e custo normal de mana; cura máxima ≈ 1,75× (ver F7), aceitável.
+- **Degenerado: Curador guardando 5 cargas para cura gigante.** Teto em 5 e custo normal de mana; cura máxima ≈ 1,75× (ver F7), aceitável.
 
 ## 6. Dependencies
 
 - `GameClasses.DEFS`: novos campos `stamina_regen`, `stamina_regen_delay`, `mana_regen`, `mana_regen_calm`, `calm_delay`, `cast_windup`, `signature`.
 - `Combat.PATTERNS`: novo campo `cadence`, `knockback` por arma.
-- `CharacterStats.tick`: atraso de regeneração e Calma; estado "Sem fôlego".
-- `StatusEffects`: novos tipos Chamuscado, Ímpeto (contador), Pé firme, Graça guardada, Marca (ver habilidades §3.5).
+- `CharacterStats.tick`: atraso de regeneração e Calma; estado "Exausto".
+- `StatusEffects`: novos tipos Em brasa, Ímpeto (contador), Pé firme, Graça guardada, Presa (ver habilidades §3.5).
 - `Player.server_attack`, `server_cast`: aplicar assinatura no acerto.
-- HUD (ux): marcador da assinatura ao lado do recurso; aviso de Sem fôlego. Ofício de UX decide o desenho.
+- HUD (ux): marcador da assinatura ao lado do recurso; aviso de Exausto. Ofício de UX decide o desenho.
 - habilidades-e-efeitos.md: cadeia do básico, hit-stop, empurrão, telegrafia.
 - IA dos inimigos (outra frente): ataques com preparo, necessários para Pé firme e Guarda terem custo e valor.
 
@@ -121,16 +121,16 @@ Ao evoluir, o marcador de assinatura aparece com um aviso de uma linha ("Ímpeto
 |---|---|---|---|---|
 | stamina_regen | 14/s | 10–18 | curva | rajada:respiro perto de 1:0,8 |
 | stamina_regen_delay | 0,6 s | 0,3–1,0 | feel | sente o gasto sem travar |
-| sem_folego_tempo | 1,2 s | 0,8–2,0 | feel | aviso curto |
+| exausto_tempo | 1,2 s | 0,8–2,0 | feel | aviso curto |
 | mana_regen / calma | 3 / 9 /s | 2–5 / 6–12 | curva | premia pausas |
 | calm_delay | 1,5 s | 1,0–2,5 | feel | |
 | cast_windup (Graça) | 0,15 s | 0,08–0,25 | feel | acima de 0,25 s fica lento |
 | cadência por arma | ver §3.4 | 0,7–1,4 | curva | |
 | impeto_max / bônus / janela | 3 / 6% / 2,5 s | 2–5 / 4–10% / 1,5–4 s | curva | |
 | pe_firme_tempo / bônus | 0,5 s / 30% | 0,3–0,9 s / 20–45% | feel/curva | |
-| estilhaco | 40% | 25–60% | curva | |
+| trinca | 40% | 25–60% | curva | |
 | graca_guardada máx / bônus | 5 / 15% | 3–6 / 10–20% | curva | |
-| marca_tempo / bônus espírito | 4 s / 35% | 3–6 s / 20–50% | curva | |
+| presa_tempo / bônus espírito | 4 s / 35% | 3–6 s / 20–50% | curva | |
 | transbordar (Carga 100) | +25% | 0–40% | curva | |
 
 Todos em dados (`GameClasses.DEFS`, `Combat.PATTERNS`); nenhum valor no código de regra.
@@ -139,11 +139,11 @@ Todos em dados (`GameClasses.DEFS`, `Combat.PATTERNS`); nenhum valor no código 
 
 Funcionais (testes de unidade em `tests/unit/classes/`):
 - Vagante sem Graça sem habilidade passiva extra esvazia a estamina em 10 golpes seguidos e não regenera durante a rajada; volta a 60 em ≤ 5,0 s.
-- Ao chegar a 0 de estamina, o estado Sem fôlego dura 1,2 s e reduz a velocidade a 70%.
+- Ao chegar a 0 de estamina, o estado Exausto dura 1,2 s e reduz a velocidade a 70%; o Rolamento em Exausto sai sem custo e inicia a recarga cheia.
 - Com Graça: mana sobe 3/s até 1,5 s sem gastar e 9/s depois; gastar reinicia o contador.
 - Guerreiro com 3 Ímpetos causa 118% do dano; o Ímpeto zera 2,5 s após o último acerto; Giro com 4 acertos dá +1.
 - Arqueiro parado 0,5 s: próximo projétil com 130% de dano; andar antes de disparar cancela; Rolamento não cancela.
-- Bola de fogo depois de Raio gélido no mesmo alvo causa ×1,4 e remove Lento e Chamuscado.
+- Bola de fogo depois de Raio gélido no mesmo alvo causa ×1,4 e remove Lento e Em brasa.
 - Machado: recarga = recarga da classe × 1,3 e dano × 1,12.
 
 Experienciais (teste de jogo, 3 pessoas, 20 min cada, sem explicação prévia):

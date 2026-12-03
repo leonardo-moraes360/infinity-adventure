@@ -233,3 +233,50 @@ raridade (N1, C32), Otávio compra.
 
 Depois das respostas de 7.1 e 7.2, cada dono atualiza o seu GDD com as resoluções desta tabela,
 e roda-se `/review-all-gdds` de verdade sobre o conjunto revisado.
+
+## Aplicado em 2026-12-03
+
+Edições mínimas feitas pelo game-designer. Só entraram resoluções técnicas ou de consistência.
+
+### Resolvidos (id → arquivos alterados)
+
+- C1 → bestiario-e-ecologia (dono dos tempos; lobo 0,45 s; evento `windup_until`), habilidades-e-efeitos (§3.4 e knob citam o bestiário), personagens-e-animacao (só poses; "agacha" segurado até `windup_until`).
+- C2 → som (aviso no início do preparo), bestiario-e-ecologia.
+- C3 → habilidades-e-efeitos (F2 é a fonte única), personagens-e-animacao (só aplica `hit_seq`). O teto continua em aberto (P2 "peso do impacto").
+- C4 → habilidades-e-efeitos (o piscar segue personagens §4).
+- C5 → classes, habilidades-e-efeitos §3.2, personagens-e-animacao §3.4 (antecipação de no máximo 40 ms no 1º e 2º elos).
+- C6 → habilidades-e-efeitos F1 (ordem fixa dos multiplicadores), classes F2.
+- C7 → habilidades-e-efeitos, classes (em Exausto, o Rolamento custa zero e a recarga é cheia).
+- C8 / N7 → ux/interface-e-componentes, som ("crítico" vira Brecha/Trinca).
+- C10 (D24 mantido) → bestiario-e-ecologia (cristal e circuito voltam a lobo, javali e urso; os Marcados ganham um adicional).
+- C12 → bestiario-e-ecologia (dono dos drops), itens.
+- C13 (só a regra de dono) → itens §3.8, bestiario-e-ecologia §3.11.
+- C14, C15 → itens, bestiario-e-ecologia.
+- C17 → itens (Tosco cortado; o piso é Comum, como em D13).
+- C22 (parcial) → bestiario-e-ecologia (recompensa: Coração de Cinza; o circuito de 50% saiu), missoes (donos por aspecto).
+- C23 → npcs (festa por jogador; festa de mundo só na 1ª queda do dia real).
+- C24 → missoes (objetivo `guiar` com isca no lugar de domar).
+- C25 → missoes, ux (rastreador: história + 2; ativas: 1 + 4 + 3).
+- C26 (parcial) → npcs, som, bestiario-e-ecologia passam a citar a tabela de cenario-e-mapa §3.6.
+- C27, C28 → bestiario-e-ecologia (critério do urso invertido; lobo `sempre`, mais ousado à noite).
+- C29 → bestiario-e-ecologia (0% de Marcado na zona 3), missoes ("Lobo chamuscado" é o alvo de passo).
+- C30 (parcial) → missoes, npcs.
+- C31 → ux (marca de 120%).
+- C32 → itens, ux (Relíquia em `latao_300` com selo).
+- C33 → som (entra em 25%, sai em 30%).
+- C34 → som (11 armas de D15 em 6 famílias de som).
+- N1 → classes, habilidades-e-efeitos (Presa; cargas de Graça guardada), itens (raridade Simples/Notável; feitios), missoes (`matar_alvo_de_passo`). Todos os nomes são provisórios até a pergunta "nomes".
+- N2 → Trinca em classes, habilidades-e-efeitos, som e ux.
+- N3 → classes ("estamina" e "Exausto"; a skill Fôlego fica), habilidades-e-efeitos, itens (feitio "Incansável").
+- N4 → classes, habilidades-e-efeitos ("Em brasa").
+- N5 → itens.
+
+### Ficou para depois (técnico, ainda não feito: a edição foi interrompida)
+
+- C26: a tabela fase → período ainda **não foi escrita** em cenario-e-mapa §3.6, e três GDDs já citam essa tabela. Em npcs, a regra "o crepúsculo segue a coluna Noite" é suposição minha e precisa ser revista.
+- C21 e C22/C29 do lado de historia-e-progressao (cap. 3 começa no Mirante; nome do alvo de passo) não foram aplicados.
+- Não foram aplicados: C16 (construcoes), C12 e C19 (systems-index), C30 na UX e N6 ("Pesado" no lugar de "Lento" para o peso).
+
+### Pendentes de decisão do Leonardo (não aplicados)
+
+C18 (tempo até o nível 15), P2 do bestiário (a quem os autômatos atacam), C20 (emenda de D26; Pergunta aberta em missoes e bestiario-e-ecologia), armas de fogo / "Baioneta" (Pergunta aberta em itens), C9 (cura da Queima; Pergunta aberta em bestiario-e-ecologia), C11 (adiar o transbordar), corte de materiais do C13 para o slice (Pergunta aberta em itens), teto do hit-stop (C3, P2), nomes finais (N1–N5) e as Pn já existentes.
