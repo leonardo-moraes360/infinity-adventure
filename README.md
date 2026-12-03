@@ -61,6 +61,8 @@ godot --path . -- --hora=0.75
 - **Equipamento:** arma, cabeça e corpo, na janela do inventário (arrastar ou botão direito).
   Cada classe só usa certos tipos de arma; o que está equipado aparece no personagem. Arma e
   armadura gastam com o uso e com a morte; quebradas ficam sem atributos até o conserto.
+- **Ouro e conserto:** lobos e animais maiores soltam moedas (viram ouro ao pegar; o total
+  aparece no inventário). O Ferreiro Bruno, na vila, conserta o equipamento por ouro (E perto dele).
 
 Regras em `src/shared/` (`game_classes.gd`, `progression.gd`, `items.gd`, `inventory.gd`, `character_stats.gd`)
 e o mapa em `src/shared/world_layout.gd` (ASCII, editável à mão).

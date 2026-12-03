@@ -14,6 +14,7 @@ const FOREST_START_X: float = 23.0
 
 var hud: Hud
 var inventory_window: InventoryWindow
+var repair_window: RepairWindow
 var world: World
 var _last_dir: Vector2 = Vector2.ZERO
 var _resend_left: float = 0.0
@@ -45,6 +46,11 @@ func _ready() -> void:
 	inventory_window.discard_requested.connect(func(slot: int) -> void:
 		if _bound_player:
 			_bound_player.rpc_discard_item.rpc_id(1, slot))
+	repair_window = RepairWindow.new()
+	hud.add_child(repair_window)
+	repair_window.repair_requested.connect(func(container: int, slot: int) -> void:
+		if _bound_player:
+			_bound_player.rpc_repair.rpc_id(1, container, slot))
 	inventory_window.equip_requested.connect(func(slot: int) -> void:
 		if _bound_player:
 			_bound_player.rpc_equip.rpc_id(1, slot))
@@ -95,12 +101,18 @@ func _process(delta: float) -> void:
 	Sfx.set_ambience(&"amb_floresta" if player.position.x >= FOREST_START_X else &"amb_vila")
 	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
 	var villager: Villager = _near_villager(player) if not near_mestre else null
+	if repair_window.visible:  # afastou do ferreiro: fecha
+		var smith: Villager = world.nearest_villager(player.position, WorldLayout.INTERACT_RADIUS + 1.0)
+		if smith == null or smith.kind != "ferreiro":
+			repair_window.visible = false
 	var hint: String = ""
 	var ground: GroundItem = world.nearest_ground_item(player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id())
 	if ground:  # pegar tem prioridade sobre conversar
 		hint = "E — pegar %s" % Items.display_name(ground.def)
 	elif near_mestre:
 		hint = "E — falar com o Mestre de Classes"
+	elif villager and villager.kind == "ferreiro":
+		hint = "E — consertar com %s" % villager.display_name()
 	elif villager:
 		hint = "E — falar com %s" % villager.display_name()
 	hud.set_hint(hint if not hud.dialog.visible else "")
@@ -125,6 +137,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if hud.dialog.visible:
 		if event.is_action_pressed(&"ui_cancel"):
 			hud.close_dialog()
+		return
+	if repair_window.visible and event.is_action_pressed(&"ui_cancel"):
+		repair_window.visible = false
 		return
 	if event.is_action_pressed(&"attack"):
 		_bound_player.rpc_attack.rpc_id(1)
@@ -157,7 +172,12 @@ func _interact() -> void:
 	var p: Player = _bound_player
 	if p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
 		var villager: Villager = _near_villager(p)
-		if villager:
+		if villager and villager.kind == "ferreiro":
+			Sfx.play(&"ui_abrir")
+			hud.show_message(villager.next_line())
+			_on_inventory_changed()
+			repair_window.open()
+		elif villager:
 			Sfx.play(&"ui_notificacao")
 			hud.show_message(villager.next_line())
 		return
@@ -191,7 +211,8 @@ func _on_inventory_changed() -> void:
 		return
 	hud.update_inventory(_bound_player.inventory_view)
 	inventory_window.update(_bound_player.inventory_view, _bound_player.carry, _bound_player.equipment_view,
-		int(_bound_player.state.get("attack", 0)), int(_bound_player.state.get("defense", 0)))
+		int(_bound_player.state.get("attack", 0)), int(_bound_player.state.get("defense", 0)), _bound_player.gold)
+	repair_window.update(_bound_player.inventory_view, _bound_player.equipment_view, _bound_player.gold)
 
 
 ## Fumaça: 0) personagem, lobos e inventário chegam; 1) larga o 1º item no chão e espera
@@ -233,7 +254,8 @@ func _smoke_check(delta: float) -> void:
 ## Ferramenta de desenvolvimento: --screenshot=arquivo.png salva a tela após 3 s e sai.
 ## Em build de debug, --spawn-at=x,z coloca o jogador local nesse ponto antes;
 ## --evolve-demo [--classe-demo=N] sobe ao nível de evolução (e evolui para a classe N);
-## --inventory-demo abre o inventário com alguns materiais; --loot-demo põe itens no chão.
+## --inventory-demo abre o inventário com alguns materiais; --loot-demo põe itens no chão;
+## --repair-demo abre o conserto do ferreiro com equipamento gasto.
 var _shot_setup: bool = false
 
 
@@ -253,6 +275,16 @@ func _screenshot_check(delta: float) -> void:
 			_bound_player.server_give_item("gibao_couro", 1, {"dur": 150, "bonus": {"defense": 2}})
 			_bound_player.server_give_item("espada_aco", 1, {"dur": 0})
 			inventory_window.visible = true
+		if Network.has_flag("--repair-demo"):  # perto do ferreiro, arma gasta e algum ouro
+			for v: Villager in get_tree().get_nodes_in_group("villagers"):
+				if v.kind == "ferreiro":
+					_bound_player.position = v.position + Vector3(0.6, 0, 0.3)
+					camera.position = _bound_player.position + Iso.camera_offset()
+			_bound_player.wear(Items.Slot.ARMA, 120)
+			_bound_player.server_give_item("gibao_couro", 1, {"dur": 40})
+			_bound_player.stats.add_gold(35)
+			_bound_player.send_inventory()
+			repair_window.open()
 		if Network.has_flag("--loot-demo"):  # itens no chão: meu, de outro (cinza) e livre
 			var here: Vector3 = _bound_player.position + Vector3(1.2, 0, 0.6)
 			world.drop_item(Items.new_instance("pocao_vida", 1), here, PackedInt32Array([1]))

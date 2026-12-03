@@ -6,8 +6,10 @@ extends RefCounted
 ## com to_dict()/from_dict() para o cliente desenhar o HUD.
 
 signal leveled_up(new_level: int)
-## Mudou algo que precisa ser gravado na hora (XP, nível, classe).
+## Mudou algo que precisa ser gravado na hora (XP, nível, classe, ouro).
 signal progressed
+
+const MAX_GOLD: int = 999_999_999
 
 var class_id: int = GameClasses.Id.VAGANTE
 var level: int = 1
@@ -15,6 +17,7 @@ var xp: int = 0  ## XP dentro do nível atual (0 .. xp_to_next - 1)
 var hp: float = 0.0
 var mana: float = 0.0
 var stamina: float = 0.0
+var gold: int = 0
 var potion_cooldown: float = 0.0
 var attack_cooldown: float = 0.0
 
@@ -192,6 +195,21 @@ func to_dict() -> Dictionary:
 	}
 
 
+func add_gold(amount: int) -> void:
+	if amount > 0:
+		gold = mini(MAX_GOLD, gold + amount)
+		progressed.emit()
+
+
+## Gasta se houver o bastante. Não emite `progressed`: quem gasta grava junto com o
+## que comprou, na mesma transação (Session.commit_items com save_character).
+func spend_gold(amount: int) -> bool:
+	if amount < 0 or gold < amount:
+		return false
+	gold -= amount
+	return true
+
+
 ## Campos que o servidor grava (ver Store). Não inclui recargas.
 func to_save() -> Dictionary:
 	return {
@@ -201,6 +219,7 @@ func to_save() -> Dictionary:
 		"hp": hp,
 		"mana": mana,
 		"stamina": stamina,
+		"gold": gold,
 	}
 
 
@@ -214,5 +233,6 @@ func apply_save(data: Dictionary) -> void:
 	hp = clampf(float(data.get("hp", hp)), 0.0, max_hp())
 	mana = clampf(float(data.get("mana", mana)), 0.0, max_mana())
 	stamina = clampf(float(data.get("stamina", stamina)), 0.0, max_stamina())
+	gold = clampi(int(data.get("gold", gold)), 0, MAX_GOLD)
 	if is_dead():  # caiu morto: volta inteiro, como no renascer
 		refill()

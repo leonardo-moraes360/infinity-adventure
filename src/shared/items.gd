@@ -6,7 +6,16 @@ extends RefCounted
 ## servidor (id da linha no banco, 0 enquanto não gravado), `def` é a chave em DEFS,
 ## `data` guarda o que for rolado por instância (durabilidade, bônus, artesão...).
 
-enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO }
+enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO, MOEDA }
+
+## Moedas no chão: ao pegar viram ouro do personagem, não item do inventário.
+const GOLD: String = "ouro"
+## Ouro que cada criatura solta: [mínimo, máximo].
+const GOLD_DROP: Dictionary = {
+	"lobo": [3, 8], "javali": [5, 12], "urso": [15, 30], "veado": [1, 4], "cobra": [1, 3],
+}
+## Conserto no ferreiro (D16): ouro por ponto de durabilidade, multiplicado pelo tier.
+const REPAIR_GOLD_PER_POINT: float = 0.2
 
 ## Slots de equipamento (índices no contêiner "equip").
 enum Slot { ARMA, CABECA, CORPO }
@@ -50,6 +59,8 @@ const BONUS_ROLLS: Dictionary = {"attack": [1, 3], "defense": [1, 2]}
 static var DEFS: Dictionary = _build_defs()
 
 const BASE_DEFS: Dictionary = {
+	"ouro": {"name": "Moedas de ouro", "kind": Kind.MOEDA, "weight": 0.0, "stack": 999_999,
+		"icon": "res://assets/art/itens/ouro.png"},
 	"pocao_vida": {"name": "Poção de vida", "kind": Kind.CONSUMIVEL, "weight": 0.3, "stack": 20,
 		"icon": "res://assets/art/itens/pocao_vida.png"},
 	"pocao_mana": {"name": "Poção de mana", "kind": Kind.CONSUMIVEL, "weight": 0.3, "stack": 20,
@@ -193,6 +204,16 @@ static func instance_name(def: String, data: Dictionary) -> String:
 	for v: Variant in data.get("bonus", {}).values():
 		total += int(v)
 	return display_name(def) + (" +%d" % total if total > 0 else "")
+
+
+## Quanto custa consertar a instância (0 se não precisa ou não é equipamento).
+static func repair_cost(instance: Variant) -> int:
+	if instance == null or not is_gear(instance["def"]):
+		return 0
+	var missing: int = max_durability(instance["def"]) - int(instance["data"].get("dur", 0))
+	if missing <= 0:
+		return 0
+	return ceili(missing * int(gear(instance["def"])["tier"]) * REPAIR_GOLD_PER_POINT)
 
 
 ## Equipamento aleatório de tier 1 com um bônus rolado.

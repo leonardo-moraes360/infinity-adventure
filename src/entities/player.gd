@@ -50,6 +50,8 @@ var equipment_view: Array = []
 var inventory_view: Array = []
 ## Cliente (só o dono): peso carregado e máximo, em kg.
 var carry: Vector2 = Vector2.ZERO
+## Cliente (só o dono): ouro.
+var gold: int = 0
 var _stuck_warned: bool = false
 
 var _input_dir: Vector3 = Vector3.ZERO
@@ -150,6 +152,13 @@ func rpc_unequip(equip_slot: int, to_slot: int) -> void:
 		server_unequip(equip_slot, to_slot)
 
 
+## Conserto no ferreiro. container: 0 inventário, 1 equipamento; slot -1 = tudo.
+@rpc("any_peer", "call_local", "reliable")
+func rpc_repair(container: int, slot: int) -> void:
+	if _from_owner():
+		server_repair(container, slot)
+
+
 @rpc("any_peer", "call_local", "reliable")
 func rpc_pick_up() -> void:
 	if _from_owner():
@@ -177,9 +186,10 @@ func rpc_notify(text: String) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func rpc_inventory(view: Array, equip_view: Array, weight: float, max_weight: float) -> void:
+func rpc_inventory(view: Array, equip_view: Array, weight: float, max_weight: float, gold_now: int) -> void:
 	inventory_view = view
 	equipment_view = equip_view
+	gold = gold_now
 	carry = Vector2(weight, max_weight)
 	inventory_changed.emit()
 
@@ -301,6 +311,9 @@ func server_on_kill(target: Node3D) -> void:
 	var rare: Dictionary = {}
 	if randf() < float(Items.RARE_GEAR_CHANCE.get(species, 0.0)):
 		rare = Items.roll_rare_gear()
+	if Items.GOLD_DROP.has(species):
+		var r: Array = Items.GOLD_DROP[species]
+		loot.append([Items.GOLD, randi_range(r[0], r[1])])
 	for drop: Array in Items.DROPS.get(species, []):
 		if randf() < float(drop[2]):
 			loot.append([drop[0], int(drop[1])])
@@ -437,6 +450,55 @@ func wear(eq: int, amount: int) -> void:
 		send_inventory()
 
 
+## Ferreiro da vila ao alcance?
+func near_blacksmith() -> bool:
+	var v: Villager = World.find(self).nearest_villager(position, WorldLayout.INTERACT_RADIUS)
+	return v != null and v.kind == "ferreiro"
+
+
+## Conserta (D16): container 0 = inventário, 1 = equipamento; slot -1 = tudo que precisa.
+## Cobra o ouro e grava itens e ouro na mesma transação. Retorna "" ou o motivo.
+func server_repair(container: int, slot: int) -> String:
+	if not near_blacksmith():
+		notify("Procure o ferreiro da vila para consertar.")
+		cue(&"ui_erro")
+		return "longe"
+	var targets: Array = []  # [container, slot]
+	for c: int in [0, 1]:
+		var inv: Inventory = inventory if c == 0 else equipment
+		for i: int in inv.size():
+			if (slot < 0 or (c == container and i == slot)) and Items.repair_cost(inv.slots[i]) > 0:
+				targets.append([c, i])
+	if targets.is_empty():
+		notify("Nada para consertar.")
+		return "nada"
+	var cost: int = 0
+	for t: Array in targets:
+		cost += Items.repair_cost((inventory if t[0] == 0 else equipment).slots[t[1]])
+	if stats.gold < cost:
+		notify("O conserto custa %d de ouro; você tem %d." % [cost, stats.gold])
+		cue(&"ui_erro")
+		return "sem ouro"
+	var inv_snap: Array = inventory.snapshot()
+	var eq_snap: Array = equipment.snapshot()
+	var inv_changed := PackedInt32Array()
+	var eq_changed := PackedInt32Array()
+	for t: Array in targets:
+		var it: Dictionary = (inventory if t[0] == 0 else equipment).slots[t[1]]
+		it["data"]["dur"] = Items.max_durability(it["def"])
+		(inv_changed if t[0] == 0 else eq_changed).append(t[1])
+	stats.spend_gold(cost)
+	if not Session.commit_items(self, inv_changed, eq_changed, inv_snap, eq_snap, true):
+		stats.gold += cost
+		send_inventory()
+		return "erro"
+	notify("Ferreiro: Pronto, como novo! (%d de ouro)" % cost)
+	cue(&"ui_clique")
+	_publish_state()
+	send_inventory()
+	return ""
+
+
 ## Troca o kit ao evoluir de classe: equipa a arma (e a cabeça) da classe nova; o que
 ## sai vai para o inventário, ou para o chão se não couber.
 func server_give_class_kit() -> void:
@@ -499,6 +561,14 @@ func server_pick_up() -> String:
 		notify(reason)
 		cue(&"ui_erro")
 		return reason
+	if g.def == Items.GOLD:  # moedas viram ouro na hora
+		g.taken = true
+		g.queue_free()
+		stats.add_gold(g.qty)
+		notify("+%d de ouro." % g.qty)
+		cue(&"item_drop")
+		send_inventory()
+		return ""
 	var snap: Array = inventory.snapshot()
 	var res: Dictionary = inventory.add(g.def, g.qty, g.item.get("data", {}))
 	var added: int = res["added"]
@@ -557,9 +627,9 @@ func send_inventory() -> void:
 	var wmax: float = Inventory.max_weight(stats.level)
 	w = snappedf(w + equipment.weight(), 0.01)
 	if peer_id == multiplayer.get_unique_id():
-		rpc_inventory(inventory.to_view(), equipment.to_view(), w, wmax)
+		rpc_inventory(inventory.to_view(), equipment.to_view(), w, wmax, stats.gold)
 	elif multiplayer.get_peers().has(peer_id):
-		rpc_inventory.rpc_id(peer_id, inventory.to_view(), equipment.to_view(), w, wmax)
+		rpc_inventory.rpc_id(peer_id, inventory.to_view(), equipment.to_view(), w, wmax, stats.gold)
 
 
 func server_grant_xp(amount: int) -> void:
