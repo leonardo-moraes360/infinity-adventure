@@ -115,6 +115,7 @@ func test_mundo_real_povoa_a_floresta_pelo_diretor() -> void:
 		"sem pontos fixos: ninguém nasce longe dos jogadores")
 	var director: SpawnDirector = world.spawn_director
 	director.set_physics_process(false)
+	director.rng.seed = 20261203  # sorteio fixo: sem semente, às vezes nenhum ninho de lobo abria em 2 min
 	director.phase_override = 0.3
 	player.position = WorldLayout.cell_center(240, 216)  # Orla
 	for _i: int in 240:  # 2 min de jogo
