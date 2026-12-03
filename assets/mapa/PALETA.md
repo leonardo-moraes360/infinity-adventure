@@ -60,6 +60,11 @@ paredão; só se passa por escada (ver `entidades.json`).
 ## densidade.png (opcional)
 
 Canal vermelho de 0 a 255: máscara pintada à mão para o diretor de spawn (0 = nada nasce).
+O compilador sorteia as âncoras de spawn (Poisson disk por categoria) só onde há zona com
+tabela em `SpawnTables.ZONES` (Orla, Mata dos Lobos, Pinheiral) e densidade acima de 0;
+quanto maior o valor, mais âncoras ficam. Ninhos e animais grandes ficam a 4+ tiles de
+trilha. Em Pedravale a camada está toda em 0 até a etapa 5 (o mapa pequeno usa os pontos
+fixos de lobos e animais).
 
 ## entidades.json
 

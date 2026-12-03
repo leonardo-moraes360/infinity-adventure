@@ -30,6 +30,8 @@ var _loot_seq: int = 0
 var interest: Interest
 ## Cliente: visual do mapa por chunk em volta do personagem (ADR 0003).
 var streamer: ChunkStreamer
+## Servidor: mobs nascidos por chunk a partir das âncoras do mapa (ADR 0003, etapa 4).
+var spawn_director: SpawnDirector
 
 
 static func visuals_enabled() -> bool:
@@ -56,6 +58,9 @@ func _ready() -> void:
 		_spawn_wolves()
 		_spawn_villagers()
 		_spawn_animals()
+		spawn_director = SpawnDirector.new()
+		spawn_director.setup(players, monsters)
+		add_child(spawn_director)
 		# O personagem só nasce depois do login (Session, ADR 0002).
 		Session.authenticated.connect(spawn_player)
 		multiplayer.peer_disconnected.connect(despawn_player)

@@ -38,6 +38,12 @@ var status: StatusEffects = StatusEffects.new()
 var _shown_mask: int = 0
 
 var home: Vector3 = Vector3.ZERO
+## false = nasceu pelo diretor de spawn: morto, fica morto (o diretor o remove).
+var respawns: bool = true
+
+## Servidor: morreu (para o diretor de spawn contar a pressão de caça).
+signal died
+
 var xp_reward: int = 40
 
 var _attack_cd: float = 0.0
@@ -88,6 +94,7 @@ func server_take_damage(amount: int, attacker: Player) -> bool:
 		_target = attacker
 	if is_dead():
 		_respawn_left = RESPAWN_TIME
+		died.emit()
 		moving = false
 		_target = null
 		aggro = false
@@ -110,6 +117,8 @@ func _server_tick(delta: float) -> void:
 		moving = false
 		return
 	if is_dead():
+		if not respawns:
+			return
 		_respawn_left -= delta
 		if _respawn_left <= 0.0:
 			hp = MAX_HP

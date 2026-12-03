@@ -29,6 +29,12 @@ var status: StatusEffects = StatusEffects.new()
 var _shown_mask: int = 0
 
 var home: Vector3 = Vector3.ZERO
+## false = nasceu pelo diretor de spawn: morto, fica morto (o diretor o remove).
+var respawns: bool = true
+
+## Servidor: morreu (para o diretor de spawn contar a pressão de caça).
+signal died
+
 var xp_reward: int = 0
 var potion_drop_chance: float = Fauna.POTION_DROP_CHANCE
 
@@ -81,6 +87,7 @@ func server_take_damage(amount: int, attacker: Node3D) -> bool:
 	hp = maxi(0, hp - amount)
 	if is_dead():
 		_respawn_left = Fauna.RESPAWN_TIME
+		died.emit()
 		moving = false
 		flying = false
 		_target = null
@@ -105,6 +112,8 @@ func _server_tick(delta: float) -> void:
 		moving = false
 		return
 	if is_dead():
+		if not respawns:
+			return
 		_respawn_left -= delta
 		if _respawn_left <= 0.0:
 			hp = _def["hp"]
