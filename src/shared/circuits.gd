@@ -7,7 +7,7 @@ extends RefCounted
 ## vez de estamina e, como conduzir a Corrente sem teia cobra seu preço, cada uso soma
 ## EXPOSURE_PER_USE de Exposição.
 ##
-## Números provisórios (docs/design/sistemas-de-personagem.md D24).
+## Números aprovados em 2026-12-03 (docs/design/sistemas-de-personagem.md D24).
 
 const MAX_CHARGE: float = 100.0
 ## Carga ganha por abate.

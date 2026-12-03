@@ -146,6 +146,8 @@ func _process(delta: float) -> void:
 		hint = "G — pegar %s" % Items.display_name(ground.def)
 	elif near_mestre:
 		hint = "G — falar com o Mestre de Classes"
+	elif villager and villager.kind in player.state.get("missao_npc", []):
+		hint = "G — missão com %s" % villager.display_name()
 	elif villager and villager.kind == "ferreiro":
 		hint = "G — consertar com %s" % villager.display_name()
 	elif villager and villager.kind == "barbeira":
@@ -248,7 +250,10 @@ func _interact() -> void:
 	var p: Player = _bound_player
 	if p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
 		var villager: Villager = _near_villager(p)
-		if villager and villager.kind == "barbeira":
+		if villager and villager.kind in p.state.get("missao_npc", []):
+			Sfx.play(&"ui_notificacao")
+			p.rpc_quest_talk.rpc_id(1, villager.kind)
+		elif villager and villager.kind == "barbeira":
 			Sfx.play(&"ui_abrir")
 			hud.show_message(villager.next_line())
 			creation_window.open(p.state.get("aparencia", {}), true, p.gold)
@@ -354,7 +359,7 @@ func _smoke_check(delta: float) -> void:
 ## --look-demo=sexo,cabelo,cor_cabelo,pele,olhos aplica uma aparência;
 ## --exposicao-demo=N soma a Exposição de N mortes; --coleta-demo dá as ferramentas e começa
 ## a coletar no ponto mais perto (use com --spawn-at=); --circuito-demo encaixa um circuito;
-## --pet-demo=lobo|javali já começa com o pet.
+## --pet-demo=lobo|javali já começa com o pet; --missao-demo mostra o rastreador de missões.
 var _shot_setup: bool = false
 
 
@@ -427,6 +432,11 @@ func _screenshot_check(delta: float) -> void:
 			for i: int in demo_deaths.to_int():
 				_bound_player.stats.on_death()
 			_bound_player.stats.refill()
+		if Network.has_flag("--missao-demo"):  # duas missões ativas, uma quase pronta
+			_bound_player.stats.level = 2
+			_bound_player.stats.quests = {"lenha_forja": {"state": Quests.ACTIVE, "count": 0},
+				"galinheiro_marta": {"state": Quests.ACTIVE, "count": 1}}
+			_bound_player.server_give_item("madeira", 3)
 		var demo_pet: String = _arg_value("--pet-demo=")  # já com pet (lobo ou javali)
 		if Pets.DEFS.has(demo_pet):
 			_bound_player.stats.pet = Pets.new_pet(demo_pet)

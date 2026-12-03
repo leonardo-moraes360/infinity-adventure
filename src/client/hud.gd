@@ -33,6 +33,8 @@ var _dialog_intro: Label
 var _dialog_choices: VBoxContainer
 
 var _messages: VBoxContainer
+## Rastreador de missões ativas, no canto de cima à esquerda.
+var quest_tracker: Label
 var minimap: Minimap
 
 
@@ -41,6 +43,7 @@ func _ready() -> void:
 	_build_bottom_bar()
 	_build_messages()
 	_build_hint()
+	_build_quest_tracker()
 	_build_dialog()
 	_build_day_clock()
 
@@ -53,6 +56,8 @@ func update_state(state: Dictionary) -> void:
 	_last_state = state
 	var class_id: int = state["class_id"]
 	header.text = "%s · Nível %d" % [GameClasses.display_name(class_id), state["level"]]
+	var quest_lines: Array = state.get("missoes", [])
+	quest_tracker.text = ("Missões\n" + "\n".join(quest_lines)) if not quest_lines.is_empty() else ""
 	# Exposição (a Queima): só para quem nasceu sem Graça.
 	if not state.get("graca", false):
 		var exposure: int = int(state.get("exposicao", 0))
@@ -404,6 +409,16 @@ func _build_messages() -> void:
 	_messages.offset_right = 300
 	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_messages)
+
+
+func _build_quest_tracker() -> void:
+	quest_tracker = _label("", 15)
+	quest_tracker.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	quest_tracker.offset_left = 20
+	quest_tracker.offset_top = 20
+	quest_tracker.add_theme_color_override(&"font_color", Color("#f0e0b0"))
+	quest_tracker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(quest_tracker)
 
 
 func _build_hint() -> void:

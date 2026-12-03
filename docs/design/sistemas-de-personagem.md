@@ -276,7 +276,7 @@ descartadas e as implicações para o servidor autoritativo.
   até ter a própria (`assets/art/personagens/aldeao_curandeira.png`).
 - Leonardo concordou com os números em 2026-12-03 ("Concordo").
 
-### D23. Coleta e pesca (2026-12-03, números provisórios)
+### D23. Coleta e pesca (aprovado em 2026-12-03)
 
 - Implementa D10/D11 para os ofícios livres: **Coleta** e **Pesca**, níveis 1 a 100, XP para o
   próximo nível = 50 × nível. Forja, alquimia e construção vêm depois.
@@ -293,10 +293,10 @@ descartadas e as implicações para o servidor autoritativo.
 - Implementação: `src/shared/crafts.gd`, `src/shared/gathering.gd`, `World.gathering`,
   `Player.server_start_gather`; XP dos ofícios em `crafts_json` (migração 9).
 
-### D24. Circuitos e Carga dos sem Graça (2026-12-03, proposta em teste)
+### D24. Circuitos e Carga dos sem Graça (aprovado em 2026-12-03)
 
 - Fonte: roteiro Magicless §1.2–1.3 (quem não tem núcleo absorve a Corrente; circuitos;
-  conduzir sem teia causa a Queima). Proposto ao Leonardo; implementado para teste.
+  conduzir sem teia causa a Queima). Leonardo concordou com a proposta em 2026-12-03.
 - **Carga** 0 a 100, só para quem nasceu sem Graça: +5 por abate, +25 por **Cristal de
   Corrente** (item usado do inventário; cai de lobo 15%, javali 10%, urso 50%). Não volta sozinha.
 - **Circuitos** são itens; usar do inventário **encaixa** o circuito (1 encaixe, 2º no nível
@@ -330,6 +330,24 @@ descartadas e as implicações para o servidor autoritativo.
 - Utilidade: **+5 kg** de carga máxima. Recolher loot do dono fica para depois.
 - Implementação: `src/shared/pets.gd`, `src/entities/pet.gd` (cena em `MonsterSpawner`),
   coluna `pet_json` (migração 11). Soltar o pet e o pet levar dano ficam para depois.
+
+### D26. Missões (aprovado em 2026-12-03)
+
+- Quem dá a missão é um aldeão. **G** com missão disponível aceita; com o objetivo cumprido,
+  entrega. Enquanto houver missão a aceitar ou entregar, o G no aldeão é para a missão; depois
+  volta ao serviço dele (conserto, ferramentas, tratamento). O rastreador fica no canto de
+  cima à esquerda.
+- Objetivos: **matar** (abates contados depois de aceitar) e **entregar** (itens conferidos e
+  tirados na entrega). Missão pode exigir nível e missão anterior.
+- Primeiras cinco (região inicial, roteiro §0):
+  - Bruno: Lenha para a forja, 5 madeira → 60 XP, 20 ouro.
+  - Ilsa: Ervas para os feridos, 6 ervas → 80 XP, 25 ouro, -10 de Exposição.
+  - Otávio: Peixe para a estrada, 3 lambaris → 70 XP, 30 ouro.
+  - Marta (nível 2): O galinheiro da Marta, 3 lobos → 120 XP, 30 ouro, 2 poções de vida.
+  - Guarda (nível 5, depois da Marta): Rastros do Cinzento, 8 lobos → 300 XP, 60 ouro, 2 cristais.
+- Implementação: `src/shared/quests.gd`, `Player.server_quest_talk`, coluna `quests_json`
+  (migração 12). Quadro de missões, diálogo com escolha e o resto do arco do Cinzento ficam
+  para depois.
 
 ## Pendências
 
