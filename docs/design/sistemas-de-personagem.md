@@ -35,6 +35,30 @@ descartadas e as implicações para o servidor autoritativo.
 - Implicação: o contrato de sprites ganha camadas alinhadas pelo pivô nos pés, com as mesmas
   tags e frames do corpo base; o cliente compõe as camadas, o servidor só replica ids.
 
+#### Formato das camadas (proposto pela arte, branch `feat/arte-96`)
+
+- Frame 64×96, pivô (32,89), `pixelsPerUnit` 64. Tags `andar_<dir>` e `atacar_<dir>`, 4 frames
+  cada, 8 direções, nos mesmos índices em todas as camadas.
+- `personagens/corpo/<classe>_<m|f>.png`: corpo com a roupa/armadura da classe, sem cabeça e sem
+  arma (6 classes × 2 sexos).
+- `personagens/cabeca/`: `cabelo_curto`, `cabelo_longo`, `elmo`, `chapeu_mago`, `capuz_verde`,
+  `capuz_roxo`, já recortadas para a oclusão.
+- `personagens/arma/`: `porrete`, `espada_escudo`, `cajado_orbe`, `arco_aljava`, `cajado_folha`,
+  `livro_orbe`.
+- Composição corpo → arma → cabeça, juntada pelo cliente numa sheet com cache
+  (`SpriteLayers.compose`), incluindo o normal map.
+- Tier por paleta: a armadura usa só as rampas `metal` e `capa_vermelha` (7 tons cada),
+  remapeadas por shader. NPCs continuam em sheet única.
+- Pontos de atenção do design:
+  - Ordem fixa: em `n`/`no`/`nl` a arma tende a ficar atrás do corpo; pode exigir ordem por
+    direção (ex.: arma antes do corpo nessas tags).
+  - Pele e cabelo também deveriam ser rampas remapeáveis, para a customização (rodada 4) não
+    multiplicar sheets.
+  - Armas viram itens (rodada 4): a camada deve ser por **tipo de arma**, não por classe, e
+    aceitar variação de tier por paleta como a armadura.
+  - Um conjunto de armadura com outro formato (não só cor) exige nova sheet de corpo por
+    classe × sexo.
+
 ### D2. Sexo: escolhido na criação, alterável num NPC da vila (aprovado em 2026-12-02)
 
 - Troca paga em ouro num NPC da vila (barbeiro/espelho). Puramente cosmético, sem efeito em
