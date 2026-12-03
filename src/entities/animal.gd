@@ -22,7 +22,8 @@ const FLEE_DETOURS: Array[float] = [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0
 @export var facing: int = Dir8.SL
 @export var moving: bool = false
 @export var flying: bool = false
-@export var attack_seq: int = 0
+## Golpe corrente com preparo (ADR-0004 decisão 3).
+@export var action: PackedInt32Array = PackedInt32Array()
 ## Efeitos de skills (atordoado, preso, lento); mask replicada para a cor no cliente.
 @export var status_mask: int = 0
 var status: StatusEffects = StatusEffects.new()
@@ -49,7 +50,14 @@ var _wander_wait: float = 0.0
 var _sprite: AnimatedSprite3D
 var _shadow: Node3D
 var _last_hp: int = -1
-var _last_attack_seq: int = 0
+var _view: ActionView = ActionView.new()
+var _bite_in: float = -1.0  # cliente: s até o golpe (fim do preparo)
+## Servidor: golpe com preparo.
+var attack: MobAttack = MobAttack.new(Engine.get_physics_frames())
+## Material do acerto (som por material).
+var hit_material: int:
+	get:
+		return int(_def.get("material", Fauna.DEFAULT_MATERIAL)) if not _def.is_empty() else Fauna.DEFAULT_MATERIAL
 var _attack_anim_left: float = 0.0
 var _blocked_for: float = 0.0
 var _ignore_left: float = 0.0
@@ -110,6 +118,13 @@ func _server_tick(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
 	status.tick(delta)
 	status_mask = status.mask()
+	if attack.busy() and (is_dead() or status.has(StatusEffects.Kind.ATORDOADO)):
+		attack.abort()  # morte ou atordoado no preparo: não ataca
+		action = attack.packed()
+	attack.advance()
+	if attack.busy() and not motion.active():
+		moving = false  # parado no preparo
+		return
 	if motion.active():  # empurrão em andamento: o corpo vai junto, a IA espera
 		if is_dead():
 			motion.stop()
@@ -225,11 +240,15 @@ func _tick_chase(delta: float) -> void:
 		return
 	moving = false
 	facing = Dir8.from_world(to_target)
-	if _attack_cd <= 0.0:
-		_attack_cd = _def["attack_cooldown"]
-		attack_seq += 1
-		if _target is Player:
-			CombatResolver.mob_hits_player(self, _target, _def["damage"])
+	if _attack_cd <= 0.0 and _target is Player:
+		var target: Player = _target
+		attack.start(float(_def.get("windup", Fauna.DEFAULT_WINDUP)), Vector2(to_target.x, to_target.z).normalized(),
+			func() -> void: _attack_cd = _def["attack_cooldown"],
+			func() -> void:
+				if is_instance_valid(target) and not is_dead() and not target.stats.is_dead() \
+						and MobAttack.in_reach(Vector2(target.position.x - position.x, target.position.z - position.z).length(), float(_def["attack_range"])):
+					CombatResolver.mob_hits_player(self, target, _def["damage"]))
+		action = attack.packed()
 
 
 func _wander(delta: float) -> void:
@@ -339,9 +358,15 @@ func _update_visuals() -> void:
 		_sprite.modulate = Color(1, 0.45, 0.45)
 		tween.tween_property(_sprite, "modulate", status_tint(status_mask), 0.2)
 	_last_hp = hp
-	if attack_seq != _last_attack_seq:
-		_last_attack_seq = attack_seq
-		_attack_anim_left = 0.45
+	var seen: Dictionary = _view.on_action(action)
+	if seen.get("event") == "start":
+		_bite_in = float(seen["fire_in"])
+	elif seen.get("event") == "cancel":
+		_bite_in = -1.0
+	if _bite_in >= 0.0:
+		_bite_in -= get_physics_process_delta_time()
+		if _bite_in < 0.0:
+			_attack_anim_left = 0.45
 	_attack_anim_left -= get_physics_process_delta_time()
 	var action: String = "andar"
 	if _attack_anim_left > 0.0:
