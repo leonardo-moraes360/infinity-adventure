@@ -14,6 +14,7 @@ var chao: Image
 var objetos: Image
 var altura: Image
 var ent: Dictionary
+var map: MapData  ## resultado da última _compile() (null se houve erro)
 
 
 func before_each() -> void:
@@ -43,7 +44,7 @@ func _compile() -> MapCompiler:
 	f.store_string(JSON.stringify(ent))
 	f.close()
 	var c := MapCompiler.new()
-	c.set_meta("map", c.compile(DIR))
+	map = c.compile(DIR)
 	return c
 
 
@@ -60,7 +61,7 @@ func test_mapa_valido() -> void:
 	ent["casas"] = [{"tile": [5, 3], "fachada": "o"}]
 	var c := _compile()
 	eq(c.errors, PackedStringArray(), "erros")
-	var m: MapData = c.get_meta("map")
+	var m: MapData = map
 	check(m != null, "gerou mapa")
 	if m == null:
 		return
@@ -76,7 +77,7 @@ func test_cor_fora_da_paleta() -> void:
 	chao.set_pixel(3, 2, Color("ff00ff"))
 	var c := _compile()
 	check(_has_error(c, "chao.png (3, 2)"), "erro no chão: %s" % c.errors)
-	check(c.get_meta("map") == null, "não gera mapa")
+	check(map == null, "não gera mapa")
 
 
 func test_casa_incompleta() -> void:
@@ -157,7 +158,7 @@ func test_versionado_atualizado() -> void:
 
 func test_chunks() -> void:
 	var c := _compile()
-	var m: MapData = c.get_meta("map")
+	var m: MapData = map
 	WorldLayout.use(m)
 	eq(WorldLayout.chunk_count(), Vector2i(1, 1), "8 × 6 cabe em um chunk")
 	eq(WorldLayout.chunk_rect(Vector2i(0, 0)), Rect2i(0, 0, 8, 6), "recortado no mapa")
