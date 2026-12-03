@@ -149,7 +149,7 @@ func _pick_target() -> void:
 		_target = null
 	if _target or _ignore_left > 0.0:
 		return
-	var best: float = AGGRO_RADIUS
+	var best: float = AGGRO_RADIUS * Weather.perception_factor(position)  # clima (habilidades §3.8)
 	for p: Player in get_tree().get_nodes_in_group("players"):
 		if p.stats == null or p.stats.is_dead():
 			continue

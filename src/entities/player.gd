@@ -419,7 +419,8 @@ func _aim(dir: Vector2) -> Vector3:
 	if aim != Vector3.ZERO:
 		return aim
 	var pat: Dictionary = Combat.pattern(_look["arma"])
-	var target: Node3D = World.find(self).nearest_target(position, pat["range"] + Combat.TARGET_RADIUS)
+	var reach: float = (pat["range"] + Combat.TARGET_RADIUS) * Weather.perception_factor(position)  # mira assistida no clima
+	var target: Node3D = World.find(self).nearest_target(position, reach)
 	if target == null:
 		return Vector3.ZERO
 	var to: Vector3 = target.position - position
