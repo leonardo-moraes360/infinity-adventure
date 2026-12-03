@@ -1,6 +1,6 @@
 # Guia de estilo da arte
 
-## Pseudo pixel art detalhada (proposta de 2026-12-03, aguardando aprovação)
+## Pseudo pixel art detalhada (aprovada pelo Leonardo em 2026-12-03)
 
 Decisão do brief (`design/game-brief.md`, Look): **2.5D com pseudo pixel art detalhada**.
 A arte se lê como pixel art (pixel visível, contorno, rampas com degrau, textura feita de
@@ -56,9 +56,9 @@ normal map OpenGL no mesmo layout; íris no tom `EYE_SOURCE` (`#2a1e3a`) para a 
 trocar a cor; pele e cabelo nas rampas remapeáveis; branco puro só em brilho pontual.
 
 O código não precisa mudar para a densidade nova: `sprite_sheet.gd` lê `pixelsPerUnit` do
-JSON e o tamanho do frame de `frameSize`. Pendências antes de trocar os assets: decidir se
-a luz pintada (85 %) convive com a luz do jogo ou se o normal map fica só para luzes locais, e se a passada à mão do
-rosto vale para as 8 direções (hoje só `s` parado tem).
+JSON e o tamanho do frame de `frameSize`. Decidido em 2026-12-03: a luz
+pintada fica em 85 % junto com a luz do jogo. A passada à mão do rosto vira regra do gerador
+(ancorada nos olhos de cada quadro), para valer em todas as direções e animações.
 
 > **Atualização (96 px, 64 px por tile):** personagens em 64×96 e em camadas (corpo por
 > classe e sexo, arma, cabeça), lobo, animais, árvores, arbustos e tiles no dobro de pixels.
