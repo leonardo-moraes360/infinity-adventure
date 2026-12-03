@@ -149,7 +149,7 @@ def roupa_vagante_diesel(b, sexo, pose):
 	casca = intersect(ellipsoid((0, cy, -1.0), (10.8, ry, 7.2)), halfspace((0, 0, -1), -2.4), halfspace((0, -1, 0), -topo * k),
 		halfspace((0.10, 1.0, -0.12), (baixo + 3.0) * k))  # barra torta, mais curta atrás de um lado
 	casca = subtract(casca, ellipsoid((0, cy, -1.0), (10.0, ry - 0.8, 6.4)))
-	b.add("capote", c.T(casca), "capote", "capote", textura=lambda Pm: P._dobras(Pm) * 1.6)
+	b.add("capote", c.T(casca), "capote", "capote", textura=lambda Pm: P._dobras(Pm) * 0.7)
 	b.add("gola", c.T(ellipsoid((0, 69.8 * k, -0.6), (7.6, 3.0, 5.8))), "capote", "gola")
 	for s in (1, -1):  # lapelas dobradas
 		b.add("lapela", c.T(round_cone((s * 5.6, 68.0 * k, 3.4), (s * 4.0, 58.0 * k, 4.6), 1.3, 0.6)), "capote", "lapela", vies=0.08)
