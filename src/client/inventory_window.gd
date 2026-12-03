@@ -39,6 +39,8 @@ func _ready() -> void:
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 	offset_right = -24
+	offset_top = -70  # sobe um pouco para não encostar na barra de baixo do HUD
+	offset_bottom = -70
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)

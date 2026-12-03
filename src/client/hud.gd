@@ -19,6 +19,12 @@ var stamina_bar: ProgressBar
 var xp_bar: ProgressBar
 var xp_label: Label
 var potion_slots: Dictionary = {}  ## kind -> {panel, count, shade}
+## Barra de baixo (madeira): vida e recurso à esquerda, XP por cima, atalhos à direita.
+var bottom_bar: PanelContainer
+## Atalhos de consumível, teclas 1 a 5 (índice 0 = tecla 1). Os três primeiros são as poções.
+var consumable_slots: Array[PanelContainer] = []
+## Atalhos de skill: Q, E, R, F (Shift + tecla = segunda página, ainda sem skills).
+var skill_slots: Array[PanelContainer] = []
 var _potion_counts: Dictionary = {}  ## kind -> quantidade no inventário
 var _last_state: Dictionary = {}
 var hint: Label
@@ -30,9 +36,7 @@ var minimap: Minimap
 
 func _ready() -> void:
 	layer = 10
-	_build_status_panel()
-	_build_xp_bar()
-	_build_potion_bar()
+	_build_bottom_bar()
 	_build_messages()
 	_build_hint()
 	_build_dialog()
@@ -243,34 +247,118 @@ func _bar_row(parent: Control, title: String, color: Color) -> ProgressBar:
 	return bar
 
 
-func _build_status_panel() -> void:
+const BOTTOM_HEIGHT: float = 118.0
+const QUICK_SIZE := Vector2(52, 52)
+const CONSUMABLE_KEYS: Array[String] = ["1", "2", "3", "4", "5"]
+const SKILL_KEYS: Array[String] = ["Q", "E", "R", "F"]
+
+
+## Barra de madeira de ponta a ponta embaixo: XP atravessando o topo; à esquerda o
+## nome e nível com vida e estamina/mana; à direita os atalhos de consumíveis e skills.
+func _build_bottom_bar() -> void:
+	bottom_bar = PanelContainer.new()
+	bottom_bar.add_theme_stylebox_override(&"panel", UiKit.panel())
+	bottom_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_bar.offset_top = -BOTTOM_HEIGHT
+	bottom_bar.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(bottom_bar)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 18)
+	bottom_bar.add_child(row)
+	# esquerda: vida e recurso
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override(&"separation", 2)
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(left)
+	header = _label("", 15)
+	header.add_theme_color_override(&"font_color", UiKit.TEXT_GOLD)
+	left.add_child(header)
+	hp_bar = _bar_row(left, "Vida", COLOR_HP)
+	mana_bar = _bar_row(left, "Mana", COLOR_MANA)
+	stamina_bar = _bar_row(left, "Estamina", COLOR_STAMINA)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(spacer)
+	# direita: consumíveis (1..5) e skills (Q E R F)
+	var right := HBoxContainer.new()
+	right.add_theme_constant_override(&"separation", 4)
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(right)
+	var kinds: Array = Items.POTIONS.keys()
+	for i: int in CONSUMABLE_KEYS.size():
+		var slot: PanelContainer = _quick_slot(CONSUMABLE_KEYS[i], false)
+		right.add_child(slot)
+		consumable_slots.append(slot)
+		if i < kinds.size():
+			_fill_potion_slot(slot, kinds[i])
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(14, 0)
+	right.add_child(gap)
+	for key: String in SKILL_KEYS:
+		var slot: PanelContainer = _quick_slot(key, true)
+		slot.tooltip_text = "Skill (%s; Shift+%s: segunda página)" % [key, key]
+		right.add_child(slot)
+		skill_slots.append(slot)
+	_build_xp_strip()
+
+
+## Slot de atalho com a tecla no canto de cima; `skill` usa o aro dourado.
+func _quick_slot(key: String, skill: bool) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override(&"panel", _panel_style())
-	panel.position = Vector2(16, 16)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 6)
-	panel.add_child(box)
-	header = _label("", 18)
-	header.add_theme_color_override(&"font_color", Color("#f0d060"))
-	box.add_child(header)
-	hp_bar = _bar_row(box, "Vida", COLOR_HP)
-	mana_bar = _bar_row(box, "Mana", COLOR_MANA)
-	stamina_bar = _bar_row(box, "Estamina", COLOR_STAMINA)
-	add_child(panel)
+	panel.add_theme_stylebox_override(&"panel", UiKit.slot(skill))
+	panel.custom_minimum_size = QUICK_SIZE
+	var label := _label(key, 12)
+	label.add_theme_color_override(&"font_color", UiKit.TEXT_GOLD if skill else UiKit.TEXT_LIGHT)
+	label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.z_index = 1
+	panel.add_child(label)
+	return panel
 
 
-func _build_xp_bar() -> void:
+func _fill_potion_slot(panel: PanelContainer, kind: int) -> void:
+	panel.tooltip_text = "%s (+%d)" % [Items.potion_name(kind), Items.POTIONS[kind]["restore"]]
+	panel.gui_input.connect(_on_slot_input.bind(kind))
+	var icon := TextureRect.new()
+	icon.texture = Items.icon(Items.potion_def(kind))
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.custom_minimum_size = Vector2(40, 40)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(icon)
+	panel.move_child(icon, 0)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.5)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.visible = false
+	panel.add_child(shade)
+	var count := _label("0", 14)
+	count.size_flags_horizontal = Control.SIZE_SHRINK_END
+	count.size_flags_vertical = Control.SIZE_SHRINK_END
+	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(count)
+	potion_slots[kind] = {"panel": panel, "count": count, "shade": shade}
+
+
+## XP numa faixa que atravessa o topo da barra de baixo, por cima da moldura.
+func _build_xp_strip() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	root.offset_top = -14
+	root.offset_top = -BOTTOM_HEIGHT - 10
+	root.offset_bottom = -BOTTOM_HEIGHT + 10
+	root.offset_left = 40
+	root.offset_right = -40
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	xp_bar = ProgressBar.new()
 	xp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	xp_bar.show_percentage = false
+	xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var art: Array = _art_bar_styles("xp")
 	if not art.is_empty():
-		root.offset_top = -8 * UI_SCALE
 		xp_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		xp_bar.add_theme_stylebox_override(&"fill", art[0])
 		xp_bar.add_theme_stylebox_override(&"background", art[1])
@@ -287,52 +375,6 @@ func _build_xp_bar() -> void:
 	xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	root.add_child(xp_label)
-
-
-func _build_potion_bar() -> void:
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override(&"separation", 8)
-	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bar.offset_bottom = -24
-	var keys: Array[String] = ["1", "2", "3"]
-	var i: int = 0
-	for kind: int in Items.POTIONS:
-		var panel := PanelContainer.new()
-		var style := _panel_style()
-		style.set_content_margin_all(4)
-		panel.add_theme_stylebox_override(&"panel", style)
-		panel.custom_minimum_size = Vector2(56, 56)
-		panel.tooltip_text = "%s (+%d)" % [Items.potion_name(kind), Items.POTIONS[kind]["restore"]]
-		panel.gui_input.connect(_on_slot_input.bind(kind))
-		var icon := TextureRect.new()
-		icon.texture = Items.icon(Items.potion_def(kind))
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.custom_minimum_size = Vector2(48, 48)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(icon)
-		var shade := ColorRect.new()
-		shade.color = Color(0, 0, 0, 0.5)
-		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		shade.visible = false
-		panel.add_child(shade)
-		var key := _label(keys[i], 12)
-		key.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		key.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		key.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(key)
-		var count := _label("0", 14)
-		count.size_flags_horizontal = Control.SIZE_SHRINK_END
-		count.size_flags_vertical = Control.SIZE_SHRINK_END
-		count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(count)
-		bar.add_child(panel)
-		potion_slots[kind] = {"panel": panel, "count": count, "shade": shade}
-		i += 1
-	add_child(bar)
 
 
 func _on_slot_input(event: InputEvent, kind: int) -> void:
@@ -357,8 +399,8 @@ func _build_hint() -> void:
 	hint = _label("", 16)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	hint.offset_top = -120
-	hint.offset_bottom = -96
+	hint.offset_top = -BOTTOM_HEIGHT - 48
+	hint.offset_bottom = -BOTTOM_HEIGHT - 22
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.visible = false
 	add_child(hint)
