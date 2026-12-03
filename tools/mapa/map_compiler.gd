@@ -81,6 +81,9 @@ func compile(dir: String) -> MapData:
 	if errors.is_empty():
 		var reach: Dictionary = _check_reachable(m, ent)
 		m.anchors = generate_anchors(m, reach)
+		var bs: Array = Biomes.blend(m.size, m.zones)  # tinta e cicatriz (só cliente; ADR-0003 adendo A)
+		m.tint = bs[0]
+		m.scar = bs[1]
 	return m if errors.is_empty() else null
 
 

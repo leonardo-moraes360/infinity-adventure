@@ -336,7 +336,7 @@ static func _build_border_trees(parent: Node3D, tiles: Rect2i) -> void:
 			var h: int = absi(hash(Vector2i(x * 7, z * 13)))
 			if dist < 2 or h % 100 >= mini(20 + dist * 5, 60):
 				continue
-			var png: String = pine if cx >= 23 or h % 3 == 0 else oak
+			var png: String = pine if Biomes.tree_for(WorldLayout.zone(cx, cz), h) == "pinheiro" else oak  # mistura da zona
 			var sprite: Sprite3D = SpriteSheet.make_billboard(variant(png, x, z))
 			sprite.position = WorldLayout.cell_center(x, z) + Vector3(float(h % 7) / 10.0 - 0.3, 0, float(h / 7 % 7) / 10.0 - 0.3)
 			if dist > 4:
