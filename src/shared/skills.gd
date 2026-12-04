@@ -73,7 +73,8 @@ const DEFS: Dictionary = {
 		"name": "Grito de guerra", "class": GameClasses.Id.GUERREIRO, "level": 22,
 		"cost": 20, "cooldown": 25.0, "cooldown_per_rank": 1.0,
 		"effect": "buff", "buff": "defesa", "power": 5, "power_per_rank": 2, "duration": 10.0,
-		"desc": "Mais defesa por 10 s (+5, +2 por rank).",
+		"radius": 4.0, "push_resist": true,
+		"desc": "Você e aliados a 4 m ganham defesa (+5, +2 por rank) e não são empurrados por 10 s.",
 	},
 	"golpe_esmagador": {
 		"name": "Golpe esmagador", "class": GameClasses.Id.GUERREIRO, "level": 26,
@@ -101,14 +102,15 @@ const DEFS: Dictionary = {
 		"name": "Armadilha", "class": GameClasses.Id.ARQUEIRO, "level": 22,
 		"cost": 15, "cooldown": 15.0, "cooldown_per_rank": 0.8,
 		"effect": "armadilha", "range": 5.0, "mult": 0.8, "root": 2.5, "root_per_rank": 0.3, "duration": 30.0,
-		"desc": "Arma uma armadilha no chão que prende o primeiro bicho que pisar.",
+		"unbalance": 1.0,
+		"desc": "Arma uma armadilha no chão que prende e desequilibra o primeiro bicho que pisar.",
 	},
 	"recuo": {
 		"name": "Recuo", "class": GameClasses.Id.ARQUEIRO, "level": 26,
 		"active": 0.18,
 		"cost": 15, "cooldown": 9.0, "cooldown_per_rank": 0.5,
-		"effect": "recuo", "distance": 3.0, "mult": 1.0, "mult_per_rank": 0.1,
-		"desc": "Salta para trás e dispara na direção da mira.",
+		"effect": "recuo", "distance": 3.0, "mult": 1.0, "mult_per_rank": 0.1, "arma_pe_firme": true,
+		"desc": "Salta para trás e dispara na direção da mira; pousa com o Pé firme armado.",
 	},
 	# --- Mago ---
 	"bola_de_fogo": {
@@ -131,13 +133,15 @@ const DEFS: Dictionary = {
 		"active": 0.18,
 		"cost": 20, "cooldown": 12.0, "cooldown_per_rank": 1.0,
 		"effect": "teleporte", "distance": 5.0, "distance_per_rank": 0.5,
-		"desc": "Some e aparece até 5 m à frente, na direção da mira.",
+		"trail": {"slow": [0.2, 2.0], "width": 0.8},
+		"desc": "Some e aparece até 5 m à frente; o rastro deixa lento quem estava no caminho.",
 	},
 	"escudo_arcano": {
 		"name": "Escudo arcano", "class": GameClasses.Id.MAGO, "level": 26,
 		"cost": 25, "cooldown": 25.0, "cooldown_per_rank": 1.0,
 		"effect": "buff", "buff": "escudo", "power": 40, "power_per_rank": 15, "duration": 12.0,
-		"desc": "Um escudo absorve dano (40, +15 por rank) por 12 s.",
+		"break_push": 1.5, "break_radius": 2.0,
+		"desc": "Um escudo absorve dano (40, +15 por rank) por 12 s; ao quebrar, empurra quem está em volta.",
 	},
 	# --- Curador ---
 	"cura": {
@@ -170,7 +174,8 @@ const DEFS: Dictionary = {
 	"espirito_lobo": {
 		"name": "Espírito lobo", "class": GameClasses.Id.INVOCADOR, "level": 15,
 		"cost": 25, "cooldown": 20.0, "cooldown_per_rank": 1.0,
-		"effect": "invocar", "duration": 15.0, "duration_per_rank": 2.0, "mult": 0.6, "mult_per_rank": 0.1,
+		"effect": "invocar", "duration": 15.0, "duration_per_rank": 2.0, "mult": 0.35, "mult_per_rank": 0.1,
+		"knockback": 0.3,
 		"desc": "Chama um lobo espiritual que luta ao seu lado por 15 s.",
 	},
 	"correntes_sombrias": {
@@ -184,7 +189,8 @@ const DEFS: Dictionary = {
 		"name": "Drenar vida", "class": GameClasses.Id.INVOCADOR, "level": 22,
 		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.3,
 		"effect": "projetil", "speed": 12.0, "range": 6.0, "mult": 1.2, "mult_per_rank": 0.1, "lifesteal": 0.5,
-		"desc": "Fere e devolve metade do dano como vida.",
+		"lifesteal_presa": 0.7,
+		"desc": "Fere e devolve metade do dano como vida (70% na Presa).",
 	},
 	"pacto": {
 		"name": "Pacto", "class": GameClasses.Id.INVOCADOR, "level": 26,
@@ -197,7 +203,7 @@ const DEFS: Dictionary = {
 		"name": "Lâmina carregada", "class": -1, "level": 1, "special": true, "circuit": true,
 		"windup": 0.1, "hitstop": &"pesado", "knockback": 1.5, "telegraph": "self",
 		"book": "circuito_lamina", "cost": 0, "carga": 20, "cooldown": 6.0, "cooldown_per_rank": 0.4,
-		"effect": "golpe", "mult": 2.0, "mult_per_rank": 0.15,
+		"effect": "golpe", "mult": 2.0, "mult_per_rank": 0.15, "unbalance": 1.0,
 		"desc": "Descarrega a Corrente pela arma: 200% do dano (+15% por rank). 20 de Carga.",
 	},
 	"circuito_descarga": {
@@ -210,7 +216,7 @@ const DEFS: Dictionary = {
 	"circuito_vaso": {
 		"name": "Vaso", "class": -1, "level": 1, "special": true, "circuit": true,
 		"book": "circuito_vaso", "cost": 0, "carga": 25, "cooldown": 15.0, "cooldown_per_rank": 1.0,
-		"effect": "recupera", "amount": 30, "amount_per_rank": 8,
+		"effect": "recupera", "amount": 30, "amount_per_rank": 8, "zera_atraso": true,
 		"desc": "Transborda a Carga para o corpo: recupera 30 de estamina (+8 por rank). 25 de Carga.",
 	},
 	# --- Especiais (D5): fora da árvore, aprendidas com livro, treinador ou missão ---
@@ -218,6 +224,7 @@ const DEFS: Dictionary = {
 		"name": "Fúria do Urso", "class": -1, "level": 1, "special": true, "book": "livro_furia_do_urso",
 		"cost": 20, "cooldown": 40.0, "cooldown_per_rank": 2.0,
 		"effect": "buff", "buff": "ataque", "power": 0.3, "power_per_rank": 0.05, "duration": 10.0,
+		"hitstop_min": &"medio",
 		"desc": "Por 10 s, +30% de ataque (+5% por rank). Aprendida com um livro raro do urso.",
 	},
 }

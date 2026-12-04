@@ -68,4 +68,5 @@ func _server_tick(delta: float) -> void:
 		if target and _bite_cd <= 0.0:
 			_bite_cd = BITE_COOLDOWN
 			facing = Dir8.from_world(to)
-			owner_player.server_apply_hit(target, damage, {"summon": true})
+			owner_player.server_apply_hit(target, damage, {"summon": true,
+				"knockback": float(Skills.DEFS["espirito_lobo"].get("knockback", 0.0))})
