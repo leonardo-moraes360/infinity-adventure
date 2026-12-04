@@ -1,0 +1,10 @@
+{
+  "fonte": "habilidades-e-efeitos §3.5, §4 F4, F5, §3.7 (Purificar)",
+  "resistencia_s": 4.0,
+  "resistencia_fatores": [0.5, 0.0],
+  "brasa_dps": 0.15,
+  "brasa_s": 3.0,
+  "brasa_intervalo_s": 1.0,
+  "purificar_imune_s": 2.0,
+  "prioridade": ["atordoado", "preso", "em_brasa", "lento", "desequilibrado"]
+}

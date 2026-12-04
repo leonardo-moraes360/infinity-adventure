@@ -15,7 +15,6 @@ const PE_FIRME_DAMAGE: float = 1.3
 const PE_FIRME_SPEED: float = 1.4
 ## Mago — Afinidade / Trinca (habilidades F1 T; F6) e Em brasa (duração base, F5)
 const TRINCA_DAMAGE: float = 1.4
-const EM_BRASA_S: float = 3.0
 ## Curador — Graça guardada
 const GRACA_MAX: int = 5
 const GRACA_PER_CHARGE: float = 0.15
@@ -92,16 +91,19 @@ func on_hit(target: Node3D, info: Dictionary, st: StatusEffects) -> Dictionary:
 			if info.get("kind", -1) == HitEvent.Kind.BASICO:
 				presa = target
 				presa_left = PRESA_S
+				if st != null:
+					st.apply(StatusEffects.Kind.PRESA, PRESA_S)  # marcador visível (§3.5)
 			elif info.get("summon", false) and target == presa and presa_left > 0.0:
 				mult *= PRESA_SPIRIT_DAMAGE
 	return {"mult": mult, "flags": flags}
 
 
 ## Depois do acerto: efeitos que dependem de ter acertado (Em brasa da Bola de fogo).
-func after_hit(info: Dictionary, st: StatusEffects) -> void:
+## `author`/`attack`: quem acende o Em brasa e o ataque dele agora (F5).
+func after_hit(info: Dictionary, st: StatusEffects, author: Node = null, attack: float = 0.0) -> void:
 	if class_id == GameClasses.Id.MAGO and st != null and String(info.get("skill", "")) == "bola_de_fogo" \
 			and not info.get("trinca", false):
-		st.apply(StatusEffects.Kind.EM_BRASA, EM_BRASA_S)
+		st.ignite(author, attack)
 
 
 ## Arqueiro: o disparo consome o Pé firme. Devolve {damage, speed} multiplicadores.
