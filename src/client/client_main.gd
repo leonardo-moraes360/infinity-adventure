@@ -13,6 +13,7 @@ const SMOKE_TIMEOUT: float = 15.0
 var hud: Hud
 var inventory_window: InventoryWindow
 var repair_window: RepairWindow
+var shop_window: ShopWindow
 var creation_window: CreationWindow
 var skill_book: SkillBook
 var skill_bar_view: SkillBarView
@@ -77,6 +78,14 @@ func _ready() -> void:
 	skill_bar_view = SkillBarView.new(hud.skill_slots)
 	repair_window = RepairWindow.new()
 	hud.add_child(repair_window)
+	shop_window = ShopWindow.new()
+	hud.add_child(shop_window)
+	shop_window.buy_requested.connect(func(def: String) -> void:
+		if _bound_player:
+			_bound_player.rpc_buy.rpc_id(1, def))
+	shop_window.sell_requested.connect(func(def: String, qty: int, confirm_zero: bool) -> void:
+		if _bound_player:
+			_bound_player.rpc_sell.rpc_id(1, def, qty, confirm_zero))
 	repair_window.repair_requested.connect(func(container: int, slot: int) -> void:
 		if _bound_player:
 			_bound_player.rpc_repair.rpc_id(1, container, slot))
@@ -143,6 +152,12 @@ func _process(delta: float) -> void:
 		var smith: Villager = world.nearest_villager(player.position, WorldLayout.INTERACT_RADIUS + 1.0)
 		if smith == null or smith.kind != "ferreiro":
 			repair_window.visible = false
+	if shop_window.visible:  # afastou do Otávio: fecha
+		var seller: Villager = world.nearest_villager(player.position, WorldLayout.INTERACT_RADIUS + 1.0)
+		if seller == null or seller.kind != "mercador":
+			shop_window.visible = false
+		else:
+			shop_window.update(player.inventory_view, player.gold, player.state.get("loja", {}))
 	var hint: String = ""
 	var ground: GroundItem = world.nearest_ground_item(player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id())
 	if ground:  # pegar tem prioridade sobre conversar
@@ -200,6 +215,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if repair_window.visible and event.is_action_pressed(&"ui_cancel"):
 		repair_window.visible = false
+	if shop_window.visible and event.is_action_pressed(&"ui_cancel"):
+		shop_window.visible = false
 		return
 	if event.is_action_pressed(&"attack"):
 		# Clique: mira na direção do cursor (D7). Tecla: mira assistida no alvo mais próximo.
@@ -282,8 +299,9 @@ func _interact() -> void:
 			hud.show_message(villager.next_line())
 			p.rpc_treat_exposure.rpc_id(1)
 		elif villager and villager.kind == "mercador":
-			Sfx.play(&"ui_notificacao")
-			p.rpc_ask_tools.rpc_id(1)
+			Sfx.play(&"ui_abrir")
+			hud.show_message(villager.next_line())
+			shop_window.open()  # loja do Otávio (economia §3.3); a 1ª ferramenta sai de graça
 		elif villager and villager.kind == "ferreiro":
 			Sfx.play(&"ui_abrir")
 			hud.show_message(villager.next_line())
