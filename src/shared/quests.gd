@@ -43,7 +43,8 @@ static func _load_defs() -> Dictionary:
 			"reward": {"xp": int(r.get("xp", 0)), "gold": int(r.get("ouro", 0)), "items": r.get("itens", []),
 				"exposure": r.get("exposicao", null), "xp_fator": bool(r.get("xp_fator", false)),
 				"ouro_fator": bool(r.get("ouro_fator", false))},
-			"text": String(raw["textos"]["oferta"]), "done_text": String(raw["textos"]["entrega"])}
+			"text": String(raw["textos"]["oferta"]), "done_text": String(raw["textos"]["entrega"]),
+			"progress_text": String(raw["textos"].get("em_andamento", "")), "choices": raw.get("escolhas", {})}
 		if out[id]["reward"]["exposure"] == null:
 			out[id]["reward"].erase("exposure")
 	return out
@@ -146,7 +147,7 @@ static func is_complete(quests: Dictionary, id: String, have: Callable) -> bool:
 	if state_of(quests, id) != ACTIVE or not _last_step(quests, id):
 		return false
 	var goal: Dictionary = goal_of(quests, id)
-	if goal["type"] == "falar" and goal["what"] == DEFS[id]["giver"]:
+	if goal["type"] in ["falar", "escolher"] and goal["what"] == DEFS[id]["giver"]:
 		return true
 	return progress(quests, id, have) >= int(goal["count"])
 
@@ -204,7 +205,7 @@ static func on_reach(quests: Dictionary, pos: Vector3) -> Array[String]:
 static func tracker_line(quests: Dictionary, id: String, have: Callable) -> String:
 	var d: Dictionary = DEFS[id]
 	var goal: Dictionary = goal_of(quests, id)
-	if goal["type"] in ["falar", "ir"]:
+	if goal["type"] in ["falar", "ir", "escolher"]:
 		return "%s: %s" % [d["name"], goal["label"]]
 	var what: String = String(goal["label"]) if String(goal["label"]) != "" else Items.display_name(goal["what"])
 	return "%s: %s %d/%d" % [d["name"], what, progress(quests, id, have), int(goal["count"])]
@@ -317,3 +318,30 @@ static func _strings(raw: Variant) -> Array:
 			if s != "" and not s in out:
 				out.append(s)
 	return out
+
+
+## Respostas do passo atual (missoes §3.4): [{texto, tipo: escolha|sabor, define_flags, rep, fala}].
+static func choices_of(quests: Dictionary, id: String) -> Array:
+	return DEFS[id].get("choices", {}).get(str(int(quests.get(id, {}).get("passo", 0))), [])
+
+
+## Aplica a escolha `i` do passo atual: grava flags, reputação e a escolha (sem volta).
+## Devolve a resposta escolhida.
+static func choose(quests: Dictionary, story: Dictionary, id: String, i: int) -> Dictionary:
+	var opts: Array = choices_of(quests, id)
+	if i < 0 or i >= opts.size():
+		return {}
+	var c: Dictionary = opts[i]
+	if String(c.get("tipo", "escolha")) == "escolha":
+		var flags: Array = story.get("flags", [])
+		for f: Variant in c.get("define_flags", []):
+			if not String(f) in flags:
+				flags.append(String(f))
+		story["flags"] = flags
+		var rep: Dictionary = story.get("rep", {})
+		for povo: String in c.get("rep", {}):
+			rep[povo] = clampi(int(rep.get(povo, 0)) + int(c["rep"][povo]), 0, 1000)
+		story["rep"] = rep
+		quests[id]["escolhas"][str(int(quests[id].get("passo", 0)))] = i
+	return c
+
