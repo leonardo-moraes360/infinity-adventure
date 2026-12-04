@@ -1,0 +1,64 @@
+{
+  "nome": "Passante",
+  "sheet": "aldeao_passante",
+  "servico": "",
+  "voz": [
+    "quer seguir viagem",
+    "teme a estrada à noite",
+    "fala de fora, traz notícia"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "praca",
+      "raio": 2.0
+    },
+    "tarde": {
+      "lugar": "praca",
+      "raio": 2.0
+    },
+    "noite": {
+      "lugar": "taverna",
+      "raio": 2.0
+    },
+    "madrugada": {
+      "lugar": "taverna",
+      "raio": 1.0
+    }
+  },
+  "rodizio_dias": 2,
+  "variantes": [
+    {
+      "nome": "Soldado dispensado",
+      "falas": [
+        "Soldado: Me mandaram para casa sem dizer onde ficava casa.",
+        "Soldado: No front, a Corrente vazava dos tanques. A gente via no escuro."
+      ]
+    },
+    {
+      "nome": "Refugiada da fronteira",
+      "falas": [
+        "Refugiada: Do outro lado, as vilas viraram cinza. Aqui ainda tem pão.",
+        "Refugiada: Dizem que o armistício vale para os homens. Não para o que ficou na terra."
+      ]
+    },
+    {
+      "nome": "Mascate",
+      "falas": [
+        "Mascate: Fitas, agulhas, notícia da capital! Notícia é de graça.",
+        "Mascate: Na capital estão chamando quem usa circuito de herege. Ouvi com estes ouvidos."
+      ]
+    }
+  ],
+  "falas": [
+    "Passante: Só de passagem."
+  ],
+  "barks": [
+    {
+      "texto": "Passante: Bom dia. Só de passagem.",
+      "cond": {},
+      "peso": 1,
+      "prio": 0
+    }
+  ],
+  "fonte": "npcs §3.1 (NPCs da região; voz e falas provisórias), §3.2"
+}

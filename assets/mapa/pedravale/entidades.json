@@ -185,6 +185,36 @@
         [152, 215],
         [152, 212]
       ]
+    },
+    {
+      "tipo": "herbolaria",
+      "casa": [98, 225],
+      "rota": []
+    },
+    {
+      "tipo": "pescador",
+      "casa": [85, 219],
+      "rota": []
+    },
+    {
+      "tipo": "carpinteiro",
+      "casa": [108, 225],
+      "rota": []
+    },
+    {
+      "tipo": "viuva",
+      "casa": [90, 221],
+      "rota": []
+    },
+    {
+      "tipo": "coveiro",
+      "casa": [150, 213],
+      "rota": []
+    },
+    {
+      "tipo": "passante",
+      "casa": [86, 212],
+      "rota": []
     }
   ],
   "animais": []

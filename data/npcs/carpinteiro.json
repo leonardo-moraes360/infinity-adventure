@@ -1,0 +1,42 @@
+{
+  "nome": "Carpinteiro Abel",
+  "sheet": "aldeao_carpinteiro",
+  "servico": "guarda_volumes",
+  "voz": [
+    "quer reconstruir as casas da vila",
+    "teme mais uma guerra",
+    "fala de madeira e prumo"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "casa",
+      "raio": 2.0
+    },
+    "tarde": {
+      "lugar": "praca",
+      "raio": 2.0
+    },
+    "noite": {
+      "lugar": "taverna",
+      "raio": 2.0
+    },
+    "madrugada": {
+      "lugar": "casa",
+      "raio": 1.0
+    }
+  },
+  "falas": [
+    "Abel: Madeira de pinheiro queimado não presta. Traga da Orla.",
+    "Abel: Guardo o que você deixar no acampamento. Sete dias, nem um a mais.",
+    "Abel: Metade dessas casas eu levantei de novo depois da guerra."
+  ],
+  "barks": [
+    {
+      "texto": "Abel: Prumo, nível e paciência.",
+      "cond": {},
+      "peso": 1,
+      "prio": 0
+    }
+  ],
+  "fonte": "npcs §3.1 (NPCs da região; voz e falas provisórias), §3.2"
+}
