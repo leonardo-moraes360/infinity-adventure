@@ -255,9 +255,23 @@ static func max_stack(def: String) -> int:
 	return int(DEFS[def]["stack"]) if DEFS.has(def) else 1
 
 
-## Ícone do item, ou null se a arte ainda não existe (a UI desenha um substituto).
-static func icon(def: String) -> Texture2D:
-	var path: String = DEFS[def].get("icon", "") if DEFS.has(def) else ""
+## Ícone genérico de fallback para item no chão (trouxinha 40×40).
+const GROUND_FALLBACK_ICON: String = "res://assets/art/itens/item_chao.png"
+
+
+## Caminho do ícone de uma instância (Relíquias usam ícone próprio antes do item base).
+static func icon_path(def: String, data: Dictionary = {}) -> String:
+	var relic_id: String = String(data.get("reliquia", ""))
+	if relic_id != "":
+		var rpath: String = "res://assets/art/itens/%s.png" % relic_id
+		if ResourceLoader.exists(rpath):
+			return rpath
+	return String(DEFS[def].get("icon", "")) if DEFS.has(def) else ""
+
+
+## Ícone do item (40×40), ou null se a arte ainda não existe (a UI desenha um substituto).
+static func icon(def: String, data: Dictionary = {}) -> Texture2D:
+	var path: String = icon_path(def, data)
 	return load(path) as Texture2D if not path.is_empty() and ResourceLoader.exists(path) else null
 
 

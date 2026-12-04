@@ -138,7 +138,7 @@ static func style_button(b: Button) -> void:
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
-## Ícone de item (16×16) ampliado, para pôr ao lado de textos (ex.: ouro).
+## Ícone de item (40×40) dimensionado em nearest, para pôr ao lado de textos (ex.: ouro).
 static func item_icon(id: String, size: int = 32) -> TextureRect:
 	var r := TextureRect.new()
 	var path: String = "res://assets/art/itens/%s.png" % id

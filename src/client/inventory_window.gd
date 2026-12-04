@@ -325,6 +325,9 @@ class SlotView extends PanelContainer:
 		_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_icon.custom_minimum_size = Vector2(40, 40)
+		_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_icon)
 		_fallback = Label.new()  # sem arte ainda: iniciais do nome
@@ -350,13 +353,13 @@ class SlotView extends PanelContainer:
 			return
 		var def: String = it[0]
 		var qty: int = int(it[1])
-		_icon.texture = Items.icon(def)
+		var data: Dictionary = it[2] if it.size() > 2 else {}
+		_icon.texture = Items.icon(def, data)
 		_fallback.text = "" if _icon.texture else _initials(Items.display_name(def))
 		_count.text = str(qty) if qty > 1 else ""
 		tooltip_text = InventoryWindow.describe(it)
 		_item = it
 		# Equipamento quebrado aparece apagado.
-		var data: Dictionary = it[2] if it.size() > 2 else {}
 		modulate = Color(1, 0.55, 0.55) if Items.is_gear(def) and int(data.get("dur", 1)) <= 0 else Color.WHITE
 
 	var _item: Variant = null
@@ -390,9 +393,30 @@ class SlotView extends PanelContainer:
 		var qty: int = int(it[1])
 		if Input.is_key_pressed(KEY_SHIFT) and qty > 1:
 			qty = qty / 2
-		var preview := Label.new()
-		preview.text = "%s ×%d" % [Items.display_name(it[0]), qty]
-		set_drag_preview(preview)
+		var data: Dictionary = it[2] if it.size() > 2 else {}
+		var tex: Texture2D = Items.icon(it[0], data)
+		if tex:
+			var wrap := Control.new()
+			wrap.custom_minimum_size = Vector2(40, 40)
+			var img := TextureRect.new()
+			img.texture = tex
+			img.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			img.size = Vector2(40, 40)
+			img.modulate = Color(1, 1, 1, 0.8)
+			wrap.add_child(img)
+			if qty > 1:
+				var badge := Label.new()
+				badge.text = "×%d" % qty
+				badge.add_theme_font_size_override(&"font_size", 12)
+				badge.position = Vector2(20, 24)
+				wrap.add_child(badge)
+			set_drag_preview(wrap)
+		else:
+			var preview := Label.new()
+			preview.text = "%s ×%d" % [Items.display_name(it[0]), qty]
+			set_drag_preview(preview)
 		if container == InventoryWindow.EQUIP:
 			return {"equip_slot": index}
 		return {"inv_slot": index, "qty": qty, "def": it[0]}
