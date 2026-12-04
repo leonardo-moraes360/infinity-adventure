@@ -1557,6 +1557,81 @@ func server_quest_talk(kind: String) -> String:
 	return "nada"
 
 
+# --- Rendição de povo (missoes §3.9) --------------------------------------------------
+
+## Caixa da rendição para este jogador, ou {} se ele não pode decidir. O rendido é qualquer nó
+## com `surrender: Surrender` (os povos, quando existirem; bestiário §3.8).
+func server_surrender_view(target: Node) -> Dictionary:
+	var s: Variant = target.get("surrender") if target else null
+	if not s is Surrender or (s as Surrender).outcome != "" or not peer_id in (s as Surrender).hitters:
+		return {}
+	return Surrender.view(String(target.call("display_name")) if target.has_method("display_name") else (s as Surrender).povo)
+
+
+## Resposta na caixa: decide (o primeiro vale), muda a reputação só de quem decidiu e conta a
+## derrota nos objetivos de todos que feriram. A XP já saiu na derrota, igual nos três fins.
+func server_surrender_answer(target: Node, choice: String) -> String:
+	var s: Variant = target.get("surrender") if target else null
+	if not s is Surrender:
+		return "nada"
+	var why: String = (s as Surrender).decide(peer_id, choice, stats.story, Economy.today())
+	if why != "":
+		notify(why)
+		cue(&"ui_erro")
+		return why
+	stats.progressed.emit()
+	_publish_state()
+	server_finish_surrender(target)
+	return ""
+
+
+## Fecha a rendição (escolha, omissão ou fuga): objetivos de todos que feriram e o povo reage.
+func server_finish_surrender(target: Node) -> void:
+	var s: Surrender = target.get("surrender")
+	var world: World = World.find(self)
+	var moved: Dictionary = s.count_defeat(species_of_kill(target), func(peer: int) -> Dictionary:
+		var p: Player = world.get_player(peer) if world else null
+		return p.stats.quests if p else {})
+	for peer: Variant in moved:
+		var p: Player = world.get_player(int(peer))
+		for id: String in moved[peer]:
+			p.stats.progressed.emit()
+			p.notify(Quests.tracker_line(p.stats.quests, id, p.inventory.count))
+	if target.has_method("on_surrender_done"):
+		target.call("on_surrender_done", s.outcome)  # tributo, fuga ou corpo (itens §3.13)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_surrender_view(entity: Dictionary) -> void:
+	if not _from_owner():
+		return
+	var world: World = World.find(self)
+	var target: Node = world.entity_from_id(entity) if world else null
+	var view: Dictionary = server_surrender_view(target)
+	if view.is_empty():
+		return
+	var povo: String = (target.get("surrender") as Surrender).povo
+	if peer_id == multiplayer.get_unique_id():
+		rpc_surrender_dialog(entity, povo, String(view["texto"]), view["opcoes"])
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_surrender_dialog.rpc_id(peer_id, entity, povo, String(view["texto"]), view["opcoes"])
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_surrender_answer(entity: Dictionary, choice: String) -> void:
+	if _from_owner():
+		var world: World = World.find(self)
+		server_surrender_answer(world.entity_from_id(entity) if world else null, choice)
+
+
+signal surrender_dialog(entity: Dictionary, povo: String, text: String, options: Array)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_surrender_dialog(entity: Dictionary, povo: String, text: String, options: Array) -> void:
+	surrender_dialog.emit(entity, povo, text, options)
+
+
 # --- Marcas de missão (missoes §3.3) -------------------------------------------------
 
 ## Marca de missão ao alcance do G: pista a coletar ou alvo de "usar_em" com o item.
@@ -1803,6 +1878,7 @@ func _finish_quest(id: String) -> String:
 	var goal: Dictionary = Quests.goal_of(stats.quests, id)
 	var reward: Dictionary = d["reward"].duplicate()
 	reward.merge(Quests.reward_for(id, stats.level), true)  # fórmula do tipo e queda fora de faixa (missoes §4)
+	reward = Quests.birth_reward(reward, stats.has_grace())  # par por nascimento (missoes §3.7)
 	if goal["type"] == "entregar":
 		var snap: Array = inventory.snapshot()
 		if not Session.commit_inventory(self, inventory.remove(goal["what"], int(goal["count"])), snap):

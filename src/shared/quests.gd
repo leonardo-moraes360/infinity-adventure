@@ -377,6 +377,34 @@ static func visible_marks(quests: Dictionary) -> Array:
 	return out
 
 
+# --- Recompensa por nascimento (missoes §3.7) --------------------------------------------
+
+## Troca o que só serve a um nascimento pelo par: com Graça, Cristal de Corrente vira poção de
+## mana do mesmo valor em ouro e "-N de Exposição" vira +N × 5 de ouro. Sem Graça, igual.
+static func birth_reward(reward: Dictionary, has_grace: bool) -> Dictionary:
+	var out: Dictionary = reward.duplicate(true)
+	if not has_grace:
+		return out
+	var cfg: Dictionary = Catalog.load_json(RULES).get("por_nascimento", {})
+	var swap: Dictionary = cfg.get("com_graca", {})
+	var items: Array = []
+	for pair: Variant in out.get("items", []):
+		var def: String = String(pair[0])
+		var n: int = int(pair[1])
+		if swap.has(def):
+			var to: String = String(swap[def])
+			var price: int = Economy.shop_value(to)
+			var qty: int = maxi(1, roundi(float(n * Economy.value(def)) / price)) if price > 0 and Economy.value(def) > 0 else n
+			items.append([to, qty])
+		else:
+			items.append([def, n])
+	out["items"] = items
+	if out.has("exposure"):
+		out["gold"] = int(out.get("gold", 0)) + roundi(float(out["exposure"])) * int(cfg.get("exposicao_ouro_por_ponto", 5))
+		out.erase("exposure")
+	return out
+
+
 # --- Passos ao vivo: escoltar, defender, guiar (missoes §3.3, §5) ------------------------
 
 ## Objetivos que só existem enquanto o jogador está no jogo: desconectar no meio volta o passo

@@ -370,6 +370,16 @@ func _on_npc_talked(villager_name: String, line: String, offers: Array) -> void:
 
 
 ## Caixa da missão vinda do servidor (oferta, entrega, escolhas).
+## Caixa da rendição (missoes §3.9): retrato do povo, "Vá embora." e "Não." (segurado).
+var _surrender_entity: Dictionary = {}
+
+
+func _on_surrender_dialog(entity: Dictionary, povo: String, text: String, options: Array) -> void:
+	_surrender_entity = entity
+	Sfx.play(&"ui_abrir")
+	npc_dialog.open("rendido:" + povo, povo.capitalize(), text, options)
+
+
 func _on_quest_dialog(kind: String, text: String, options: Array) -> void:
 	var who: String = Villager.KINDS.get(kind, ["", kind])[1]
 	Sfx.play(&"ui_abrir")
@@ -380,6 +390,9 @@ func _on_quest_dialog(kind: String, text: String, options: Array) -> void:
 func _on_npc_option(kind: String, option: String) -> void:
 	var p: Player = _bound_player
 	if p == null:
+		return
+	if kind.begins_with("rendido:"):
+		p.rpc_surrender_answer.rpc_id(1, _surrender_entity, option)
 		return
 	match option:
 		"conserto":
@@ -405,6 +418,7 @@ func _bind(player: Player) -> void:
 		_bound_player.npc_talked.disconnect(_on_npc_talked)
 		_bound_player.board_viewed.disconnect(board_window.show_view)
 		_bound_player.quest_dialog.disconnect(_on_quest_dialog)
+		_bound_player.surrender_dialog.disconnect(_on_surrender_dialog)
 		_bound_player.inventory_changed.disconnect(_on_inventory_changed)
 	_bound_player = player
 	hud.set_minimap_focus(player)
@@ -416,6 +430,7 @@ func _bind(player: Player) -> void:
 	player.npc_talked.connect(_on_npc_talked)
 	player.board_viewed.connect(board_window.show_view)
 	player.quest_dialog.connect(_on_quest_dialog)
+	player.surrender_dialog.connect(_on_surrender_dialog)
 	player.inventory_changed.connect(_on_inventory_changed)
 	_on_inventory_changed()
 	camera.position = player.position + Iso.camera_offset()
