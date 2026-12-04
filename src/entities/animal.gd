@@ -38,6 +38,11 @@ var _status_view: StatusView
 var home: Vector3 = Vector3.ZERO
 ## false = nasceu pelo diretor de spawn: morto, fica morto (o diretor o remove).
 var respawns: bool = true
+## Quem feriu o bicho desde que nasceu (peer ids): o abate conta para todos com o passo
+## (crédito em grupo, missoes §3.3; dano de pet e espírito chega como do dono).
+var hitters: PackedInt32Array = []
+## Jogador que o atrai com isca da dieta (passo "guiar", missoes §3.3): segue sem domar.
+var lured_by: Node3D
 
 ## Servidor: morreu (para o diretor de spawn contar a pressão de caça).
 signal died
@@ -131,8 +136,11 @@ func server_take_damage(amount: int, attacker: Node3D) -> bool:
 	if _mood["asleep"] and _target == null:  # golpe furtivo em quem dorme (bestiário §3.2)
 		amount = roundi(amount * float(_mood["sneak"]))
 		_mood["asleep"] = false
+	if attacker is Player and not (attacker as Player).peer_id in hitters:
+		hitters.append((attacker as Player).peer_id)
 	hp = maxi(0, hp - amount)
 	if is_dead():
+		lured_by = null
 		_respawn_left = Fauna.RESPAWN_TIME
 		died.emit()
 		moving = false
@@ -178,6 +186,7 @@ func _server_tick(delta: float) -> void:
 		_respawn_left -= delta
 		if _respawn_left <= 0.0:
 			hp = _max_hp
+			hitters = PackedInt32Array()
 			position = home
 			_wander_target = home
 		return
@@ -192,6 +201,11 @@ func _server_tick(delta: float) -> void:
 			_mood["asleep"] = false
 			_tick_flee(delta)
 		return
+	if lured_by != null:
+		if is_instance_valid(lured_by):
+			_tick_lured(delta)
+			return
+		lured_by = null
 	match int(_def["temperament"]):
 		Fauna.Temperament.FOGE:
 			_tick_flee(delta)
@@ -340,6 +354,18 @@ func _wander(delta: float) -> void:
 		return
 	if not _move(to.normalized() * minf(_def["speed"] * delta, to.length())):
 		_wander_target = position  # bloqueado: escolhe outro destino depois
+
+
+## Atraído pela isca (passo "guiar"): segue quem a leva, parando a um passo dele.
+func _tick_lured(delta: float) -> void:
+	var to: Vector3 = lured_by.position - position
+	to.y = 0
+	var stop: float = float(Quests.live_rules("guiar").get("segue_tiles", 1.5))
+	if to.length() <= stop:
+		moving = false
+		facing = Dir8.from_world(to)
+		return
+	_move(to.normalized() * minf(float(_def["speed"]) * delta, to.length() - stop))
 
 
 ## Destino de passeio perto de casa. Bicho medroso evita pontos perto de jogador

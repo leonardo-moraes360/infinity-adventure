@@ -531,6 +531,7 @@ func apply_save(data: Dictionary) -> void:
 	pet = Pets.sanitize(JSON.parse_string(str(data.get("pet_json", "{}"))))
 	var qs: Dictionary = Quests.sanitize_state(JSON.parse_string(str(data.get("quests_json", "{}"))))
 	quests = qs["quests"]
+	Quests.reset_live_steps(quests)  # escoltar/defender/guiar voltam ao início ao entrar (missoes §5)
 	story = qs["story"]
 	crafts = Crafts.sanitize(JSON.parse_string(str(data.get("crafts_json", "{}"))))
 	hp = clampf(float(data.get("hp", hp)), 0.0, max_hp())

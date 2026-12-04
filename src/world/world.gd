@@ -27,6 +27,9 @@ var host_has_player: bool = false
 @onready var players: Node3D = $Players
 @onready var monsters: Node3D = $Monsters
 @onready var villagers: Node3D = $Villagers
+## Passos "defender" em andamento, compartilhados por quem tem o mesmo passo (missoes §3.3):
+## {Quests.defense_key: {mobs: Array[Node3D], spawned: bool}}.
+var quest_defenses: Dictionary = {}
 @onready var loot: Node3D = $Loot
 ## Servidor: projéteis em voo (D7).
 var shots: ShotSystem

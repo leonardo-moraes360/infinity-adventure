@@ -48,6 +48,8 @@ var _status_view: StatusView
 var home: Vector3 = Vector3.ZERO
 ## false = nasceu pelo diretor de spawn: morto, fica morto (o diretor o remove).
 var respawns: bool = true
+## Quem feriu o lobo desde que nasceu (peer ids): crédito em grupo (missoes §3.3).
+var hitters: PackedInt32Array = []
 
 ## Servidor: morreu (para o diretor de spawn contar a pressão de caça).
 signal died
@@ -126,6 +128,8 @@ func is_dead() -> bool:
 func server_take_damage(amount: int, attacker: Player) -> bool:
 	if is_dead():
 		return false
+	if attacker and not attacker.peer_id in hitters:  # crédito em grupo (missoes §3.3)
+		hitters.append(attacker.peer_id)
 	hp = maxi(0, hp - amount)
 	if attacker and not attacker.stats.is_dead():
 		_target = attacker
@@ -173,6 +177,7 @@ func _server_tick(delta: float) -> void:
 		_respawn_left -= delta
 		if _respawn_left <= 0.0:
 			hp = max_hp
+			hitters = PackedInt32Array()
 			position = home
 			_wander_target = home
 		return

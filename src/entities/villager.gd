@@ -226,8 +226,70 @@ func _follow_routine() -> void:
 
 var _patrol: bool = true
 
+# --- Escolta (passo "escoltar", missoes §3.3) ------------------------------------------
+
+## Vida de quem é escoltado; os demais aldeões não tomam dano.
+const ESCORT_HP: int = 60
+
+## Jogador escoltando; null = aldeão comum.
+var escort_owner: Node3D
+## Rota da escolta, em ordem (o último ponto é o destino).
+var escort_route: Array[Vector3] = []
+var escort_done: bool = false
+## Fala ao partir (do passo, "fala_inicio").
+var escort_line: String = ""
+var escort_dead: bool = false
+var hp: int = ESCORT_HP
+var _escort_i: int = 0
+var _escort_started: bool = false
+
+
+## Dano no escoltado (feras, eventos). Retorna true se este golpe o derrubou.
+func server_take_damage(amount: int, _attacker: Node3D = null) -> bool:
+	if escort_owner == null or escort_dead:
+		return false
+	hp = maxi(0, hp - amount)
+	escort_dead = hp <= 0
+	return escort_dead
+
+
+## Anda a rota da escolta: começa quando o dono chega perto e espera se ele fica para trás.
+func _tick_escort(delta: float) -> void:
+	moving = false
+	if escort_done or escort_dead or not is_instance_valid(escort_owner):
+		return
+	var r: Dictionary = Quests.live_rules("escolta")
+	var gap: float = escort_owner.position.distance_to(position)
+	if not _escort_started:
+		if gap > float(r.get("inicio_tiles", 4)):
+			facing = Dir8.from_world(escort_owner.position - position)
+			return
+		_escort_started = true
+		if escort_line != "":
+			show_bark(escort_line, 3.0)
+	if gap > float(r.get("espera_tiles", 6)):
+		facing = Dir8.from_world(escort_owner.position - position)
+		return
+	if _escort_i >= escort_route.size():
+		escort_done = true
+		return
+	var to: Vector3 = escort_route[_escort_i] - position
+	to.y = 0
+	if to.length() <= 0.2:
+		_escort_i += 1
+		escort_done = _escort_i >= escort_route.size()
+		return
+	var motion: Vector3 = to.normalized() * minf(SPEED * delta, to.length())
+	position = WorldLayout.slide(position, motion, 0.25)
+	moving = true
+	facing = Dir8.from_world(motion)
+
 
 func _server_tick(delta: float) -> void:
+	if escort_owner != null:
+		tick_barks(delta, Time.get_ticks_msec() / 1000.0)
+		_tick_escort(delta)
+		return
 	_follow_routine()
 	tick_barks(delta, Time.get_ticks_msec() / 1000.0)
 	if _hold_left > 0.0:  # alguém apertou G: fica parado olhando para ele
