@@ -51,6 +51,26 @@ com o joelho à frente), tronco girado ~7° e inclinado contra o quadril, cabeç
 ~10°, cotovelos dobrados e uma mão apoiada no cinto; roupa longa com barra irregular.
 No gerador: `PARADO` e `relaxar()` em `tools/art/pseudo_px.py` (metade da torção na caminhada).
 
+### Conceito visual adotado (Leonardo, 2026-12-04): Síntese — Front, Graça e Motor (2 + 3 + 4)
+
+A partir da rodada 3 no canvas Paprika (workspace `Magicless: After Effect · Art Board`, página
+`concepts`, coluna `x = 3680`, frame `v3ft2cgaxd`), a prancha **5 · Síntese: Front, Graça e
+Motor (2 + 3 + 4)** foi adotada como **conceito visual de referência** do jogo. Ela unifica no
+mesmo enquadramento:
+
+- **Sem Graça (Front + Motor):** armadura de trincheira rebitada, ombreira vermelha lascada,
+  capote ao vento, barro nas botas e núcleo circular de Corrente ciano;
+- **Com Graça (Império + Seiva):** sobrecasaca imperial estruturada (azul-ardósia e carmim
+  bordado), postura ereta sem lama, orbe ciano e cajado-lanterna;
+- **Arquitetura e cenário híbridos:** pedra lavrada imperial com vitral ciano fortificada por
+  sacos de areia e chapas rebitadas, acoplada a maquinário verde-pinho/latão da Corrente
+  (turbina ciano, locomotiva sob arcos de ferro, `Mula de carga`) na borda direta da Floresta
+  das Bruxas e da Clareira da Lua (carvalhos com amuletos de galho, pedra rúnica, cachoeira ao
+  luar e lobo `FAU-05`).
+
+Referência completa, PNGs nativos, IDs no Paprika e auditoria `pixely` (0 defeitos
+confirmados): [docs/arte/CONCEITO_ADOTADO.md](CONCEITO_ADOTADO.md) e `docs/arte/conceito/`.
+
 ### Personagens jogáveis no jogo (camadas, 2026-12-03)
 
 `python3 tools/art/pseudo_px.py camadas [nome|tipo ...]` gera as camadas que o cliente
