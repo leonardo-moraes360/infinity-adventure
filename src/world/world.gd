@@ -277,6 +277,23 @@ func _spawn_animals() -> void:
 		i += 1
 
 
+## Ferramenta de desenvolvimento (--fauna-demo): um bicho de cada espécie em arco à direita
+## de `around`, para a prévia da arte. Não renasce.
+func spawn_demo_animals(species: PackedStringArray, around: Vector3) -> void:
+	var n: int = species.size()
+	for i: int in n:
+		if not Fauna.SPECIES.has(species[i]):
+			continue
+		var a: Animal = AnimalScene.instantiate()
+		a.name = "DemoAnimal%d" % i
+		a.species = species[i]
+		var ang: float = deg_to_rad(-30.0 + 90.0 * float(i) / maxf(n - 1, 1))
+		a.position = around + Vector3(cos(ang), 0, sin(ang)) * 2.4
+		a.home = a.position
+		a.respawns = false
+		monsters.add_child(a, true)
+
+
 ## Alvo vivo mais próximo (lobo ou animal) dentro de max_range, ou null.
 func nearest_target(from: Vector3, max_range: float) -> Node3D:
 	var best: Node3D = null

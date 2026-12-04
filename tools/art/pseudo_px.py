@@ -306,8 +306,13 @@ def montar(pose, sexo="m", classe="vagante", cabelo=None, arma=None):
 	return b
 
 
-def compor(r: R.Render, b: R.Boneco, rp: dict) -> np.ndarray:
-	"""(H, W, 4) uint8: rampa longa, textura, bordas internas e contorno seletivo."""
+def compor(r: R.Render, b: R.Boneco, rp: dict, lama_ate: float = LAMA_ATE, borda: float | None = None) -> np.ndarray:
+	"""(H, W, 4) uint8: rampa longa, textura, bordas internas e contorno seletivo.
+
+	`lama_ate` (unidades de modelo; 0 desliga) e `borda` (profundidade da borda interna,
+	padrão P.BORDA × FATOR) deixam a fauna (`fauna_px.py`) usar o mesmo acabamento.
+	"""
+	borda = P.BORDA * FATOR if borda is None else borda
 	Hh, Ww = r.mat.shape
 	mats = [p.material for p in b.pecas]
 	tom = r.tom.astype(float)
@@ -328,7 +333,7 @@ def compor(r: R.Render, b: R.Boneco, rp: dict) -> np.ndarray:
 	alvo = r.mat >= 0
 	yv = r.pos[..., 1]
 	mancha = np.sin(r.pos[..., 0] * 1.7 + yv * 0.9) * np.sin(r.pos[..., 2] * 1.3 - yv * 0.6)
-	lama = np.clip((LAMA_ATE - yv) / LAMA_ATE, 0, 1) * (1.4 + mancha)
+	lama = np.clip((lama_ate - yv) / lama_ate, 0, 1) * (1.4 + mancha) if lama_ate > 0 else np.zeros_like(yv)
 	tom = np.where(alvo, tom + np.clip(lama, 0, 2.2), tom)
 	# borda interna: atrás de uma peça mais próxima escurece 3 degraus (linha de 1 px)
 	for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
@@ -336,7 +341,7 @@ def compor(r: R.Render, b: R.Boneco, rp: dict) -> np.ndarray:
 		vm = np.roll(np.roll(r.mat, dy, 0), dx, 1)
 		with np.errstate(invalid="ignore"):
 			dif = np.nan_to_num(viz - r.prof, nan=0.0, neginf=0.0, posinf=0.0)
-		atras = (r.mat >= 0) & (vm >= 0) & (dif > P.BORDA * FATOR)
+		atras = (r.mat >= 0) & (vm >= 0) & (dif > borda)
 		tom = np.where(atras, tom + 2, tom)
 	tom = np.clip(np.round(tom), 0, TONS - 1).astype(int)
 	out = np.zeros((Hh, Ww, 4), np.uint8)

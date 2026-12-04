@@ -117,8 +117,12 @@ def planejar(grupos):
 		if g.startswith("animal:"):
 			so |= set(g.split(":", 1)[1].split(","))
 	if "animais" in grupos or so:
+		import fauna_px
 		for nome, (_, w, h, base, andar, outras) in A.ANIMAIS.items():
 			if so and nome not in so:
+				continue
+			if nome in fauna_px.ESPECIES:  # arte definitiva em 128 ppu: não sobrescrever
+				print(f"[arte_96] {nome}: arte definitiva em tools/art/fauna_px.py, pulado")
 				continue
 			tags = []
 			for acao, poses in {"andar": andar, **outras}.items():
