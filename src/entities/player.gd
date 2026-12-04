@@ -1959,6 +1959,31 @@ func _build_visuals() -> void:
 	_anim_last_pos = position
 
 
+## Cliente: estados do jogador local (a máscara vem no estado privado): ícones sobre a
+## cabeça e contorno da cor do buff (habilidades §3.5).
+func _update_status_view() -> void:
+	if not state.has("status"):
+		return
+	var mask: int = int(state["status"])
+	if _status_view == null:
+		_status_view = StatusView.new()
+		add_child(_status_view)
+	_status_view.show_mask(mask & ~_buff_bits(), SpriteSheet.frame_size(SHEET).y * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE * 0.9)
+	var mat: ShaderMaterial = _sprite.material_override as ShaderMaterial
+	if mat:
+		mat.set_shader_parameter(&"buff_outline", StatusView.buff_color(mask))
+
+
+static func _buff_bits() -> int:
+	var m: int = 0
+	for k: int in StatusView.BUFFS:
+		m |= int(StatusEffects.BIT[k])
+	return m
+
+
+var _status_view: StatusView
+
+
 func _update_visuals() -> void:
 	_apply_class_sprite()
 	var fx: Array = state.get("fx", [])
@@ -1982,6 +2007,7 @@ func _update_visuals() -> void:
 		_sprite.frame = 0
 	_update_anim_motion()
 	_sprite.visible = not is_dead() or (anim != null and anim.dying())
+	_update_status_view()
 	_label.text = "J%d · %s Nv %d" % [peer_id, GameClasses.display_name(class_id()), int(state.get("level", 1))]
 	var hp: int = int(state.get("hp", 0))
 	_update_action_view()

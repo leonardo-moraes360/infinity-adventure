@@ -24,6 +24,9 @@ uniform float terminator_strength = 0.35;
 uniform float received_shadow = 0.85;
 // recuo do plano no passe de sombra, em unidades
 uniform float shadow_push = 0.45;
+// contorno de buff do jogador (habilidades §3.5): cor do buff; alfa 0 = sem contorno.
+// Custa 4 leituras a mais por pixel; só o jogador local usa.
+uniform vec4 buff_outline : source_color = vec4(0.0);
 
 void vertex() {
 	vec3 facing = INV_VIEW_MATRIX[2].xyz;  // de onde o observador olha
@@ -52,10 +55,16 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(albedo_tex, UV);
-	if (c.a < alpha_cut) {
+	// contorno de 1 texel: pixel vazio com vizinho opaco, só com buff ativo
+	vec2 texel = 1.0 / vec2(textureSize(albedo_tex, 0));
+	float around = max(max(texture(albedo_tex, UV + vec2(texel.x, 0.0)).a, texture(albedo_tex, UV - vec2(texel.x, 0.0)).a),
+		max(texture(albedo_tex, UV + vec2(0.0, texel.y)).a, texture(albedo_tex, UV - vec2(0.0, texel.y)).a));
+	float edge = step(alpha_cut, around) * (1.0 - step(alpha_cut, c.a)) * step(0.001, buff_outline.a);
+	if (c.a < alpha_cut && edge < 0.5) {
 		discard;
 	}
-	ALBEDO = c.rgb * COLOR.rgb;
+	ALBEDO = mix(c.rgb * COLOR.rgb, buff_outline.rgb, edge);
+	EMISSION = buff_outline.rgb * edge;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

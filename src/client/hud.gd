@@ -46,6 +46,56 @@ func _ready() -> void:
 	_build_quest_tracker()
 	_build_dialog()
 	_build_day_clock()
+	_build_weather_and_status()
+
+
+# --- Estados e clima (habilidades §3.5, §3.8 regra 4) ---------------------------
+
+var weather_label: Label
+var _status_row: HBoxContainer
+var _status_shown: int = -1
+
+
+func _build_weather_and_status() -> void:
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	box.position = Vector2(-Minimap.W * Minimap.SCALE - 12, Minimap.W * Minimap.SCALE + 34)
+	box.custom_minimum_size = Vector2(Minimap.W * Minimap.SCALE, 0)
+	add_child(box)
+	weather_label = _label("", 13)
+	weather_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	weather_label.custom_minimum_size = Vector2(Minimap.W * Minimap.SCALE, 0)
+	box.add_child(weather_label)
+	_status_row = HBoxContainer.new()
+	_status_row.add_theme_constant_override(&"separation", 4)
+	box.add_child(_status_row)
+
+
+## Linha do clima: estado, efeito em uma linha e o aviso de troca (Weather.hud_line).
+func set_weather(line: Dictionary) -> void:
+	if weather_label == null:
+		return
+	var text: String = String(line.get("texto", ""))
+	if String(line.get("proximo", "")) != "":
+		text += "\n%s chega em %d s." % [String(line["proximo"]).capitalize(), int(line["em_s"])]
+	weather_label.text = text
+
+
+## Ícones dos estados do jogador local (máscara do servidor), na ordem de leitura.
+func set_status(mask: int) -> void:
+	if _status_row == null or mask == _status_shown:
+		return
+	_status_shown = mask
+	for c: Node in _status_row.get_children():
+		c.queue_free()
+	for k: int in StatusView.ordered(mask):
+		var icon := TextureRect.new()
+		icon.texture = StatusView.icon(k)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.custom_minimum_size = Vector2(27, 27)
+		icon.stretch_mode = TextureRect.STRETCH_SCALE
+		icon.tooltip_text = String(StatusEffects.Kind.keys()[k]).capitalize()
+		_status_row.add_child(icon)
 
 
 # --- Atualização --------------------------------------------------------------
@@ -54,6 +104,7 @@ func update_state(state: Dictionary) -> void:
 	if state.is_empty():
 		return
 	_last_state = state
+	set_status(int(state.get("status", 0)))
 	var class_id: int = state["class_id"]
 	header.text = "%s · Nível %d" % [GameClasses.display_name(class_id), state["level"]]
 	var quest_lines: Array = state.get("missoes", [])

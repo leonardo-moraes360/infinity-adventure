@@ -120,6 +120,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.update_state(player.state)
+	hud.set_weather(Weather.hud_line(player.position))
 	skill_bar_view.update(player.state, Input.is_key_pressed(KEY_SHIFT))
 	skill_book.update(player.state, player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS)
 	# Personagem ainda sem aparência escolhida: abre a criação uma vez.
