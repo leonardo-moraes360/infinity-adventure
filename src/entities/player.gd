@@ -339,10 +339,44 @@ func _circuit_seen_by_guard() -> void:
 		if v.kind == "guarda" and v.position.distance_to(position) <= r:
 			var day: String = str(floori(WorldClock.now() / WorldClock.DAY_LENGTH))
 			if Reputation.circuit_near_guard(stats.story, day):
-				notify("Guarda: Isso é coisa de herege, dizem na capital. (Vila −20)")
+				send_bark(String(v.name), "Guarda: Isso é coisa de herege, dizem na capital.")
+				notify("A Vila não gostou de ver Corrente na mão. (Vila −20)")
 			else:
-				notify("Guarda: Guarde essa coisa. Aqui não.")
+				send_bark(String(v.name), "Guarda: Guarde essa coisa. Aqui não.")
 			return
+
+
+## Bark de aldeão para este jogador (npcs §3.3): o cliente mostra o balão sobre o NPC.
+@rpc("authority", "call_local", "reliable")
+func rpc_bark(villager_name: String, text: String) -> void:
+	var world: World = World.find(self)
+	var v: Node = world.villagers.get_node_or_null(villager_name) if world else null
+	if v is Villager:
+		(v as Villager).show_bark(text)
+
+
+## Servidor: manda o bark ao dono deste personagem.
+func send_bark(villager_name: String, text: String) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		rpc_bark(villager_name, text)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_bark.rpc_id(peer_id, villager_name, text)
+
+
+## Contexto das falas de NPC (npcs §3.4) deste jogador.
+func npc_context(period: String) -> Dictionary:
+	var rep: Dictionary = stats.story.get("rep", {})
+	return {"nascimento": "graca" if stats.has_grace() else "sem_graca",
+		"exposicao": "queimado" if stats.burned else ("exposto" if stats.exposure >= Exposure.WEAKENED_AT else "estavel"),
+		"classe": GameClasses.display_name(stats.class_id).to_lower(), "nivel": stats.level,
+		"capitulo": int(stats.story.get("chapter", 0)), "flags": stats.story.get("flags", []),
+		"rep_faixa": {"vila": NpcLines.rep_band(int(rep.get("vila", 0))), "raizes": NpcLines.rep_band(int(rep.get("raizes", 0)))},
+		"periodo": period, "morte_recente": _now() - _died_at < 300.0}
+
+
+## Servidor: hora da última morte (morte_recente) e do último bark de proximidade ouvido.
+var _died_at: float = -1000.0
+var last_bark_at: float = -1000.0
 
 
 func notify(text: String) -> void:
@@ -2252,6 +2286,7 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 		_sync_action()
 		motion.stop()
 		_respawn_left = RESPAWN_TIME
+		_died_at = _now()
 		for eq: int in Items.Slot.values():  # D16: morrer desgasta o equipamento
 			var it: Variant = equipment.slots[eq]
 			if it != null:

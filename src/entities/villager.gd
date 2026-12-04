@@ -97,6 +97,72 @@ func _physics_process(delta: float) -> void:
 		_update_visuals()
 
 
+# --- Barks (npcs §3.3, §3.4, §4) ---------------------------------------------------
+
+var _bark_tick: float = 0.0
+var _bark_cd: float = randf_range(NpcLines.CD_NPC.x, NpcLines.CD_NPC.y)
+## peer -> textos ouvidos deste NPC (os 3 últimos ficam de fora da próxima escolha).
+var _heard: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
+
+
+## Servidor: a 2 Hz, para cada jogador a ≤ 5 m respeitando cd_npc e cd_jog, escolhe um bark
+## pelo contexto dele e manda só para ele. Devolve quantos barks saíram (testes).
+func tick_barks(delta: float, now: float) -> int:
+	_bark_cd -= delta
+	_bark_tick += delta
+	if _bark_tick < 1.0 / NpcLines.TICK_HZ:
+		return 0
+	_bark_tick = 0.0
+	if _bark_cd > 0.0:
+		return 0
+	var lines: Array = profile(kind).get("barks", [])
+	if lines.is_empty():
+		return 0
+	for p: Node in get_tree().get_nodes_in_group("players"):
+		if not p is Player or (p as Player).stats == null:
+			continue
+		var pl: Player = p
+		if pl.position.distance_to(position) > NpcLines.BARK_RADIUS or now - pl.last_bark_at < NpcLines.CD_PLAYER:
+			continue
+		var heard: Array = _heard.get(pl.peer_id, [])
+		var text: String = NpcLines.pick(lines, pl.npc_context(routine_column(WorldClock.day_phase())), heard, _rng)
+		if text == "":
+			continue
+		heard.append(text)
+		_heard[pl.peer_id] = heard.slice(maxi(0, heard.size() - NpcLines.RECENT))
+		pl.last_bark_at = now
+		pl.send_bark(String(name), text.substr(0, NpcLines.BARK_MAX))
+		_bark_cd = randf_range(NpcLines.CD_NPC.x, NpcLines.CD_NPC.y)
+		return 1
+	return 0
+
+
+## Cliente: balão do bark sobre o NPC por 3,5 s.
+var _bubble: Label3D
+var _bubble_left: float = 0.0
+
+
+func show_bark(text: String) -> void:
+	if not World.visuals_enabled():
+		return
+	if _bubble == null:
+		_bubble = Label3D.new()
+		_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_bubble.position = Vector3(0, 2.3, 0)
+		_bubble.pixel_size = 0.006
+		_bubble.font_size = 26
+		_bubble.outline_size = 8
+		_bubble.no_depth_test = true
+		_bubble.width = 360.0
+		_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_bubble.modulate = Color(1, 0.97, 0.88)
+		add_child(_bubble)
+	_bubble.text = text
+	_bubble.visible = true
+	_bubble_left = NpcLines.BARK_S
+
+
 ## Servidor: um jogador apertou G aqui; o NPC fica parado HOLD_S s (npcs §3.2).
 func hold(seconds: float = HOLD_S) -> void:
 	_hold_left = seconds
@@ -135,6 +201,7 @@ var _patrol: bool = true
 
 func _server_tick(delta: float) -> void:
 	_follow_routine()
+	tick_barks(delta, Time.get_ticks_msec() / 1000.0)
 	if _hold_left > 0.0:  # alguém apertou G: fica parado olhando para ele
 		_hold_left -= delta
 		moving = false
@@ -203,6 +270,9 @@ func _build_visuals() -> void:
 
 
 func _update_visuals() -> void:
+	if _bubble and _bubble.visible:
+		_bubble_left -= get_physics_process_delta_time()
+		_bubble.visible = _bubble_left > 0.0
 	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "andar", facing, Player.LEGACY_ANIMS)
 	var anim: StringName = pick[0]
 	_sprite.flip_h = pick[1]
