@@ -1514,6 +1514,96 @@ func server_quest_talk(kind: String) -> String:
 	return "nada"
 
 
+## Caixa da missão (missoes §3.4): texto e opções para o aldeão `kind`. Oferta: Aceitar e
+## Agora não; em andamento: a linha do rastreador; pronta: Entregar, ou as respostas do passo
+## "escolher" (escolhas avisam "Isso não tem volta"; sabor só fala e volta).
+func server_quest_view(kind: String) -> Dictionary:
+	if not near_villager_kind(kind):
+		return {}
+	_on_quest_steps(Quests.on_talk(stats.quests, kind))
+	var have: Callable = inventory.count
+	var active: String = Quests.active_from(stats.quests, kind)
+	if active != "" and Quests.is_complete(stats.quests, active, have):
+		var opts: Array = []
+		var cs: Array = Quests.choices_of(stats.quests, active)
+		for i: int in cs.size():
+			var sabor: bool = String(cs[i].get("tipo", "escolha")) == "sabor"
+			opts.append(["%s:%d" % ["sabor" if sabor else "escolha", i], String(cs[i]["texto"]), not sabor])
+		if opts.is_empty():
+			opts.append(["entregar", "Entregar", false])
+		return {"texto": Quests.tracker_line(stats.quests, active, have), "opcoes": opts}
+	if active != "":
+		var pt: String = String(Quests.DEFS[active].get("progress_text", ""))
+		return {"texto": pt if pt != "" else Quests.tracker_line(stats.quests, active, have), "opcoes": []}
+	var offer: Array[String] = Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace())
+	if not offer.is_empty():
+		return {"texto": Quests.DEFS[offer[0]]["text"], "opcoes": [["aceitar:" + offer[0], "Aceitar", false], ["recusar", "Agora não", false]]}
+	return {}
+
+
+## Resposta na caixa da missão. Devolve a próxima vista (sabor volta à mesma caixa) ou {}.
+func server_quest_answer(kind: String, option: String) -> Dictionary:
+	if not near_villager_kind(kind):
+		return {}
+	if option.begins_with("aceitar:"):
+		var id: String = option.substr(8)
+		if id in Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace()):
+			stats.quests[id] = {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}
+			stats.progressed.emit()
+			notify("Missão aceita: %s." % Quests.DEFS[id]["name"])
+			cue(&"ui_notificacao")
+			_publish_state()
+		return {}
+	if option == "recusar":
+		return {}  # a oferta continua lá
+	var active: String = Quests.active_from(stats.quests, kind)
+	if active == "" or not Quests.is_complete(stats.quests, active, inventory.count):
+		return {}
+	if option == "entregar":
+		_finish_quest(active)
+		return {}
+	var i: int = option.get_slice(":", 1).to_int()
+	var c: Dictionary = Quests.choose(stats.quests, stats.story, active, i)
+	if c.is_empty():
+		return {}
+	if String(c.get("tipo", "escolha")) == "sabor":
+		var view: Dictionary = server_quest_view(kind)
+		view["texto"] = String(c.get("fala", view.get("texto", "")))
+		return view
+	stats.progressed.emit()  # flag e reputação gravadas junto com a missão (sem volta)
+	_finish_quest(active)
+	return {}
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_quest_view(kind: String) -> void:
+	if _from_owner():
+		_send_quest_dialog(kind, server_quest_view(kind))
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_quest_answer(kind: String, option: String) -> void:
+	if _from_owner():
+		_send_quest_dialog(kind, server_quest_answer(kind, option))
+
+
+func _send_quest_dialog(kind: String, view: Dictionary) -> void:
+	if view.is_empty():
+		return
+	if peer_id == multiplayer.get_unique_id():
+		rpc_quest_dialog(kind, String(view["texto"]), view["opcoes"])
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_quest_dialog.rpc_id(peer_id, kind, String(view["texto"]), view["opcoes"])
+
+
+signal quest_dialog(kind: String, text: String, options: Array)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_quest_dialog(kind: String, text: String, options: Array) -> void:
+	quest_dialog.emit(kind, text, options)
+
+
 func _finish_quest(id: String) -> String:
 	var d: Dictionary = Quests.DEFS[id]
 	var goal: Dictionary = Quests.goal_of(stats.quests, id)
