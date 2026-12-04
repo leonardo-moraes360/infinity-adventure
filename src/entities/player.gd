@@ -242,6 +242,12 @@ func rpc_quest_talk(kind: String) -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
+func rpc_sell(def: String, qty: int, confirm_zero: bool) -> void:
+	if _from_owner():
+		server_sell(def, qty, confirm_zero)
+
+
+@rpc("any_peer", "call_local", "reliable")
 func rpc_treat_exposure() -> void:
 	if _from_owner():
 		server_treat_exposure()
@@ -1552,6 +1558,47 @@ func server_read_book(slot: int, skill_id: String) -> String:
 	cue(&"level_up")
 	_publish_state()
 	send_inventory()
+	return ""
+
+
+## Venda de material ao Otávio (economia §4.2): por lote, cota diária; `confirm_zero` para
+## aceitar uma venda que dá 0 de ouro. Ouro e itens na mesma transação. "" ou o motivo.
+func server_sell(def: String, qty: int, confirm_zero: bool = false) -> String:
+	var reason: String = ""
+	if not near_villager_kind("mercador"):
+		reason = "Procure o mercador Otávio na praça."
+	elif not Economy.sellable(def):
+		reason = "Otávio: Isso eu não compro. Só material."
+	elif qty <= 0 or inventory.count(def) - Quests.reserved(stats.quests, def) < qty:
+		reason = "Você não tem isso para vender (o que é de missão fica)."
+	var day: String = Economy.today()
+	var lot: Dictionary = {def: qty}
+	var deal: Dictionary = Economy.sale(lot, Economy.sold_today(stats.story, day)) if reason == "" else {}
+	if reason == "" and int(deal["gold"]) == 0 and not confirm_zero:
+		reason = "zero"
+		notify("Otávio: Por isso eu pago 0 de ouro. Confirme se quer vender assim mesmo.")
+	if reason != "":
+		if reason != "zero":
+			notify(reason)
+		cue(&"ui_erro")
+		return reason
+	var snap: Array = inventory.snapshot()
+	var gold_before: int = stats.gold
+	var story_before: Dictionary = stats.story.duplicate(true)
+	var changed: PackedInt32Array = inventory.remove(def, qty)
+	stats.add_gold(int(deal["gold"]))
+	Economy.register_sale(stats.story, day, lot)
+	if not Session.commit_items(self, changed, PackedInt32Array(), snap, [], true):
+		stats.gold = gold_before  # tudo ou nada (economia §3.1)
+		stats.story = story_before
+		send_inventory()
+		return "erro"
+	if int(deal["over"][def]) > 0:
+		notify("Otávio: Disso já tenho bastante hoje. (%d acima da cota)" % int(deal["over"][def]))
+	notify("Vendeu %d × %s por %d de ouro." % [qty, Items.display_name(def), int(deal["gold"])])
+	cue(&"item_drop")
+	send_inventory()
+	_publish_state()
 	return ""
 
 

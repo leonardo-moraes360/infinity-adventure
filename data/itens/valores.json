@@ -1,0 +1,20 @@
+{
+  "fonte": "itens §3.8 (V provisório; venda por lote em economia §4.2)",
+  "V": {
+    "pele_lobo": 6,
+    "couro": 6,
+    "pele_urso": 16,
+    "pele_raposa": 5,
+    "presa_javali": 5,
+    "pena": 2,
+    "carne": 3,
+    "peixe_lambari": 3,
+    "peixe_truta": 3,
+    "fruta_silvestre": 2,
+    "maca": 2,
+    "bolota": 2,
+    "erva": 4,
+    "madeira": 2,
+    "cristal_corrente": 12
+  }
+}
