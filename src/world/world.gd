@@ -30,6 +30,8 @@ var host_has_player: bool = false
 ## Passos "defender" em andamento, compartilhados por quem tem o mesmo passo (missoes §3.3):
 ## {Quests.defense_key: {mobs: Array[Node3D], spawned: bool}}.
 var quest_defenses: Dictionary = {}
+## Servidor: eventos de área, alvos de passo e o Cinzento.
+var area_events: AreaEvents
 @onready var loot: Node3D = $Loot
 ## Servidor: projéteis em voo (D7).
 var shots: ShotSystem
@@ -80,6 +82,10 @@ func _ready() -> void:
 		spawn_director = SpawnDirector.new()
 		spawn_director.setup(players, monsters)
 		add_child(spawn_director)
+		area_events = AreaEvents.new()  # eventos de área, alvos de passo e o Cinzento (missoes §3.6)
+		area_events.name = "AreaEvents"
+		area_events.world = self
+		add_child(area_events)
 		# O personagem só nasce depois do login (Session, ADR 0002).
 		Session.authenticated.connect(spawn_player)
 		multiplayer.peer_disconnected.connect(despawn_player)

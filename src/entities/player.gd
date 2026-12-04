@@ -1214,8 +1214,8 @@ func server_resolve_hit(target: Node3D, damage: int) -> void:
 
 ## Acerto com efeitos de skill: stun/root (s), slow [força, s], lifesteal (fração do dano).
 func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
-	if target.is_dead():
-		return
+	if target.is_dead() or (target.has_method("can_be_seen_by") and not target.can_be_seen_by(peer_id)):
+		return  # alvo de passo de outro jogador: nem vê nem acerta (missoes §3.6)
 	_last_combat = _now()
 	var st: StatusEffects = target.get("status")
 	# Brecha (habilidades §3.3 item 7, F1 B): alvo já controlado antes deste acerto leva +20%.
@@ -1284,15 +1284,15 @@ func _credit_group_kill(target: Node3D) -> void:
 		var p: Player = world.get_player(pid)
 		if p == null or p == self or p.stats.is_dead():
 			continue
-		for id: String in Quests.on_kill(p.stats.quests, species_of_kill(target)):
-			p.stats.progressed.emit()
-			p.notify(Quests.tracker_line(p.stats.quests, id, p.inventory.count))
-	target.set("hitters", PackedInt32Array())
+		for sp: String in kill_names(target):
+			for id: String in Quests.on_kill(p.stats.quests, sp):
+				p.stats.progressed.emit()
+				p.notify(Quests.tracker_line(p.stats.quests, id, p.inventory.count))
 
 
 ## Servidor: dano no tempo deste jogador (Em brasa) num alvo; conta como skill e dá o abate.
 func server_dot_hit(target: Node3D, amount: int) -> void:
-	if target is Player or target.is_dead():
+	if target is Player or target.is_dead() or (target.has_method("can_be_seen_by") and not target.can_be_seen_by(peer_id)):
 		return
 	var hp_before: int = int(target.get("hp"))
 	var killed: bool = target.server_take_damage(amount, self)
@@ -1312,9 +1312,10 @@ func server_on_kill(target: Node3D) -> void:
 	var kill_zone: int = WorldLayout.zone(floori(target.position.x), floori(target.position.z))
 	if not Contracts.on_kill(_contracts(), species_of_kill(target), kill_zone).is_empty():
 		stats.progressed.emit()  # avisos de caça do quadro (missoes §3.5)
-	for id: String in Quests.on_kill(stats.quests, species_of_kill(target)):
-		stats.progressed.emit()
-		notify(Quests.tracker_line(stats.quests, id, inventory.count))
+	for sp: String in kill_names(target):
+		for id: String in Quests.on_kill(stats.quests, sp):
+			stats.progressed.emit()
+			notify(Quests.tracker_line(stats.quests, id, inventory.count))
 	_credit_group_kill(target)
 	if not stats.pet.is_empty():  # o pet cresce junto (D17)
 		if Pets.add_xp(stats.pet, int(target.xp_reward) / 2) > 0:
@@ -1517,6 +1518,15 @@ func server_customize(look: Dictionary, grace: bool = false) -> String:
 
 
 ## Espécie de um abatido ("lobo" para o Wolf).
+## Nomes que um abate cumpre: a espécie e, se houver, a variante (alvo de passo, missoes §3.6).
+static func kill_names(target: Node) -> Array[String]:
+	var out: Array[String] = [species_of_kill(target)]
+	var v: Variant = target.get("variant")
+	if v is String and String(v) != "" and String(v) != out[0]:
+		out.append(String(v))
+	return out
+
+
 static func species_of_kill(target: Node) -> String:
 	return "lobo" if target is Wolf else str(target.get("species"))
 
