@@ -37,6 +37,8 @@ var appearance: Dictionary = Appearance.default_look()
 var customized: bool = false
 ## Skills (D5): id -> rank; barra de atalhos (D8): ids por slot ("" = vazio).
 var skills: Dictionary = {}
+## Escolha no rank 3 das básicas (§3.6): id -> "a" ou "b".
+var variants: Dictionary = {}
 var skill_bar: Array = Skills.empty_bar()
 ## Só no servidor: recarga restante por skill (s). Não é gravada.
 var skill_cooldowns: Dictionary = {}
@@ -359,6 +361,7 @@ func to_dict() -> Dictionary:
 		"sexo": appearance["sexo"],
 		"criado": customized,
 		"skills": skills.duplicate(),
+		"variantes": variants.duplicate(),
 		"bar": skill_bar.duplicate(),
 		"skill_cd": _cooldowns_view(),
 	}
@@ -414,6 +417,37 @@ func bind_skill(slot: int, id: String) -> String:
 	return ""
 
 
+## Chave das escolhas de rank 3 dentro de skills_json (sem coluna nova).
+const VARIANTS_KEY: String = "_variantes"
+
+
+## Variante escolhida da skill ("" = nenhuma).
+func variant_of(id: String) -> String:
+	return String(variants.get(id, ""))
+
+
+## Escolhe a variante do rank 3 (§3.6). "" ou o motivo de não poder.
+func choose_variant(id: String, v: String) -> String:
+	if not Skills.has_variants(id):
+		return "Essa skill não tem escolha."
+	if int(skills.get(id, 0)) < Skills.VARIANT_RANK:
+		return "A escolha abre no rank %d." % Skills.VARIANT_RANK
+	if not v in ["a", "b"]:
+		return "Escolha inválida."
+	if variants.has(id):
+		return "Já escolhido; refaça os pontos com o Mestre para trocar."
+	variants[id] = v
+	progressed.emit()
+	return ""
+
+
+func _skills_with_variants() -> Dictionary:
+	var out: Dictionary = skills.duplicate()
+	if not variants.is_empty():
+		out[VARIANTS_KEY] = variants.duplicate()
+	return out
+
+
 ## Devolve todos os pontos (D5). Não cobra: quem chama cobra o ouro.
 func reset_skills() -> void:
 	var kept: Dictionary = {}
@@ -421,6 +455,7 @@ func reset_skills() -> void:
 		if Skills.is_special(id) and int(skills[id]) > 0:
 			kept[id] = 1
 	skills = kept
+	variants.clear()  # refazer os pontos reabre a escolha (§3.6)
 	skill_bar = Skills.empty_bar()
 	for id: String in kept:
 		skill_bar[skill_bar.find("")] = id
@@ -445,7 +480,7 @@ func to_save() -> Dictionary:
 		"quests_json": JSON.stringify(Quests.pack_state(quests, story)),
 		"appearance_json": JSON.stringify(appearance),
 		"customized": 1 if customized else 0,
-		"skills_json": JSON.stringify(skills),
+		"skills_json": JSON.stringify(_skills_with_variants()),
 		"skill_bar_json": JSON.stringify(skill_bar),
 	}
 
@@ -472,7 +507,13 @@ func apply_save(data: Dictionary) -> void:
 	appearance = Appearance.sanitize(JSON.parse_string(str(data.get("appearance_json", "{}"))))
 	customized = int(data.get("customized", 0)) != 0
 	skills = {}
+	variants = {}
 	var saved_skills: Variant = JSON.parse_string(str(data.get("skills_json", "{}")))
+	if saved_skills is Dictionary and saved_skills.get(VARIANTS_KEY) is Dictionary:
+		var vs: Dictionary = saved_skills[VARIANTS_KEY]
+		for id: Variant in vs:
+			if Skills.has_variants(str(id)) and str(vs[id]) in ["a", "b"]:
+				variants[str(id)] = str(vs[id])
 	if saved_skills is Dictionary:
 		for id: Variant in saved_skills:
 			if Skills.exists(str(id)):

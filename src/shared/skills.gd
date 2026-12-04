@@ -24,6 +24,10 @@ const DEFS: Dictionary = {
 		"windup": 0.12, "recover": 0.2, "cancel": "any", "hitstop": &"medio", "knockback": 1.0, "telegraph": "self",
 		"cost": 10, "cooldown": 4.0, "cooldown_per_rank": 0.3,
 		"effect": "golpe", "mult": 1.5, "mult_per_rank": 0.1,
+		"variantes": {
+			"a": {"nome": "Quebra-guarda", "desc": "Aplica Desequilibrado por 1,5 s.", "set": {"unbalance": 1.5}},
+			"b": {"nome": "Arremesso", "desc": "Empurra 2,5 m.", "set": {"knockback": 2.5}},
+		},
 		"desc": "Golpe com a arma na direção da mira: 150% do dano (+10% por rank).",
 	},
 	"rolamento": {
@@ -31,12 +35,20 @@ const DEFS: Dictionary = {
 		"active": 0.18, "recover": 0.08, "recover_locked": true,
 		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.5,
 		"effect": "esquiva", "distance": 3.0, "distance_per_rank": 0.2,
+		"variantes": {
+			"a": {"nome": "Longo", "desc": "Rola 1 m mais longe.", "add": {"distance": 1.0}},
+			"b": {"nome": "Contra-passo", "desc": "O próximo básico em 1 s sai como fecho da cadeia.", "set": {"contra_passo": 1.0}},
+		},
 		"desc": "Rola para a direção da mira e não leva dano durante o rolamento.",
 	},
 	"folego": {
 		"name": "Fôlego", "class": GameClasses.Id.VAGANTE, "level": 6,
 		"cost": 0, "cooldown": 20.0, "cooldown_per_rank": 1.0,
 		"effect": "recupera", "amount": 20, "amount_per_rank": 10,
+		"variantes": {
+			"a": {"nome": "Fundo", "desc": "Recupera 50% a mais.", "mul": {"amount": 1.5}},
+			"b": {"nome": "Rápido", "desc": "Recarga 40% menor; recupera 30% a menos.", "mul": {"cooldown": 0.6, "amount": 0.7}},
+		},
 		"desc": "Recupera estamina ou mana na hora (20, +10 por rank).",
 	},
 	# --- Magias básicas: só de quem nasceu com Graça (Vagante de mana e suas evoluções) ---
@@ -45,6 +57,10 @@ const DEFS: Dictionary = {
 		"windup": 0.18, "move": true, "cancel": "any", "hitstop": &"leve", "telegraph": "self",
 		"cost": 8, "cooldown": 3.0, "cooldown_per_rank": 0.2,
 		"effect": "projetil", "speed": 14.0, "range": 6.0, "mult": 1.3, "mult_per_rank": 0.1,
+		"variantes": {
+			"a": {"nome": "Fagulha", "desc": "Atravessa 1 alvo.", "set": {"pierce_count": 1}},
+			"b": {"nome": "Faísca densa", "desc": "Atordoa por 0,4 s.", "set": {"stun": 0.4}},
+		},
 		"desc": "Faísca de Graça na direção da mira: 130% do dano (+10% por rank).",
 	},
 	"alento": {
@@ -52,6 +68,10 @@ const DEFS: Dictionary = {
 		"windup": 0.3, "move": true, "cancel": "windup", "telegraph": "self",
 		"cost": 12, "cooldown": 12.0, "cooldown_per_rank": 0.8,
 		"effect": "cura", "amount": 20, "amount_per_rank": 8, "radius": 0.0,
+		"variantes": {
+			"a": {"nome": "Firme", "desc": "Cura 30% a mais.", "mul": {"amount": 1.3}},
+			"b": {"nome": "Brando", "desc": "Vira Regenera por 6 s, com 20% a mais no total.", "set": {"regen_s": 6.0}, "mul": {"amount": 1.2}},
+		},
 		"desc": "Fecha as próprias feridas (20 de vida, +8 por rank).",
 	},
 	# --- Guerreiro ---
@@ -301,9 +321,34 @@ static func rank_up_block(id: String, class_id: int, level: int, ranks: Dictiona
 	return ""
 
 
-static func cooldown(id: String, rank: int) -> float:
+static func cooldown(id: String, rank: int, variant: String = "") -> float:
 	var d: Dictionary = DEFS[id]
-	return maxf(0.5, float(d["cooldown"]) - float(d.get("cooldown_per_rank", 0.0)) * (rank - 1))
+	rank = effective_rank(id, rank, variant)
+	var cd: float = float(d["cooldown"]) - float(d.get("cooldown_per_rank", 0.0)) * (rank - 1)
+	return maxf(0.5, cd * float(variant_def(id, variant).get("mul", {}).get("cooldown", 1.0)))
+
+
+## Rank em que a escolha de variante é pedida (§3.6).
+const VARIANT_RANK: int = 3
+
+
+## A skill pede escolha no rank 3? (as básicas de §3.6)
+static func has_variants(id: String) -> bool:
+	return DEFS.has(id) and DEFS[id].has("variantes")
+
+
+## Definição da variante "a" ou "b" (vazio se não houver ou não escolhida).
+static func variant_def(id: String, variant: String) -> Dictionary:
+	if variant == "" or not has_variants(id):
+		return {}
+	return DEFS[id]["variantes"].get(variant, {})
+
+
+## Sem escolha, a skill fica no rank 2 de efeito (§3.6).
+static func effective_rank(id: String, rank: int, variant: String) -> int:
+	if has_variants(id) and variant == "" and rank >= VARIANT_RANK:
+		return VARIANT_RANK - 1
+	return rank
 
 
 ## Código do básico no campo `action`; skills usam code(id) (≥ 2).
@@ -335,10 +380,17 @@ static func action(id: String) -> Dictionary:
 	}
 
 
-## Valor do efeito no rank: base + por_rank × (rank - 1).
-static func value(id: String, key: String, rank: int) -> float:
+## Valor do efeito no rank: base + por_rank × (rank - 1), com a variante escolhida no rank 3
+## por cima (`set` troca, `add` soma, `mul` multiplica; §3.6).
+static func value(id: String, key: String, rank: int, variant: String = "") -> float:
 	var d: Dictionary = DEFS[id]
-	return float(d.get(key, 0.0)) + float(d.get(key + "_per_rank", 0.0)) * (rank - 1)
+	rank = effective_rank(id, rank, variant)
+	var v: float = float(d.get(key, 0.0)) + float(d.get(key + "_per_rank", 0.0)) * (rank - 1)
+	var vd: Dictionary = variant_def(id, variant)
+	if vd.get("set", {}).has(key):
+		v = float(vd["set"][key])
+	v += float(vd.get("add", {}).get(key, 0.0))
+	return v * float(vd.get("mul", {}).get(key, 1.0))
 
 
 static func icon(id: String) -> Texture2D:

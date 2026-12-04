@@ -65,6 +65,9 @@ func _ready() -> void:
 	skill_book.rank_up_requested.connect(func(id: String) -> void:
 		if _bound_player:
 			_bound_player.rpc_skill_up.rpc_id(1, id))
+	skill_book.variant_requested.connect(func(id: String, v: String) -> void:
+		if _bound_player:
+			_bound_player.rpc_choose_variant.rpc_id(1, id, v))
 	skill_book.bind_requested.connect(func(slot: int, id: String) -> void:
 		if _bound_player and slot >= 0:
 			_bound_player.rpc_bind_skill.rpc_id(1, slot, id))
