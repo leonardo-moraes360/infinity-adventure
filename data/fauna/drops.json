@@ -1,0 +1,205 @@
+{
+  "fonte": "bestiario-e-ecologia §3.5, §3.11 (corte do slice C13; provisórios); ouro: economia §4.1",
+  "pocao": {
+    "padrao": 0.0,
+    "lobo": 0.1,
+    "lobo_jovem": 0.1
+  },
+  "ouro": {
+    "lobo": [
+      3,
+      8
+    ],
+    "lobo_jovem": [
+      2,
+      5
+    ],
+    "javali": [
+      5,
+      12
+    ],
+    "urso": [
+      15,
+      30
+    ],
+    "veado": [
+      1,
+      4
+    ],
+    "cobra": [
+      1,
+      3
+    ]
+  },
+  "drops": {
+    "lobo": [
+      [
+        "pele_lobo",
+        1,
+        0.7
+      ],
+      [
+        "carne",
+        1,
+        0.5
+      ],
+      [
+        "cristal_corrente",
+        1,
+        0.15
+      ],
+      [
+        "circuito_lamina",
+        1,
+        0.04
+      ]
+    ],
+    "lobo_jovem": [
+      [
+        "pele_lobo",
+        1,
+        0.7
+      ],
+      [
+        "carne",
+        1,
+        0.5
+      ],
+      [
+        "cristal_corrente",
+        1,
+        0.15
+      ],
+      [
+        "circuito_lamina",
+        1,
+        0.04
+      ]
+    ],
+    "coelho": [
+      [
+        "carne",
+        1,
+        0.6
+      ]
+    ],
+    "esquilo": [
+      [
+        "carne",
+        1,
+        0.3
+      ],
+      [
+        "bolota",
+        1,
+        0.3
+      ]
+    ],
+    "passaro": [
+      [
+        "pena",
+        2,
+        0.8
+      ]
+    ],
+    "corvo": [
+      [
+        "pena",
+        2,
+        0.8
+      ]
+    ],
+    "coruja": [
+      [
+        "pena",
+        2,
+        0.6
+      ],
+      [
+        "pena",
+        1,
+        0.15
+      ]
+    ],
+    "raposa": [
+      [
+        "pele_raposa",
+        1,
+        0.7
+      ]
+    ],
+    "veado": [
+      [
+        "couro",
+        1,
+        0.8
+      ],
+      [
+        "carne",
+        2,
+        0.8
+      ]
+    ],
+    "cobra": [
+      [
+        "couro",
+        1,
+        0.4
+      ]
+    ],
+    "javali": [
+      [
+        "couro",
+        1,
+        0.8
+      ],
+      [
+        "carne",
+        2,
+        0.9
+      ],
+      [
+        "presa_javali",
+        1,
+        0.3
+      ],
+      [
+        "cristal_corrente",
+        1,
+        0.1
+      ],
+      [
+        "circuito_vaso",
+        1,
+        0.04
+      ]
+    ],
+    "urso": [
+      [
+        "pele_urso",
+        1,
+        1.0
+      ],
+      [
+        "carne",
+        3,
+        1.0
+      ],
+      [
+        "livro_furia_do_urso",
+        1,
+        0.1
+      ],
+      [
+        "cristal_corrente",
+        2,
+        0.5
+      ],
+      [
+        "circuito_descarga",
+        1,
+        0.25
+      ]
+    ]
+  }
+}

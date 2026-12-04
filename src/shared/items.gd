@@ -10,10 +10,10 @@ enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO, MOEDA, LIVRO, FERRAMENTA, CIRCUIT
 
 ## Moedas no chão: ao pegar viram ouro do personagem, não item do inventário.
 const GOLD: String = "ouro"
+## Drops por criatura (bestiário §3.11 é o dono; ADR-0006): data/fauna/drops.json.
+const DROPS_DATA: String = "res://data/fauna/drops.json"
 ## Ouro que cada criatura solta: [mínimo, máximo].
-const GOLD_DROP: Dictionary = {
-	"lobo": [3, 8], "javali": [5, 12], "urso": [15, 30], "veado": [1, 4], "cobra": [1, 3],
-}
+static var GOLD_DROP: Dictionary = Catalog.load_json(DROPS_DATA).get("ouro", {})
 ## Conserto no ferreiro (D16): ouro por ponto de durabilidade, multiplicado pelo tier.
 const REPAIR_GOLD_PER_POINT: float = 0.2
 
@@ -89,6 +89,13 @@ const BASE_DEFS: Dictionary = {
 		"icon": "res://assets/art/itens/pele_urso.png"},
 	"pena": {"name": "Pena", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 50,
 		"icon": "res://assets/art/itens/pena.png"},
+	# Materiais novos do bestiário §3.5 (catálogo de itens §3.8).
+	"pele_raposa": {"name": "Pele de raposa", "kind": Kind.MATERIAL, "weight": 1.0, "stack": 10,
+		"icon": "res://assets/art/itens/pele_raposa.png"},
+	"presa_javali": {"name": "Presa de javali", "kind": Kind.MATERIAL, "weight": 0.3, "stack": 20,
+		"icon": "res://assets/art/itens/presa_javali.png"},
+	"bolota": {"name": "Bolota", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 50,
+		"icon": "res://assets/art/itens/bolota.png"},
 	# Coleta e pesca (D23): materiais e ferramentas (basta carregar a ferramenta).
 	"madeira": {"name": "Madeira", "kind": Kind.MATERIAL, "weight": 1.0, "stack": 20,
 		"icon": "res://assets/art/itens/madeira.png"},
@@ -129,17 +136,13 @@ static func _build_defs() -> Dictionary:
 
 
 ## O que cada criatura pode soltar: [item, quantidade, chance]. Cai no chão (D3).
-const DROPS: Dictionary = {
-	"lobo": [["pele_lobo", 1, 0.7], ["carne", 1, 0.5], ["cristal_corrente", 1, 0.15], ["circuito_lamina", 1, 0.04]],
-	"coelho": [["carne", 1, 0.6]],
-	"esquilo": [["carne", 1, 0.3]],
-	"passaro": [["pena", 2, 0.8]],
-	"veado": [["couro", 1, 0.8], ["carne", 2, 0.8]],
-	"cobra": [["couro", 1, 0.4]],
-	"javali": [["couro", 1, 0.8], ["carne", 2, 0.9], ["cristal_corrente", 1, 0.1], ["circuito_vaso", 1, 0.04]],
-	"urso": [["pele_urso", 1, 1.0], ["carne", 3, 1.0], ["livro_furia_do_urso", 1, 0.1],
-		["cristal_corrente", 2, 0.5], ["circuito_descarga", 1, 0.25]],
-}
+static var DROPS: Dictionary = Catalog.load_json(DROPS_DATA).get("drops", {})
+
+
+## Chance de soltar poção ao morrer (bestiário §3.11: fauna 0; o lobo 10% até a alquimia).
+static func potion_chance(species: String) -> float:
+	var t: Dictionary = Catalog.load_json(DROPS_DATA).get("pocao", {})
+	return float(t.get(species, t.get("padrao", 0.0)))
 
 enum Potion { VIDA, MANA, ESTAMINA }
 

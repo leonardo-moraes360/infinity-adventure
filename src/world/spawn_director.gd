@@ -135,10 +135,13 @@ func _try_spawn(c: Vector2i, st: Dictionary, n_players: int, players: Array[Vect
 			continue
 		var pack: Array = SpawnTables.ZONES[int(_map.zones[_map.index(tile.x, tile.y)])]["packs"].get(sp, [1, 1])
 		var count: int = clampi(rng.randi_range(pack[0], pack[1]), 1, free)
+		var vr: Dictionary = Fauna.variant(sp)
+		if vr.has("por_ancora"):  # lobo jovem: no máximo 2 vivos por âncora
+			count = mini(count, int(vr["por_ancora"]) - _count_at(st, sp, ai))
 		_pack_seq += 1
 		for k: int in count:
 			var mob: Node3D = _spawn(st, sp, ai, tile if k == 0 else _near_tile(tile))
-			if mob and count > 1:  # bando/matilha (bestiário §3.1): mesmo id; o 1º é o alfa
+			if mob and count > 1 and not vr.get("sem_matilha", false):  # bando/matilha (bestiário §3.1): mesmo id; o 1º é o alfa
 				mob.set_meta("pack", _pack_seq)
 				mob.set_meta("pack_size", count)
 				if k == 0:
@@ -163,14 +166,42 @@ func _pick_species(st: Dictionary, ai: int, phase: float) -> String:
 		return ""
 	var limits: Dictionary = SpawnTables.ZONES[zid].get("max_per_chunk", {})
 	var w: Dictionary = {}
-	var all: Dictionary = SpawnTables.weights(zid, phase)
+	var all: Dictionary = SpawnTables.weights(zid, phase, _map.scar_at(tile.x, tile.y))
 	for sp: String in all:
 		if SpawnTables.SPECIES_CAT[sp] != _map.anchor_cat(ai):
 			continue
 		if limits.has(sp) and _count(st, sp) >= int(limits[sp]):
 			continue
+		var vr: Dictionary = Fauna.variant(sp)
+		if vr.has("por_ancora") and _count_at(st, sp, ai) >= int(vr["por_ancora"]):
+			continue
+		if vr.has("borda") and not _near_zone(tile, int(vr["borda"]["zona"]), int(vr["borda"]["raio"])):
+			continue
 		w[sp] = all[sp]
 	return SpawnTables.pick(w, rng)
+
+
+## Vivos da espécie nascidos da âncora `ai`.
+func _count_at(st: Dictionary, sp: String, ai: int) -> int:
+	var n: int = 0
+	for m: Dictionary in st["mobs"]:
+		if m["species"] == sp and m["anchor"] == ai:
+			n += 1
+	for s: Array in st["sleeping"]:
+		if s[0] == sp and s[1] == ai:
+			n += 1
+	return n
+
+
+## Tem tile da zona `zone` a até `r` tiles (âncora de borda; bestiário §3.5, lobo jovem).
+func _near_zone(tile: Vector2i, zone: int, r: int) -> bool:
+	for dz: int in range(-r, r + 1):
+		for dx: int in range(-r, r + 1):
+			var x: int = tile.x + dx
+			var z: int = tile.y + dz
+			if _map.in_bounds(x, z) and int(_map.zones[_map.index(x, z)]) == zone:
+				return true
+	return false
 
 
 ## Longe de todo jogador e fora do retângulo de visão de cada um.
@@ -267,9 +298,11 @@ func _chunk_of_tile(t: Vector2i) -> Vector2i:
 func _spawn_default(sp: String, pos: Vector3, home: Vector3) -> Node3D:
 	_seq += 1
 	var mob: Node3D
-	if sp == "lobo":
+	if Fauna.base_of(sp) == "lobo":
 		mob = World.WolfScene.instantiate()
 		mob.name = "LoboD%d" % _seq
+		if sp != "lobo":
+			(mob as Wolf).set_variant(sp)
 	else:
 		mob = World.AnimalScene.instantiate()
 		mob.name = "AnimalD%d" % _seq

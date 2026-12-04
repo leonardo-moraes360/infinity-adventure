@@ -46,7 +46,7 @@ var xp_reward: int = 0
 @export var level: int = 0
 var _max_hp: int = 0
 var damage: int = 0
-var potion_drop_chance: float = Fauna.POTION_DROP_CHANCE
+var potion_drop_chance: float = Items.potion_chance("")
 
 var _def: Dictionary
 var _target: Node3D  ## perseguido (revida/agressivo) ou de quem foge
@@ -263,7 +263,7 @@ func _tick_flee(delta: float) -> void:
 	var fear_r: float = float(_def["fear_radius"]) * float(_mood["fear"])
 	var threat: Node3D = _target if _target else _nearest_player(fear_r)
 	if threat == null and FaunaTraits.has(_def, "presa"):  # presa foge também de predador
-		threat = FaunaTraits.nearest_predator(position, fear_r, get_tree())
+		threat = FaunaTraits.nearest_predator(position, fear_r, get_tree(), species)
 	if threat and threat.position.distance_to(position) < fear_r * 2.0:
 		if _target == null:  # começou a fugir: alarme e manada (bestiário §3.1)
 			FaunaTraits.alarm(self, threat, float(_mood["alarm"]), get_tree())

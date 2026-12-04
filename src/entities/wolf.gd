@@ -23,7 +23,6 @@ const GIVE_UP_TIME: float = 1.0
 ## Depois de desistir, ignora jogadores por esse tempo.
 const IGNORE_TIME: float = 3.0
 const RADIUS: float = 0.3
-const POTION_DROP_CHANCE: float = 0.35
 ## Preparação da mordida (s; bestiário §4, enxame: lobo 0,45).
 static var WINDUP: float = float(Fauna.WOLF["windup"])
 ## Material do acerto no lobo (som por material).
@@ -56,6 +55,10 @@ var xp_reward: int = Fauna.scaled("lobo", int(Fauna.WOLF["nivel"][0]))["xp"]
 ## Nível do bicho (bestiário §3.4): o diretor de spawn sorteia pela zona; padrão = nível base.
 @export var level: int = int(Fauna.WOLF["nivel"][0])
 var max_hp: int = MAX_HP
+## Variante (bestiário §3.5): "" = lobo; "lobo_jovem" = sozinho ou em dupla, sem matilha, foge
+## com pouca vida. Vai ao cliente no spawn (nome na tela).
+@export var variant: String = ""
+var _flee_below: float = 0.0
 var damage: int = DAMAGE
 
 var _attack_cd: float = 0.0
@@ -96,11 +99,22 @@ func _ready() -> void:
 		_build_visuals()
 
 
-var potion_drop_chance: float = POTION_DROP_CHANCE
+var potion_drop_chance: float = Items.potion_chance("lobo")
 
 
 func display_name() -> String:
-	return "Lobo"
+	return String(Fauna.variant(variant).get("nome", "Lobo")) if variant != "" else "Lobo"
+
+
+## Servidor: vira a variante `id` (dados em `variantes` de especies.json).
+func set_variant(id: String) -> void:
+	variant = id
+	_flee_below = float(Fauna.variant(id).get("foge_vida", 0.0))
+
+
+## Chave de drop e ouro (bestiário §3.11): a variante tem a própria linha.
+func loot_key() -> String:
+	return variant if variant != "" else "lobo"
 
 
 func is_dead() -> bool:
@@ -441,7 +455,8 @@ var _retreat: bool = false
 
 ## Moral da matilha: recua para casa e ignora jogadores até chegar.
 func _retreating(delta: float) -> bool:
-	if not _retreat and FaunaTraits.pack_breaks(self, float(hp) / maxf(float(max_hp), 1.0), get_tree()):
+	var ratio: float = float(hp) / maxf(float(max_hp), 1.0)
+	if not _retreat and (FaunaTraits.pack_breaks(self, ratio, get_tree()) or (_flee_below > 0.0 and ratio < _flee_below)):
 		_retreat = true
 		_target = null
 		_prey = null

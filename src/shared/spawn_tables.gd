@@ -13,26 +13,32 @@ const CATEGORIES: Dictionary = {
 	Cat.GRANDE: {"radius": 40.0, "cooldown": [300.0, 420.0]},
 }
 
-## Categoria de âncora de cada espécie ("lobo" = cena do lobo; o resto, Animal).
+## Categoria de âncora de cada espécie ("lobo" e variantes = cena do lobo; o resto, Animal).
 const SPECIES_CAT: Dictionary = {
 	"esquilo": Cat.PEQUENO, "coelho": Cat.PEQUENO, "passaro": Cat.PEQUENO,
-	"veado": Cat.MEDIO, "cobra": Cat.MEDIO, "javali": Cat.MEDIO,
+	"corvo": Cat.PEQUENO, "coruja": Cat.PEQUENO,
+	"veado": Cat.MEDIO, "cobra": Cat.MEDIO, "javali": Cat.MEDIO, "raposa": Cat.MEDIO,
+	"lobo_jovem": Cat.MEDIO,
 	"lobo": Cat.NINHO, "urso": Cat.GRANDE,
 }
 
 ## Por zona (id de MapPalette.ZONAS): mobs por chunk 32 × 32 cheio, pesos e bandos [mín, máx].
 ## Zona sem entrada aqui não tem âncoras (a vila, por exemplo).
 const ZONES: Dictionary = {
-	2: {"budget": 8, "weights": {"coelho": 30, "esquilo": 30, "passaro": 25, "veado": 15}, "packs": {}},
-	3: {"budget": 7, "weights": {"lobo": 35, "cobra": 20, "javali": 20, "veado": 15, "coelho": 10},
+## Bestiário §3.5: lobo jovem com peso 5% na zona 2 (só em âncora de borda com a 3; regras na
+## variante, em especies.json); raposa nas 2 e 3; coruja na 3; corvo na 4.
+	2: {"budget": 8, "weights": {"coelho": 28, "esquilo": 26, "passaro": 22, "veado": 13, "raposa": 6, "lobo_jovem": 5},
+		"packs": {"lobo_jovem": [1, 2]}},
+	3: {"budget": 7, "weights": {"lobo": 32, "cobra": 18, "javali": 18, "veado": 13, "coelho": 9, "raposa": 5, "coruja": 5},
 		"packs": {"lobo": [2, 3]}},
-	4: {"budget": 6, "weights": {"lobo": 30, "javali": 30, "veado": 15, "urso": 15, "esquilo": 10},
+	4: {"budget": 6, "weights": {"lobo": 28, "javali": 28, "veado": 14, "urso": 14, "esquilo": 8, "corvo": 8},
 		"packs": {"lobo": [3, 5], "javali": [1, 2]}, "max_per_chunk": {"urso": 1}},
 }
 
 ## Multiplicador de peso à noite (fase 0,55 a 0,95 do ciclo).
 const NIGHT_WEIGHTS: Dictionary = {
 	"lobo": 1.6, "urso": 1.2, "coelho": 0.6, "esquilo": 0.6, "veado": 0.6, "passaro": 0.0,
+	"corvo": 0.0, "coruja": 3.0, "lobo_jovem": 1.6,
 }
 const NIGHT_FROM: float = 0.55
 const NIGHT_TO: float = 0.95
@@ -68,14 +74,21 @@ static func is_night(phase: float) -> bool:
 	return WorldClock.is_rule_night(phase)
 
 
-## Pesos da zona já com o ajuste da hora (espécie -> peso).
-static func weights(zone: int, phase: float) -> Dictionary:
+## Pesos da zona já com o ajuste da hora (espécie -> peso) e o gradiente da guerra pela
+## cicatriz `scar` (0..1) do tile (bestiário §3.5 V2, §4): presa × (1 − 0,6·c), necrófago × (1 + c).
+static func weights(zone: int, phase: float, scar: float = 0.0) -> Dictionary:
 	var out: Dictionary = {}
 	var base: Dictionary = ZONES[zone]["weights"]
+	var cfg: Dictionary = FaunaTraits.cfg()
 	for sp: String in base:
 		var w: float = base[sp]
 		if is_night(phase):
 			w *= NIGHT_WEIGHTS.get(sp, 1.0)
+		var tracos: Array = Fauna.SPECIES.get(sp, {}).get("tracos", [])
+		if "presa" in tracos:
+			w *= maxf(0.0, 1.0 - float(cfg.get("presa_cicatriz", 0.6)) * scar)
+		if "necrofago" in tracos:
+			w *= 1.0 + float(cfg.get("necrofago_cicatriz", 1.0)) * scar
 		out[sp] = w
 	return out
 

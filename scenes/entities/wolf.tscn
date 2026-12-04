@@ -27,6 +27,9 @@ properties/6/replication_mode = 2
 properties/7/path = NodePath(".:level")
 properties/7/spawn = true
 properties/7/replication_mode = 2
+properties/8/path = NodePath(".:variant")
+properties/8/spawn = true
+properties/8/replication_mode = 0
 
 [node name="Wolf" type="Node3D"]
 script = ExtResource("1")

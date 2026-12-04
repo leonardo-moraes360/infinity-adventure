@@ -112,8 +112,14 @@ def planejar(grupos):
 			for d, ang in R.DIRECOES:
 				tags.append((f"{acao}_{d}", [("lobo", ang, p) for p in poses]))
 		plano.append(_sheet("lobo", "monstros/lobo.png", tags, (M.W // 2, M.BASE_Y)))
-	if "animais" in grupos:
+	so: set = set()
+	for g in grupos:  # "animal:corvo,raposa" exporta só esses
+		if g.startswith("animal:"):
+			so |= set(g.split(":", 1)[1].split(","))
+	if "animais" in grupos or so:
 		for nome, (_, w, h, base, andar, outras) in A.ANIMAIS.items():
+			if so and nome not in so:
+				continue
 			tags = []
 			for acao, poses in {"andar": andar, **outras}.items():
 				for d, ang in R.DIRECOES:

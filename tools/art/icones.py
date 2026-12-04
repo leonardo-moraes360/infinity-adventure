@@ -148,6 +148,20 @@ def pele_urso():
 	return _pelt(Icone(), "urso", "urso_focinho", True)
 
 
+def pele_raposa():
+	return _pelt(Icone(), "raposa", "pelo_claro", False).linha(7.5, 12, 10, 15, "raposa", 2.4).ponto(10, 15, "pelo_claro")
+
+
+def presa_javali():
+	"""Presa curva de javali, raiz escura."""
+	i = Icone().linha(4, 13, 6, 8, "osso", 3).linha(6, 8, 10, 4, "osso", 2.4).linha(10, 4, 13, 3, "osso", 1.4)
+	return i.disco(4, 13.5, 1.8, "chifre")
+
+
+def bolota():
+	return Icone().disco(8, 10, 4.2, "couro", 4.8).poli([(3, 7), (13, 7), (12, 4), (4, 4)], "urso").linha(8, 4, 9, 1, "urso", 1.4)
+
+
 def pena():
 	return Icone().poli([(13, 2), (9, 4), (4, 10), (3, 13), (6, 12), (11, 7)], "penas").linha(13, 2, 2, 14, "branco", 1)
 
@@ -430,6 +444,7 @@ def ouro():
 
 ICONES = {
 	"carne": carne, "couro": couro, "pele_lobo": pele_lobo, "pele_urso": pele_urso, "pena": pena,
+	"pele_raposa": pele_raposa, "presa_javali": presa_javali, "bolota": bolota,
 	"porrete": porrete, "porrete_cravejado": lambda: porrete(True),
 	"espada_ferro": espada, "espada_aco": lambda: espada(True),
 	"cajado_carvalho": cajado, "cajado_teixo": lambda: cajado(True),

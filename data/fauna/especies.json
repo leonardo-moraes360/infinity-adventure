@@ -155,6 +155,64 @@
         "territorial"
       ]
     },
+    "corvo": {
+      "nome": "Corvo",
+      "temperamento": "foge",
+      "hp": 5,
+      "xp": 5,
+      "speed": 0.8,
+      "flee_speed": 4.4,
+      "fear_radius": 4.0,
+      "shadow": 0.4,
+      "voa": true,
+      "nivel": [
+        2,
+        2
+      ],
+      "diel": "diurno",
+      "papel": "",
+      "tracos": [
+        "necrofago"
+      ]
+    },
+    "coruja": {
+      "nome": "Coruja",
+      "temperamento": "foge",
+      "hp": 6,
+      "xp": 6,
+      "speed": 0.6,
+      "flee_speed": 4.0,
+      "fear_radius": 3.0,
+      "shadow": 0.4,
+      "voa": true,
+      "nivel": [
+        3,
+        3
+      ],
+      "diel": "noturno",
+      "papel": "",
+      "tracos": []
+    },
+    "raposa": {
+      "nome": "Raposa",
+      "temperamento": "foge",
+      "hp": 14,
+      "xp": 10,
+      "speed": 1.0,
+      "flee_speed": 4.2,
+      "fear_radius": 4.5,
+      "shadow": 0.6,
+      "nivel": [
+        3,
+        5
+      ],
+      "diel": "crepuscular",
+      "papel": "",
+      "tracos": [
+        "predador",
+        "caca:coelho"
+      ]
+    },
     "lobo": {
       "nome": "Lobo",
       "temperamento": "agressivo",
@@ -259,6 +317,26 @@
     "territorio_raio": 3.0,
     "territorio_aviso_s": 1.5,
     "evita_raio": 8.0,
-    "evita_matilha_min": 4
+    "evita_matilha_min": 4,
+    "necrofago_cicatriz": 1.0,
+    "presa_cicatriz": 0.6
+  },
+  "variantes": {
+    "fonte": "bestiario-e-ecologia §3.5 (V21), §4",
+    "lobo_jovem": {
+      "de": "lobo",
+      "nome": "Lobo jovem",
+      "nivel": [
+        2,
+        3
+      ],
+      "foge_vida": 0.3,
+      "sem_matilha": true,
+      "por_ancora": 2,
+      "borda": {
+        "zona": 3,
+        "raio": 4
+      }
+    }
   }
 }

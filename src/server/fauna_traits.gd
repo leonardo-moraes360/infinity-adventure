@@ -42,11 +42,17 @@ static func alarm(source: Node3D, threat: Node3D, alarm_factor: float, tree: Sce
 	return n
 
 
-## Predador vivo mais perto (lobo e quem tem `predador`), ou null.
-static func nearest_predator(pos: Vector3, radius: float, tree: SceneTree) -> Node3D:
+## Predador vivo mais perto (lobo e bicho com `predador`), ou null. Um bicho com `caca:<sp>`
+## só assusta essas espécies (raposa só caça coelho); `prey` é a espécie de quem foge.
+static func nearest_predator(pos: Vector3, radius: float, tree: SceneTree, prey: String = "") -> Node3D:
 	var best: Node3D = null
 	var best_d: float = radius
-	for w: Node in tree.get_nodes_in_group("wolves"):
+	var cands: Array[Node] = tree.get_nodes_in_group("wolves")
+	for a: Node in tree.get_nodes_in_group("animals"):
+		var def: Variant = a.get("_def")
+		if def is Dictionary and has(def, "predador") and hunts(def, prey):
+			cands.append(a)
+	for w: Node in cands:
 		if w.is_dead():
 			continue
 		var d: float = (w as Node3D).position.distance_to(pos)
@@ -54,6 +60,17 @@ static func nearest_predator(pos: Vector3, radius: float, tree: SceneTree) -> No
 			best_d = d
 			best = w
 	return best
+
+
+## O predador caça `prey`? Sem nenhum `caca:` caça qualquer presa.
+static func hunts(def: Dictionary, prey: String) -> bool:
+	var any: bool = false
+	for t: Variant in def.get("tracos", []):
+		if String(t).begins_with("caca:"):
+			any = true
+			if String(t).substr(5) == prey:
+				return true
+	return not any
 
 
 ## Presa viva mais perto para um predador caçar.

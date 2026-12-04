@@ -210,6 +210,60 @@ def cobra(bal=0.0, bob=0.0, at=0) -> Boneco:
 	return b
 
 
+def _ave(penas, peito, escala=1.0, olho=0.6, cabeca=2.3, coruja=False):
+	"""Fábrica de ave no molde do pássaro (corvo, coruja): at 0 = chão, 1..4 = voo."""
+	def fab(bal=0.0, bob=0.0, at=0) -> Boneco:
+		b = Boneco(fusao=0.5)
+		k = escala
+		T = lambda f: transformed(f, offset=(0, bob + (14.0 if at else 0.0), 0))
+		b.add("corpo", T(ellipsoid((0, 5.4 * k, 0), (2.7 * k, 2.9 * k, 3.7 * k))), penas, "corpo")
+		b.add("peito", T(ellipsoid((0, 4.9 * k, 1.6 * k), (2.2 * k, 2.4 * k, 2.4 * k))), peito, "peito")
+		hy = (8.0 if coruja else 8.5) * k
+		b.add("cabeca", T(sphere((0, hy, (1.6 if coruja else 2.5) * k), cabeca * k)), penas, "corpo")
+		if coruja:
+			b.add("disco", T(ellipsoid((0, hy, 3.2 * k), (2.2 * k, 2.0 * k, 0.8 * k))), peito, "disco")
+			for s in (1, -1):
+				b.add("tufo", T(round_cone((s * 1.4 * k, hy + 1.8 * k, 1.4 * k), (s * 1.9 * k, hy + 3.4 * k, 1.0 * k), 0.6 * k, 0.2 * k)), penas, "tufo")
+		bico_z = (3.6 if coruja else 4.7) * k
+		b.add("bico", T(round_cone((0, hy - 0.3 * k, bico_z), (0, hy - 0.9 * k, bico_z + (1.0 if coruja else 2.4) * k), 0.7 * k, 0.25 * k)), "bico" if coruja else "nariz", "bico")
+		_olhos(b, T, (1.1 if coruja else 1.75) * k, hy + 0.4 * k, (3.6 if coruja else 3.8) * k, olho * k, "olho_lobo" if coruja else "olho")
+		b.add("rabo", T(box((0, 5.8 * k, -5.0 * k), (1.3 * k, 0.6 * k, 2.4 * k), 0.4)), penas, "rabo", vies=-0.1)
+		for s in (1, -1):
+			if at:
+				a = {1: 50.0, 2: 10.0, 3: -35.0, 4: 10.0}[at] * s
+				asa = union(ellipsoid((s * 5.0 * k, 6.4 * k, 0), (3.8 * k, 0.75 * k, 2.5 * k)), ellipsoid((s * 8.0 * k, 6.4 * k, -0.8 * k), (2.6 * k, 0.6 * k, 1.8 * k)))
+				b.add("asa", T(transformed(asa, pivot=(s * 2 * k, 6.4 * k, 0), rot_z=a)), penas, "asa", vies=-0.04)
+			else:
+				b.add("asa", T(ellipsoid((s * 2.6 * k, 5.6 * k, -0.9 * k), (0.8 * k, 1.9 * k, 3.3 * k))), penas, "asa", vies=-0.1)
+				b.add("pata", T(round_cone((s * 1.0 * k, 3.2 * k, 0.2), (s * 1.0 * k, 0.5, 0.7), 0.5, 0.5)), "bico", "pata")
+		return b
+	return fab
+
+
+corvo = _ave("penas_corvo", "penas_corvo", 1.15)
+coruja = _ave("penas_coruja", "peito_coruja", 1.1, olho=0.9, cabeca=2.6, coruja=True)
+
+
+def raposa(bal=0.0, bob=0.0, at=0) -> Boneco:
+	b = Boneco(fusao=0.8)
+	T = lambda f: transformed(f, offset=(0, bob, 0))
+	px = _pelo(0.07)
+	b.add("corpo", T(ellipsoid((0, 9.4, -0.5), (3.0, 3.2, 7.2))), "raposa", "corpo", textura=px)
+	b.add("peito", T(ellipsoid((0, 9.0, 4.6), (2.2, 2.8, 2.6))), "pelo_claro", "corpo")
+	b.add("cabeca", T(ellipsoid((0, 13.4, 7.2), (2.6, 2.4, 2.7))), "raposa", "cabeca")
+	b.add("focinho", T(round_cone((0, 12.8, 8.8), (0, 12.2, 12.4), 1.4, 0.55)), "raposa", "cabeca")
+	b.add("queixo", T(round_cone((0, 12.2, 8.8), (0, 11.9, 11.6), 0.9, 0.5)), "pelo_claro", "cabeca")
+	b.add("nariz", T(sphere((0, 12.3, 12.6), 0.55)), "nariz", "nariz")
+	_olhos(b, T, 1.6, 14.0, 9.0, 0.55, "olho_lobo")
+	for s in (1, -1):
+		b.add("orelha", T(round_cone((s * 1.6, 15.0, 6.6), (s * 2.3, 18.6, 6.0), 1.1, 0.25)), "raposa", "orelha")
+	cauda = union(round_cone((0, 10.2, -7.0), (0, 8.4, -11.5), 1.4, 2.4), round_cone((0, 8.4, -11.5), (0, 7.4, -14.6), 2.4, 1.6))
+	b.add("cauda", T(transformed(cauda, pivot=(0, 10, -7), rot_x=bal * 0.2)), "raposa", "cauda", textura=_pelo(0.1, 1.6))
+	b.add("ponta", T(sphere((0, 7.2, -15.3), 1.2)), "pelo_claro", "cauda")
+	_pernas(b, "raposa", "nariz", 1.7, (4.5, -4.8), 8.2, 1.1, 0.7, bal, bob, pata=0.8)
+	return b
+
+
 SALTO = [(0.0, 0.0), (22.0, 2.0), (0.0, 3.6), (-22.0, 1.2)]
 GOLPE = [(0.0, 0.0, 1), (8.0, 0.0, 2), (-8.0, 0.0, 3), (0.0, 0.0, 4)]
 VOO = [(0.0, 0.0, 1), (0.0, 0.8, 2), (0.0, 1.4, 3), (0.0, 0.8, 4)]
@@ -223,6 +277,10 @@ ANIMAIS = {
 	"cobra": (cobra, 40, 44, 29, TROTE, {"atacar": GOLPE}),
 	"javali": (javali, 56, 52, 37, TROTE, {"atacar": GOLPE}),
 	"urso": (urso, 72, 80, 60, TROTE, {"atacar": GOLPE}),
+	# novos da região (bestiário §3.5); sprites provisórios do gerador
+	"corvo": (corvo, 36, 52, 43, SALTO, {"voar": VOO}),
+	"coruja": (coruja, 36, 52, 43, SALTO, {"voar": VOO}),
+	"raposa": (raposa, 48, 48, 37, TROTE, {}),
 }
 CLASSES = ANIMAIS
 
