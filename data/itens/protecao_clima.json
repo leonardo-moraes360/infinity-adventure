@@ -1,0 +1,23 @@
+{
+  "fonte": "itens §3.14, §4.6, §4.7 (provisórios)",
+  "teto": 0.75,
+  "pecas": {
+    "capa_encerada": {
+      "garoa": 0.5,
+      "chuva": 0.5
+    },
+    "gibao_couro": {
+      "garoa": 0.25,
+      "chuva": 0.25
+    },
+    "capuz_pele_lobo": {
+      "vento": 0.4,
+      "garoa": 0.15
+    }
+  },
+  "feitio_encerada": [
+    "garoa",
+    "chuva"
+  ],
+  "velada_v": 0.5
+}

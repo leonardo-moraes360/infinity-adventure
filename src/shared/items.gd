@@ -57,6 +57,9 @@ const GEAR: Dictionary = {
 	"capuz_cacador": {"name": "Capuz de caçador", "slot": Slot.CABECA, "tier": 1, "look": "capuz_verde", "defense": 1, "weight": 0.5},
 	"capuz_sombrio": {"name": "Capuz sombrio", "slot": Slot.CABECA, "tier": 1, "look": "capuz_roxo", "defense": 1, "weight": 0.5},
 	"gibao_couro": {"name": "Gibão de couro", "slot": Slot.CORPO, "tier": 1, "defense": 2, "weight": 4.0},
+	# Proteção de clima (itens §3.14): trocam defesa por proteção (−30% da peça de referência).
+	"capa_encerada": {"name": "Capa encerada", "slot": Slot.CORPO, "tier": 1, "defense": 1, "weight": 2.5},
+	"capuz_pele_lobo": {"name": "Capuz de pele de lobo", "slot": Slot.CABECA, "tier": 1, "defense": 2, "weight": 1.0},
 	"cota_malha": {"name": "Cota de malha", "slot": Slot.CORPO, "tier": 2, "defense": 5, "weight": 9.0},
 }
 
@@ -584,3 +587,38 @@ const CLASS_KIT: Dictionary = {
 	GameClasses.Id.INVOCADOR: ["grimorio", "capuz_sombrio"],
 	GameClasses.Id.VAGANTE_GRACA: ["cajado_carvalho", ""],
 }
+
+
+# --- Proteção de clima e Velada (itens §3.14, §4.6, §4.7) ----------------------------
+
+const WEATHER_PROTECTION_DATA: String = "res://data/itens/protecao_clima.json"
+
+
+## Proteção somada do equipamento contra o estado `state` (F4.6), com teto 0,75. Peças
+## quebradas não protegem; o feitio Encerada vale +0,25 contra garoa e chuva.
+static func weather_protection(slots: Array, state: String) -> float:
+	var d: Dictionary = Catalog.load_json(WEATHER_PROTECTION_DATA)
+	var total: float = 0.0
+	for it: Variant in slots:
+		if it == null or not is_gear(it["def"]) or int(it.get("data", {}).get("dur", 1)) <= 0:
+			continue
+		total += float(d.get("pecas", {}).get(it["def"], {}).get(state, 0.0))
+		if state in d.get("feitio_encerada", []):
+			total += int(feitio_values(it.get("data", {})).get("clima_p", 0)) / 100.0
+	return minf(float(d.get("teto", 0.75)), total)
+
+
+## Penalidade efetiva (F4.6) de um multiplicador de clima: o quanto ele tira (1 − k) cai por
+## (1 − proteção). Ex.: estamina ×0,9 com p = 0,65 → ×0,965.
+static func protected_factor(k: float, protection: float) -> float:
+	return 1.0 - (1.0 - k) * (1.0 - protection)
+
+
+## Peso de alvo dos autômatos (F4.7): W_base · (1 + b_G · v); v = 1 com Graça, 0,5 com Graça
+## e Velada (não empilha), 0 sem Graça.
+static func automaton_weight(w_base: float, b_g: float, has_grace: bool, has_velada: bool) -> float:
+	var v: float = 0.0
+	if has_grace:
+		v = float(Catalog.load_json(WEATHER_PROTECTION_DATA).get("velada_v", 0.5)) if has_velada else 1.0
+	return w_base * (1.0 + b_g * v)
+
