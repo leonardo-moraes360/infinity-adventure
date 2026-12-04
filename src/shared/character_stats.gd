@@ -166,6 +166,7 @@ func treat_exposure() -> int:
 	if points <= 0:
 		return 0
 	gold -= points * Exposure.TREAT_PRICE_PER_POINT
+	gold_moved.emit(-points * Exposure.TREAT_PRICE_PER_POINT, "ilsa")
 	_set_exposure(maxf(0.0, exposure - points))
 	progressed.emit()
 	return points
@@ -353,6 +354,7 @@ func evolve(target: int) -> String:
 	if reason != "":
 		return reason
 	gold -= Progression.EVOLUTION_PRICE  # grava junto da classe no mesmo save (ADR-0002)
+	gold_moved.emit(-Progression.EVOLUTION_PRICE, "evolucao")
 	class_id = target
 	refill()
 	progressed.emit()
@@ -389,18 +391,25 @@ func to_dict() -> Dictionary:
 	}
 
 
-func add_gold(amount: int) -> void:
+## Ouro moveu (telemetria, economia §8 critério 9): + entrada, − saída, com o motivo.
+signal gold_moved(amount: int, reason: String)
+
+
+func add_gold(amount: int, reason: String = "outro") -> void:
 	if amount > 0:
+		var before: int = gold
 		gold = mini(max_gold(), gold + amount)
+		gold_moved.emit(gold - before, reason)
 		progressed.emit()
 
 
 ## Gasta se houver o bastante. Não emite `progressed`: quem gasta grava junto com o
 ## que comprou, na mesma transação (Session.commit_items com save_character).
-func spend_gold(amount: int) -> bool:
+func spend_gold(amount: int, reason: String = "outro") -> bool:
 	if amount < 0 or gold < amount:
 		return false
 	gold -= amount
+	gold_moved.emit(-amount, reason)
 	return true
 
 

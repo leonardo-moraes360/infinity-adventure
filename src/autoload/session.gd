@@ -53,10 +53,14 @@ func _ready() -> void:
 
 
 ## Abre o banco e passa a exigir login. Chamado ao subir o servidor (ou pelos testes).
+var _telemetry_on: bool = false
+
+
 func start_server(db_path: String) -> Error:
 	if store and store.is_open():
 		return OK
 	store = Store.new()
+	_telemetry_on = db_path != ":memory:"  # testes com banco em memória não gravam telemetria
 	var err: Error = store.open(db_path)
 	if err != OK:
 		push_error("[session] sem banco: os personagens não serão gravados")
@@ -259,6 +263,8 @@ func _flush() -> void:
 	for peer: int in _dirty.keys():
 		save_player(peer)
 	_dirty.clear()
+	if store and _telemetry_on:
+		Telemetry.flush()  # agregados de ouro junto com o save (economia §8 critério 9)
 
 
 func _on_peer_connected(peer_id: int) -> void:

@@ -1295,6 +1295,30 @@ def rodar(p, titulo):
                 texto="\n".join(L))
 
 
+def ler_dados(p):
+    """Knobs de economia dos dados do jogo (ADR-0006), por cima de P e dos AJUSTES: a simulação
+    e o jogo leem os mesmos números (economia §8 critério 10)."""
+    import json
+    import os
+    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data")
+
+    def ler(*partes):
+        with open(os.path.join(raiz, *partes), encoding="utf-8") as fh:
+            return json.load(fh)
+    p = copy.deepcopy(p)
+    eco = ler("economia", "economia.json")
+    venda = ler("economia", "venda.json")
+    p["k_ouro_abate"] = eco["k_ouro_abate"]
+    p["s_venda"], p["s_sat"], p["cota_dia"] = venda["s"], venda["s_sat"], venda["cota"]
+    for esp, faixa in ler("fauna", "drops.json")["ouro"].items():
+        if esp in p["especies"]:
+            p["especies"][esp]["ouro"] = list(faixa)
+    loja = os.path.join(raiz, "economia", "loja.json")
+    if os.path.exists(loja):
+        p["preco_pocao"] = ler("economia", "loja.json")["itens"]["pocao_vida"]
+    return p
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--antes", action="store_true", help="sem os AJUSTES")
@@ -1302,7 +1326,7 @@ def main():
     ap.add_argument("--set", action="append", default=[],
                     help="explora um valor: caminho=json (ex.: coef_nivel.hp=0.2)")
     a = ap.parse_args()
-    p = P if a.antes else aplicar_ajustes(P, AJUSTES)
+    p = P if a.antes else ler_dados(aplicar_ajustes(P, AJUSTES))
     if a.set:
         import json
         p = aplicar_ajustes(p, [(c.split("=", 1)[0], json.loads(c.split("=", 1)[1]), "--set", "")
