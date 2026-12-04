@@ -35,7 +35,7 @@ func weight() -> float:
 	var total: float = 0.0
 	for it: Variant in slots:
 		if it != null:
-			total += Items.weight(it["def"]) * int(it["qty"])
+			total += Items.instance_weight(it) * int(it["qty"])  # Leve tira peso (itens §3.3)
 	return total
 
 

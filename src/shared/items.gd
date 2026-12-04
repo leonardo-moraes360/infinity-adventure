@@ -60,10 +60,16 @@ const GEAR: Dictionary = {
 	"cota_malha": {"name": "Cota de malha", "slot": Slot.CORPO, "tier": 2, "defense": 5, "weight": 9.0},
 }
 
-## Chance de um abate soltar um equipamento aleatório de tier 1 com bônus rolado (D16).
+## Chance de um abate soltar um equipamento aleatório de tier 1 (D16; itens §3.6).
 const RARE_GEAR_CHANCE: Dictionary = {"lobo": 0.04, "javali": 0.05, "urso": 0.15}
-## Bônus rolados: atributo -> [mínimo, máximo].
-const BONUS_ROLLS: Dictionary = {"attack": [1, 3], "defense": [1, 2]}
+## Feitios e raridade (itens §3.2, §3.3; ADR-0006): data/itens/feitios.json.
+const FEITIOS_DATA: String = "res://data/itens/feitios.json"
+## Armas e cabeças da Academia (com Graça); o resto é da Trincheira (itens §3.1). A story
+## de procedência leva isto para os dados.
+const ACADEMIA: Array[String] = ["cajado", "cajado_folha", "livro", "orbe", "chapeu_mago"]
+## Peças de nome feminino (concordância do feitio no nome).
+const FEMININE: Array[String] = ["espada_ferro", "espada_aco", "lanca_ferro", "lanca_aco", "besta_leve",
+	"besta_pesada", "adagas_ferro", "adagas_aco", "cota_malha"]
 
 ## id -> {name, kind, weight (kg), stack (máximo por slot), icon (opcional)}
 static var DEFS: Dictionary = _build_defs()
@@ -244,11 +250,18 @@ static func gear(def: String) -> Dictionary:
 	return GEAR.get(def, {})
 
 
-## Instância nova de equipamento com durabilidade cheia e, opcionalmente, bônus.
-static func new_gear(def: String, bonus: Dictionary = {}) -> Dictionary:
-	var data: Dictionary = {"dur": max_durability(def)}
+## Instância nova de equipamento com durabilidade cheia e, opcionalmente, bônus antigo
+## (vira feitio, itens §5) ou feitios [{id, v}] e raridade.
+static func new_gear(def: String, bonus: Dictionary = {}, feitios: Array = [], rarity: String = "") -> Dictionary:
+	var data: Dictionary = {}
 	if not bonus.is_empty():
 		data["bonus"] = bonus.duplicate()
+	if not feitios.is_empty():
+		data["feitios"] = feitios.duplicate(true)
+	if rarity != "":
+		data["rar"] = rarity
+	data = sanitize_data(data)
+	data["dur"] = max_durability_of({"def": def, "data": data})
 	return new_instance(def, 1, data)
 
 
@@ -256,33 +269,177 @@ static func max_durability(def: String) -> int:
 	return int(MAX_DURABILITY.get(int(gear(def).get("slot", Slot.ARMA)), 100))
 
 
-## Atributo efetivo (attack/defense) de uma instância: base + bônus, ou 0 se quebrada (D16).
+## Atributo efetivo (attack/defense) de uma instância: base + feitio (Afiada, Reforçada) e
+## bônus antigo, ou 0 se quebrada (D16).
 static func stat(instance: Variant, attr: String) -> int:
 	if instance == null or not is_gear(instance["def"]):
 		return 0
 	var data: Dictionary = instance.get("data", {})
 	if int(data.get("dur", 1)) <= 0:
 		return 0
-	return int(gear(instance["def"]).get(attr, 0)) + int(data.get("bonus", {}).get(attr, 0))
+	return int(gear(instance["def"]).get(attr, 0)) + int(data.get("bonus", {}).get(attr, 0)) \
+		+ int(feitio_values(data).get(attr, 0))
 
 
-## Nome com bônus, ex.: "Arco curto +2".
+## Nome com os feitios, ex.: "Machado de ferro, afiado e isolado" (itens §3.3).
 static func instance_name(def: String, data: Dictionary) -> String:
+	var adjs: Array[String] = []
+	var fem: int = 1 if def in FEMININE else 0
+	for f: Variant in data.get("feitios", []):
+		var fd: Dictionary = feitio_def(str(f.get("id", "")) if f is Dictionary else str(f))
+		if not fd.is_empty():
+			adjs.append(String(fd["adj"][fem]))
 	var total: int = 0
 	for v: Variant in data.get("bonus", {}).values():
 		total += int(v)
-	return display_name(def) + (" +%d" % total if total > 0 else "")
+	var name: String = display_name(def) + (" +%d" % total if total > 0 else "")
+	if adjs.is_empty():
+		return name
+	if adjs.size() == 1:
+		return "%s, %s" % [name, adjs[0]]
+	return "%s, %s e %s" % [name, ", ".join(adjs.slice(0, adjs.size() - 1)), adjs[-1]]
+
+
+# --- Feitios e raridade (itens §3.2, §3.3, §4.1) -------------------------------------
+
+static func feitios_data() -> Dictionary:
+	return Catalog.load_json(FEITIOS_DATA)
+
+
+static func feitio_def(id: String) -> Dictionary:
+	return feitios_data().get("feitios", {}).get(id, {})
+
+
+## Procedência da peça: "academia" ou "trincheira" (itens §3.1).
+static func procedencia(def: String) -> String:
+	var g: Dictionary = gear(def)
+	return "academia" if String(g.get("weapon", g.get("look", ""))) in ACADEMIA or def in ACADEMIA else "trincheira"
+
+
+## Nascimento que o feitio serve ("graca", "sem_graca" ou "" = todos).
+static func feitio_active(id: String, has_grace: bool) -> bool:
+	match String(feitio_def(id).get("nascimento", "")):
+		"graca":
+			return has_grace
+		"sem_graca":
+			return not has_grace
+	return true
+
+
+## Soma por atributo dos feitios do item (todos, ativos ou não).
+static func feitio_values(data: Dictionary, has_grace: Variant = null) -> Dictionary:
+	var out: Dictionary = {}
+	for f: Variant in data.get("feitios", []):
+		if not f is Dictionary:
+			continue
+		var id: String = str(f.get("id", ""))
+		if has_grace != null and not feitio_active(id, bool(has_grace)):
+			continue  # inerte para este nascimento (§3.3)
+		var attr: String = String(feitio_def(id).get("atributo", ""))
+		if attr != "":
+			out[attr] = int(out.get(attr, 0)) + int(f.get("v", 0))
+	return out
+
+
+## Bônus do equipamento vestido (só itens inteiros, só feitios ativos para o nascimento):
+## {max_hp, max_stamina, max_mana, basic_cd_pct, exposure_pct, charge_per_kill, spell_pct, clima_p, velada}.
+static func gear_bonus(slots: Array, has_grace: bool) -> Dictionary:
+	var out: Dictionary = {}
+	for it: Variant in slots:
+		if it == null or not is_gear(it["def"]) or int(it.get("data", {}).get("dur", 1)) <= 0:
+			continue
+		var vals: Dictionary = feitio_values(it.get("data", {}), has_grace)
+		for k: String in vals:
+			if k in ["attack", "defense"]:
+				continue  # já entram por stat()
+			out[k] = int(out.get(k, 0)) + int(vals[k])
+	return out
+
+
+## Durabilidade máxima da instância (Durável soma %; itens §5: conserto usa esta).
+static func max_durability_of(instance: Variant) -> int:
+	var base: int = max_durability(instance["def"])
+	var pct: int = int(feitio_values(instance.get("data", {})).get("dur_pct", 0))
+	return roundi(base * (1.0 + pct / 100.0))
+
+
+## Peso da instância (Leve tira %).
+static func instance_weight(instance: Variant) -> float:
+	var w: float = weight(instance["def"])
+	if is_gear(instance["def"]):
+		w *= 1.0 - int(feitio_values(instance.get("data", {})).get("weight_pct", 0)) / 100.0
+	return w
+
+
+## Raridade sorteada (F4.1): pesos base × k da criatura.
+static func roll_rarity(species: String, rng: RandomNumberGenerator) -> String:
+	var r: Dictionary = feitios_data()["raridade"]
+	var k: Dictionary = r.get("k", {}).get(species, {})
+	var total: float = 0.0
+	var w: Dictionary = {}
+	for id: String in r["ordem"]:
+		w[id] = float(r["pesos"][id]) * float(k.get(id, 1.0))
+		total += w[id]
+	var x: float = rng.randf() * total
+	for id: String in r["ordem"]:
+		x -= w[id]
+		if x < 0.0:
+			return id
+	return r["ordem"][0]
+
+
+## Slots de feitio da peça: "arma" (+ "arma_escudo" se tem defesa), "cabeca" ou "corpo".
+static func _feitio_slots(def: String) -> Array:
+	var g: Dictionary = gear(def)
+	match int(g.get("slot", Slot.ARMA)):
+		Slot.CABECA:
+			return ["cabeca", "todos"]
+		Slot.CORPO:
+			return ["corpo", "todos"]
+	return ["arma", "todos", "arma_escudo"] if int(g.get("defense", 0)) > 0 else ["arma", "todos"]
+
+
+## Sorteia `n` feitios sem repetir, pelo peso da procedência e só os que cabem no slot.
+static func roll_feitios(def: String, n: int, rng: RandomNumberGenerator) -> Array:
+	var col: int = 1 if procedencia(def) == "academia" else 0
+	var tier: int = int(gear(def).get("tier", 1))
+	var slots: Array = _feitio_slots(def)
+	var out: Array = []
+	var all: Dictionary = feitios_data()["feitios"]
+	for i: int in n:
+		var pool: Dictionary = {}
+		var total: float = 0.0
+		for id: String in all:
+			var fd: Dictionary = all[id]
+			var fits: bool = false
+			for s: Variant in fd["slots"]:
+				if String(s) in slots:
+					fits = true
+			var w: float = float(fd["peso"][col])
+			if fits and w > 0.0 and not out.any(func(f: Dictionary) -> bool: return f["id"] == id):
+				pool[id] = w
+				total += w
+		if pool.is_empty():
+			break
+		var x: float = rng.randf() * total
+		var pick: String = pool.keys()[-1]
+		for id: String in pool:
+			x -= pool[id]
+			if x < 0.0:
+				pick = id
+				break
+		var fd: Dictionary = all[pick]
+		var v: int = rng.randi_range(int(fd["faixa"][0]), int(fd["faixa"][1]))
+		if fd.get("por_tier", false):
+			v *= tier
+		out.append({"id": pick, "v": v})
+	return out
 
 
 # --- Item v2 (itens §3.3, §3.5; estado-persistente-v2/004): feitios, qualidade, artesão ---
 
-## Feitios conhecidos -> slots onde cabem ("todos" = qualquer). Efeito e pesos: épico itens.
-const FEITIOS: Dictionary = {
-	"afiada": ["arma"], "reforcada": ["cabeca", "corpo", "arma_escudo"], "robusta": ["corpo", "cabeca"],
-	"incansavel": ["todos"], "bento": ["todos"], "ligeira": ["arma"], "leve": ["todos"],
-	"duravel": ["todos"], "isolada": ["cabeca", "corpo"], "absorvente": ["arma"], "runica": ["arma"],
-	"encerada": ["cabeca", "corpo"], "velada": ["cabeca", "corpo"],
-}
+## Feitios conhecidos (ids do catálogo em data/itens/feitios.json).
+static var FEITIOS: Dictionary = Catalog.load_json(FEITIOS_DATA).get("feitios", {})
 ## Graus de qualidade por Q mínimo (itens §3.5): Comum, Bom, Fino, Obra-prima.
 const GRADES: Array = [[98, "Obra-prima"], [85, "Fino"], [60, "Bom"], [0, "Comum"]]
 const GRADE_MASTERWORK: String = "Obra-prima"
@@ -304,6 +461,17 @@ static func grade_of(q: int) -> String:
 ## Campos antigos (dur, bonus...) ficam como estão.
 static func sanitize_data(data: Dictionary) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
+	if out.get("bonus") is Dictionary and not out.has("feitios"):  # bônus antigo vira feitio (§5)
+		var old: Dictionary = out["bonus"]
+		var conv: Array = []
+		if int(old.get("attack", 0)) > 0:
+			conv.append({"id": "afiada", "v": int(old["attack"])})
+		if int(old.get("defense", 0)) > 0:
+			conv.append({"id": "reforcada", "v": int(old["defense"])})
+		out["feitios"] = conv
+		out.erase("bonus")
+	if out.has("rar") and not str(out["rar"]) in feitios_data().get("raridade", {}).get("ordem", []):
+		out.erase("rar")
 	if out.has("feitios"):
 		var seen: Dictionary = {}
 		var clean: Array = []
@@ -345,14 +513,15 @@ static func _clean_text(s: String, max_len: int) -> String:
 static func repair_cost(instance: Variant) -> int:
 	if instance == null or not is_gear(instance["def"]):
 		return 0
-	var missing: int = max_durability(instance["def"]) - int(instance["data"].get("dur", 0))
+	var missing: int = max_durability_of(instance) - int(instance["data"].get("dur", 0))
 	if missing <= 0:
 		return 0
 	return ceili(missing * int(gear(instance["def"])["tier"]) * REPAIR_GOLD_PER_POINT)
 
 
-## Equipamento aleatório de tier 1 com um bônus rolado.
-static func roll_rare_gear(rng: RandomNumberGenerator = null) -> Dictionary:
+## Equipamento aleatório de tier 1 com raridade (F4.1) e feitios (§3.3). `species` dá o k
+## da raridade. (Relíquia sai como Raro até a story das Relíquias.)
+static func roll_rare_gear(rng: RandomNumberGenerator = null, species: String = "") -> Dictionary:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
@@ -361,9 +530,9 @@ static func roll_rare_gear(rng: RandomNumberGenerator = null) -> Dictionary:
 		if int(GEAR[id]["tier"]) == 1:
 			pool.append(id)
 	var def: String = pool[rng.randi_range(0, pool.size() - 1)]
-	var attr: String = "attack" if int(gear(def)["slot"]) == Slot.ARMA else "defense"
-	var r: Array = BONUS_ROLLS[attr]
-	return new_gear(def, {attr: rng.randi_range(r[0], r[1])})
+	var rarity: String = roll_rarity(species, rng)
+	var n: int = int(feitios_data()["raridade"]["feitios"][rarity])
+	return new_gear(def, {}, roll_feitios(def, n, rng), rarity)
 
 
 ## Kit de uma classe: [arma, cabeça ou ""] (D15).

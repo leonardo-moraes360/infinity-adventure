@@ -241,7 +241,7 @@ func test_item_v2_feitios_qualidade_e_artesao() -> void:
 	eq(Items.grade_of(got["q"]), "Obra-prima")
 	eq(got["crafter"], "Bruno")
 	eq(got["inscricao"], "Para a Marta", "inscrição fica na Obra-prima")
-	eq(back[1]["data"]["bonus"], {"attack": 2}, "item antigo com bonus intacto")
+	eq(back[1]["data"]["feitios"], [{"id": "afiada", "v": 2}], "item antigo com bonus vira Afiada (itens §5)")
 	eq(Items.stat(back[1], "attack"), Items.gear("porrete")["attack"] + 2, "e continua somando")
 	eq(Items.sanitize_data({"q": 70, "inscricao": "x"}).has("inscricao"), false, "inscrição só em Obra-prima")
 	eq([Items.grade_of(0), Items.grade_of(60), Items.grade_of(85), Items.grade_of(98)], ["Comum", "Bom", "Fino", "Obra-prima"])
