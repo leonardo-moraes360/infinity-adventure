@@ -179,6 +179,9 @@ static func sanitize_state(raw: Variant) -> Dictionary:
 		for def: Variant in venda["n"]:
 			n[str(def)] = maxi(0, int(venda["n"][def]))
 		story["venda"] = {"dia": str(venda.get("dia", "")), "n": n}
+	var rd: Variant = raw.get("rep_dia", {})  # tetos diários de reputação (npcs §4)
+	if rd is Dictionary and not (rd as Dictionary).is_empty():
+		story["rep_dia"] = (rd as Dictionary).duplicate()
 	var tools: Variant = raw.get("ferramentas", [])  # 1ª ferramenta de cada tipo já dada (economia §3.3)
 	if tools is Array and not (tools as Array).is_empty():
 		story["ferramentas"] = _strings(tools)

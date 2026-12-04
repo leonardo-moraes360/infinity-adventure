@@ -1,0 +1,55 @@
+{
+  "fonte": "npcs §3.5, §4 (provisórios)",
+  "inicio": {
+    "vila_sem_graca": 100,
+    "vila_com_graca": 0,
+    "raizes": 0,
+    "hostis": 0
+  },
+  "faixas_vila": [
+    [
+      0,
+      "estranho"
+    ],
+    [
+      100,
+      "conhecido"
+    ],
+    [
+      300,
+      "de_casa"
+    ],
+    [
+      600,
+      "um_dos_nossos"
+    ]
+  ],
+  "faixas_hostis": [
+    [
+      0,
+      "hostil"
+    ],
+    [
+      100,
+      "tolerado"
+    ],
+    [
+      300,
+      "tregua"
+    ]
+  ],
+  "rendicao": {
+    "p": 15,
+    "teto_p": 60,
+    "e": 30,
+    "v": 5,
+    "teto_v": 20,
+    "raizes_espinho": 5
+  },
+  "circuito_guarda": {
+    "raio_m": 10.0,
+    "vezes_dia": 3,
+    "vila": -20
+  },
+  "max": 1000
+}

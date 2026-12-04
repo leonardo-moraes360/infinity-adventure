@@ -329,6 +329,22 @@ func _from_owner() -> bool:
 	return multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id
 
 
+## Circuito a até 10 m do guarda (npcs §3.5): aviso; 3 no mesmo dia de jogo → Vila −20.
+func _circuit_seen_by_guard() -> void:
+	var world: World = World.find(self)
+	if world == null:
+		return
+	var r: float = float(Reputation.cfg()["circuito_guarda"]["raio_m"])
+	for v: Villager in world.villagers.get_children():
+		if v.kind == "guarda" and v.position.distance_to(position) <= r:
+			var day: String = str(floori(WorldClock.now() / WorldClock.DAY_LENGTH))
+			if Reputation.circuit_near_guard(stats.story, day):
+				notify("Guarda: Isso é coisa de herege, dizem na capital. (Vila −20)")
+			else:
+				notify("Guarda: Guarde essa coisa. Aqui não.")
+			return
+
+
 func notify(text: String) -> void:
 	if not multiplayer.is_server():
 		return
@@ -1043,6 +1059,7 @@ func _pay(def: Dictionary) -> void:
 		var before: float = stats.exposure
 		stats.spend_charge(float(def["carga"]), String(def.get("book", "")))
 		_unguento_refund(before)
+		_circuit_seen_by_guard()
 		return
 	var cost: float = float(def["cost"])
 	if GameClasses.uses_mana(stats.class_id):
@@ -1353,6 +1370,8 @@ func server_customize(look: Dictionary, grace: bool = false) -> String:
 	var born: bool = not stats.customized
 	if born and grace and stats.choose_birth(true) == "":
 		server_give_class_kit()  # troca o porrete pelo cajado de quem tem Graça
+	if born:
+		Reputation.start(stats.story, stats.has_grace())  # Vila 100 sem Graça, 0 com Graça (npcs §3.5)
 	stats.appearance = look.duplicate()
 	stats.customized = true
 	stats.progressed.emit()  # uma linha só: ouro, classe e aparência gravados juntos
