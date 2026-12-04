@@ -13,7 +13,7 @@ Fonte: os GDDs "aprovados em visão" de `design/gdd/` e `design/ux/interface-e-c
 | 5 | [estados-e-catalogo-de-skills](estados-e-catalogo-de-skills/EPIC.md) | Core | 9, 10, 17 (ação) | habilidades-e-efeitos §3.5–3.8 | 5 stories | Ready |
 | 6 | [fauna-comportamento-e-aviso](fauna-comportamento-e-aviso/EPIC.md) | Core | 12, 13 | bestiario-e-ecologia §3.1–3.5, 3.11 | 6 stories | Ready (§3.3: ADR-P1) |
 | 7 | [itens-raridade-e-feitios](itens-raridade-e-feitios/EPIC.md) | Feature | 5, 14, 15, 17 (objeto) | itens | 7 stories | Ready |
-| 8 | [economia-e-loja](economia-e-loja/EPIC.md) | Feature | 23 | economia + itens §3.8/3.12/3.13 | Not yet created | Ready |
+| 8 | [economia-e-loja](economia-e-loja/EPIC.md) | Feature | 23 | economia + itens §3.8/3.12/3.13 | 6 stories | Ready |
 | 9 | [npcs-vivos-e-servicos](npcs-vivos-e-servicos/EPIC.md) | Feature | 24 | npcs | Not yet created | Ready |
 | 10 | [missoes-cadeias-e-quadro](missoes-cadeias-e-quadro/EPIC.md) | Feature | 22 | missoes | Not yet created | Ready |
 | 11 | [oficios-coleta-e-producao](oficios-coleta-e-producao/EPIC.md) | Feature | 18, 19 | oficios-e-producao (+ bug player.gd:1136) | Not yet created | Ready |
