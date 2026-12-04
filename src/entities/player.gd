@@ -1414,8 +1414,8 @@ func server_treat_exposure() -> String:
 	var price: int = Exposure.treat_price(stats.exposure)
 	var points: int = stats.treat_exposure()
 	if points <= 0:
-		notify("Curandeira: O tratamento custa %d de ouro por ponto (tudo: %d). Você tem %d." \
-			% [Exposure.TREAT_PRICE_PER_POINT, price, stats.gold])
+		notify("Curandeira: O tratamento custa %d de ouro por ponto (tudo: %d). Você tem %d. Faltam %d de ouro." \
+			% [Exposure.TREAT_PRICE_PER_POINT, price, stats.gold, Exposure.TREAT_PRICE_PER_POINT - stats.gold])
 		cue(&"ui_erro")
 		return "sem ouro"
 	notify("Curandeira: Pronto, tirei %d de Exposição (%d de ouro). Restam %d." \
@@ -1627,8 +1627,14 @@ func server_repair(container: int, slot: int) -> String:
 	var cost: int = 0
 	for t: Array in targets:
 		cost += Items.repair_cost((inventory if t[0] == 0 else equipment).slots[t[1]])
-	if stats.gold < cost:
-		notify("O conserto custa %d de ouro; você tem %d." % [cost, stats.gold])
+	var partial: int = -1  # pontos consertáveis de um item só, com o ouro que houver (economia §5)
+	if stats.gold < cost and slot >= 0:
+		var one: Dictionary = (inventory if targets[0][0] == 0 else equipment).slots[targets[0][1]]
+		var per_point: float = Items.REPAIR_GOLD_PER_POINT * int(Items.gear(one["def"])["tier"])
+		partial = floori(stats.gold / per_point + 0.000001)
+		cost = ceili(partial * per_point - 0.000001)
+	if stats.gold < cost or partial == 0:
+		notify("O conserto custa %d de ouro; você tem %d. Faltam %d de ouro." % [cost, stats.gold, maxi(1, cost - stats.gold)])
 		cue(&"ui_erro")
 		return "sem ouro"
 	var inv_snap: Array = inventory.snapshot()
@@ -1637,14 +1643,15 @@ func server_repair(container: int, slot: int) -> String:
 	var eq_changed := PackedInt32Array()
 	for t: Array in targets:
 		var it: Dictionary = (inventory if t[0] == 0 else equipment).slots[t[1]]
-		it["data"]["dur"] = Items.max_durability_of(it)
+		var full: int = Items.max_durability_of(it)
+		it["data"]["dur"] = full if partial < 0 else mini(full, int(it["data"].get("dur", 0)) + partial)
 		(inv_changed if t[0] == 0 else eq_changed).append(t[1])
 	stats.spend_gold(cost)
 	if not Session.commit_items(self, inv_changed, eq_changed, inv_snap, eq_snap, true):
 		stats.gold += cost
 		send_inventory()
 		return "erro"
-	notify("Ferreiro: Pronto, como novo! (%d de ouro)" % cost)
+	notify("Ferreiro: Pronto, como novo! (%d de ouro)" % cost if partial < 0 else "Ferreiro: Consertei %d pontos com o que você tinha (%d de ouro)." % [partial, cost])
 	cue(&"ui_clique")
 	_publish_state()
 	send_inventory()

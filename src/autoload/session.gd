@@ -151,10 +151,21 @@ func commit_inventory(player: Player, changed: PackedInt32Array, snap: Array) ->
 ## Como commit_inventory, mas grava inventário e equipamento na mesma transação
 ## (equipar, desequipar, desgaste). Os snapshots são de antes da operação.
 ## `with_character`: grava também o personagem (ouro gasto junto com o serviço).
+## Testes: a próxima gravação de itens falha (e desfaz), para provar a atomicidade.
+var fail_next_commit: bool = false
+
+
 func commit_items(player: Player, inv_changed: PackedInt32Array, equip_changed: PackedInt32Array,
 		inv_snap: Array, equip_snap: Array, with_character: bool = false) -> bool:
 	if inv_changed.is_empty() and equip_changed.is_empty() and not with_character:
 		return true
+	if fail_next_commit:  # testes: simula falha de gravação (economia §8 critério 7)
+		fail_next_commit = false
+		if not inv_changed.is_empty():
+			player.inventory.restore(inv_snap)
+		if not equip_changed.is_empty():
+			player.equipment.restore(equip_snap)
+		return false
 	if not store or not _sessions.has(player.peer_id):
 		return true  # sem banco (não deveria acontecer no jogo): fica só na memória
 	var inv_changes: Dictionary = {}
