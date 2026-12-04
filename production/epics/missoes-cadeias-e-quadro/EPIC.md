@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/missoes.md
 > **Architecture Module**: `src/shared/quests.gd`, `src/entities/player.gd` (aceite/progresso), `src/client/hud.gd` (rastreador)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories missoes-cadeias-e-quadro`
+> **Stories**: 7 (abaixo)
 
 ## Overview
 
@@ -45,3 +45,15 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Missões em dados e cadeias de passos | Integration | Ready | ADR-0006, ADR-0002 |
+| 002 | Objetivos de pista, rastro, uso, ofício, noite e escolha | Integration | Ready | ADR-0006 |
+| 003 | Escoltar, defender, guiar e crédito em grupo | Integration | Ready | ADR-0006 |
+| 004 | Oferta, recusa e escolha na caixa de diálogo | UI | Ready | ADR-0004 |
+| 005 | Quadro de avisos e contratos do dia | Integration | Ready | ADR-0006 |
+| 006 | Eventos de área e alvo de passo | Integration | Ready | ADR-0003, ADR-0005 |
+| 007 | Recompensa por nascimento e rendição nos objetivos | Logic | Ready | ADR-0006 |

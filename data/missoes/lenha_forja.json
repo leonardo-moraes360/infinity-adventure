@@ -1,0 +1,27 @@
+{
+  "fonte": "missoes §3.2, §3.8 (D26: as 5 aprovadas mantêm a recompensa)",
+  "id": "lenha_forja",
+  "tipo": "historia",
+  "nome": "Lenha para a forja",
+  "doador": "ferreiro",
+  "nivel": 1,
+  "condicoes": {
+    "nivel_min": 1
+  },
+  "passos": [
+    {
+      "objetivo": "entregar",
+      "alvo": "madeira",
+      "quantidade": 5,
+      "texto_rastreador": "Madeira"
+    }
+  ],
+  "recompensa": {
+    "xp": 60,
+    "ouro": 20
+  },
+  "textos": {
+    "oferta": "Bruno: Sem lenha a forja esfria. Traga 5 de madeira da orla; o Otávio empresta um machado.",
+    "entrega": "Bruno: Isso aquece a forja por uma semana. Tome, pelo trabalho."
+  }
+}

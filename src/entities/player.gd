@@ -264,6 +264,7 @@ func rpc_hold_villager(villager_name: String) -> void:
 	var v: Node = world.villagers.get_node_or_null(villager_name) if world else null
 	if v is Villager and (v as Villager).position.distance_to(position) <= WorldLayout.INTERACT_RADIUS + 1.0:
 		(v as Villager).hold()
+		_on_quest_steps(Quests.on_talk(stats.quests, (v as Villager).kind))  # passos "falar" (missoes §3.3)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -482,7 +483,21 @@ func _server_tick(delta: float) -> void:
 		_still_time = 0.0 if (moving or actions.runner.is_busy()) else _still_time + delta
 	_tick_gather(delta)
 	_check_pet_hunger()
+	_quest_reach_left -= delta
+	if _quest_reach_left <= 0.0:  # passos "ir" (missoes §3.3), duas vezes por segundo
+		_quest_reach_left = 0.5
+		_on_quest_steps(Quests.on_reach(stats.quests, position))
 	_publish_state()
+
+
+var _quest_reach_left: float = 0.0
+
+
+## Missões que avançaram de passo: grava e avisa o rastreador.
+func _on_quest_steps(ids: Array[String]) -> void:
+	for id: String in ids:
+		stats.progressed.emit()
+		notify(Quests.tracker_line(stats.quests, id, inventory.count))
 
 
 ## Servidor: última direção em que o personagem se virou (no chão).
@@ -517,7 +532,7 @@ func _publish_state() -> void:
 				if Quests.is_complete(stats.quests, id, have):
 					givers.append(Quests.DEFS[id]["giver"])
 		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca"]:
-			if not Quests.available(stats.quests, kind, stats.level).is_empty():
+			if not Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace()).is_empty():
 				givers.append(kind)
 		d["missoes"] = lines
 		d["missao_npc"] = givers
@@ -1427,11 +1442,12 @@ static func species_of_kill(target: Node) -> String:
 func server_quest_talk(kind: String) -> String:
 	if not near_villager_kind(kind):
 		return "longe"
+	_on_quest_steps(Quests.on_talk(stats.quests, kind))
 	var have: Callable = inventory.count
 	var active: String = Quests.active_from(stats.quests, kind)
 	if active != "" and Quests.is_complete(stats.quests, active, have):
 		return _finish_quest(active)
-	var offer: Array[String] = Quests.available(stats.quests, kind, stats.level)
+	var offer: Array[String] = Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace())
 	if active == "" and not offer.is_empty():
 		var id: String = offer[0]
 		stats.quests[id] = {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}
@@ -1449,8 +1465,9 @@ func server_quest_talk(kind: String) -> String:
 
 func _finish_quest(id: String) -> String:
 	var d: Dictionary = Quests.DEFS[id]
-	var goal: Dictionary = d["goal"]
-	var reward: Dictionary = d["reward"]
+	var goal: Dictionary = Quests.goal_of(stats.quests, id)
+	var reward: Dictionary = d["reward"].duplicate()
+	reward.merge(Quests.reward_for(id, stats.level), true)  # fórmula do tipo e queda fora de faixa (missoes §4)
 	if goal["type"] == "entregar":
 		var snap: Array = inventory.snapshot()
 		if not Session.commit_inventory(self, inventory.remove(goal["what"], int(goal["count"])), snap):

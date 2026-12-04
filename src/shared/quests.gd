@@ -12,44 +12,78 @@ extends RefCounted
 const ACTIVE: String = "ativa"
 const DONE: String = "feita"
 
-## id -> {giver, name, level, after, goal: {type, what, count}, reward: {xp, gold, items, exposure}, text, done_text}
-const DEFS: Dictionary = {
-	"lenha_forja": {
-		"giver": "ferreiro", "name": "Lenha para a forja", "level": 1, "after": "",
-		"goal": {"type": "entregar", "what": "madeira", "count": 5},
-		"reward": {"xp": 60, "gold": 20},
-		"text": "Bruno: Sem lenha a forja esfria. Traga 5 de madeira da orla; o Otávio empresta um machado.",
-		"done_text": "Bruno: Isso aquece a forja por uma semana. Tome, pelo trabalho.",
-	},
-	"ervas_feridos": {
-		"giver": "curandeira", "name": "Ervas para os feridos", "level": 1, "after": "",
-		"goal": {"type": "entregar", "what": "erva", "count": 6},
-		"reward": {"xp": 80, "gold": 25, "exposure": 10},
-		"text": "Ilsa: Ainda chegam feridos do Campo de Cinzas. Traga 6 ervas dos arbustos da orla.",
-		"done_text": "Ilsa: Vão aliviar muita dor. Deixe eu ver você também: menos Queima nessas veias.",
-	},
-	"peixe_otavio": {
-		"giver": "mercador", "name": "Peixe para a estrada", "level": 1, "after": "",
-		"goal": {"type": "entregar", "what": "peixe_lambari", "count": 3},
-		"reward": {"xp": 70, "gold": 30},
-		"text": "Otávio: Sem as carroças do exército, a estrada anda vazia. Me traga 3 lambaris do lago ou do rio.",
-		"done_text": "Otávio: Peixe fresco vende sozinho. Sua parte.",
-	},
-	"galinheiro_marta": {
-		"giver": "camponesa", "name": "O galinheiro da Marta", "level": 2, "after": "",
-		"goal": {"type": "matar", "what": "lobo", "count": 3},
-		"reward": {"xp": 120, "gold": 30, "items": [["pocao_vida", 2]]},
-		"text": "Marta: Os lobos voltaram ao galinheiro. Abata 3 deles na Floresta das Bruxas.",
-		"done_text": "Marta: As galinhas agradecem, e eu também. Leve estas poções.",
-	},
-	"rastros_cinzento": {
-		"giver": "guarda", "name": "Rastros do Cinzento", "level": 5, "after": "galinheiro_marta",
-		"goal": {"type": "matar", "what": "lobo", "count": 8},
-		"reward": {"xp": 300, "gold": 60, "items": [["cristal_corrente", 2]]},
-		"text": "Guarda: As matilhas andam juntas demais. Dizem que algo veio do Campo de Cinzas e as comanda. Abata 8 lobos e veja o que encontra.",
-		"done_text": "Guarda: Pegadas grandes demais, pelo cinza queimado... O Cinzento existe. Fique com estes cristais.",
-	},
-}
+## Missões em dados (missoes §3.2; ADR-0006): data/missoes/<id>.json, uma cadeia por arquivo,
+## com passos (objetivo, alvo, quantidade), condições e recompensa. DEFS mantém a forma antiga
+## (giver, name, level, after, goal = 1º passo, reward, text, done_text) mais `steps`, `tipo` e
+## `cond`, para quem já lê daqui.
+const DATA_DIR: String = "res://data/missoes/"
+const RULES: String = "res://data/missoes/_regras.json"
+const IDS: Array[String] = ["lenha_forja", "ervas_feridos", "peixe_otavio", "galinheiro_marta",
+	"rastros_cinzento", "carta_filho_marta"]
+static var DEFS: Dictionary = _load_defs()
+
+
+static func _load_defs() -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in IDS:
+		var raw: Dictionary = Catalog.load_json(DATA_DIR + id + ".json")
+		if raw.is_empty() or (raw.get("passos", []) as Array).is_empty():
+			push_error("Quests: missão %s sem dados" % id)
+			continue
+		var steps: Array = []
+		for st: Dictionary in raw["passos"]:
+			steps.append({"type": String(st["objetivo"]), "what": String(st["alvo"]), "count": int(st.get("quantidade", 1)),
+				"label": String(st.get("texto_rastreador", "")), "onde": st.get("onde", {})})
+		var cond: Dictionary = raw.get("condicoes", {})
+		var after: Array = cond.get("missoes_feitas", [])
+		var r: Dictionary = raw.get("recompensa", {})
+		out[id] = {"giver": String(raw["doador"]), "name": String(raw["nome"]), "level": int(raw["nivel"]),
+			"after": String(after[0]) if not after.is_empty() else "", "tipo": String(raw.get("tipo", "secundaria")),
+			"cond": cond, "steps": steps, "goal": steps[0],
+			"reward": {"xp": int(r.get("xp", 0)), "gold": int(r.get("ouro", 0)), "items": r.get("itens", []),
+				"exposure": r.get("exposicao", null), "xp_fator": bool(r.get("xp_fator", false)),
+				"ouro_fator": bool(r.get("ouro_fator", false))},
+			"text": String(raw["textos"]["oferta"]), "done_text": String(raw["textos"]["entrega"])}
+		if out[id]["reward"]["exposure"] == null:
+			out[id]["reward"].erase("exposure")
+	return out
+
+
+## Passo atual da missão para este personagem.
+static func goal_of(quests: Dictionary, id: String) -> Dictionary:
+	var steps: Array = DEFS[id]["steps"]
+	return steps[clampi(int(quests.get(id, {}).get("passo", 0)), 0, steps.size() - 1)]
+
+
+static func _last_step(quests: Dictionary, id: String) -> bool:
+	return int(quests.get(id, {}).get("passo", 0)) >= (DEFS[id]["steps"] as Array).size() - 1
+
+
+## Avança para o próximo passo (contagem zera). Não mexe no último.
+static func _advance(quests: Dictionary, id: String) -> void:
+	if not _last_step(quests, id):
+		quests[id]["passo"] = int(quests[id].get("passo", 0)) + 1
+		quests[id]["count"] = 0
+
+
+## Recompensa final (missoes §4): fixa (as 5 do D26) ou pela fórmula do tipo e do nível, com a
+## queda fora de faixa para quem está muito acima. {xp, gold}.
+static func reward_for(id: String, player_level: int) -> Dictionary:
+	var d: Dictionary = DEFS[id]
+	var r: Dictionary = d["reward"]
+	var rules: Dictionary = Catalog.load_json(RULES)
+	var L: int = int(d["level"])
+	var xp: int = int(r["xp"])
+	var gold: int = int(r["gold"])
+	if r.get("xp_fator", false):
+		xp = roundi(float(rules["f_tipo"].get(d["tipo"], 0.35)) * Progression.xp_to_next(L))
+	if r.get("ouro_fator", false):
+		gold = roundi(float(rules["g_tipo"].get(d["tipo"], 3)) * L)
+	var f: Dictionary = rules.get("fora_faixa", {})
+	var over: int = player_level - L - int(f.get("folga", 4))
+	if over > 0:
+		xp = roundi(xp * maxf(float(f.get("piso", 0.2)), 1.0 - float(f.get("queda", 0.15)) * over))
+	return {"xp": xp, "gold": gold}
 
 
 static func fresh() -> Dictionary:
@@ -61,16 +95,34 @@ static func state_of(quests: Dictionary, id: String) -> String:
 
 
 ## Missões que `giver` pode oferecer agora a quem está no nível e com essas missões.
-static func available(quests: Dictionary, giver: String, level: int) -> Array[String]:
+static func available(quests: Dictionary, giver: String, level: int, story: Dictionary = {}, has_grace: Variant = null) -> Array[String]:
 	var out: Array[String] = []
 	for id: String in DEFS:
 		var d: Dictionary = DEFS[id]
-		if d["giver"] != giver or quests.has(id) or level < int(d["level"]):
+		if d["giver"] != giver or quests.has(id) or level < int(d["cond"].get("nivel_min", d["level"])):
 			continue
-		if d["after"] != "" and state_of(quests, d["after"]) != DONE:
+		if not conditions_ok(d["cond"], quests, story, has_grace):
 			continue
 		out.append(id)
 	return out
+
+
+## Condições de oferta (missoes §3.2): missões feitas, flags, sem_flags, nascimento.
+static func conditions_ok(cond: Dictionary, quests: Dictionary, story: Dictionary, has_grace: Variant) -> bool:
+	for m: Variant in cond.get("missoes_feitas", []):
+		if state_of(quests, String(m)) != DONE:
+			return false
+	var flags: Array = story.get("flags", [])
+	for f: Variant in cond.get("flags", []):
+		if not String(f) in flags:
+			return false
+	for f: Variant in cond.get("sem_flags", []):
+		if String(f) in flags:
+			return false
+	if cond.has("nascimento") and has_grace != null:
+		if (String(cond["nascimento"]) == "graca") != bool(has_grace):
+			return false
+	return true
 
 
 ## Missão ativa de `giver`, ou "".
@@ -83,13 +135,20 @@ static func active_from(quests: Dictionary, giver: String) -> String:
 
 ## Progresso atual (abates contados ou itens no inventário, via `have`).
 static func progress(quests: Dictionary, id: String, have: Callable) -> int:
-	var goal: Dictionary = DEFS[id]["goal"]
-	var n: int = int(quests.get(id, {}).get("count", 0)) if goal["type"] == "matar" else int(have.call(goal["what"]))
+	var goal: Dictionary = goal_of(quests, id)
+	var n: int = int(have.call(goal["what"])) if goal["type"] == "entregar" else int(quests.get(id, {}).get("count", 0))
 	return mini(n, int(goal["count"]))
 
 
+## Pronta para entregar ao doador: último passo e objetivo cumprido. Um último passo "falar"
+## com o próprio doador se cumpre na entrega.
 static func is_complete(quests: Dictionary, id: String, have: Callable) -> bool:
-	return state_of(quests, id) == ACTIVE and progress(quests, id, have) >= int(DEFS[id]["goal"]["count"])
+	if state_of(quests, id) != ACTIVE or not _last_step(quests, id):
+		return false
+	var goal: Dictionary = goal_of(quests, id)
+	if goal["type"] == "falar" and goal["what"] == DEFS[id]["giver"]:
+		return true
+	return progress(quests, id, have) >= int(goal["count"])
 
 
 ## Conta um abate da espécie nas missões ativas que pedem isso. Retorna as que avançaram.
@@ -98,9 +157,45 @@ static func on_kill(quests: Dictionary, species: String) -> Array[String]:
 	for id: String in quests:
 		if state_of(quests, id) != ACTIVE or not DEFS.has(id):
 			continue
-		var goal: Dictionary = DEFS[id]["goal"]
+		var goal: Dictionary = goal_of(quests, id)
 		if goal["type"] == "matar" and goal["what"] == species and int(quests[id]["count"]) < int(goal["count"]):
 			quests[id]["count"] = int(quests[id]["count"]) + 1
+			if int(quests[id]["count"]) >= int(goal["count"]):
+				_advance(quests, id)  # passo do meio cumprido: segue para o próximo
+			out.append(id)
+	return out
+
+
+## Falou com um aldeão `kind`: cumpre passos "falar" com ele (menos o último com o doador, que é
+## a entrega). Devolve as missões que avançaram.
+static func on_talk(quests: Dictionary, kind: String) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in quests:
+		if state_of(quests, id) != ACTIVE or not DEFS.has(id):
+			continue
+		var goal: Dictionary = goal_of(quests, id)
+		if goal["type"] == "falar" and goal["what"] == kind and not (_last_step(quests, id) and kind == DEFS[id]["giver"]):
+			quests[id]["count"] = 1
+			_advance(quests, id)
+			out.append(id)
+	return out
+
+
+## Chegou a um lugar: cumpre passos "ir" cujo alvo (lugar nomeado da vila) está a até R tiles.
+static func on_reach(quests: Dictionary, pos: Vector3) -> Array[String]:
+	var out: Array[String] = []
+	var r: float = float(Catalog.load_json(RULES).get("ir_raio_tiles", 6))
+	var places: Dictionary = Catalog.load_json(Villager.PLACES).get("lugares", {})
+	for id: String in quests:
+		if state_of(quests, id) != ACTIVE or not DEFS.has(id):
+			continue
+		var goal: Dictionary = goal_of(quests, id)
+		if goal["type"] != "ir" or not places.has(goal["what"]):
+			continue
+		var t: Array = places[goal["what"]]
+		if Vector2(pos.x - (float(t[0]) + 0.5), pos.z - (float(t[1]) + 0.5)).length() <= r:
+			quests[id]["count"] = 1
+			_advance(quests, id)
 			out.append(id)
 	return out
 
@@ -108,8 +203,10 @@ static func on_kill(quests: Dictionary, species: String) -> Array[String]:
 ## Linha do rastreador: "Lenha para a forja: Madeira 3/5".
 static func tracker_line(quests: Dictionary, id: String, have: Callable) -> String:
 	var d: Dictionary = DEFS[id]
-	var goal: Dictionary = d["goal"]
-	var what: String = Items.display_name(goal["what"]) if goal["type"] == "entregar" else ("Lobos" if goal["what"] == "lobo" else str(goal["what"]))
+	var goal: Dictionary = goal_of(quests, id)
+	if goal["type"] in ["falar", "ir"]:
+		return "%s: %s" % [d["name"], goal["label"]]
+	var what: String = String(goal["label"]) if String(goal["label"]) != "" else Items.display_name(goal["what"])
 	return "%s: %s %d/%d" % [d["name"], what, progress(quests, id, have), int(goal["count"])]
 
 
@@ -194,6 +291,7 @@ static func reserved(quests: Dictionary, def: String) -> int:
 	for id: String in quests:
 		if state_of(quests, id) == ACTIVE and DEFS.has(id):
 			var goal: Dictionary = DEFS[id]["goal"]
+			goal = goal_of(quests, id)
 			if goal["type"] == "entregar" and goal["what"] == def:
 				n += int(goal["count"])
 	return n

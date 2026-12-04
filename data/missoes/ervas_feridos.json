@@ -1,0 +1,28 @@
+{
+  "fonte": "missoes §3.2, §3.8 (D26: as 5 aprovadas mantêm a recompensa)",
+  "id": "ervas_feridos",
+  "tipo": "historia",
+  "nome": "Ervas para os feridos",
+  "doador": "curandeira",
+  "nivel": 1,
+  "condicoes": {
+    "nivel_min": 1
+  },
+  "passos": [
+    {
+      "objetivo": "entregar",
+      "alvo": "erva",
+      "quantidade": 6,
+      "texto_rastreador": "Erva"
+    }
+  ],
+  "recompensa": {
+    "xp": 80,
+    "ouro": 25,
+    "exposicao": 10
+  },
+  "textos": {
+    "oferta": "Ilsa: Ainda chegam feridos do Campo de Cinzas. Traga 6 ervas dos arbustos da orla.",
+    "entrega": "Ilsa: Vão aliviar muita dor. Deixe eu ver você também: menos Queima nessas veias."
+  }
+}

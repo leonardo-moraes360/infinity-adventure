@@ -1,0 +1,36 @@
+{
+  "fonte": "missoes §3.2, §3.8 (D26: as 5 aprovadas mantêm a recompensa)",
+  "id": "rastros_cinzento",
+  "tipo": "historia",
+  "nome": "Rastros do Cinzento",
+  "doador": "guarda",
+  "nivel": 5,
+  "condicoes": {
+    "nivel_min": 5,
+    "missoes_feitas": [
+      "galinheiro_marta"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "matar",
+      "alvo": "lobo",
+      "quantidade": 8,
+      "texto_rastreador": "Lobos"
+    }
+  ],
+  "recompensa": {
+    "xp": 300,
+    "ouro": 60,
+    "itens": [
+      [
+        "cristal_corrente",
+        2
+      ]
+    ]
+  },
+  "textos": {
+    "oferta": "Guarda: As matilhas andam juntas demais. Dizem que algo veio do Campo de Cinzas e as comanda. Abata 8 lobos e veja o que encontra.",
+    "entrega": "Guarda: Pegadas grandes demais, pelo cinza queimado... O Cinzento existe. Fique com estes cristais."
+  }
+}

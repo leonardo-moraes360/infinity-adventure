@@ -15,7 +15,7 @@ Fonte: os GDDs "aprovados em visão" de `design/gdd/` e `design/ux/interface-e-c
 | 7 | [itens-raridade-e-feitios](itens-raridade-e-feitios/EPIC.md) | Feature | 5, 14, 15, 17 (objeto) | itens | 7 stories | Ready |
 | 8 | [economia-e-loja](economia-e-loja/EPIC.md) | Feature | 23 | economia + itens §3.8/3.12/3.13 | 6 stories | Ready |
 | 9 | [npcs-vivos-e-servicos](npcs-vivos-e-servicos/EPIC.md) | Feature | 24 | npcs | 5 stories | Ready |
-| 10 | [missoes-cadeias-e-quadro](missoes-cadeias-e-quadro/EPIC.md) | Feature | 22 | missoes | Not yet created | Ready |
+| 10 | [missoes-cadeias-e-quadro](missoes-cadeias-e-quadro/EPIC.md) | Feature | 22 | missoes | 7 stories | Ready |
 | 11 | [oficios-coleta-e-producao](oficios-coleta-e-producao/EPIC.md) | Feature | 18, 19 | oficios-e-producao (+ bug player.gd:1136) | Not yet created | Ready |
 | 12 | [pets-com-humor](pets-com-humor/EPIC.md) | Feature | 21 | pets | Not yet created | Ready |
 | 13 | [bestiario-novas-familias](bestiario-novas-familias/EPIC.md) | Feature | 12 (famílias novas) | bestiario-e-ecologia §3.6–3.8, 3.10 | Not yet created | Ready |
