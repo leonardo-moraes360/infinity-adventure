@@ -1539,7 +1539,7 @@ func server_buy(def: String) -> String:
 	var story_before: Dictionary = stats.story.duplicate(true)
 	var data: Dictionary = Items.new_gear(def)["data"] if Items.is_gear(def) else {}
 	var res: Dictionary = inventory.add(def, 1, data)
-	stats.spend_gold(price)
+	stats.spend_gold(price, "loja")
 	if def in Gathering.TOOLS and not def in stats.story.get("ferramentas", []):
 		stats.story["ferramentas"] = (stats.story.get("ferramentas", []) as Array) + [def]
 	if int(res["added"]) <= 0 or not Session.commit_items(self, res["changed"], PackedInt32Array(), snap, [], true):
