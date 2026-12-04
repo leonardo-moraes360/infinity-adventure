@@ -1,5 +1,5 @@
 {
-  "fonte": "design/gdd/cenario-e-mapa.md §4.4 (pesos, provisórios); design/gdd/habilidades-e-efeitos.md §3.8 (efeitos); recurso: habilidades §3.8 (garoa regen ×0,9, cinza mana em Calma ×0,85, vento calm_delay +0,5 s)",
+  "fonte": "design/gdd/cenario-e-mapa.md §4.4 (pesos, provisórios); design/gdd/habilidades-e-efeitos.md §3.8 (efeitos); recurso: habilidades §3.8 (garoa regen ×0,9, cinza mana em Calma ×0,85, vento calm_delay +0,5 s); combate: habilidades §3.8 (neblina alcance de projétil ×0,9 e nomes até 8 m; garoa Em brasa ×0,75; vento velocidade de projétil ×0,9; cinza circuitos ×1,1)",
   "semente": 20261203,
   "janela_s": 900,
   "max_janelas_seguidas": 2,
@@ -91,5 +91,27 @@
     "vento": {
       "calm_delay": 0.5
     }
+  },
+  "combate": {
+    "neblina": {
+      "alcance_projetil": 0.9
+    },
+    "garoa": {
+      "brasa": 0.75
+    },
+    "vento": {
+      "velocidade_projetil": 0.9
+    },
+    "cinza": {
+      "circuito_efeito": 1.1
+    }
+  },
+  "nomes_raio_m": {
+    "neblina": 8.0
+  },
+  "tetos": {
+    "min": 0.75,
+    "max": 1.2,
+    "aditivo_max_s": 0.5
   }
 }

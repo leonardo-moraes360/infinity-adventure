@@ -710,6 +710,8 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 	var mult: float = Skills.value(id, "mult", rank)
 	if def.get("circuit", false) and _overflow:
 		mult *= 1.0 + GameClasses.OVERFLOW_BONUS  # transbordar: circuito com a Carga cheia (classes §3.1)
+	if def.get("circuit", false):
+		mult *= Weather.combat_factor(position, "circuito_efeito")  # cinza: Lâmina e Descarga ×1,1 (§3.8)
 	var dmg: int = roundi(attack_power() * mult)
 	match def["effect"]:
 		"golpe":  # Giro, Golpe esmagador

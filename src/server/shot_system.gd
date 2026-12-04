@@ -12,6 +12,8 @@ var _areas: Array[Dictionary] = []
 
 
 func fire(owner: Player, from: Vector3, dir: Vector3, speed: float, reach: float, damage: int, fx: Dictionary = {}) -> void:
+	speed *= Weather.combat_factor(from, "velocidade_projetil")  # vento (habilidades §3.8)
+	reach *= Weather.combat_factor(from, "alcance_projetil")  # neblina
 	_shots.append({"owner": owner, "pos": from, "dir": dir, "speed": speed, "left": reach,
 		"damage": damage, "fx": fx, "hit": {}})
 
