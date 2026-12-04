@@ -323,6 +323,13 @@ func _on_npc_talked(villager_name: String, line: String, offers: Array) -> void:
 	npc_dialog.open((v as Villager).kind, (v as Villager).display_name(), line, offers)
 
 
+## Caixa da missão vinda do servidor (oferta, entrega, escolhas).
+func _on_quest_dialog(kind: String, text: String, options: Array) -> void:
+	var who: String = Villager.KINDS.get(kind, ["", kind])[1]
+	Sfx.play(&"ui_abrir")
+	npc_dialog.open(kind, who, text, options)
+
+
 ## Opção escolhida na caixa: abre o serviço ou fala da missão.
 func _on_npc_option(kind: String, option: String) -> void:
 	var p: Player = _bound_player
@@ -339,13 +346,18 @@ func _on_npc_option(kind: String, option: String) -> void:
 		"visual":
 			creation_window.open(p.state.get("aparencia", {}), true, p.gold)
 		"missao":
-			p.rpc_quest_talk.rpc_id(1, kind)
+			p.rpc_quest_view.rpc_id(1, kind)  # caixa da missão (missoes §3.4)
+		_:
+			if option.begins_with("aceitar") or option == "recusar" or option == "entregar" \
+					or option.begins_with("escolha") or option.begins_with("sabor"):
+				p.rpc_quest_answer.rpc_id(1, kind, option)
 
 
 func _bind(player: Player) -> void:
 	if _bound_player and is_instance_valid(_bound_player):
 		_bound_player.notified.disconnect(hud.show_message)
 		_bound_player.npc_talked.disconnect(_on_npc_talked)
+		_bound_player.quest_dialog.disconnect(_on_quest_dialog)
 		_bound_player.inventory_changed.disconnect(_on_inventory_changed)
 	_bound_player = player
 	hud.set_minimap_focus(player)
@@ -355,6 +367,7 @@ func _bind(player: Player) -> void:
 		return
 	player.notified.connect(hud.show_message)
 	player.npc_talked.connect(_on_npc_talked)
+	player.quest_dialog.connect(_on_quest_dialog)
 	player.inventory_changed.connect(_on_inventory_changed)
 	_on_inventory_changed()
 	camera.position = player.position + Iso.camera_offset()

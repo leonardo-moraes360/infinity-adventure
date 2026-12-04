@@ -25,10 +25,10 @@
       "texto_rastreador": "Vá aos marcos do portão leste"
     },
     {
-      "objetivo": "falar",
+      "objetivo": "escolher",
       "alvo": "camponesa",
       "quantidade": 1,
-      "texto_rastreador": "Volte à Marta"
+      "texto_rastreador": "Conte à Marta o que viu"
     }
   ],
   "recompensa": {
@@ -37,6 +37,36 @@
   },
   "textos": {
     "oferta": "Marta: Meu filho escreveu do front, faz tempo. A última carta falava de um marco no portão leste. O coveiro sabe quais são.",
-    "entrega": "Marta: Então é lá que ele está. Obrigada por ir onde eu não tenho coragem."
+    "entrega": "Marta: Então é lá que ele está. Obrigada por ir onde eu não tenho coragem.",
+    "em_andamento": "Marta: Achou o marco? Ainda não? O coveiro sabe quais são."
+  },
+  "escolhas": {
+    "2": [
+      {
+        "texto": "\"O marco dele está lá. Sem nome, mas está.\"",
+        "tipo": "escolha",
+        "define_flags": [
+          "carta_verdade"
+        ],
+        "rep": {
+          "vila": 40
+        }
+      },
+      {
+        "texto": "\"Achei o nome dele gravado. Está bem cuidado.\"",
+        "tipo": "escolha",
+        "define_flags": [
+          "carta_consolo"
+        ],
+        "rep": {
+          "vila": 40
+        }
+      },
+      {
+        "texto": "\"Como ele era?\"",
+        "tipo": "sabor",
+        "fala": "Marta: Teimoso. Saiu sem se despedir, achando que voltava no inverno."
+      }
+    ]
   }
 }

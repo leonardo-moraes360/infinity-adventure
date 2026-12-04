@@ -75,14 +75,23 @@ func open(kind: String, who: String, line: String, offers: Array) -> void:
 	_line.text = line
 	for c: Node in _options.get_children():
 		c.queue_free()
+	var warned: bool = false
 	for o: Variant in offers:
+		var id: String = String(o[0]) if o is Array else String(o)
 		var b := Button.new()
-		b.text = String(LABELS.get(String(o), String(o)))
+		b.text = String(o[1]) if o is Array else String(LABELS.get(id, id))
 		b.pressed.connect(func() -> void:
 			visible = false
-			option_chosen.emit(_kind, String(o)))
+			option_chosen.emit(_kind, id))
 		UiKit.style_button(b)
 		_options.add_child(b)
+		if o is Array and o.size() > 2 and bool(o[2]) and not warned:
+			warned = true  # escolha que não se desfaz (missoes §3.4)
+			var warn := Label.new()
+			warn.text = "Isso não tem volta."
+			warn.add_theme_color_override(&"font_color", UiKit.TEXT_GOLD)
+			_options.add_child(warn)
+			_options.move_child(warn, 0)
 	var close := Button.new()
 	close.text = "Até mais (Esc)"
 	close.pressed.connect(func() -> void: visible = false)
