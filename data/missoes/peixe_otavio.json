@@ -1,0 +1,27 @@
+{
+  "fonte": "missoes §3.2, §3.8 (D26: as 5 aprovadas mantêm a recompensa)",
+  "id": "peixe_otavio",
+  "tipo": "historia",
+  "nome": "Peixe para a estrada",
+  "doador": "mercador",
+  "nivel": 1,
+  "condicoes": {
+    "nivel_min": 1
+  },
+  "passos": [
+    {
+      "objetivo": "entregar",
+      "alvo": "peixe_lambari",
+      "quantidade": 3,
+      "texto_rastreador": "Lambari"
+    }
+  ],
+  "recompensa": {
+    "xp": 70,
+    "ouro": 30
+  },
+  "textos": {
+    "oferta": "Otávio: Sem as carroças do exército, a estrada anda vazia. Me traga 3 lambaris do lago ou do rio.",
+    "entrega": "Otávio: Peixe fresco vende sozinho. Sua parte."
+  }
+}

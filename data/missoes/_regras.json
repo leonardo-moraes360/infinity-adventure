@@ -1,0 +1,21 @@
+{
+  "fonte": "missoes §4 (provisório; balanceamento 2026-12-03)",
+  "f_tipo": {
+    "historia": 0.6,
+    "secundaria": 0.35,
+    "contrato": 0.1,
+    "evento": 0.15
+  },
+  "g_tipo": {
+    "historia": 4,
+    "secundaria": 3,
+    "contrato": 5,
+    "evento": 4
+  },
+  "fora_faixa": {
+    "folga": 4,
+    "queda": 0.15,
+    "piso": 0.2
+  },
+  "ir_raio_tiles": 6
+}

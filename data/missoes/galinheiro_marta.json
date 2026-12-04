@@ -1,0 +1,33 @@
+{
+  "fonte": "missoes §3.2, §3.8 (D26: as 5 aprovadas mantêm a recompensa)",
+  "id": "galinheiro_marta",
+  "tipo": "secundaria",
+  "nome": "O galinheiro da Marta",
+  "doador": "camponesa",
+  "nivel": 2,
+  "condicoes": {
+    "nivel_min": 2
+  },
+  "passos": [
+    {
+      "objetivo": "matar",
+      "alvo": "lobo",
+      "quantidade": 3,
+      "texto_rastreador": "Lobos"
+    }
+  ],
+  "recompensa": {
+    "xp": 120,
+    "ouro": 30,
+    "itens": [
+      [
+        "pocao_vida",
+        2
+      ]
+    ]
+  },
+  "textos": {
+    "oferta": "Marta: Uns lobos novos andam rondando o galinheiro. Abata 3 deles nas bordas da Orla, perto da Floresta.",
+    "entrega": "Marta: As galinhas agradecem, e eu também. Leve estas poções."
+  }
+}

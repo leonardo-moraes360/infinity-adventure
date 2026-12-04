@@ -1,0 +1,42 @@
+{
+  "fonte": "missoes §3.2, §3.8 (D26: as 5 aprovadas mantêm a recompensa)",
+  "id": "carta_filho_marta",
+  "tipo": "secundaria",
+  "nome": "A carta do filho da Marta",
+  "doador": "camponesa",
+  "nivel": 3,
+  "condicoes": {
+    "nivel_min": 3,
+    "missoes_feitas": [
+      "galinheiro_marta"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "falar",
+      "alvo": "coveiro",
+      "quantidade": 1,
+      "texto_rastreador": "Fale com o coveiro"
+    },
+    {
+      "objetivo": "ir",
+      "alvo": "portao",
+      "quantidade": 1,
+      "texto_rastreador": "Vá aos marcos do portão leste"
+    },
+    {
+      "objetivo": "falar",
+      "alvo": "camponesa",
+      "quantidade": 1,
+      "texto_rastreador": "Volte à Marta"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "textos": {
+    "oferta": "Marta: Meu filho escreveu do front, faz tempo. A última carta falava de um marco no portão leste. O coveiro sabe quais são.",
+    "entrega": "Marta: Então é lá que ele está. Obrigada por ir onde eu não tenho coragem."
+  }
+}
