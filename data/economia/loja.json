@@ -1,0 +1,39 @@
+{
+  "fonte": "economia §3.3, §4.5; itens §3.12 (V18); npcs §4 (faixas da Vila)",
+  "itens": {
+    "pocao_vida": 15,
+    "pocao_mana": 15,
+    "pocao_estamina": 15,
+    "foice": 10,
+    "vara_pesca": 15,
+    "machado_lenhador": 20
+  },
+  "tier1": {
+    "arma": 40,
+    "corpo": 35,
+    "cabeca": 25
+  },
+  "ferramentas_1a_gratis": [
+    "foice",
+    "vara_pesca",
+    "machado_lenhador"
+  ],
+  "desconto_vila": [
+    [
+      0,
+      0.0
+    ],
+    [
+      100,
+      0.0
+    ],
+    [
+      300,
+      0.05
+    ],
+    [
+      600,
+      0.1
+    ]
+  ]
+}

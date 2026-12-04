@@ -53,3 +53,49 @@ static func register_sale(story: Dictionary, day: String, lots: Dictionary) -> v
 	for def: String in lots:
 		n[def] = int(n.get(def, 0)) + int(lots[def])
 	story["venda"] = {"dia": day, "n": n}
+
+
+# --- Loja do Otávio (economia §3.3, §4.5; itens §3.12) ----------------------------------
+
+const SHOP_DATA: String = "res://data/economia/loja.json"
+
+
+## Desconto pela reputação com a Vila (npcs §4): 0/0/5/10%.
+static func discount(rep_vila: int) -> float:
+	var d: float = 0.0
+	for row: Array in Catalog.load_json(SHOP_DATA).get("desconto_vila", []):
+		if rep_vila >= int(row[0]):
+			d = float(row[1])
+	return d
+
+
+## Preço de tabela V do item na loja; 0 se não está à venda (tier 2, circuito, Relíquia,
+## material, Unguento ficam de fora).
+static func shop_value(def: String) -> int:
+	var c: Dictionary = Catalog.load_json(SHOP_DATA)
+	if c.get("itens", {}).has(def):
+		return int(c["itens"][def])
+	if Items.is_gear(def) and int(Items.gear(def).get("tier", 2)) == 1:
+		var slot: int = int(Items.gear(def)["slot"])
+		return int(c["tier1"][["arma", "cabeca", "corpo"][slot]])
+	return 0
+
+
+## Lista à venda, na ordem: poções, ferramentas, armas, cabeça, corpo.
+static func shop_list() -> Array[String]:
+	var out: Array[String] = []
+	for def: String in Catalog.load_json(SHOP_DATA).get("itens", {}):
+		out.append(def)
+	for slot: int in [Items.Slot.ARMA, Items.Slot.CABECA, Items.Slot.CORPO]:
+		for def: String in Items.GEAR:
+			if int(Items.GEAR[def]["tier"]) == 1 and int(Items.GEAR[def]["slot"]) == slot:
+				out.append(def)
+	return out
+
+
+## Preço final (F4.5): round(V·(1 − d)), meio para cima; a 1ª ferramenta de cada tipo é 0.
+static func shop_price(def: String, rep_vila: int, tools_given: Array = []) -> int:
+	if def in Catalog.load_json(SHOP_DATA).get("ferramentas_1a_gratis", []) and not def in tools_given:
+		return 0
+	return floori(shop_value(def) * (1.0 - discount(rep_vila)) + 0.5)
+

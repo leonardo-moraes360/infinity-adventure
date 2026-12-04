@@ -242,6 +242,12 @@ func rpc_quest_talk(kind: String) -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
+func rpc_buy(def: String) -> void:
+	if _from_owner():
+		server_buy(def)
+
+
+@rpc("any_peer", "call_local", "reliable")
 func rpc_sell(def: String, qty: int, confirm_zero: bool) -> void:
 	if _from_owner():
 		server_sell(def, qty, confirm_zero)
@@ -435,6 +441,8 @@ func _publish_state() -> void:
 	d["attack"] = attack_power()
 	d["defense"] = defense()
 	d["status"] = status.mask()
+	d["loja"] = {"rep": int(stats.story.get("rep", {}).get("vila", 0)), "ferramentas": stats.story.get("ferramentas", []),
+		"vendido_hoje": Economy.sold_today(stats.story, Economy.today())}  # janela do Otávio (economia §3.3, §3.6)
 	d["fx"] = _fx_state
 	if inventory:
 		var have: Callable = inventory.count
@@ -1503,6 +1511,46 @@ func _cancel_gather(text: String) -> void:
 ## Relógio da coleta (s). Usa o tempo do processo: as cargas vivem só em memória.
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
+
+
+## Loja do Otávio (economia §3.3, §4.5): compra um item da lista pelo preço com o desconto
+## da Vila; a 1ª ferramenta de cada tipo sai de graça. Ouro e item na mesma transação.
+func server_buy(def: String) -> String:
+	var reason: String = ""
+	var price: int = Economy.shop_price(def, int(stats.story.get("rep", {}).get("vila", 0)), stats.story.get("ferramentas", []))
+	if not near_villager_kind("mercador"):
+		reason = "Procure o mercador Otávio na praça."
+	elif Economy.shop_value(def) <= 0:
+		reason = "Otávio: Isso eu não vendo."
+	elif stats.gold < price:
+		reason = "Otávio: Custa %d de ouro. Faltam %d." % [price, price - stats.gold]
+	elif inventory.room_for(def) <= 0:
+		reason = "Sem espaço no inventário."
+	elif (inventory.weight() + equipment.weight() + Items.weight(def)) / max_carry() > Inventory.LOAD_STUCK:
+		reason = "Peso demais para carregar isso."
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	var snap: Array = inventory.snapshot()
+	var gold_before: int = stats.gold
+	var story_before: Dictionary = stats.story.duplicate(true)
+	var data: Dictionary = Items.new_gear(def)["data"] if Items.is_gear(def) else {}
+	var res: Dictionary = inventory.add(def, 1, data)
+	stats.spend_gold(price)
+	if def in Gathering.TOOLS and not def in stats.story.get("ferramentas", []):
+		stats.story["ferramentas"] = (stats.story.get("ferramentas", []) as Array) + [def]
+	if int(res["added"]) <= 0 or not Session.commit_items(self, res["changed"], PackedInt32Array(), snap, [], true):
+		stats.gold = gold_before  # tudo ou nada (economia §3.1)
+		stats.story = story_before
+		inventory.restore(snap)
+		send_inventory()
+		return "erro"
+	notify("Comprou %s por %d de ouro." % [Items.display_name(def), price])
+	cue(&"item_drop")
+	send_inventory()
+	_publish_state()
+	return ""
 
 
 ## O mercador Otávio entrega as ferramentas de coleta que faltam (grátis até haver loja).
