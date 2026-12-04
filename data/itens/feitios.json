@@ -24,6 +24,12 @@
         "raro": 2.0,
         "reliquia": 3.0
       }
+    },
+    "nomes": {
+      "simples": "Simples",
+      "notavel": "Notável",
+      "raro": "Raro",
+      "reliquia": "Relíquia"
     }
   },
   "feitios": {
@@ -44,7 +50,9 @@
       "peso": [
         3,
         1
-      ]
+      ],
+      "nome": "Afiada",
+      "efeito": "+{v} de ataque"
     },
     "reforcada": {
       "adj": [
@@ -65,7 +73,9 @@
       "peso": [
         3,
         1
-      ]
+      ],
+      "nome": "Reforçada",
+      "efeito": "+{v} de defesa"
     },
     "robusta": {
       "adj": [
@@ -85,7 +95,9 @@
       "peso": [
         2,
         1
-      ]
+      ],
+      "nome": "Robusta",
+      "efeito": "+{v} de vida máxima"
     },
     "incansavel": {
       "adj": [
@@ -104,7 +116,9 @@
       "peso": [
         2,
         0
-      ]
+      ],
+      "nome": "Incansável",
+      "efeito": "+{v} de estamina máxima"
     },
     "bento": {
       "adj": [
@@ -124,7 +138,9 @@
         0,
         3
       ],
-      "nascimento": "graca"
+      "nascimento": "graca",
+      "nome": "Bento",
+      "efeito": "+{v} de mana máxima"
     },
     "ligeira": {
       "adj": [
@@ -142,7 +158,9 @@
       "peso": [
         1,
         2
-      ]
+      ],
+      "nome": "Ligeira",
+      "efeito": "−{v}% na recarga do básico"
     },
     "leve": {
       "adj": [
@@ -160,7 +178,9 @@
       "peso": [
         2,
         2
-      ]
+      ],
+      "nome": "Leve",
+      "efeito": "−{v}% de peso"
     },
     "duravel": {
       "adj": [
@@ -178,7 +198,9 @@
       "peso": [
         2,
         1
-      ]
+      ],
+      "nome": "Durável",
+      "efeito": "+{v}% de durabilidade"
     },
     "isolada": {
       "adj": [
@@ -198,7 +220,9 @@
         1,
         0
       ],
-      "nascimento": "sem_graca"
+      "nascimento": "sem_graca",
+      "nome": "Isolada",
+      "efeito": "−{v}% de Exposição ganha"
     },
     "absorvente": {
       "adj": [
@@ -217,7 +241,9 @@
         1,
         0
       ],
-      "nascimento": "sem_graca"
+      "nascimento": "sem_graca",
+      "nome": "Absorvente",
+      "efeito": "+{v} de Carga por abate"
     },
     "runica": {
       "adj": [
@@ -236,7 +262,9 @@
         0,
         2
       ],
-      "nascimento": "graca"
+      "nascimento": "graca",
+      "nome": "Rúnica",
+      "efeito": "+{v}% de dano de magia"
     },
     "encerada": {
       "adj": [
@@ -255,7 +283,9 @@
       "peso": [
         2,
         1
-      ]
+      ],
+      "nome": "Encerada",
+      "efeito": "+0,25 de proteção contra garoa e chuva"
     },
     "velada": {
       "adj": [
@@ -275,7 +305,9 @@
         0,
         2
       ],
-      "nascimento": "graca"
+      "nascimento": "graca",
+      "nome": "Velada",
+      "efeito": "autômatos te perseguem menos"
     },
     "isolado": {
       "adj": [
@@ -293,7 +325,9 @@
       "peso": [
         0,
         0
-      ]
+      ],
+      "nome": "Isolado",
+      "efeito": "−0,25 de Exposição por uso"
     },
     "economico": {
       "adj": [
@@ -311,7 +345,9 @@
       "peso": [
         0,
         0
-      ]
+      ],
+      "nome": "Econômico",
+      "efeito": "−{v}% de Carga"
     },
     "potente": {
       "adj": [
@@ -329,7 +365,9 @@
       "peso": [
         0,
         0
-      ]
+      ],
+      "nome": "Potente",
+      "efeito": "+{v}% de dano"
     }
   }
 }

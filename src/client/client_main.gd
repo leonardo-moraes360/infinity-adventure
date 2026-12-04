@@ -326,6 +326,7 @@ func _on_inventory_changed() -> void:
 	if _bound_player == null:
 		return
 	hud.update_inventory(_bound_player.inventory_view)
+	InventoryWindow.viewer_has_grace = bool(_bound_player.state.get("graca", false))  # feitios inertes (itens §3.3)
 	inventory_window.update(_bound_player.inventory_view, _bound_player.carry, _bound_player.equipment_view,
 		int(_bound_player.state.get("attack", 0)), int(_bound_player.state.get("defense", 0)), _bound_player.gold)
 	repair_window.update(_bound_player.inventory_view, _bound_player.equipment_view, _bound_player.gold)

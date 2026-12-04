@@ -19,6 +19,12 @@ const LATAO_300 := Color("#d8bc7c")
 const VIDA := Color("#c8402e")
 const ESTAMINA := Color("#6fa83e")
 const TEXTO_MUDO := Color("#a89a84")
+## Raridade (itens §3.2, V17): tons apagados; só a Relíquia é vermelha (lacre), sempre com selo.
+const RAR_SIMPLES := Color("#e8e0d0")
+const RAR_NOTAVEL := Color("#c49a5c")
+const RAR_RARO := Color("#8eaac4")
+const RAR_RELIQUIA := Color("#a8382e")
+const RARITY: Dictionary = {"simples": RAR_SIMPLES, "notavel": RAR_NOTAVEL, "raro": RAR_RARO, "reliquia": RAR_RELIQUIA}
 
 ## Texto flutuante (ux §3.3, F2, F3, §5; knobs provisórios). fs_base 28 = o antigo
 ## 36 × 0,008 em tela, então pixel = 36 × 0,008 / 28.

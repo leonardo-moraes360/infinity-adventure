@@ -169,6 +169,120 @@ func item_at(slot: int, container: StringName = INV) -> Variant:
 	return v[slot] if slot >= 0 and slot < v.size() else null
 
 
+## Nascimento de quem olha (feitios inertes em cinza; o update recebe do estado).
+static var viewer_has_grace: bool = false
+static var _seal: Texture2D
+
+
+## Selo da Relíquia (o vermelho nunca aparece sem ele; itens §3.2).
+static func seal() -> Texture2D:
+	if _seal:
+		return _seal
+	var rows: Array = ["..aaa..", ".abbba.", "abbcbba", "abcccba", "abbcbba", ".abbba.", "..aaa.."]
+	var cols: Dictionary = {"a": Color("#3a1410"), "b": UiKit.RAR_RELIQUIA, "c": UiKit.TEXT_GOLD}
+	var img := Image.create(7, 7, false, Image.FORMAT_RGBA8)
+	for y: int in 7:
+		for x: int in 7:
+			var c: String = String(rows[y])[x]
+			if c != ".":
+				img.set_pixel(x, y, cols[c])
+	_seal = ImageTexture.create_from_image(img)
+	return _seal
+
+
+## Linhas do tooltip rico: [[texto, cor], ...]; a primeira é o nome (itens §3.1–3.5, §3.11,
+## §3.14). `has_grace` = nascimento de quem olha.
+static func describe_lines(it: Array, has_grace: bool) -> Array:
+	var def: String = it[0]
+	var qty: int = int(it[1])
+	var data: Dictionary = it[2] if it.size() > 2 else {}
+	var rar: String = String(data.get("rar", "simples"))
+	var out: Array = [[Items.instance_name(def, data) + (" ×%d" % qty if qty > 1 else ""),
+		UiKit.RARITY.get(rar, UiKit.TEXT_LIGHT) if Items.is_gear(def) else UiKit.TEXT_LIGHT]]
+	if not Items.is_gear(def):
+		out.append(["%s kg" % _kg(Items.instance_weight({"def": def, "data": data}) * qty), UiKit.TEXTO_MUDO])
+		return out
+	var g: Dictionary = Items.gear(def)
+	var rnames: Dictionary = Items.feitios_data()["raridade"].get("nomes", {})
+	out.append(["%s · %s · %s · tier %d" % [String(rnames.get(rar, "Simples")), Items.procedencia(def).capitalize(),
+		Items.SLOT_NAMES[int(g["slot"])], int(g["tier"])], UiKit.TEXTO_MUDO])
+	var relic: Dictionary = Items.relic_def(String(data.get("reliquia", "")))
+	var desc: String = String(relic.get("desc", Items.description(def)))
+	if desc != "":
+		out.append([desc, UiKit.TEXTO_MUDO])
+	var inst: Dictionary = {"def": def, "data": data}
+	for attr: String in ["attack", "defense"]:
+		var v: int = Items.stat(inst, attr) if int(data.get("dur", 1)) > 0 else int(g.get(attr, 0))
+		if v > 0:
+			out.append(["%s %d%s" % ["Ataque" if attr == "attack" else "Defesa", v,
+				"" if int(data.get("dur", 1)) > 0 else " (quebrado)"], UiKit.TEXT_LIGHT])
+	for f: Variant in data.get("feitios", []):
+		if not f is Dictionary:
+			continue
+		var fd: Dictionary = Items.feitio_def(String(f["id"]))
+		var line: String = "%s: %s" % [String(fd.get("nome", f["id"])), String(fd.get("efeito", "")).replace("{v}", str(int(f.get("v", 0))))]
+		if Items.feitio_active(String(f["id"]), has_grace):
+			out.append([line, UiKit.LATAO_300])
+		else:
+			out.append([line + " (sem efeito para quem nasceu %s Graça)" % ("com" if has_grace else "sem"), UiKit.TEXTO_MUDO])
+	if data.has("q"):
+		var made: String = Items.grade_of(int(data["q"]))
+		if data.has("crafter"):
+			made += " — feito por %s" % String(data["crafter"])
+		out.append([made, UiKit.TEXT_LIGHT])
+		if data.has("inscricao"):
+			out.append(["\"%s\"" % String(data["inscricao"]), UiKit.TEXT_GOLD])
+	var prot: PackedStringArray = []
+	for state: String in ["garoa", "chuva", "vento"]:
+		var raw: float = _raw_protection(inst, state)
+		if raw > 0.0:
+			prot.append("%s %s%s" % [state, String.num(raw, 2).replace(".", ","), " (teto)" if raw > 0.75 else ""])
+	if not prot.is_empty():
+		out.append(["Proteção: " + ", ".join(prot), UiKit.TEXT_LIGHT])
+	if g.has("weapon"):
+		var classes: PackedStringArray = []
+		for id: int in GameClasses.WEAPONS:
+			if GameClasses.can_use_weapon(id, g["weapon"]):
+				classes.append(GameClasses.display_name(id))
+		out.append(["Classes: " + ", ".join(classes), UiKit.TEXTO_MUDO])
+	out.append(["%s · durabilidade %d / %d" % [Items.wear_state(inst), int(data.get("dur", 0)), Items.max_durability_of(inst)],
+		UiKit.VIDA if int(data.get("dur", 1)) <= 0 else UiKit.TEXT_LIGHT])
+	out.append(["%s kg" % _kg(Items.instance_weight(inst) * qty), UiKit.TEXTO_MUDO])
+	return out
+
+
+## Proteção bruta (sem teto) da peça contra o estado, para mostrar "(teto)".
+static func _raw_protection(inst: Dictionary, state: String) -> float:
+	var d: Dictionary = Catalog.load_json(Items.WEATHER_PROTECTION_DATA)
+	var p: float = float(d.get("pecas", {}).get(inst["def"], {}).get(state, 0.0))
+	if state in d.get("feitio_encerada", []):
+		p += int(Items.feitio_values(inst["data"]).get("clima_p", 0)) / 100.0
+	return p
+
+
+## Tooltip montado (RichTextLabel com cor por linha e selo na Relíquia).
+static func make_tooltip(it: Array, has_grace: bool) -> Control:
+	var panel := PanelContainer.new()
+	var rt := RichTextLabel.new()
+	rt.fit_content = true
+	rt.bbcode_enabled = false
+	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rt.custom_minimum_size = Vector2(280, 0)
+	var data: Dictionary = it[2] if it.size() > 2 else {}
+	var lines: Array = describe_lines(it, has_grace)
+	for i: int in lines.size():
+		if i == 0 and String(data.get("rar", "")) == "reliquia":
+			rt.add_image(seal(), 14, 14)
+			rt.add_text(" ")
+		rt.push_color(lines[i][1])
+		rt.add_text(String(lines[i][0]))
+		rt.pop()
+		if i < lines.size() - 1:
+			rt.newline()
+	panel.add_child(rt)
+	return panel
+
+
 ## Texto do tooltip de um item da view ([def, qty, data?]).
 static func describe(it: Array) -> String:
 	var def: String = it[0]
@@ -232,6 +346,7 @@ class SlotView extends PanelContainer:
 			_fallback.text = ""
 			_count.text = ""
 			tooltip_text = ""
+			_item = null
 			return
 		var def: String = it[0]
 		var qty: int = int(it[1])
@@ -239,9 +354,17 @@ class SlotView extends PanelContainer:
 		_fallback.text = "" if _icon.texture else _initials(Items.display_name(def))
 		_count.text = str(qty) if qty > 1 else ""
 		tooltip_text = InventoryWindow.describe(it)
+		_item = it
 		# Equipamento quebrado aparece apagado.
 		var data: Dictionary = it[2] if it.size() > 2 else {}
 		modulate = Color(1, 0.55, 0.55) if Items.is_gear(def) and int(data.get("dur", 1)) <= 0 else Color.WHITE
+
+	var _item: Variant = null
+
+	func _make_custom_tooltip(_for_text: String) -> Object:
+		if _item == null:
+			return null
+		return InventoryWindow.make_tooltip(_item, InventoryWindow.viewer_has_grace)
 
 	static func _initials(name: String) -> String:
 		var parts: PackedStringArray = name.split(" ", false)
