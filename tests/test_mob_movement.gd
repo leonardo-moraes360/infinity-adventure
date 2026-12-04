@@ -15,6 +15,7 @@ var player: Player
 
 
 func before_each() -> void:
+	Weather.forced = &"limpo"  # clima fixo: a percepção muda com o tempo real (teste instável)
 	Session.start_server(":memory:")
 	World.force_visuals = true
 	world = WorldScene.instantiate()
@@ -26,6 +27,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Weather.forced = &""
 	WorldClock._fixed = 0.3
 	world.queue_free()
 	World.force_visuals = false
