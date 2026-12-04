@@ -12,7 +12,7 @@ Modelos refeitos com a anatomia de cada espécie:
 - coruja (bufo): corpo em barril de pé, disco facial claro com aro escuro, tufos, olhos
   laranja (o único acento saturado), estrias no peito e barras nas asas e na cauda, pés
   emplumados com garras;
-- raposa: corpo esguio, focinho longo, orelhas grandes de dorso preto, bochechas e peito
+- raposa: corpo esguio (largo o bastante para não virar coluna de frente), focinho longo, orelhas grandes de dorso preto, bochechas e peito
   brancos, meias pretas, cauda cheia de ponta branca.
 
 Animação cartum (V9): o corvo anda aos saltos (agacha, impulso, ar, pouso com squash), a
@@ -301,8 +301,8 @@ def raposa(pose) -> Boneco:
 	bal, bob = pose.get("bal", 0.0), pose.get("bob", 0.0)
 	T = lambda f: transformed(f, offset=(0, bob, 0))
 	px = _pelo(0.08, 1.1)
-	b.add("corpo", T(ellipsoid((0, 10.0, -0.6), (2.55, 2.85, 6.6))), "raposa_pelo", "corpo", textura=px, pintura=_barriga(8.2))
-	b.add("peito", T(ellipsoid((0, 9.4, 4.3), (2.1, 2.9, 2.4))), "pelo_claro", "corpo")
+	b.add("corpo", T(ellipsoid((0, 9.8, -0.6), (3.0, 3.0, 6.5))), "raposa_pelo", "corpo", textura=px, pintura=_barriga(8.2))
+	b.add("peito", T(ellipsoid((0, 9.3, 4.3), (2.5, 3.0, 2.5))), "pelo_claro", "corpo")
 	b.add("pescoco", T(round_cone((0, 11.0, 4.0), (0, 13.0, 6.6), 2.0, 1.7)), "raposa_pelo", "corpo", textura=px)
 	b.add("garganta", T(round_cone((0, 10.2, 5.4), (0, 12.2, 7.4), 1.45, 1.2)), "pelo_claro", "corpo")
 	b.add("cabeca", T(ellipsoid((0, 13.7, 7.4), (2.45, 2.15, 2.35))), "raposa_pelo", "cabeca")
@@ -312,7 +312,8 @@ def raposa(pose) -> Boneco:
 	b.add("labio", T(round_cone((0, 12.35, 9.0), (0, 12.3, 12.1), 0.9, 0.42)), "pelo_claro", "cabeca")
 	b.add("nariz", T(sphere((0, 12.85, 12.95), 0.5)), "nariz", "nariz")
 	for s in (1, -1):
-		b.add("olho", T(ellipsoid((s * 1.35, 14.05, 9.2), (0.42, 0.36, 0.42))), "olho_lobo", "olho")
+		# olho pequeno e escuro (rodada paralela, PR #94: o olho amarelo grande lia como "+")
+		b.add("olho", T(ellipsoid((s * 1.35, 14.05, 9.2), (0.36, 0.32, 0.36))), "olho_corvo", "olho")
 		b.add("lagrima", T(round_cone((s * 1.15, 13.65, 9.75), (s * 0.95, 13.1, 10.6), 0.22, 0.18)), "raposa_meia", "olho")
 		ob, oy = (s * 1.5, 15.0, 6.7), 18.3
 		b.add("orelha", T(round_cone(ob, (s * 2.45, 19.4, 6.0), 1.4, 0.18)), "raposa_pelo", "orelha", pintura=_orelha_dorso(6.6, oy))

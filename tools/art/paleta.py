@@ -74,6 +74,7 @@ RAMPAS: dict[str, list[str]] = {
 	"cobra": ["#b8cc58", "#869c3a", "#5a6e2e", "#3a4a26"],
 	"cobra_marca": ["#6a5a34", "#4e4028", "#382e20", "#28221a"],
 	"penas_corvo": ["#5a5e6e", "#3a3c4a", "#262832", "#16171e"],  # novo: corvo (bestiário §3.5)
+	"bico_corvo": ["#8a8690", "#5e5a66", "#403c48", "#2a2730"],  # bico e brilho do olho do corvo
 	"penas_coruja": ["#b89a72", "#8e7252", "#66503a", "#443528"],  # novo: coruja
 	"peito_coruja": ["#e6d6b6", "#c4ae8a", "#968266", "#6a5c4a"],
 	"raposa": ["#e08a44", "#b8642c", "#864620", "#5a2e18"],  # novo: raposa

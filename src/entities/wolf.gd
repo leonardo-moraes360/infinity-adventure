@@ -147,7 +147,7 @@ func _physics_process(delta: float) -> void:
 
 func _server_tick(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
-	status.tick(delta)
+	CombatResolver.burn(self, status.tick(delta))
 	status_mask = status.mask()
 	if attack.busy() and (is_dead() or status.has(StatusEffects.Kind.ATORDOADO)):
 		attack.abort()  # morte ou atordoado no preparo: não morde

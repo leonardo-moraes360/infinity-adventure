@@ -78,3 +78,18 @@ static func material_of(target: Node) -> int:
 	if m != null:
 		return int(m)
 	return HitEvent.Mat.CARNE
+
+
+## Servidor: pulso de Em brasa (F5) no alvo. O dano vai a crédito de quem acendeu (XP e
+## abate); sem autor vivo, só tira vida. Sai como HitEvent DANO_NO_TEMPO, sem hit-stop.
+static func burn(target: Node3D, amount: int) -> void:
+	if amount <= 0 or target == null or not target.has_method("server_take_damage"):
+		return
+	var st: StatusEffects = target.get("status")
+	var author: Node = st.burn_author if st else null
+	if author is Player and is_instance_valid(author):
+		(author as Player).server_dot_hit(target, amount)
+	elif target is Player:
+		(target as Player).server_take_damage(amount, true)
+	else:
+		target.server_take_damage(amount, null)

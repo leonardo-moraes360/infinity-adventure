@@ -354,7 +354,7 @@ func _server_tick(delta: float) -> void:
 	for hit: Dictionary in dodge.due(actions.tick):
 		_resolve_bite(hit)
 	_invuln_left = maxf(0.0, _invuln_left - delta)
-	status.tick(delta)
+	CombatResolver.burn(self, status.tick(delta))
 	if status.has(StatusEffects.Kind.REGENERA) and not stats.is_dead():
 		stats.heal(status.power(StatusEffects.Kind.REGENERA) * delta)
 	var carried: float = load_ratio()
@@ -833,7 +833,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			_pay(def)
 			var amount: float = Skills.value(id, "amount", rank)
 			for p: Player in _allies(float(def["radius"])):
-				p.status.cleanse()
+				p.status.purify()  # tira Em brasa e dá imunidade a controle duro (§3.7)
 				p.stats.heal(amount)
 				p._publish_state()
 			_show_fx(&"cura", position, float(def["radius"]))
@@ -983,11 +983,12 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 	if fx.get("skill", "") == "correntes_sombrias" and fx.has("root") and signature.is_presa(target):
 		fx = fx.duplicate()
 		fx["root"] = float(fx["root"]) * ClassSignature.PRESA_ROOT_FACTOR
+	var resisted: bool = false  # F4: controle duro negado pela Resistência vira "Resiste"
 	if st:
 		if fx.has("stun"):
-			st.apply(StatusEffects.Kind.ATORDOADO, float(fx["stun"]))
+			resisted = st.apply(StatusEffects.Kind.ATORDOADO, float(fx["stun"])) <= 0.0
 		if fx.has("root"):
-			st.apply(StatusEffects.Kind.PRESO, float(fx["root"]))
+			resisted = st.apply(StatusEffects.Kind.PRESO, float(fx["root"])) <= 0.0 or resisted
 		if fx.has("slow"):
 			st.apply(StatusEffects.Kind.LENTO, float(fx["slow"][1]), float(fx["slow"][0]))
 		if fx.has("unbalance"):
@@ -1002,12 +1003,25 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 		push = CombatResolver.push(target, target.position - from, float(fx["knockback"]))
 	var weight: StringName = fx.get("weight", &"leve" if kind == HitEvent.Kind.BASICO else &"medio")
 	CombatResolver.emit(self, target, hp_before - int(target.get("hp")), kind, weight, killed,
-		float(fx.get("m", 1.0)), float(fx.get("e", 1.0)), push, -1, (HitEvent.FLAG_BRECHA if brecha else 0) | int(sig["flags"]))
-	signature.after_hit(info, st)
+		float(fx.get("m", 1.0)), float(fx.get("e", 1.0)), push, -1, (HitEvent.FLAG_BRECHA if brecha else 0) | int(sig["flags"])
+		| (HitEvent.FLAG_RESISTE if resisted else 0))
+	signature.after_hit(info, st, self, attack_power())
 	if fx.has("lifesteal"):
 		stats.heal(damage * float(fx["lifesteal"]))
 	if not fx.get("summon", false):  # mordida do espírito não gasta a arma do dono
 		wear(Items.Slot.ARMA, 1)
+	if killed:
+		server_on_kill(target)
+	_publish_state()
+
+
+## Servidor: dano no tempo deste jogador (Em brasa) num alvo; conta como skill e dá o abate.
+func server_dot_hit(target: Node3D, amount: int) -> void:
+	if target is Player or target.is_dead():
+		return
+	var hp_before: int = int(target.get("hp"))
+	var killed: bool = target.server_take_damage(amount, self)
+	CombatResolver.emit(self, target, hp_before - int(target.get("hp")), HitEvent.Kind.DANO_NO_TEMPO, &"nenhum", killed)
 	if killed:
 		server_on_kill(target)
 	_publish_state()

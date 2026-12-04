@@ -144,6 +144,8 @@ func _present_hit(evt: Dictionary) -> void:
 		kind = FloatingText.Kind.FORTE
 	var shown: Node3D = target if target and target.is_inside_tree() else null
 	FloatingText.pop(kind, int(evt["damage"]), _max_hp_of(target), shown, monsters, evt["pos"])
+	if flags & HitEvent.FLAG_RESISTE:  # F4: o controle não pegou (§5 "Imune por Resistência")
+		FloatingText.pop(FloatingText.Kind.RESISTE, 0, _max_hp_of(target), shown, monsters, evt["pos"] + Vector3(0, 0.3, 0))
 	HitSound.play(evt, _max_hp_of(target), get_player(multiplayer.get_unique_id()))
 	_animate_hit(evt, target)
 
