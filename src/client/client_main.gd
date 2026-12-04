@@ -14,6 +14,7 @@ var hud: Hud
 var inventory_window: InventoryWindow
 var repair_window: RepairWindow
 var shop_window: ShopWindow
+var npc_dialog: NpcDialog
 var creation_window: CreationWindow
 var skill_book: SkillBook
 var skill_bar_view: SkillBarView
@@ -80,6 +81,9 @@ func _ready() -> void:
 	hud.add_child(repair_window)
 	shop_window = ShopWindow.new()
 	hud.add_child(shop_window)
+	npc_dialog = NpcDialog.new()
+	hud.add_child(npc_dialog)
+	npc_dialog.option_chosen.connect(_on_npc_option)
 	shop_window.buy_requested.connect(func(def: String) -> void:
 		if _bound_player:
 			_bound_player.rpc_buy.rpc_id(1, def))
@@ -217,6 +221,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		repair_window.visible = false
 	if shop_window.visible and event.is_action_pressed(&"ui_cancel"):
 		shop_window.visible = false
+	if npc_dialog.visible and event.is_action_pressed(&"ui_cancel"):
+		npc_dialog.visible = false
 		return
 	if event.is_action_pressed(&"attack"):
 		# Clique: mira na direção do cursor (D7). Tecla: mira assistida no alvo mais próximo.
@@ -287,31 +293,9 @@ func _interact() -> void:
 	var p: Player = _bound_player
 	if p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
 		var villager: Villager = _near_villager(p)
-		if villager:
-			p.rpc_hold_villager.rpc_id(1, String(villager.name))  # o NPC para 6 s (npcs §3.2)
-		if villager and villager.kind in p.state.get("missao_npc", []):
+		if villager:  # o servidor decide balão ou caixa e escolhe a fala (npcs §3.3)
 			Sfx.play(&"ui_notificacao")
-			p.rpc_quest_talk.rpc_id(1, villager.kind)
-		elif villager and villager.kind == "barbeira":
-			Sfx.play(&"ui_abrir")
-			hud.show_message(villager.next_line())
-			creation_window.open(p.state.get("aparencia", {}), true, p.gold)
-		elif villager and villager.kind == "curandeira":
-			Sfx.play(&"ui_notificacao")
-			hud.show_message(villager.next_line())
-			p.rpc_treat_exposure.rpc_id(1)
-		elif villager and villager.kind == "mercador":
-			Sfx.play(&"ui_abrir")
-			hud.show_message(villager.next_line())
-			shop_window.open()  # loja do Otávio (economia §3.3); a 1ª ferramenta sai de graça
-		elif villager and villager.kind == "ferreiro":
-			Sfx.play(&"ui_abrir")
-			hud.show_message(villager.next_line())
-			_on_inventory_changed()
-			repair_window.open()
-		elif villager:
-			Sfx.play(&"ui_notificacao")
-			hud.show_message(villager.next_line())
+			p.rpc_talk_villager.rpc_id(1, String(villager.name))
 		else:
 			p.rpc_gather.rpc_id(1)
 		return
@@ -326,9 +310,42 @@ func _interact() -> void:
 		hud.open_dialog(p.class_id())
 
 
+## Resposta do G: sem opções vira balão sobre o NPC (4,5 s, só este jogador); com opções,
+## caixa com retrato (npcs §3.3).
+func _on_npc_talked(villager_name: String, line: String, offers: Array) -> void:
+	var v: Node = world.villagers.get_node_or_null(villager_name) if world else null
+	if not v is Villager:
+		return
+	if offers.is_empty():
+		(v as Villager).show_bark(line.substr(0, 120), 4.5)
+		return
+	Sfx.play(&"ui_abrir")
+	npc_dialog.open((v as Villager).kind, (v as Villager).display_name(), line, offers)
+
+
+## Opção escolhida na caixa: abre o serviço ou fala da missão.
+func _on_npc_option(kind: String, option: String) -> void:
+	var p: Player = _bound_player
+	if p == null:
+		return
+	match option:
+		"conserto":
+			_on_inventory_changed()
+			repair_window.open()
+		"tratamento":
+			p.rpc_treat_exposure.rpc_id(1)
+		"loja":
+			shop_window.open()
+		"visual":
+			creation_window.open(p.state.get("aparencia", {}), true, p.gold)
+		"missao":
+			p.rpc_quest_talk.rpc_id(1, kind)
+
+
 func _bind(player: Player) -> void:
 	if _bound_player and is_instance_valid(_bound_player):
 		_bound_player.notified.disconnect(hud.show_message)
+		_bound_player.npc_talked.disconnect(_on_npc_talked)
 		_bound_player.inventory_changed.disconnect(_on_inventory_changed)
 	_bound_player = player
 	hud.set_minimap_focus(player)
@@ -337,6 +354,7 @@ func _bind(player: Player) -> void:
 	if player == null:
 		return
 	player.notified.connect(hud.show_message)
+	player.npc_talked.connect(_on_npc_talked)
 	player.inventory_changed.connect(_on_inventory_changed)
 	_on_inventory_changed()
 	camera.position = player.position + Iso.camera_offset()

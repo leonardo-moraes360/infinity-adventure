@@ -44,8 +44,9 @@ func test_nenhuma_fala_com_palavra_proibida() -> void:
 			texts.append(b["texto"])
 		for t: Variant in texts:
 			check(String(t).length() <= 120, "%s: fala curta" % k)
+			var words: PackedStringArray = String(t).to_lower().replace(".", " ").replace(",", " ").replace("!", " ").replace("?", " ").split(" ", false)
 			for bad: String in ["engenharia", "física", "ciência"]:
-				check(not String(t).to_lower().contains(bad), "%s: sem '%s'" % [k, bad])
+				check(not bad in words, "%s: sem a palavra '%s'" % [k, bad])  # "paciência" não conta
 		for b: Dictionary in d.get("barks", []):
 			check(String(b["texto"]).length() <= NpcLines.BARK_MAX, "%s: bark até 70 caracteres" % k)
 
