@@ -1026,7 +1026,7 @@ func server_on_kill(target: Node3D) -> void:
 	var loot: Array = []
 	if randf() < float(target.potion_drop_chance):
 		loot.append([Items.potion_def(Items.POTIONS.keys().pick_random()), 1])
-	var species: String = "lobo" if target is Wolf else str(target.get("species"))
+	var species: String = (target as Wolf).loot_key() if target is Wolf else str(target.get("species"))
 	var rare: Dictionary = {}
 	if randf() < float(Items.RARE_GEAR_CHANCE.get(species, 0.0)):
 		rare = Items.roll_rare_gear()

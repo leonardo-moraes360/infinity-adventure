@@ -71,6 +71,18 @@ static func behaviour(def: Dictionary, phase: float, weather: StringName) -> Dic
 		"sneak": float(b.get("golpe_furtivo", 1.5)) if asleep else 1.0}
 
 
+## Variante de uma espécie (bloco `variantes` dos dados), como o lobo jovem: {de, nome,
+## nivel, foge_vida, sem_matilha, por_ancora, borda}. Vazio se `id` não é variante.
+static func variant(id: String) -> Dictionary:
+	var v: Variant = Catalog.load_json(DATA).get("variantes", {}).get(id, {})
+	return v if v is Dictionary else {}
+
+
+## Espécie de base (a própria, ou a de que a variante deriva: lobo_jovem -> lobo).
+static func base_of(id: String) -> String:
+	return String(variant(id).get("de", id))
+
+
 ## Faixa de nível de uma zona (bestiário §3.5); vazia fora das zonas com bicho.
 static func zone_band(zone: int) -> Array:
 	return Catalog.load_json(DATA).get("zonas_nivel", {}).get(str(zone), [])
@@ -79,8 +91,9 @@ static func zone_band(zone: int) -> Array:
 ## Nível de um bicho que nasce numa zona (bestiário §4): sorteio na faixa da espécie cortada
 ## pela da zona, com peso 2× nos dois terços de baixo.
 static func roll_level(species: String, zone: int, rng: RandomNumberGenerator) -> int:
-	var def: Dictionary = WOLF if species == "lobo" else SPECIES.get(species, {})
-	var band: Array = def.get("nivel", [1, 1])
+	var base: String = base_of(species)
+	var def: Dictionary = WOLF if base == "lobo" else SPECIES.get(base, {})
+	var band: Array = variant(species).get("nivel", def.get("nivel", [1, 1]))
 	var lo: int = int(band[0])
 	var hi: int = int(band[1])
 	var z: Array = zone_band(zone)
@@ -105,6 +118,7 @@ static func roll_level(species: String, zone: int, rng: RandomNumberGenerator) -
 ## Atributos no nível (bestiário §4): vida, dano e XP a partir do nível base da espécie
 ## (o primeiro da faixa). Hostis (revida/agressivo) ×1,5 em vida e dano.
 static func scaled(species: String, level: int) -> Dictionary:
+	species = base_of(species)  # variante escala pelo nível base da espécie (lobo jovem: L_base 5)
 	var def: Dictionary = WOLF if species == "lobo" else SPECIES[species]
 	var esc: Dictionary = Catalog.load_json(DATA).get("escala", {})
 	var d: int = level - int(def["nivel"][0])
@@ -128,7 +142,6 @@ const DEFAULT_MATERIAL: int = HitEvent.Mat.PELO
 const LEASH_RADIUS: float = 9.0
 const WANDER_RADIUS: float = 2.5
 const RESPAWN_TIME: float = 20.0
-const POTION_DROP_CHANCE: float = 0.2
 
 
 static func get_def(species: String) -> Dictionary:
