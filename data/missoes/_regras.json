@@ -18,5 +18,25 @@
     "piso": 0.2
   },
   "ir_raio_tiles": 6,
-  "rastro_raio_tiles": 1.5
+  "rastro_raio_tiles": 1.5,
+  "escolta": {
+    "falha_tiles": 25,
+    "falha_s": 20,
+    "volta_s": 30,
+    "espera_tiles": 6,
+    "inicio_tiles": 4,
+    "chegada_tiles": 1.5
+  },
+  "defender": {
+    "raio_tiles": 6,
+    "fora_s": 10,
+    "onda_raio_tiles": 4
+  },
+  "guiar": {
+    "isca_tiles": 4,
+    "solta_tiles": 10,
+    "marco_tiles": 3,
+    "segue_tiles": 1.5
+  },
+  "fonte_ao_vivo": "missoes §3.3 e §5 (escoltar, defender, guiar; story-003)"
 }

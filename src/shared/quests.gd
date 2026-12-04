@@ -54,9 +54,13 @@ static func parse_def(raw: Dictionary) -> Dictionary:
 	for st: Dictionary in raw["passos"]:
 		var pts: Array = st.get("pontos", [])
 		var n: int = int(st.get("quantidade", pts.size() if String(st["objetivo"]) in ["coletar_pista", "seguir_rastro"] and not pts.is_empty() else 1))
+		if String(st["objetivo"]) == "defender":  # meta = segundos no raio ou ondas vencidas
+			n = int(st.get("ondas", 0)) if int(st.get("ondas", 0)) > 0 else int(st.get("segundos", 60))
 		steps.append({"type": String(st["objetivo"]), "what": String(st.get("alvo", "")), "count": n,
 			"label": String(st.get("texto_rastreador", "")), "onde": st.get("onde", {}), "pontos": pts,
-			"noite": bool(st.get("noite", false)), "raio": float(st.get("raio", -1.0))})
+			"noite": bool(st.get("noite", false)), "raio": float(st.get("raio", -1.0)),
+			"segundos": int(st.get("segundos", 0)), "ondas": int(st.get("ondas", 0)),
+			"fala": String(st.get("fala_inicio", "")), "por_onda": int(st.get("por_onda", 2))})
 	var cond: Dictionary = raw.get("condicoes", {})
 	var after: Array = cond.get("missoes_feitas", [])
 	var r: Dictionary = raw.get("recompensa", {})
@@ -360,6 +364,12 @@ static func visible_marks(quests: Dictionary) -> Array:
 				var i: int = int(quests[id]["count"])
 				if i < pts.size():
 					out.append({"p": [pts[i].x, pts[i].y], "t": t, "g": false, "n": String(goal["label"])})
+			"defender", "guiar":
+				for p: Vector2 in pts.slice(0, 1):
+					out.append({"p": [p.x, p.y], "t": t, "g": false, "n": String(goal["label"])})
+			"escoltar":
+				if not pts.is_empty():  # o destino da escolta
+					out.append({"p": [pts[-1].x, pts[-1].y], "t": t, "g": false, "n": String(goal["label"])})
 			"usar_em", "estar_a_noite":
 				if int(quests[id]["count"]) < 1:
 					for p: Vector2 in pts:
@@ -367,11 +377,68 @@ static func visible_marks(quests: Dictionary) -> Array:
 	return out
 
 
+# --- Passos ao vivo: escoltar, defender, guiar (missoes §3.3, §5) ------------------------
+
+## Objetivos que só existem enquanto o jogador está no jogo: desconectar no meio volta o passo
+## ao início (missoes §5).
+const LIVE_TYPES: Array[String] = ["escoltar", "defender", "guiar"]
+
+
+## Regras de um objetivo ao vivo em data/missoes/_regras.json ("escolta", "defender", "guiar").
+static func live_rules(key: String) -> Dictionary:
+	return Catalog.load_json(RULES).get(key, {})
+
+
+## Passo ao vivo atual de cada missão ativa: {id: goal}.
+static func live_steps(quests: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in quests:
+		if state_of(quests, id) == ACTIVE and DEFS.has(id):
+			var goal: Dictionary = goal_of(quests, id)
+			if String(goal["type"]) in LIVE_TYPES:
+				out[id] = goal
+	return out
+
+
+## Ao entrar: passos ao vivo voltam ao início (contagem zero). Devolve as missões mexidas.
+static func reset_live_steps(quests: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in live_steps(quests):
+		if int(quests[id].get("count", 0)) != 0:
+			quests[id]["count"] = 0
+			out.append(id)
+	return out
+
+
+## Soma `n` ao passo (segundos ou ondas de "defender", chegada de escolta/guia); avança ao
+## cumprir. Devolve true se o passo foi cumprido agora.
+static func add_progress(quests: Dictionary, id: String, n: int) -> bool:
+	var goal: Dictionary = goal_of(quests, id)
+	var before: int = int(quests[id].get("count", 0))
+	if before >= int(goal["count"]):
+		return false
+	quests[id]["count"] = mini(before + n, int(goal["count"]))
+	if int(quests[id]["count"]) >= int(goal["count"]):
+		_advance(quests, id)
+		return true
+	return false
+
+
+## Falhou o passo ao vivo: volta ao início do passo (missoes §3.3, "refaz do início do passo").
+static func fail_step(quests: Dictionary, id: String) -> void:
+	quests[id]["count"] = 0
+
+
+## Chave do passo "defender" compartilhado por quem tem o mesmo passo no mesmo lugar.
+static func defense_key(id: String, quests: Dictionary) -> String:
+	return "%s:%d" % [id, int(quests[id].get("passo", 0))]
+
+
 ## Linha do rastreador: "Lenha para a forja: Madeira 3/5".
 static func tracker_line(quests: Dictionary, id: String, have: Callable) -> String:
 	var d: Dictionary = DEFS[id]
 	var goal: Dictionary = goal_of(quests, id)
-	if goal["type"] in ["falar", "ir", "escolher", "usar_em", "estar_a_noite"]:
+	if goal["type"] in ["falar", "ir", "escolher", "usar_em", "estar_a_noite", "escoltar", "guiar"]:
 		return "%s: %s" % [d["name"], goal["label"]]
 	var what: String = String(goal["label"]) if String(goal["label"]) != "" else Items.display_name(goal["what"])
 	return "%s: %s %d/%d" % [d["name"], what, progress(quests, id, have), int(goal["count"])]

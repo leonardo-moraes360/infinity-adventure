@@ -538,10 +538,18 @@ func _server_tick(delta: float) -> void:
 	if _quest_reach_left <= 0.0:  # passos "ir" (missoes §3.3), duas vezes por segundo
 		_quest_reach_left = 0.5
 		_on_quest_steps(Quests.on_reach(stats.quests, position, WorldClock.is_rule_night(WorldClock.day_phase())))
+		if live_steps == null:
+			live_steps = QuestLive.new(self)
+		for id: String in live_steps.tick(0.5, _now()):  # escoltar, defender, guiar (missoes §3.3)
+			stats.progressed.emit()
+			if Quests.state_of(stats.quests, id) == Quests.ACTIVE:
+				notify(Quests.tracker_line(stats.quests, id, inventory.count))
 	_publish_state()
 
 
 var _quest_reach_left: float = 0.0
+## Passos ao vivo deste jogador (servidor).
+var live_steps: QuestLive
 
 
 ## Missões que avançaram de passo: grava e avisa o rastreador.
@@ -1265,6 +1273,23 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 	_publish_state()
 
 
+## Crédito em grupo (missoes §3.3): o abate conta para todo jogador que feriu o alvo (dano de
+## pet e espírito já chega como do dono) e tem um passo "matar" dessa espécie.
+func _credit_group_kill(target: Node3D) -> void:
+	var world: World = World.find(self)
+	var hit: Variant = target.get("hitters")
+	if world == null or not hit is PackedInt32Array:
+		return
+	for pid: int in hit:
+		var p: Player = world.get_player(pid)
+		if p == null or p == self or p.stats.is_dead():
+			continue
+		for id: String in Quests.on_kill(p.stats.quests, species_of_kill(target)):
+			p.stats.progressed.emit()
+			p.notify(Quests.tracker_line(p.stats.quests, id, p.inventory.count))
+	target.set("hitters", PackedInt32Array())
+
+
 ## Servidor: dano no tempo deste jogador (Em brasa) num alvo; conta como skill e dá o abate.
 func server_dot_hit(target: Node3D, amount: int) -> void:
 	if target is Player or target.is_dead():
@@ -1290,6 +1315,7 @@ func server_on_kill(target: Node3D) -> void:
 	for id: String in Quests.on_kill(stats.quests, species_of_kill(target)):
 		stats.progressed.emit()
 		notify(Quests.tracker_line(stats.quests, id, inventory.count))
+	_credit_group_kill(target)
 	if not stats.pet.is_empty():  # o pet cresce junto (D17)
 		if Pets.add_xp(stats.pet, int(target.xp_reward) / 2) > 0:
 			notify("Seu %s subiu para o nível %d!" % [Pets.display_name(stats.pet).to_lower(), stats.pet["level"]])
@@ -2401,6 +2427,8 @@ func server_spawn_pet() -> void:
 func _exit_tree() -> void:
 	if pet_node and is_instance_valid(pet_node):
 		pet_node.queue_free()
+	if live_steps:  # escoltado some, bicho atraído é solto (o passo volta ao início ao entrar)
+		live_steps.clear()
 
 
 ## Quebra um cristal de Corrente e absorve a carga (só sem Graça).
