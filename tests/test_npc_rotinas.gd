@@ -105,3 +105,17 @@ func test_g_segura_o_npc_seis_segundos() -> void:
 	_tick(lia, 5.5)
 	eq(lia.position, start, "parado enquanto o jogador conversa")
 	check(not lia.moving)
+
+
+## NPCs que faltam (story npcs/005; npcs §3.1).
+func test_npcs_novos_tem_perfil_e_rodizio_de_passante() -> void:
+	for k: String in ["herbolaria", "pescador", "carpinteiro", "viuva", "coveiro", "passante"]:
+		check(Villager.KINDS.has(k), "%s em dados" % k)
+	var v := Villager.new()
+	v.kind = "passante"
+	var a: String = v.passerby(0.0)["nome"]
+	var b: String = v.passerby(2.0 * 86400.0)["nome"]
+	var c: String = v.passerby(4.0 * 86400.0)["nome"]
+	check(a != b and b != c and a != c, "troca a cada 2 dias: %s, %s, %s" % [a, b, c])
+	eq(v.passerby(86400.0)["nome"], a, "no mesmo par de dias é o mesmo")
+	v.free()

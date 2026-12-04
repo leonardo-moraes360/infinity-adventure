@@ -1,0 +1,42 @@
+{
+  "nome": "Viúva do moleiro",
+  "sheet": "aldeao_viuva",
+  "servico": "",
+  "voz": [
+    "quer saber o que houve com o marido",
+    "teme o Campo de Cinzas",
+    "fala baixo, com saudade"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "casa",
+      "raio": 2.0
+    },
+    "tarde": {
+      "lugar": "poco",
+      "raio": 2.0
+    },
+    "noite": {
+      "lugar": "casa",
+      "raio": 2.0
+    },
+    "madrugada": {
+      "lugar": "casa",
+      "raio": 1.0
+    }
+  },
+  "falas": [
+    "Viúva: O moinho parou quando ele foi para o front. Nunca mais girou.",
+    "Viúva: Se passar pelo Campo de Cinzas, olhe os marcos. Ele pode estar lá.",
+    "Viúva: A gente aprende a viver com o vazio. Não a esquecer."
+  ],
+  "barks": [
+    {
+      "texto": "Viúva: Vai para o leste? Volte, ouviu?",
+      "cond": {},
+      "peso": 1,
+      "prio": 0
+    }
+  ],
+  "fonte": "npcs §3.1 (NPCs da região; voz e falas provisórias), §3.2"
+}

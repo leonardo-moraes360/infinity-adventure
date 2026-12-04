@@ -8,7 +8,8 @@ extends Node3D
 ## voz, falas e âncoras por período. KINDS mantém a forma antiga (kind -> [sheet, nome, falas]).
 const DATA_DIR: String = "res://data/npcs/"
 const PLACES: String = "res://data/npcs/lugares.json"
-const KIND_IDS: Array[String] = ["ferreiro", "camponesa", "mercador", "barbeira", "guarda", "curandeira", "crianca"]
+const KIND_IDS: Array[String] = ["ferreiro", "camponesa", "mercador", "barbeira", "guarda", "curandeira", "crianca",
+	"herbolaria", "pescador", "carpinteiro", "viuva", "coveiro", "passante"]
 static var KINDS: Dictionary = _load_kinds()
 ## Segura o NPC parado depois de um G (npcs §3.2).
 const HOLD_S: float = 6.0
@@ -79,12 +80,24 @@ func _ready() -> void:
 
 
 func display_name() -> String:
-	return KINDS.get(kind, KINDS["camponesa"])[1]
+	var v: Dictionary = passerby()
+	return String(v["nome"]) if not v.is_empty() else KINDS.get(kind, KINDS["camponesa"])[1]
+
+
+## Passante do momento (npcs §3.1): um de cada vez, troca a cada `rodizio_dias` dias reais.
+## Vazio para quem não é passante.
+func passerby(unix: float = -1.0) -> Dictionary:
+	var vs: Array = profile(kind).get("variantes", [])
+	if vs.is_empty():
+		return {}
+	var t: float = unix if unix >= 0.0 else Time.get_unix_time_from_system()
+	var days: int = maxi(1, int(profile(kind).get("rodizio_dias", 2)))
+	return vs[int(floor(t / (86400.0 * days))) % vs.size()]
 
 
 ## Próxima fala (cicla pelas falas do tipo).
 func next_line() -> String:
-	var lines: Array = KINDS.get(kind, KINDS["camponesa"])[2]
+	var lines: Array = passerby().get("falas", KINDS.get(kind, KINDS["camponesa"])[2])
 	var text: String = lines[_line % lines.size()]
 	_line += 1
 	return text

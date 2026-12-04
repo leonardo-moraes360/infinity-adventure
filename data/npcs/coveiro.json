@@ -1,0 +1,50 @@
+{
+  "nome": "Coveiro",
+  "sheet": "aldeao_coveiro",
+  "servico": "",
+  "voz": [
+    "quer que todo morto tenha nome",
+    "teme os marcos sem nome",
+    "fala seco, sem pressa"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "portao",
+      "raio": 2.0
+    },
+    "tarde": {
+      "lugar": "portao",
+      "raio": 2.0
+    },
+    "noite": {
+      "lugar": "casa",
+      "raio": 2.0
+    },
+    "madrugada": {
+      "lugar": "casa",
+      "raio": 1.0
+    }
+  },
+  "falas": [
+    "Coveiro: Cada marco ali fora tem um nome. Quase todos.",
+    "Coveiro: A guerra acabou para quem assinou. Para mim, não.",
+    "Coveiro: Se achar uma placa de identificação no Pinheiral, traga."
+  ],
+  "barks": [
+    {
+      "texto": "Coveiro: Mais três marcos sem nome esta semana.",
+      "cond": {
+        "capitulo": 1
+      },
+      "peso": 1,
+      "prio": 3
+    },
+    {
+      "texto": "Coveiro: Cuidado lá fora.",
+      "cond": {},
+      "peso": 1,
+      "prio": 0
+    }
+  ],
+  "fonte": "npcs §3.1 (NPCs da região; voz e falas provisórias), §3.2"
+}

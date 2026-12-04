@@ -1,0 +1,42 @@
+{
+  "nome": "Pescador Tomé",
+  "sheet": "aldeao_pescador",
+  "servico": "oficio",
+  "voz": [
+    "quer o rio cheio e silêncio",
+    "teme a água escura do Rio Claro",
+    "fala pouco, de anzol"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "lagoa",
+      "raio": 2.0
+    },
+    "tarde": {
+      "lugar": "lagoa",
+      "raio": 2.0
+    },
+    "noite": {
+      "lugar": "taverna",
+      "raio": 2.0
+    },
+    "madrugada": {
+      "lugar": "casa",
+      "raio": 1.0
+    }
+  },
+  "falas": [
+    "Tomé: Lambari morde de manhã. Truta, só com paciência.",
+    "Tomé: O Rio Claro tem nome bonito e fundo traiçoeiro.",
+    "Tomé: Vara boa o Otávio vende. A primeira ele dá."
+  ],
+  "barks": [
+    {
+      "texto": "Tomé: Shh. Espanta o peixe.",
+      "cond": {},
+      "peso": 1,
+      "prio": 0
+    }
+  ],
+  "fonte": "npcs §3.1 (NPCs da região; voz e falas provisórias), §3.2"
+}

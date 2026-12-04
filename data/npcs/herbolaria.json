@@ -1,0 +1,50 @@
+{
+  "nome": "Herbolária Joana",
+  "sheet": "aldeao_herbolaria",
+  "servico": "oficio",
+  "voz": [
+    "quer ensinar o que a mata cura",
+    "teme a Floresta das Bruxas à noite",
+    "fala devagar, com nome de planta"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "casa",
+      "raio": 2.0
+    },
+    "tarde": {
+      "lugar": "campos",
+      "raio": 2.0
+    },
+    "noite": {
+      "lugar": "casa",
+      "raio": 2.0
+    },
+    "madrugada": {
+      "lugar": "casa",
+      "raio": 1.0
+    }
+  },
+  "falas": [
+    "Joana: Erva de beira de trilha cura pouco. A boa fica mais perto da mata.",
+    "Joana: Raiz-de-bruxa só cresce perto dos amuletos. Não pergunte por quê.",
+    "Joana: Traga flores e eu te mostro o que fazer com elas."
+  ],
+  "barks": [
+    {
+      "texto": "Joana: Cheiro de seiva em você. Andou pela Floresta?",
+      "cond": {
+        "periodo": "tarde"
+      },
+      "peso": 1,
+      "prio": 1
+    },
+    {
+      "texto": "Joana: Bom dia. Precisando de erva, me procure.",
+      "cond": {},
+      "peso": 1,
+      "prio": 0
+    }
+  ],
+  "fonte": "npcs §3.1 (NPCs da região; voz e falas provisórias), §3.2"
+}
