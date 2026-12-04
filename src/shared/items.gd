@@ -12,8 +12,18 @@ enum Kind { CONSUMIVEL, MATERIAL, EQUIPAMENTO, MOEDA, LIVRO, FERRAMENTA, CIRCUIT
 const GOLD: String = "ouro"
 ## Drops por criatura (bestiário §3.11 é o dono; ADR-0006): data/fauna/drops.json.
 const DROPS_DATA: String = "res://data/fauna/drops.json"
-## Ouro que cada criatura solta: [mínimo, máximo].
+## Ouro que cada criatura solta: [mínimo, máximo] antes do k_ouro_abate (economia §4.1).
 static var GOLD_DROP: Dictionary = Catalog.load_json(DROPS_DATA).get("ouro", {})
+const ECONOMY_DATA: String = "res://data/economia/economia.json"
+
+
+## Moedas de um abate (economia F4.1): round(U(min, max) · k_ouro_abate), meio para cima.
+static func gold_for_kill(species: String, rng: RandomNumberGenerator) -> int:
+	if not GOLD_DROP.has(species):
+		return 0
+	var r: Array = GOLD_DROP[species]
+	var u: int = rng.randi_range(int(r[0]), int(r[1]))
+	return floori(u * float(Catalog.load_json(ECONOMY_DATA).get("k_ouro_abate", 1.0)) + 0.5)
 ## Conserto no ferreiro (D16): ouro por ponto de durabilidade, multiplicado pelo tier.
 const REPAIR_GOLD_PER_POINT: float = 0.2
 

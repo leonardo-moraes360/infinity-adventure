@@ -1151,9 +1151,9 @@ func server_on_kill(target: Node3D) -> void:
 	drop_rng.randomize()
 	rare = Items.roll_gear_drop(species, WorldLayout.zone(floori(target.position.x), floori(target.position.z)),
 		stats.class_id, drop_rng)  # viés de classe e tier por fonte (itens §3.4, §3.6)
-	if Items.GOLD_DROP.has(species):
-		var r: Array = Items.GOLD_DROP[species]
-		loot.append([Items.GOLD, randi_range(r[0], r[1])])
+	var coins: int = Items.gold_for_kill(species, drop_rng)  # k_ouro_abate (economia §4.1)
+	if coins > 0:
+		loot.append([Items.GOLD, coins])
 	for drop: Array in Items.DROPS.get(species, []):
 		if randf() < float(drop[2]):
 			loot.append([drop[0], int(drop[1])])
@@ -1667,6 +1667,10 @@ func server_pick_up() -> String:
 		cue(&"ui_erro")
 		return reason
 	if g.def == Items.GOLD:  # moedas viram ouro na hora
+		if stats.gold + g.qty > CharacterStats.max_gold():  # teto (economia §5): a moeda fica no chão
+			notify("Bolsa cheia de ouro.")
+			cue(&"ui_erro")
+			return "bolsa cheia"
 		g.taken = true
 		g.queue_free()
 		stats.add_gold(g.qty)

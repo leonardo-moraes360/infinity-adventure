@@ -1,5 +1,5 @@
 {
-  "fonte": "bestiario-e-ecologia §3.5, §3.11 (corte do slice C13; provisórios); ouro: economia §4.1",
+  "fonte": "bestiario-e-ecologia §3.5, §3.11 (corte do slice C13; provisórios); ouro: economia §4.1; javali 3–8 (economia §4.1, balanceamento 2026-12-03)",
   "pocao": {
     "padrao": 0.0,
     "lobo": 0.1,
@@ -15,8 +15,8 @@
       5
     ],
     "javali": [
-      5,
-      12
+      3,
+      8
     ],
     "urso": [
       15,

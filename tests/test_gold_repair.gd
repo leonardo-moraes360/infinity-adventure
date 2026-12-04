@@ -50,15 +50,18 @@ func test_lobo_solta_moedas_que_viram_ouro() -> void:
 	await _start_world()
 	var wolf: Wolf = tree.get_nodes_in_group("wolves")[0]
 	wolf.potion_drop_chance = 0.0
-	player.server_on_kill(wolf)
 	var coins: GroundItem = null
-	for g: GroundItem in world.loot.get_children():
-		if g.def == Items.GOLD:
-			coins = g
+	for attempt: int in 40:  # com k_ouro_abate o lobo paga 0 ou 1 (economia §4.1)
+		player.server_on_kill(wolf)
+		for g: GroundItem in world.loot.get_children():
+			if g.def == Items.GOLD:
+				coins = g
+		if coins:
+			break
 	check(coins != null, "moedas no chão")
 	if coins == null:
 		return
-	check(coins.qty >= 3 and coins.qty <= 8, "3 a 8 moedas")
+	eq(coins.qty, 1, "lobo paga 1 moeda quando paga")
 	for g: GroundItem in world.loot.get_children():
 		if g != coins:
 			g.queue_free()
