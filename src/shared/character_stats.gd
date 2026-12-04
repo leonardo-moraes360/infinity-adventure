@@ -240,11 +240,11 @@ func potion_block_reason(kind: int) -> String:
 
 
 ## Aplica o efeito da poção se possível (sem gastar o item). Retorna "" ou o motivo.
-func drink_potion(kind: int) -> String:
+func drink_potion(kind: int, mult: float = 1.0) -> String:
 	var reason: String = potion_block_reason(kind)
 	if reason != "":
 		return reason
-	var amount: float = Items.POTIONS[kind]["restore"]
+	var amount: float = Items.POTIONS[kind]["restore"] * mult  # grau de quem fez (itens §3.5)
 	match kind:
 		Items.Potion.VIDA:
 			hp = minf(max_hp(), hp + amount)

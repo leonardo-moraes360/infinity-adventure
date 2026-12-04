@@ -73,6 +73,15 @@ const BASE_DEFS: Dictionary = {
 		"icon": "res://assets/art/itens/livro_furia_do_urso.png"},
 	"ouro": {"name": "Moedas de ouro", "kind": Kind.MOEDA, "weight": 0.0, "stack": 999_999,
 		"icon": "res://assets/art/itens/ouro.png"},
+	# Consumíveis novos (itens §3.9); efeito em data/itens/consumiveis.json.
+	"unguento_resina": {"name": "Unguento de resina", "kind": Kind.CONSUMIVEL, "weight": 0.2, "stack": 10,
+		"icon": "res://assets/art/itens/unguento_resina.png"},
+	"carne_assada": {"name": "Carne assada", "kind": Kind.CONSUMIVEL, "weight": 0.8, "stack": 10,
+		"icon": "res://assets/art/itens/carne_assada.png"},
+	"peixe_brasa": {"name": "Peixe na brasa", "kind": Kind.CONSUMIVEL, "weight": 0.5, "stack": 10,
+		"icon": "res://assets/art/itens/peixe_brasa.png"},
+	"atadura_couro": {"name": "Atadura de couro", "kind": Kind.CONSUMIVEL, "weight": 0.2, "stack": 20,
+		"icon": "res://assets/art/itens/atadura_couro.png"},
 	"pocao_vida": {"name": "Poção de vida", "kind": Kind.CONSUMIVEL, "weight": 0.3, "stack": 20,
 		"icon": "res://assets/art/itens/pocao_vida.png"},
 	"pocao_mana": {"name": "Poção de mana", "kind": Kind.CONSUMIVEL, "weight": 0.3, "stack": 20,
@@ -157,6 +166,21 @@ const POTIONS: Dictionary = {
 const POTION_COOLDOWN: float = 1.0
 ## Quantidade de cada poção com que um personagem novo começa.
 const STARTING_POTIONS: int = 3
+
+
+const CONSUMABLES_DATA: String = "res://data/itens/consumiveis.json"
+
+
+## Efeito de um consumível novo (itens §3.9), ou vazio.
+static func consumable(def: String) -> Dictionary:
+	return Catalog.load_json(CONSUMABLES_DATA).get("itens", {}).get(def, {})
+
+
+## Multiplicador do efeito pelo grau de quem fez (itens §3.5): poção Boa cura 55.
+static func grade_mult(data: Dictionary) -> float:
+	if not data.has("q"):
+		return 1.0
+	return float(Catalog.load_json(CONSUMABLES_DATA).get("grau_mult", {}).get(grade_of(int(data["q"])), 1.0))
 
 
 static func exists(def: String) -> bool:
