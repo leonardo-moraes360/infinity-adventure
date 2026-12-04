@@ -1006,7 +1006,9 @@ func _pay(def: Dictionary) -> void:
 		_roll_exhausted = true  # Rolamento em Exausto: custo zero, recarga cheia
 		return
 	if def.get("circuit", false):
+		var before: float = stats.exposure
 		stats.spend_charge(float(def["carga"]), String(def.get("book", "")))
+		_unguento_refund(before)
 		return
 	var cost: float = float(def["cost"])
 	if GameClasses.uses_mana(stats.class_id):
@@ -1051,6 +1053,7 @@ func server_resolve_hit(target: Node3D, damage: int) -> void:
 func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 	if target.is_dead():
 		return
+	_last_combat = _now()
 	var st: StatusEffects = target.get("status")
 	# Brecha (habilidades §3.3 item 7, F1 B): alvo já controlado antes deste acerto leva +20%.
 	var brecha: bool = st != null and (st.has(StatusEffects.Kind.ATORDOADO) or st.has(StatusEffects.Kind.PRESO)
@@ -1132,8 +1135,10 @@ func server_on_kill(target: Node3D) -> void:
 		loot.append([Items.potion_def(Items.POTIONS.keys().pick_random()), 1])
 	var species: String = (target as Wolf).loot_key() if target is Wolf else str(target.get("species"))
 	var rare: Dictionary = {}
-	if randf() < float(Items.RARE_GEAR_CHANCE.get(species, 0.0)):
-		rare = Items.roll_rare_gear(null, species)
+	var drop_rng := RandomNumberGenerator.new()
+	drop_rng.randomize()
+	rare = Items.roll_gear_drop(species, WorldLayout.zone(floori(target.position.x), floori(target.position.z)),
+		stats.class_id, drop_rng)  # viés de classe e tier por fonte (itens §3.4, §3.6)
 	if Items.GOLD_DROP.has(species):
 		var r: Array = Items.GOLD_DROP[species]
 		loot.append([Items.GOLD, randi_range(r[0], r[1])])
@@ -1435,7 +1440,11 @@ func server_start_gather() -> String:
 
 ## Servidor: avança a coleta; cancela se andou ou caiu, entrega quando o tempo acaba.
 func _tick_gather(delta: float) -> void:
+	_tick_consumables(delta)
 	if _gather.is_empty():
+		return
+	if _gather.get("kind", "") == "atadura":
+		_tick_bandage(delta)
 		return
 	if stats.is_dead() or moving:
 		_cancel_gather("Coleta interrompida.")
@@ -1685,6 +1694,8 @@ func server_use_item(slot: int) -> String:
 		return server_use_food(slot)
 	if inventory.slots[slot]["def"] == Circuits.CRYSTAL:
 		return server_use_crystal(slot)
+	if not Items.consumable(inventory.slots[slot]["def"]).is_empty():
+		return server_use_consumable(slot)
 	var taught: String = Skills.taught_by(inventory.slots[slot]["def"])
 	if taught != "":
 		return server_read_book(slot, taught)
@@ -1693,7 +1704,99 @@ func server_use_item(slot: int) -> String:
 		notify("Esse item não se usa assim.")
 		cue(&"ui_erro")
 		return "não usável"
-	return server_use_potion(kind)
+	return server_use_potion(kind, slot)
+
+
+# --- Consumíveis novos (itens §3.9) ---------------------------------------------
+
+## Servidor: comida em efeito (s restantes, vida/s) e unguento (s restantes, fator).
+var _food_left: float = 0.0
+var _food_rate: float = 0.0
+var _food_combat_s: float = 5.0
+var _unguento_left: float = 0.0
+var _unguento_mult: float = 1.0
+## Último acerto dado ou recebido (relógio de _now), para "fora de combate".
+var _last_combat: float = -1000.0
+
+
+## Unguento, comida e atadura. A atadura só gasta ao terminar o canal.
+func server_use_consumable(slot: int) -> String:
+	var it: Dictionary = inventory.slots[slot]
+	var c: Dictionary = Items.consumable(it["def"])
+	var mult: float = Items.grade_mult(it.get("data", {}))
+	if stats.is_dead():
+		notify("Você está caído.")
+		return "caído"
+	match String(c["efeito"]):
+		"atadura":
+			if not _gather.is_empty():
+				return "ocupado"
+			_gather = {"kind": "atadura", "slot": slot, "def": it["def"], "left": float(c["canal_s"]),
+				"total": float(c["canal_s"]), "label": "Atadura", "amount": float(c["cura"]) * mult}
+			_publish_state()
+			return ""
+	var snap: Array = inventory.snapshot()
+	if not Session.commit_inventory(self, inventory.remove_at(slot, 1), snap):
+		send_inventory()
+		return "erro"
+	match String(c["efeito"]):
+		"unguento":
+			_unguento_left = float(c["duracao_s"])
+			_unguento_mult = float(c["exposicao_mult"])
+			notify("Unguento passado: a Corrente pega menos por %d min." % roundi(_unguento_left / 60.0))
+		"comida":
+			_food_left = float(c["duracao_s"])
+			_food_rate = float(c["vida_s"]) * mult
+			_food_combat_s = float(c.get("combate_s", 5.0))
+	cue(&"pocao_beber")
+	send_inventory()
+	_publish_state()
+	return ""
+
+
+func _tick_consumables(delta: float) -> void:
+	_unguento_left = maxf(0.0, _unguento_left - delta)
+	if _food_left <= 0.0:
+		return
+	if _now() - _last_combat < _food_combat_s:  # entrou em combate: a comida para
+		_food_left = 0.0
+		return
+	_food_left -= delta
+	stats.heal(_food_rate * delta)
+
+
+## Unguento ativo: devolve a parte da Exposição ganha desde `before` que ele segura.
+func _unguento_refund(before: float) -> void:
+	var gained: float = stats.exposure - before
+	if _unguento_left > 0.0 and gained > 0.0:
+		stats._set_exposure(stats.exposure - gained * (1.0 - _unguento_mult))
+
+
+func _tick_bandage(delta: float) -> void:
+	if stats.is_dead() or moving:
+		_cancel_gather("Atadura interrompida.")
+		return
+	_gather["left"] -= delta
+	if _gather["left"] > 0.0:
+		return
+	var g: Dictionary = _gather
+	_gather = {}
+	var slot: int = int(g["slot"])
+	if not inventory.is_valid_slot(slot) or inventory.slots[slot] == null or inventory.slots[slot]["def"] != g["def"]:
+		slot = -1
+		for i: int in inventory.slots.size():
+			if inventory.slots[i] != null and inventory.slots[i]["def"] == g["def"]:
+				slot = i
+	if slot < 0:
+		return
+	var snap: Array = inventory.snapshot()
+	if not Session.commit_inventory(self, inventory.remove_at(slot, 1), snap):
+		send_inventory()
+		return
+	stats.heal(float(g["amount"]))
+	cue(&"pocao_beber")
+	send_inventory()
+	_publish_state()
 
 
 ## Comida (carne, peixe, planta): alimenta o pet se for da dieta dele; sem pet, serve de isca
@@ -1861,23 +1964,30 @@ func _on_leveled_up(new_level: int) -> void:
 		notify("Você pode escolher uma classe. Fale com o Mestre de Classes na praça.")
 
 
-func server_use_potion(kind: int) -> String:
+func server_use_potion(kind: int, slot: int = -1) -> String:
 	if not Items.POTIONS.has(kind):
 		return "Item desconhecido."
 	var def: String = Items.potion_def(kind)
 	var reason: String = stats.potion_block_reason(kind)
 	if reason == "" and inventory.count(def) <= 0:
 		reason = "Sem %s." % Items.potion_name(kind).to_lower()
+	if slot < 0 or not inventory.is_valid_slot(slot) or inventory.slots[slot] == null or inventory.slots[slot]["def"] != def:
+		slot = -1
+		for i: int in inventory.slots.size():
+			if inventory.slots[i] != null and inventory.slots[i]["def"] == def:
+				slot = i
+				break
+	var mult: float = Items.grade_mult(inventory.slots[slot].get("data", {})) if slot >= 0 else 1.0
 	if reason == "":
 		var snap: Array = inventory.snapshot()
-		if not Session.commit_inventory(self, inventory.remove(def, 1), snap):
+		if not Session.commit_inventory(self, inventory.remove_at(slot, 1), snap):
 			reason = "Não foi possível usar o item."
 	if reason != "":
 		notify(reason)
 		cue(&"pocao_vazia")
 		_publish_state()
 		return reason
-	stats.drink_potion(kind)
+	stats.drink_potion(kind, mult)
 	cue(&"pocao_beber")
 	send_inventory()
 	_publish_state()
@@ -1973,7 +2083,8 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 		return 0
 	if from is Vector3 and _guarding(from):
 		amount *= Combat.GUARD_FACTOR  # Guarda (classes §3.4)
-	_cancel_gather("Coleta interrompida pelo ataque.")
+	_last_combat = _now()
+	_cancel_gather("Atadura interrompida pelo ataque." if _gather.get("kind", "") == "atadura" else "Coleta interrompida pelo ataque.")
 	var hp_before: int = stats.hp
 	var shielded: bool = status.has(StatusEffects.Kind.ESCUDO)
 	stats.take_damage(status.absorb(mitigate(amount, defense())))
@@ -1992,7 +2103,10 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 			var it: Variant = equipment.slots[eq]
 			if it != null:
 				wear(eq, ceili(Items.max_durability_of(it) * Items.DEATH_WEAR))
-		var exposed: float = stats.on_death()
+		var before_death: float = stats.exposure
+		stats.on_death()
+		_unguento_refund(before_death)
+		var exposed: float = stats.exposure - before_death
 		if exposed > 0.0:
 			notify("Você caiu! Voltando à vila... (equipamento desgastado, Exposição %d)" % ceili(stats.exposure))
 			if stats.burned:

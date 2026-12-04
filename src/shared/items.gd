@@ -60,8 +60,9 @@ const GEAR: Dictionary = {
 	"cota_malha": {"name": "Cota de malha", "slot": Slot.CORPO, "tier": 2, "defense": 5, "weight": 9.0},
 }
 
-## Chance de um abate soltar um equipamento aleatório de tier 1 (D16; itens §3.6).
-const RARE_GEAR_CHANCE: Dictionary = {"lobo": 0.04, "javali": 0.05, "urso": 0.15}
+## Chance de equipamento por criatura e zona, tier 2 por fonte e viés de classe (itens §3.4,
+## §3.6, §4.2): data/itens/drops_equipamento.json.
+const GEAR_DROPS_DATA: String = "res://data/itens/drops_equipamento.json"
 ## Feitios e raridade (itens §3.2, §3.3; ADR-0006): data/itens/feitios.json.
 const FEITIOS_DATA: String = "res://data/itens/feitios.json"
 ## Armas e cabeças da Academia (com Graça); o resto é da Trincheira (itens §3.1). A story
@@ -79,6 +80,15 @@ const BASE_DEFS: Dictionary = {
 		"icon": "res://assets/art/itens/livro_furia_do_urso.png"},
 	"ouro": {"name": "Moedas de ouro", "kind": Kind.MOEDA, "weight": 0.0, "stack": 999_999,
 		"icon": "res://assets/art/itens/ouro.png"},
+	# Consumíveis novos (itens §3.9); efeito em data/itens/consumiveis.json.
+	"unguento_resina": {"name": "Unguento de resina", "kind": Kind.CONSUMIVEL, "weight": 0.2, "stack": 10,
+		"icon": "res://assets/art/itens/unguento_resina.png"},
+	"carne_assada": {"name": "Carne assada", "kind": Kind.CONSUMIVEL, "weight": 0.8, "stack": 10,
+		"icon": "res://assets/art/itens/carne_assada.png"},
+	"peixe_brasa": {"name": "Peixe na brasa", "kind": Kind.CONSUMIVEL, "weight": 0.5, "stack": 10,
+		"icon": "res://assets/art/itens/peixe_brasa.png"},
+	"atadura_couro": {"name": "Atadura de couro", "kind": Kind.CONSUMIVEL, "weight": 0.2, "stack": 20,
+		"icon": "res://assets/art/itens/atadura_couro.png"},
 	"pocao_vida": {"name": "Poção de vida", "kind": Kind.CONSUMIVEL, "weight": 0.3, "stack": 20,
 		"icon": "res://assets/art/itens/pocao_vida.png"},
 	"pocao_mana": {"name": "Poção de mana", "kind": Kind.CONSUMIVEL, "weight": 0.3, "stack": 20,
@@ -163,6 +173,21 @@ const POTIONS: Dictionary = {
 const POTION_COOLDOWN: float = 1.0
 ## Quantidade de cada poção com que um personagem novo começa.
 const STARTING_POTIONS: int = 3
+
+
+const CONSUMABLES_DATA: String = "res://data/itens/consumiveis.json"
+
+
+## Efeito de um consumível novo (itens §3.9), ou vazio.
+static func consumable(def: String) -> Dictionary:
+	return Catalog.load_json(CONSUMABLES_DATA).get("itens", {}).get(def, {})
+
+
+## Multiplicador do efeito pelo grau de quem fez (itens §3.5): poção Boa cura 55.
+static func grade_mult(data: Dictionary) -> float:
+	if not data.has("q"):
+		return 1.0
+	return float(Catalog.load_json(CONSUMABLES_DATA).get("grau_mult", {}).get(grade_of(int(data["q"])), 1.0))
 
 
 static func exists(def: String) -> bool:
@@ -525,16 +550,54 @@ static func repair_cost(instance: Variant) -> int:
 	return ceili(missing * int(gear(instance["def"])["tier"]) * REPAIR_GOLD_PER_POINT)
 
 
-## Equipamento aleatório de tier 1 com raridade (F4.1) e feitios (§3.3). `species` dá o k
-## da raridade. (Relíquia sai como Raro até a story das Relíquias.)
-static func roll_rare_gear(rng: RandomNumberGenerator = null, species: String = "") -> Dictionary:
+## Chance de um abate soltar equipamento (§3.6): por espécie e zona ("*" = qualquer).
+static func gear_drop_chance(species: String, zone: int) -> float:
+	var c: Dictionary = Catalog.load_json(GEAR_DROPS_DATA).get("chance", {}).get(species, {})
+	return float(c.get(str(zone), c.get("*", 0.0)))
+
+
+## Chance de o equipamento que caiu ser tier 2 (§3.6): urso 40%, zona 4 20%, resto 0.
+static func tier2_chance(species: String, zone: int) -> float:
+	var t: Dictionary = Catalog.load_json(GEAR_DROPS_DATA).get("tier2", {})
+	return maxf(float(t.get("especie", {}).get(species, 0.0)), float(t.get("zona", {}).get(str(zone), 0.0)))
+
+
+## Peças do tier que a classe usa: armas da classe + toda cabeça e corpo (§3.4).
+static func class_pool(tier: int, class_id: int) -> Array:
+	var out: Array = []
+	for id: String in GEAR:
+		var g: Dictionary = GEAR[id]
+		if int(g["tier"]) != tier:
+			continue
+		if int(g["slot"]) != Slot.ARMA or GameClasses.can_use_weapon(class_id, String(g.get("weapon", ""))):
+			out.append(id)
+	return out
+
+
+## Drop de equipamento de um abate (§3.4, §3.6): {} se não caiu. Viés β para a classe de quem
+## abateu; tier 2 só de urso e da zona 4.
+static func roll_gear_drop(species: String, zone: int, class_id: int, rng: RandomNumberGenerator) -> Dictionary:
+	if rng.randf() >= gear_drop_chance(species, zone):
+		return {}
+	var tier: int = 2 if rng.randf() < tier2_chance(species, zone) else 1
+	return roll_rare_gear(rng, species, tier, class_id)
+
+
+## Equipamento aleatório do tier com raridade (F4.1) e feitios (§3.3). `species` dá o k da
+## raridade; com `class_id` ≥ 0, o item sai com probabilidade β do conjunto da classe (F4.2).
+## (Relíquia sai como Raro até a story das Relíquias.)
+static func roll_rare_gear(rng: RandomNumberGenerator = null, species: String = "", tier: int = 1, class_id: int = -1) -> Dictionary:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
 	var pool: Array = []
 	for id: String in GEAR:
-		if int(GEAR[id]["tier"]) == 1:
+		if int(GEAR[id]["tier"]) == tier:
 			pool.append(id)
+	if class_id >= 0 and rng.randf() < float(Catalog.load_json(GEAR_DROPS_DATA).get("beta", 0.6)):
+		var own: Array = class_pool(tier, class_id)
+		if not own.is_empty():
+			pool = own
 	var def: String = pool[rng.randi_range(0, pool.size() - 1)]
 	var rarity: String = roll_rarity(species, rng)
 	var n: int = int(feitios_data()["raridade"]["feitios"][rarity])
