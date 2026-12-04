@@ -123,6 +123,29 @@ Checks: `python3 tools/art/checar_sprite.py <sheet.png>` (furos, alfa, cantos em
 paleta mestre, alfa do normal map); painel de revisão: `python3 tools/art/painel_fauna.py`.
 Prévia no jogo (build de debug): `--screenshot=x.png --fauna-demo=corvo,coruja,raposa`.
 
+### Ícones definitivos de item (40×40 px, 2026-12-04)
+
+Decisão adotada sobre o BOM §19.3: todos os **100 ícones de item** (`ICI-01` a `ICI-16`)
+passam para **40×40 px nativos**, exibidos em **1:1** dentro do slot de 52×52 px do UX
+(`InventoryWindow.SlotView` e barra rápida do HUD), seguindo o conceito aprovado **Síntese 5:
+Front, Graça e Motor**.
+
+- **Biblioteca de produção e catálogo:** `tools/art/itens_catalogo.json`,
+  `tools/art/itens_lib.py` e receitas por grupo (`itens_piloto.py`, `itens_armas.py`,
+  `itens_armaduras.py`, `itens_consumiveis.py`, `itens_materiais.py`, `itens_mundo.py`).
+- **Acabamento:** volumes 3D quantizados na paleta mestre (`docs/arte/itens_v2/paleta_itens.gpl`,
+  derivada de `paleta.py`), luz única do alto-esquerda, oclusão de contato, contorno seletivo
+  (`#17100f` na sombra e base), alfa binário (0 ou 255), zero furos internos, zero cantos em L
+  e zero defeitos confirmados no `pixely revisar --realismo realista` (100/100 aprovados).
+- **Biblioteca reutilizável no Paprika:** `Magicless · Biblioteca de Itens` (`jysbht3scc`,
+  publicada v2) com **101 componentes** (os 100 itens 40×40 em `Item / <Categoria> / <Nome>`
+  + componente variante `Slot de Item · 52px` para `simples`/`notavel`/`raro`/`reliquia`),
+  miniaturas 1:1 de inventário (`docs/arte/itens_v2/miniaturas/` e `prancha_inventario.png`)
+  e pranchas de revisão por categoria (`docs/arte/itens_v2/prancha_*.png`).
+- **Integração no cliente:** `Items.icon(def, data)` prioriza o ícone próprio de Relíquias
+  (`data.reliquia`); `GroundItem` replica `relic_id`, usa `item_chao.png` como fallback e
+  normaliza `pixel_size = Iso.PIXEL_SIZE * 24.0 / tex_w` para preservar a altura no mundo.
+
 > **Atualização (96 px, 64 px por tile):** personagens em 64×96 e em camadas (corpo por
 > classe e sexo, arma, cabeça), lobo, animais, árvores, arbustos e tiles no dobro de pixels.
 > Gerador: `python3 tools/art/arte_96.py [personagens npcs lobo animais props tiles]`

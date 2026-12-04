@@ -1,0 +1,23 @@
+{
+	"frameSize": {
+		"w": 40,
+		"h": 40
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 40,
+			"h": 40,
+			"duration": 140
+		}
+	],
+	"image": "couraca_quem_voltou.png",
+	"scale": 1,
+	"size": {
+		"w": 40,
+		"h": 40
+	},
+	"tags": []
+}

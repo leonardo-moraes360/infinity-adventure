@@ -18,6 +18,7 @@ const COLOR_RESERVED: Color = Color(0.65, 0.65, 0.65)
 @export var qty: int = 1
 @export var owners: PackedInt32Array = []  ## vazio = de ninguém
 @export var reserved: bool = false
+@export var relic_id: String = ""  ## id em reliquias.json (para ícone próprio no chão)
 
 ## Só no servidor: instância completa (data rolada etc.) e relógio.
 var item: Dictionary = {}
@@ -37,6 +38,7 @@ func setup(instance: Dictionary, reserved_for: PackedInt32Array) -> void:
 	qty = int(item["qty"])
 	owners = reserved_for
 	reserved = not reserved_for.is_empty()
+	relic_id = String(item.get("data", {}).get("reliquia", ""))
 
 
 func _ready() -> void:
@@ -68,10 +70,15 @@ func _build_visuals() -> void:
 	_icon = Sprite3D.new()
 	_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	_icon.texture = Items.icon(def)
+	var icon_data: Dictionary = {"reliquia": relic_id} if relic_id != "" else {}
+	_icon.texture = Items.icon(def, icon_data)
+	if _icon.texture == null and ResourceLoader.exists(Items.GROUND_FALLBACK_ICON):
+		_icon.texture = load(Items.GROUND_FALLBACK_ICON) as Texture2D
 	if _icon.texture == null:
-		_icon.texture = _placeholder()  # sem arte ainda: trouxinha marrom
-	_icon.pixel_size = Iso.PIXEL_SIZE * 1.5  # um pouco maior que a escala do mundo, para ler
+		_icon.texture = _placeholder()  # fallback extremo se faltar item_chao.png
+	# Mantém a mesma altura de mundo (~0,75 m = 24 px base) independente de o ícone ser 16×16 ou 40×40.
+	var tex_w: int = maxi(16, _icon.texture.get_width()) if _icon.texture else 16
+	_icon.pixel_size = Iso.PIXEL_SIZE * 24.0 / float(tex_w)
 	_icon.shaded = false
 	_icon.position = Vector3(0, 0.25, 0)
 	add_child(_icon)
@@ -87,7 +94,8 @@ func _build_visuals() -> void:
 
 
 func _update_label() -> void:
-	var text: String = Items.display_name(def) + (" ×%d" % qty if qty > 1 else "")
+	var name_txt: String = Items.instance_name(def, {"reliquia": relic_id}) if relic_id != "" else Items.display_name(def)
+	var text: String = name_txt + (" ×%d" % qty if qty > 1 else "")
 	if _label.text != text:
 		_label.text = text
 	var me: int = multiplayer.get_unique_id()

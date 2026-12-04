@@ -327,26 +327,30 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 
 ## 14. Ícones de item
 
-Hoje 16×16 (`assets/art/itens/`), arte antiga; batem um a um com os ids de `src/shared/items.gd`.
+**100 ícones definitivos em 40×40 px** (`assets/art/itens/*.png` + `.json`), gerados por
+`tools/art/itens_lib.py` (`tools/art/itens_catalogo.json`) e publicados como componentes
+reutilizáveis na biblioteca Paprika `Magicless · Biblioteca de Itens` (`jysbht3scc`, v2,
+101 componentes com `Slot de Item · 52px`). Todos os 100 passaram na auditoria `pixely`
+(`checar=OK`, 0 defeitos confirmados).
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| ICI-01 | Armas T1/T2 (porrete, cravejado, espada ferro/aço, machado ferro/aço, lança ferro/aço, besta leve/pesada, adagas ferro/aço, arco curto/longo, cajado carvalho/teixo, cajado folha/antigo, orbe cristal/arcano, grimório/antigo) | 22 | #7 | ANT | refazer no tamanho do slot (§19) | P2 |
-| ICI-02 | Cabeça e corpo (elmo_ferro, chapeu_mago, capuz_cacador, capuz_sombrio, capuz_pele_lobo, gibao_couro, capa_encerada, cota_malha) | 8 | #7 s005 | ANT | | P2 |
-| ICI-03 | Consumíveis (poções vida/mana/estamina, unguento de resina, carne assada, peixe na brasa, atadura de couro) | 7 | #7 s007; #8 s003 | ANT | | P2 |
-| ICI-04 | Materiais (cristal da Corrente, carne, couro, peles lobo/urso/raposa, presa de javali, pena, lambari, truta, fruta silvestre, maçã, bolota, erva, madeira) | 15 | #6 s006; #11 | ANT | | P2 |
-| ICI-05 | Ferramentas (foice, vara de pesca, machado de lenhador) | 3 | #8 s003; #11 | ANT | | P2 |
-| ICI-06 | Circuitos (lâmina, descarga, vaso) | 3 | #7 s004 | ANT | | P2 |
-| ICI-07 | Ouro; livro da Fúria do Urso | 2 | #8; #5 | ANT | | P2 |
-| ICI-08 | Relíquias próprias (baioneta, lanterna, couraça) | 3 | #7 s003, s006 | PROV | usam o ícone do item base | P2 |
-| ICI-09 | Materiais novos: raiz-de-bruxa, flor-da-lua, resina de pinheiro, musgo-de-veio, sucata de trincheira, cristal rachado | 6 | #6 s006; #11; itens §3.8 | SEM | sem id no código | P2 |
-| ICI-10 | Drops de autômato e eco: arame, engrenagem, núcleo de andador, pó de eco | 4 | #13 | SEM | | P2 |
-| ICI-11 | Objetos pessoais de rendidos: amuleto, presa, insígnia | 3 | #13 (V5) | SEM | | P2 |
-| ICI-12 | Itens de missão: pelo chamuscado, amuleto de galho, amuleto de seiva, Coração de Cinza (+ drop no chão), isolante velho, carta do filho, trigo, desenho da Lia, amuleto da bruxa | 9 | #10; #14 | SEM | | P2 |
-| ICI-13 | Ícone genérico de item de missão | 1 | itens §6; economia §3.8 | SEM | | P2 |
-| ICI-14 | Corpo T1 da Academia, couraça de pele, penacho de rastreio | 3 | itens §3.8, §3.12 | SEM | sem id | P2 |
-| ICI-15 | Drops cortados do slice: pele de coelho, pena negra, olho de coruja, galhada, glândula, veia de Corrente; mel, cardo-cinza, junco, cogumelo-de-trincheira | 10 | bestiário §3.5, §3.10 | SEM | | P4 |
-| ICI-16 | Item no chão (ícone em billboard, trouxinha de reserva) | 1 | #7; ux nameplates | PROV | `ground_item.gd` placeholder | P2 |
+| ICI-01 | Armas T1/T2 (porrete, cravejado, espada ferro/aço, machado ferro/aço, lança ferro/aço, besta leve/pesada, adagas ferro/aço, arco curto/longo, cajado carvalho/teixo, cajado folha/antigo, orbe cristal/arcano, grimório/antigo) | 22 | #7 | DEF | 40×40 px (1:1 no slot 52 px) | P2 |
+| ICI-02 | Cabeça e corpo (elmo_ferro, chapeu_mago, capuz_cacador, capuz_sombrio, capuz_pele_lobo, gibao_couro, capa_encerada, cota_malha) | 8 | #7 s005 | DEF | 40×40 px | P2 |
+| ICI-03 | Consumíveis (poções vida/mana/estamina, unguento de resina, carne assada, peixe na brasa, atadura de couro) | 7 | #7 s007; #8 s003 | DEF | 40×40 px | P2 |
+| ICI-04 | Materiais (cristal da Corrente, carne, couro, peles lobo/urso/raposa, presa de javali, pena, lambari, truta, fruta silvestre, maçã, bolota, erva, madeira) | 15 | #6 s006; #11 | DEF | 40×40 px | P2 |
+| ICI-05 | Ferramentas (foice, vara de pesca, machado de lenhador) | 3 | #8 s003; #11 | DEF | 40×40 px | P2 |
+| ICI-06 | Circuitos (lâmina, descarga, vaso) | 3 | #7 s004 | DEF | 40×40 px | P2 |
+| ICI-07 | Ouro; livro da Fúria do Urso | 2 | #8; #5 | DEF | 40×40 px | P2 |
+| ICI-08 | Relíquias próprias (baioneta, lanterna, couraça) | 3 | #7 s003, s006 | DEF | 40×40 px; `Items.icon(def, data)` | P2 |
+| ICI-09 | Materiais novos: raiz-de-bruxa, flor-da-lua, resina de pinheiro, musgo-de-veio, sucata de trincheira, cristal rachado | 6 | #6 s006; #11; itens §3.8 | DEF | 40×40 px (arte pronta; aguarda id no código) | P2 |
+| ICI-10 | Drops de autômato e eco: arame, engrenagem, núcleo de andador, pó de eco | 4 | #13 | DEF | 40×40 px | P2 |
+| ICI-11 | Objetos pessoais de rendidos: amuleto, presa, insígnia | 3 | #13 (V5) | DEF | 40×40 px | P2 |
+| ICI-12 | Itens de missão: pelo chamuscado, amuleto de galho, amuleto de seiva, Coração de Cinza (+ drop no chão), isolante velho, carta do filho, trigo, desenho da Lia, amuleto da bruxa | 9 | #10; #14 | DEF | 40×40 px | P2 |
+| ICI-13 | Ícone genérico de item de missão | 1 | itens §6; economia §3.8 | DEF | 40×40 px (`item_missao_generico.png`) | P2 |
+| ICI-14 | Corpo T1 da Academia, couraça de pele, penacho de rastreio | 3 | itens §3.8, §3.12 | DEF | 40×40 px (arte pronta; aguarda id no código) | P2 |
+| ICI-15 | Drops cortados do slice: pele de coelho, pena negra, olho de coruja, galhada, glândula, veia de Corrente; mel, cardo-cinza, junco, cogumelo-de-trincheira | 10 | bestiário §3.5, §3.10 | DEF | 40×40 px | P4 |
+| ICI-16 | Item no chão (ícone em billboard, trouxinha de reserva) | 1 | #7; ux nameplates | DEF | 40×40 px (`item_chao.png`, fallback em `ground_item.gd`) | P2 |
 
 ## 15. Ícones de skill
 
@@ -435,11 +439,11 @@ arte). "Itens" = linhas da BOM; "Arquivos" = soma de Qtd.
 | Coleta, produção e acampamento | 0 (0) | 0 (0) | 0 (0) | 13 (25) | 13 (25) |
 | Céu, fundos e ambiente | 0 (0) | 2 (3) | 4 (7) | 6 (14) | 12 (24) |
 | VFX de combate, projéteis e telegrafia | 0 (0) | 0 (0) | 6 (19) | 8 (18) | 14 (37) |
-| Ícones de item | 0 (0) | 7 (60) | 2 (4) | 7 (36) | 16 (100) |
+| Ícones de item | 16 (100) | 0 (0) | 0 (0) | 0 (0) | 16 (100) |
 | Ícones de skill | 0 (0) | 7 (24) | 0 (0) | 3 (15) | 10 (39) |
 | Ícones de estado, clima e HUD | 0 (0) | 2 (16) | 0 (0) | 9 (41) | 11 (57) |
 | UI e tema (couro, latão e papel de ofício) | 0 (0) | 4 (6) | 6 (7) | 16 (31) | 26 (44) |
-| **Total** | **6 (49)** | **58 (168)** | **36 (68)** | **158 (510)** | **258 (795)** |
+| **Total** | **22 (149)** | **51 (108)** | **34 (64)** | **151 (474)** | **258 (795)** |
 
 Células: itens (arquivos). Linhas `MOTOR` fora da conta: 12.
 
@@ -449,16 +453,16 @@ Trabalho pendente por prioridade (tudo que não é `DEF`):
 |---|---|---|
 | P0 | 7 | 12 |
 | P1 | 45 | 112 |
-| P2 | 105 | 326 |
+| P2 | 90 | 236 |
 | P3 | 82 | 246 |
-| P4 | 12 | 49 |
+| P4 | 11 | 39 |
 
 Leitura rápida:
 
-- **Pronto no estilo novo:** só as camadas das classes (46 sheets) e 3 aves/raposa. É ~6 % dos arquivos.
-- **Funciona, mas é arte antiga:** 168 arquivos, quase todos ícones (item e skill), NPCs, bichos, árvores, chão e o kit de UI de madeira.
-- **Provisório em código ou reaproveitado:** 68 arquivos, concentrados em construções, props de geometria lisa, projéteis/marcadores e janelas com tema padrão.
-- **Sem arte:** 510 arquivos. Os blocos maiores são o conjunto novo de animação das classes (PJ-05, PJ-06, PJ-09), NPCs e retratos, ícones de material/missão/estado/clima, construções da vila e o tema de UI.
+- **Pronto no estilo novo:** camadas das classes (46 sheets), 3 aves/raposa e todos os 100 ícones de item em 40×40 px. É ~19 % dos arquivos.
+- **Funciona, mas é arte antiga:** 108 arquivos, concentrados em ícones de skill/estado, NPCs, bichos, árvores, chão e o kit de UI de madeira.
+- **Provisório em código ou reaproveitado:** 64 arquivos, concentrados em construções, props de geometria lisa, projéteis/marcadores e janelas com tema padrão.
+- **Sem arte:** 474 arquivos. Os blocos maiores são o conjunto novo de animação das classes (PJ-05, PJ-06, PJ-09), NPCs e retratos, ícones de estado/clima, construções da vila e o tema de UI.
 - **Slice 1 (P0) precisa de pouco:** lobo a 128 ppu com `parado` e os 24 quadros de tranco/tomba/caído, garra e arco de golpe, a fonte pixel e os campos novos no JSON das sheets.
 
 ## 19. Divergências e decisões pendentes
@@ -471,8 +475,9 @@ Não resolvidas aqui; cada uma bloqueia ou muda a quantidade de arte de alguma l
    malha, Capa encerada e a Couraça-relíquia não aparecem no boneco, e o Capuz de pele de
    lobo mostra o cabelo. Itens §3.11 fala em "rampa metal da camada". Decidir se peça de
    corpo vira camada própria (EQ-03/04, até 12 sheets por peça) ou só paleta.
-3. **Tamanho do ícone.** Ícones de item são 16×16 e o UX quer 40 px num slot de 52 (2,5×,
-   não inteiro, borra). Redesenhar a 20×20 (2×) ou 32×32 com slot maior.
+3. **Tamanho do ícone (RESOLVIDA em 2026-12-04).** Todos os 100 ícones de item foram
+   redesenhados em **40×40 px nativos** (1:1 no slot de 52 px do UX e na barra rápida do
+   HUD), eliminando o fator 2,5×.
 4. **Quadros × motor.** Não há fonte para: quadros de dormir/deitar (fauna e pets), "caído"
    de javali e veado pets (V27 só cobre o lobo), esquiva, pose do Pacto, ferramenta na mão
    ao coletar e estado visual de árvore/arbusto esgotado.
