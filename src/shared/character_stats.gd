@@ -9,7 +9,12 @@ signal leveled_up(new_level: int)
 ## Mudou algo que precisa ser gravado na hora (XP, nível, classe, ouro).
 signal progressed
 
-const MAX_GOLD: int = 999_999_999
+const MAX_GOLD: int = 999_999  # economia §3.1 (o valor em dados manda; este é o padrão)
+
+
+## Teto de ouro por personagem (data/economia/economia.json).
+static func max_gold() -> int:
+	return int(Catalog.load_json(Items.ECONOMY_DATA).get("ouro_max", MAX_GOLD))
 
 var class_id: int = GameClasses.Id.VAGANTE
 var level: int = 1
@@ -386,7 +391,7 @@ func to_dict() -> Dictionary:
 
 func add_gold(amount: int) -> void:
 	if amount > 0:
-		gold = mini(MAX_GOLD, gold + amount)
+		gold = mini(max_gold(), gold + amount)
 		progressed.emit()
 
 
@@ -522,7 +527,7 @@ func apply_save(data: Dictionary) -> void:
 	hp = clampf(float(data.get("hp", hp)), 0.0, max_hp())
 	mana = clampf(float(data.get("mana", mana)), 0.0, max_mana())
 	stamina = clampf(float(data.get("stamina", stamina)), 0.0, max_stamina())
-	gold = clampi(int(data.get("gold", gold)), 0, MAX_GOLD)
+	gold = clampi(int(data.get("gold", gold)), 0, max_gold())
 	appearance = Appearance.sanitize(JSON.parse_string(str(data.get("appearance_json", "{}"))))
 	customized = int(data.get("customized", 0)) != 0
 	skills = {}

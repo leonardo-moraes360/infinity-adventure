@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/economia.md (+ itens.md §3.8, §3.12, §3.13, §4.5, §4.8)
 > **Architecture Module**: `src/shared/character_stats.gd` (ouro), `src/shared/items.gd` (V e lista), `src/entities/villager.gd` + `player.gd` (serviços), nova janela de loja em `src/client/`
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories economia-e-loja`
+> **Stories**: 6 (abaixo)
 
 ## Overview
 
@@ -48,3 +48,14 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Moedas de abate com k_ouro_abate | Logic | Ready | ADR-0002, ADR-0006 |
+| 002 | Venda de materiais por lote com saturação | Integration | Ready | ADR-0002, ADR-0006 |
+| 003 | Loja do Otávio | Integration | Ready | ADR-0002, ADR-0006 |
+| 004 | Sumidouros: conserto, Ilsa, evolução e atomicidade | Integration | Ready | ADR-0002 |
+| 005 | Telemetria de ouro e simulação de retenção | Logic | Ready | ADR-0002 |
+| 006 | Tributo de povo poupado | Logic | Ready | ADR-0006 |
