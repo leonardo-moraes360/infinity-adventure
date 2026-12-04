@@ -103,7 +103,8 @@ func on_hit(target: Node3D, info: Dictionary, st: StatusEffects) -> Dictionary:
 func after_hit(info: Dictionary, st: StatusEffects, author: Node = null, attack: float = 0.0) -> void:
 	if class_id == GameClasses.Id.MAGO and st != null and String(info.get("skill", "")) == "bola_de_fogo" \
 			and not info.get("trinca", false):
-		st.ignite(author, attack)
+		var k_brasa: float = Weather.combat_factor((author as Node3D).position, "brasa") if author is Node3D else 1.0
+		st.ignite(author, attack, k_brasa)  # garoa: Em brasa dura ×0,75 (§3.8, F5)
 
 
 ## Arqueiro: o disparo consome o Pé firme. Devolve {damage, speed} multiplicadores.

@@ -50,11 +50,15 @@ func _process(_delta: float) -> void:
 		return
 	var view_h: float = get_viewport().get_visible_rect().size.y
 	var to_view: Transform3D = camera.global_transform.affine_inverse()
+	var world: World = World.find(camera)
+	var me: Player = world.get_player(multiplayer.get_unique_id()) if world else null
 	for src: Label3D in _pairs:
 		var label: Label = _pairs[src]
 		src.layers = 0
 		var pos: Vector3 = src.global_position
 		var shown: bool = src.is_visible_in_tree() and not src.text.is_empty() and not camera.is_position_behind(pos)
+		if shown and me != null and not src is FloatingText:  # neblina: nomes só até 8 m (§3.8)
+			shown = Weather.names_visible(me.position, pos)
 		label.visible = shown
 		if not shown:
 			continue
