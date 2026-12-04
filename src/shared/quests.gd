@@ -18,9 +18,22 @@ const DONE: String = "feita"
 ## `cond`, para quem já lê daqui.
 const DATA_DIR: String = "res://data/missoes/"
 const RULES: String = "res://data/missoes/_regras.json"
-const IDS: Array[String] = ["lenha_forja", "ervas_feridos", "peixe_otavio", "galinheiro_marta",
-	"rastros_cinzento", "carta_filho_marta"]
+## Arquivos da pasta que não são missão (regras e quadro de avisos).
+const NOT_QUESTS: Array[String] = ["contratos"]
+## Missões conhecidas: cada .json da pasta (menos os que começam com "_"), em ordem de nome.
+## Uma missão nova é só um arquivo novo (missoes §8, critério 1).
+static var IDS: Array[String] = _list_ids()
 static var DEFS: Dictionary = _load_defs()
+
+
+static func _list_ids() -> Array[String]:
+	var out: Array[String] = []
+	for f: String in DirAccess.get_files_at(DATA_DIR):
+		var name: String = f.trim_suffix(".remap")
+		if name.ends_with(".json") and not name.begins_with("_") and not name.get_basename() in NOT_QUESTS:
+			out.append(name.get_basename())
+	out.sort()
+	return out
 
 
 static func _load_defs() -> Dictionary:
@@ -30,24 +43,34 @@ static func _load_defs() -> Dictionary:
 		if raw.is_empty() or (raw.get("passos", []) as Array).is_empty():
 			push_error("Quests: missão %s sem dados" % id)
 			continue
-		var steps: Array = []
-		for st: Dictionary in raw["passos"]:
-			steps.append({"type": String(st["objetivo"]), "what": String(st["alvo"]), "count": int(st.get("quantidade", 1)),
-				"label": String(st.get("texto_rastreador", "")), "onde": st.get("onde", {})})
-		var cond: Dictionary = raw.get("condicoes", {})
-		var after: Array = cond.get("missoes_feitas", [])
-		var r: Dictionary = raw.get("recompensa", {})
-		out[id] = {"giver": String(raw["doador"]), "name": String(raw["nome"]), "level": int(raw["nivel"]),
-			"after": String(after[0]) if not after.is_empty() else "", "tipo": String(raw.get("tipo", "secundaria")),
-			"cond": cond, "steps": steps, "goal": steps[0],
-			"reward": {"xp": int(r.get("xp", 0)), "gold": int(r.get("ouro", 0)), "items": r.get("itens", []),
-				"exposure": r.get("exposicao", null), "xp_fator": bool(r.get("xp_fator", false)),
-				"ouro_fator": bool(r.get("ouro_fator", false))},
-			"text": String(raw["textos"]["oferta"]), "done_text": String(raw["textos"]["entrega"]),
-			"progress_text": String(raw["textos"].get("em_andamento", "")), "choices": raw.get("escolhas", {})}
-		if out[id]["reward"]["exposure"] == null:
-			out[id]["reward"].erase("exposure")
+		out[id] = parse_def(raw)
 	return out
+
+
+## Uma missão em dados (missoes §3.2) na forma que o código lê. Passos guardam `pontos` (tiles
+## [x, z] ou nomes de lugar da vila), `noite` (oficio) e `raio` (tiles), quando houver.
+static func parse_def(raw: Dictionary) -> Dictionary:
+	var steps: Array = []
+	for st: Dictionary in raw["passos"]:
+		var pts: Array = st.get("pontos", [])
+		var n: int = int(st.get("quantidade", pts.size() if String(st["objetivo"]) in ["coletar_pista", "seguir_rastro"] and not pts.is_empty() else 1))
+		steps.append({"type": String(st["objetivo"]), "what": String(st.get("alvo", "")), "count": n,
+			"label": String(st.get("texto_rastreador", "")), "onde": st.get("onde", {}), "pontos": pts,
+			"noite": bool(st.get("noite", false)), "raio": float(st.get("raio", -1.0))})
+	var cond: Dictionary = raw.get("condicoes", {})
+	var after: Array = cond.get("missoes_feitas", [])
+	var r: Dictionary = raw.get("recompensa", {})
+	var d: Dictionary = {"giver": String(raw["doador"]), "name": String(raw["nome"]), "level": int(raw["nivel"]),
+		"after": String(after[0]) if not after.is_empty() else "", "tipo": String(raw.get("tipo", "secundaria")),
+		"cond": cond, "steps": steps, "goal": steps[0],
+		"reward": {"xp": int(r.get("xp", 0)), "gold": int(r.get("ouro", 0)), "items": r.get("itens", []),
+			"exposure": r.get("exposicao", null), "xp_fator": bool(r.get("xp_fator", false)),
+			"ouro_fator": bool(r.get("ouro_fator", false))},
+		"text": String(raw["textos"]["oferta"]), "done_text": String(raw["textos"]["entrega"]),
+		"progress_text": String(raw["textos"].get("em_andamento", "")), "choices": raw.get("escolhas", {})}
+	if d["reward"]["exposure"] == null:
+		d["reward"].erase("exposure")
+	return d
 
 
 ## Passo atual da missão para este personagem.
@@ -65,6 +88,7 @@ static func _advance(quests: Dictionary, id: String) -> void:
 	if not _last_step(quests, id):
 		quests[id]["passo"] = int(quests[id].get("passo", 0)) + 1
 		quests[id]["count"] = 0
+		quests[id]["marcas"] = []
 
 
 ## Recompensa final (missoes §4): fixa (as 5 do D26) ou pela fórmula do tipo e do nível, com a
@@ -182,22 +206,164 @@ static func on_talk(quests: Dictionary, kind: String) -> Array[String]:
 	return out
 
 
-## Chegou a um lugar: cumpre passos "ir" cujo alvo (lugar nomeado da vila) está a até R tiles.
-static func on_reach(quests: Dictionary, pos: Vector3) -> Array[String]:
+## Chegou a um lugar (duas vezes por segundo): cumpre passos "ir" (até R tiles de um lugar),
+## a próxima marca de "seguir_rastro" (até o raio do rastro; cada uma revela a seguinte e o
+## progresso fica onde parou) e "estar_a_noite" (até R tiles, só na noite de regra).
+static func on_reach(quests: Dictionary, pos: Vector3, night: bool = false) -> Array[String]:
 	var out: Array[String] = []
-	var r: float = float(Catalog.load_json(RULES).get("ir_raio_tiles", 6))
-	var places: Dictionary = Catalog.load_json(Villager.PLACES).get("lugares", {})
+	var rules: Dictionary = Catalog.load_json(RULES)
+	var r: float = float(rules.get("ir_raio_tiles", 6))
 	for id: String in quests:
 		if state_of(quests, id) != ACTIVE or not DEFS.has(id):
 			continue
 		var goal: Dictionary = goal_of(quests, id)
-		if goal["type"] != "ir" or not places.has(goal["what"]):
+		var here := Vector2(pos.x, pos.z)
+		match String(goal["type"]):
+			"ir", "estar_a_noite":
+				if goal["type"] == "estar_a_noite" and not night:
+					continue
+				var pts: Array = step_points(goal) if not (goal["pontos"] as Array).is_empty() else _place_points(String(goal["what"]))
+				var rad: float = float(goal["raio"]) if float(goal["raio"]) > 0.0 else r
+				if _any_within(pts, here, rad) and int(quests[id]["count"]) < 1:
+					quests[id]["count"] = 1
+					_advance(quests, id)
+					out.append(id)
+			"seguir_rastro":
+				var pts: Array = step_points(goal)
+				var i: int = int(quests[id]["count"])
+				var rad: float = float(goal["raio"]) if float(goal["raio"]) > 0.0 else float(rules.get("rastro_raio_tiles", 1.5))
+				if i < pts.size() and i < int(goal["count"]) and (pts[i] as Vector2).distance_to(here) <= rad:
+					quests[id]["count"] = i + 1
+					if i + 1 >= int(goal["count"]):
+						_advance(quests, id)
+					out.append(id)
+	return out
+
+
+## Pontos do passo, em coordenadas do mundo (x, z) no centro do tile. Cada ponto é um tile
+## [x, z] ou o nome de um lugar da vila (data/npcs/lugares.json).
+static func step_points(goal: Dictionary) -> Array:
+	var out: Array = []
+	for p: Variant in goal.get("pontos", []):
+		if p is Array and (p as Array).size() >= 2:
+			out.append(Vector2(float(p[0]) + 0.5, float(p[1]) + 0.5))
+		elif p is String:
+			out.append_array(_place_points(String(p)))
+	return out
+
+
+static func _place_points(place: String) -> Array:
+	var places: Dictionary = Catalog.load_json(Villager.PLACES).get("lugares", {})
+	if not places.has(place):
+		return []
+	var t: Array = places[place]
+	return [Vector2(float(t[0]) + 0.5, float(t[1]) + 0.5)]
+
+
+static func _any_within(pts: Array, here: Vector2, r: float) -> bool:
+	for p: Vector2 in pts:
+		if p.distance_to(here) <= r:
+			return true
+	return false
+
+
+## Marca de missão ao alcance do G (missoes §3.3): pista ainda não coletada ou alvo de
+## "usar_em" ({..., item, quantidade, falta}: quanto falta do item, por `have`). {} se nenhuma.
+static func mark_at(quests: Dictionary, pos: Vector3, reach: float, have: Callable) -> Dictionary:
+	var here := Vector2(pos.x, pos.z)
+	for id: String in quests:
+		if state_of(quests, id) != ACTIVE or not DEFS.has(id):
 			continue
-		var t: Array = places[goal["what"]]
-		if Vector2(pos.x - (float(t[0]) + 0.5), pos.z - (float(t[1]) + 0.5)).length() <= r:
-			quests[id]["count"] = 1
-			_advance(quests, id)
+		var goal: Dictionary = goal_of(quests, id)
+		var pts: Array = step_points(goal)
+		match String(goal["type"]):
+			"coletar_pista":
+				var got: Array = quests[id].get("marcas", [])
+				for i: int in pts.size():
+					if not i in got and (pts[i] as Vector2).distance_to(here) <= reach:
+						return {"id": id, "tipo": "coletar_pista", "indice": i}
+			"usar_em":
+				if int(quests[id]["count"]) < 1 and _any_within(pts, here, reach):
+					return {"id": id, "tipo": "usar_em", "indice": 0, "item": String(goal["what"]), "quantidade": int(goal["count"]),
+						"falta": maxi(0, int(goal["count"]) - int(have.call(goal["what"])))}
+	return {}
+
+
+## Cumpre a marca devolvida por `mark_at` (o item de "usar_em" já saiu do inventário).
+static func apply_mark(quests: Dictionary, mark: Dictionary) -> void:
+	var id: String = mark["id"]
+	var goal: Dictionary = goal_of(quests, id)
+	if mark["tipo"] == "coletar_pista":
+		var got: Array = quests[id].get("marcas", [])
+		if not int(mark["indice"]) in got:
+			got.append(int(mark["indice"]))
+		quests[id]["marcas"] = got
+		quests[id]["count"] = got.size()
+	else:  # usar_em: a quantidade é do item, gasto de uma vez
+		quests[id]["count"] = int(goal["count"])
+	if int(quests[id]["count"]) >= int(goal["count"]):
+		_advance(quests, id)
+
+
+## Pescou ou coletou `item` (D23): conta nos passos "oficio" com esse alvo (e à noite, se o
+## passo pedir). Devolve as missões que avançaram.
+static func on_craft(quests: Dictionary, item: String, night: bool) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in quests:
+		if state_of(quests, id) != ACTIVE or not DEFS.has(id):
+			continue
+		var goal: Dictionary = goal_of(quests, id)
+		if goal["type"] != "oficio" or goal["what"] != item or (bool(goal["noite"]) and not night):
+			continue
+		if int(quests[id]["count"]) < int(goal["count"]):
+			quests[id]["count"] = int(quests[id]["count"]) + 1
+			if int(quests[id]["count"]) >= int(goal["count"]):
+				_advance(quests, id)
 			out.append(id)
+	return out
+
+
+## Missão ativa cujo passo atual é "escolher" com o aldeão `kind` (no meio da cadeia ou na
+## entrega), ou "".
+static func choice_from(quests: Dictionary, kind: String) -> String:
+	for id: String in quests:
+		if state_of(quests, id) == ACTIVE and DEFS.has(id):
+			var goal: Dictionary = goal_of(quests, id)
+			if goal["type"] == "escolher" and goal["what"] == kind and not choices_of(quests, id).is_empty():
+				return id
+	return ""
+
+
+## Passo "escolher" respondido: avança, ou fica pronto para a entrega se for o último.
+static func after_choice(quests: Dictionary, id: String) -> void:
+	quests[id]["count"] = 1
+	_advance(quests, id)
+
+
+## Marcas que este personagem vê agora (só com o passo ativo; pistas coletadas somem; do
+## rastro, só a próxima). [{p: [x, z], t: objetivo, g: precisa de G, n: texto}].
+static func visible_marks(quests: Dictionary) -> Array:
+	var out: Array = []
+	for id: String in quests:
+		if state_of(quests, id) != ACTIVE or not DEFS.has(id):
+			continue
+		var goal: Dictionary = goal_of(quests, id)
+		var pts: Array = step_points(goal)
+		var t: String = goal["type"]
+		match t:
+			"coletar_pista":
+				var got: Array = quests[id].get("marcas", [])
+				for i: int in pts.size():
+					if not i in got:
+						out.append({"p": [pts[i].x, pts[i].y], "t": t, "g": true, "n": String(goal["label"])})
+			"seguir_rastro":
+				var i: int = int(quests[id]["count"])
+				if i < pts.size():
+					out.append({"p": [pts[i].x, pts[i].y], "t": t, "g": false, "n": String(goal["label"])})
+			"usar_em", "estar_a_noite":
+				if int(quests[id]["count"]) < 1:
+					for p: Vector2 in pts:
+						out.append({"p": [p.x, p.y], "t": t, "g": t == "usar_em", "n": String(goal["label"])})
 	return out
 
 
@@ -205,7 +371,7 @@ static func on_reach(quests: Dictionary, pos: Vector3) -> Array[String]:
 static func tracker_line(quests: Dictionary, id: String, have: Callable) -> String:
 	var d: Dictionary = DEFS[id]
 	var goal: Dictionary = goal_of(quests, id)
-	if goal["type"] in ["falar", "ir", "escolher"]:
+	if goal["type"] in ["falar", "ir", "escolher", "usar_em", "estar_a_noite"]:
 		return "%s: %s" % [d["name"], goal["label"]]
 	var what: String = String(goal["label"]) if String(goal["label"]) != "" else Items.display_name(goal["what"])
 	return "%s: %s %d/%d" % [d["name"], what, progress(quests, id, have), int(goal["count"])]
@@ -225,8 +391,16 @@ static func sanitize(raw: Variant) -> Dictionary:
 			if raw_choices is Dictionary:
 				for k: Variant in raw_choices:  # passo -> índice da opção escolhida
 					choices[str(k)] = int(raw_choices[k])
+			var marks: Array = []  # pistas coletadas no passo atual (missoes §3.3)
+			var raw_marks: Variant = e.get("marcas", [])
+			if raw_marks is Array:
+				for m: Variant in raw_marks:
+					if not int(m) in marks:
+						marks.append(int(m))
 			out[str(id)] = {"state": str(e["state"]), "passo": maxi(0, int(e.get("passo", 0))),
 				"count": maxi(0, int(e.get("count", 0))), "escolhas": choices}
+			if not marks.is_empty():
+				out[str(id)]["marcas"] = marks
 	return out
 
 

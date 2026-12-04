@@ -16,6 +16,7 @@ var repair_window: RepairWindow
 var shop_window: ShopWindow
 var npc_dialog: NpcDialog
 var board_window: BoardWindow
+var quest_marks: QuestMarks
 var creation_window: CreationWindow
 var skill_book: SkillBook
 var skill_bar_view: SkillBarView
@@ -142,6 +143,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.update_state(player.state)
+	_update_quest_marks(player)
 	hud.set_weather(Weather.hud_line(player.position))
 	skill_bar_view.update(player.state, Input.is_key_pressed(KEY_SHIFT))
 	skill_book.update(player.state, player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS)
@@ -172,8 +174,11 @@ func _process(delta: float) -> void:
 			shop_window.update(player.inventory_view, player.gold, player.state.get("loja", {}))
 	var hint: String = ""
 	var ground: GroundItem = world.nearest_ground_item(player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id())
+	var mark: Dictionary = _mark_near(player)
 	if ground:  # pegar tem prioridade sobre conversar
 		hint = "G — pegar %s" % Items.display_name(ground.def)
+	elif not mark.is_empty():
+		hint = "G — %s" % String(mark["n"]).to_lower()
 	elif near_mestre:
 		hint = "G — falar com o Mestre de Classes"
 	elif player.near_board():
@@ -193,6 +198,27 @@ func _process(delta: float) -> void:
 	hud.set_hint(hint if not hud.dialog.visible else "")
 	if not near_mestre and hud.dialog.visible:
 		hud.close_dialog()
+
+
+## Marcas de missão no chão, só deste jogador (o servidor manda em state["marcas"]).
+func _update_quest_marks(player: Player) -> void:
+	if quest_marks == null or not is_instance_valid(quest_marks):
+		var w: World = World.find(player)
+		if w == null:
+			return
+		quest_marks = QuestMarks.new()
+		quest_marks.name = "QuestMarks"
+		w.add_child(quest_marks)
+	quest_marks.show_marks(player.state.get("marcas", []))
+
+
+## Marca que pede G ao alcance (pista ou alvo de "usar_em"), ou {}.
+func _mark_near(player: Player) -> Dictionary:
+	var here := Vector2(player.position.x, player.position.z)
+	for m: Dictionary in player.state.get("marcas", []):
+		if bool(m.get("g", false)) and Vector2(float(m["p"][0]), float(m["p"][1])).distance_to(here) <= WorldLayout.INTERACT_RADIUS + 0.5:
+			return m
+	return {}
 
 
 ## Coleta em andamento ("Coletando: Madeira 40%") ou o ponto ao alcance ("G — pescar").
@@ -303,6 +329,10 @@ func _near_villager(p: Node3D) -> Villager:
 
 func _interact() -> void:
 	var p: Player = _bound_player
+	if not _mark_near(p).is_empty():  # pista ou alvo de missão (missoes §3.3)
+		Sfx.play(&"ui_notificacao")
+		p.rpc_quest_mark.rpc_id(1)
+		return
 	if p.near_board() and p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
 		Sfx.play(&"ui_abrir")
 		p.rpc_board.rpc_id(1, "ver", "")  # quadro de avisos (missoes §3.5)
