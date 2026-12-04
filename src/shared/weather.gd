@@ -152,3 +152,14 @@ static func hud_line(pos: Vector3, now: float = -1.0) -> Dictionary:
 			out["em_s"] = ceili(left)
 	return out
 
+
+## Fatores de recurso com a proteção de item `p` (itens F4.6): o que é multiplicador perde
+## (1 − p) da penalidade; o aditivo (calm_delay) é multiplicado por (1 − p).
+static func protected_resource(factors: Dictionary, p: float) -> Dictionary:
+	if p <= 0.0 or factors.is_empty():
+		return factors
+	var out: Dictionary = {}
+	for k: String in factors:
+		out[k] = float(factors[k]) * (1.0 - p) if k == "calm_delay" else Items.protected_factor(float(factors[k]), p)
+	return out
+

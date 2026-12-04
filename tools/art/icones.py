@@ -372,6 +372,15 @@ def _capuz(mat):
 	return i.linha(12, 4, 15, 2, mat, 1.6)
 
 
+def capuz_pele_lobo():
+	return _capuz("pelo").linha(4, 4, 6, 1, "pelo", 1.6).linha(12, 4, 10, 1, "pelo", 1.6)
+
+
+def capa_encerada():
+	i = Icone().poli([(5, 2), (11, 2), (14, 14), (2, 14)], "couro")
+	return i.linha(8, 3, 8, 13, "urso", 1).linha(5, 3, 11, 3, "bico", 1)
+
+
 def capuz_cacador():
 	return _capuz("capuz_verde")
 
@@ -473,7 +482,7 @@ ICONES = {
 	"cajado_folha": cajado_folha, "cajado_folha_antigo": lambda: cajado_folha(True),
 	"grimorio": grimorio, "grimorio_antigo": lambda: grimorio(True),
 	"elmo_ferro": elmo_ferro, "chapeu_mago": chapeu_mago, "capuz_cacador": capuz_cacador, "capuz_sombrio": capuz_sombrio,
-	"gibao_couro": gibao_couro, "cota_malha": cota_malha,
+	"gibao_couro": gibao_couro, "capuz_pele_lobo": capuz_pele_lobo, "capa_encerada": capa_encerada, "cota_malha": cota_malha,
 	"machado_ferro": machado, "machado_aco": lambda: machado(True),
 	"lanca_ferro": lanca, "lanca_aco": lambda: lanca(True),
 	"besta_leve": besta, "besta_pesada": lambda: besta(True),

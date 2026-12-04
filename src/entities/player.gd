@@ -368,7 +368,7 @@ func _server_tick(delta: float) -> void:
 	if status.has(StatusEffects.Kind.REGENERA) and not stats.is_dead():
 		stats.heal(status.power(StatusEffects.Kind.REGENERA) * delta)
 	var carried: float = load_ratio()
-	stats.tick(delta, carried <= Inventory.LOAD_HEAVY, Weather.resource_factors(position))
+	stats.tick(delta, carried <= Inventory.LOAD_HEAVY, Weather.protected_resource(Weather.resource_factors(position), _weather_protection()))
 	if motion.active():
 		if stats.is_dead():
 			motion.stop()
@@ -509,7 +509,7 @@ func _aim(dir: Vector2) -> Vector3:
 	if aim != Vector3.ZERO:
 		return aim
 	var pat: Dictionary = Combat.pattern(_look["arma"])
-	var reach: float = (pat["range"] + Combat.TARGET_RADIUS) * Weather.perception_factor(position)  # mira assistida no clima
+	var reach: float = (pat["range"] + Combat.TARGET_RADIUS) * Items.protected_factor(Weather.perception_factor(position), _weather_protection())  # mira assistida no clima
 	var target: Node3D = World.find(self).nearest_target(position, reach)
 	if target == null:
 		return Vector3.ZERO
@@ -638,6 +638,13 @@ func server_cast(slot: int, dir: Vector2, client_seq: int = 0) -> String:
 		_casting = false
 		return r
 	return _request(cmd)
+
+
+## Proteção de clima do equipamento contra o estado da zona agora (itens §3.14).
+func _weather_protection() -> float:
+	if equipment == null:
+		return 0.0
+	return Items.weather_protection(equipment.slots, String(Weather.state_at_pos(position, WorldClock.now())))
 
 
 ## Pede a ação e publica o campo `action` se ela começou ou foi cancelada.
