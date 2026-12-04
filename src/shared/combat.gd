@@ -130,6 +130,8 @@ static func weapon_factor(cadence: float) -> float:
 
 ## F2: hit-stop em ms pelo multiplicador da skill (m), elo (e) e peso (leve/medio/pesado).
 static func hitstop_ms(m: float, e: float, weight: StringName) -> int:
+	if weight == &"nenhum":  # dano no tempo (Em brasa): sem hit-stop
+		return 0
 	var floor_ms: int = int(HITSTOP_FLOOR.get(weight, HITSTOP_FLOOR[&"leve"]))
 	if weight == &"leve":
 		return floor_ms

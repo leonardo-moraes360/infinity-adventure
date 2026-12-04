@@ -4,7 +4,7 @@ extends Label3D
 ## dano recebido, Brecha/Trinca, cura, errou. Cores, tamanhos e tempos vêm do UiKit.
 ## Número de dano só nasce de acerto confirmado (CombatFeed); "errou" vem do cue de erro.
 
-enum Kind { DANO, RECEBIDO, FORTE, CURA, ERROU }
+enum Kind { DANO, RECEBIDO, FORTE, CURA, ERROU, RESISTE }
 
 ## Números vivos, do mais velho ao mais novo (limite FLOAT_MAX_ALIVE).
 static var _alive: Array = []
@@ -47,7 +47,7 @@ static func color_of(kind: Kind) -> Color:
 			return UiKit.VIDA
 		Kind.CURA:
 			return UiKit.ESTAMINA
-		Kind.ERROU:
+		Kind.ERROU, Kind.RESISTE:
 			return UiKit.TEXTO_MUDO
 		Kind.FORTE:
 			return UiKit.TEXT_GOLD
@@ -61,6 +61,8 @@ static func text_of(kind: Kind, value: int) -> String:
 			return "+%d" % value
 		Kind.ERROU:
 			return "errou"
+		Kind.RESISTE:
+			return "Resiste"
 		Kind.FORTE:
 			return "-%d!" % value
 	return "-%d" % value
@@ -77,7 +79,7 @@ static func pop(kind: Kind, value: int, max_hp: float, owner_node: Node3D, paren
 	var fs: float = size_for(value, max_hp, kind == Kind.FORTE)
 	var text: String = text_of(kind, value)
 	var off: Vector2 = Vector2.ZERO
-	if kind != Kind.ERROU and kind != Kind.CURA:
+	if kind != Kind.ERROU and kind != Kind.CURA and kind != Kind.RESISTE:
 		var st: Dictionary = stack_push(key, value, now)
 		var stack: Dictionary = _stacks[key]
 		if st["merge"]:  # passou de 4: funde todos num "−N"

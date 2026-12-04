@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/habilidades-e-efeitos.md
 > **Architecture Module**: `src/shared/status_effects.gd`, `src/shared/skills.gd`, `src/client/skill_book.gd`, `src/entities/player.gd` (aplicação)
 > **Status**: Ready (§3.8 bloqueado até ADR-P2)
-> **Stories**: Not yet created — run `/create-stories estados-e-catalogo-de-skills`
+> **Stories**: 5 (abaixo)
 
 ## Overview
 
@@ -45,3 +45,13 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Resistência, Em brasa com dano e Presa | Logic | Ready | ADR-0004 |
+| 002 | Catálogo revisado das skills (§3.7) | Logic | Ready | ADR-0004, ADR-0006 |
+| 003 | Escolha no rank 3 das básicas | Integration | Ready | ADR-0004, ADR-0002 |
+| 004 | Clima no combate (V12) | Logic | Ready | ADR-0005, ADR-0004 |
+| 005 | Leitura de estados no jogador e clima no HUD | UI | Ready | ADR-0004 |
