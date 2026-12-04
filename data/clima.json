@@ -113,5 +113,15 @@
     "min": 0.75,
     "max": 1.2,
     "aditivo_max_s": 0.5
-  }
+  },
+  "textos": {
+    "limpo": "Céu limpo: sem efeito no combate.",
+    "nublado": "Nublado: sem efeito no combate.",
+    "garoa": "Garoa: estamina volta mais devagar; Em brasa dura menos.",
+    "neblina": "Neblina: bichos te percebem menos; projéteis alcançam menos; nomes somem de longe.",
+    "chuva": "Chuva: o som abafa; todos percebem menos em volta.",
+    "vento": "Vento: projéteis mais lentos; a mana demora mais para voltar.",
+    "cinza": "Cinza: bichos te percebem menos; mana em calma mais lenta; circuitos mais fortes."
+  },
+  "aviso_s": 60
 }

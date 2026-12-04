@@ -43,6 +43,7 @@ var status: StatusEffects = StatusEffects.new()
 ## Servidor: empurrão em andamento (ADR-0004 decisão 8).
 var motion: Motion = Motion.new()
 var _shown_mask: int = 0
+var _status_view: StatusView
 
 var home: Vector3 = Vector3.ZERO
 ## false = nasceu pelo diretor de spawn: morto, fica morto (o diretor o remove).
@@ -331,6 +332,8 @@ func _build_visuals() -> void:
 	anim = SpriteMotion.new()
 	anim.profile = MotionProfile.for_kind("lobo")
 	_sprite.add_child(anim)
+	_status_view = StatusView.new()
+	add_child(_status_view)
 
 
 func _bar_quad(color: Color, z: float) -> MeshInstance3D:
@@ -353,8 +356,10 @@ func _bar_quad(color: Color, z: float) -> MeshInstance3D:
 func _update_visuals() -> void:
 	visible = not is_dead() or (anim != null and anim.dying())
 	_update_anim_motion()
-	if status_mask != _shown_mask:  # cor do efeito de skill
+	if status_mask != _shown_mask:  # cor e ícones do estado (habilidades §3.5)
 		_shown_mask = status_mask
+		if _status_view:
+			_status_view.show_mask(status_mask, SpriteSheet.frame_size(SHEET).y * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE * 0.75)
 		_sprite.modulate = status_tint(status_mask)
 		if anim:
 			anim.rest_modulate = status_tint(status_mask)
@@ -415,13 +420,7 @@ func _seen_through_weather() -> bool:
 
 ## Cor do efeito mais forte (cliente): atordoado amarelo, preso roxo, lento azul.
 static func status_tint(mask: int) -> Color:
-	if mask & StatusEffects.BIT[StatusEffects.Kind.ATORDOADO]:
-		return Color(1.0, 0.95, 0.55)
-	if mask & StatusEffects.BIT[StatusEffects.Kind.PRESO]:
-		return Color(0.8, 0.6, 1.0)
-	if mask & StatusEffects.BIT[StatusEffects.Kind.LENTO]:
-		return Color(0.6, 0.8, 1.0)
-	return Color.WHITE
+	return StatusView.tint(mask)
 
 
 ## Ritmo do passo pela velocidade real e morte/renascer no motor (cliente).

@@ -135,3 +135,20 @@ static func names_visible(viewer: Vector3, target: Vector3, now: float = -1.0) -
 	var r: float = float(data().get("nomes_raio_m", {}).get(String(s), -1.0))
 	return r < 0.0 or Vector2(target.x - viewer.x, target.z - viewer.z).length() <= r
 
+
+## Cliente (HUD, §3.8 regra 4): clima de quem está em `pos`, a linha de efeito e o aviso de
+## troca (cenário: 60 s antes). {estado, texto, proximo, em_s} (proximo "" sem aviso).
+static func hud_line(pos: Vector3, now: float = -1.0) -> Dictionary:
+	var t: float = now if now >= 0.0 else WorldClock.now()
+	var zone: int = WorldLayout.zone(floori(pos.x), floori(pos.z))
+	var s: StringName = state_at(zone, t)
+	var out: Dictionary = {"estado": String(s), "texto": String(data().get("textos", {}).get(String(s), "")),
+		"proximo": "", "em_s": 0}
+	var left: float = next_change(t) - t
+	if forced == &"" and left <= float(data().get("aviso_s", 60)):
+		var nxt: StringName = state_in_window(zone, window_of(t) + 1)
+		if nxt != s:
+			out["proximo"] = String(nxt)
+			out["em_s"] = ceili(left)
+	return out
+
