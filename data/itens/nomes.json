@@ -1,0 +1,185 @@
+{
+  "fonte": "itens §3.1 (nomes sóbrios pela procedência, V16); descrição do mundo vai no tooltip",
+  "itens": {
+    "porrete": {
+      "nome": "Porrete de trincheira",
+      "proc": "trincheira",
+      "g": "m",
+      "desc": "Cabo de pinho e pregos de caixote; o que sobrou do front."
+    },
+    "porrete_cravejado": {
+      "nome": "Porrete cravejado",
+      "proc": "trincheira",
+      "g": "m",
+      "desc": "Rebites de couraça cravados na cabeça do porrete."
+    },
+    "espada_ferro": {
+      "nome": "Baioneta e escudo de chapa",
+      "proc": "trincheira",
+      "g": "f",
+      "desc": "Lâmina avulsa de um fuzil de oficial, montada em cabo de trincheira, com escudo de chapa batida."
+    },
+    "espada_aco": {
+      "nome": "Espada e broquel de aço",
+      "proc": "trincheira",
+      "g": "f",
+      "desc": "Aço de fundição, broquel rebitado."
+    },
+    "machado_ferro": {
+      "nome": "Machado de sapa",
+      "proc": "trincheira",
+      "g": "m",
+      "desc": "Ferramenta de cavar trincheira que virou arma."
+    },
+    "machado_aco": {
+      "nome": "Machado de sapa forjado",
+      "proc": "trincheira",
+      "g": "m",
+      "desc": "Cabeça de aço de fundição, cabo reforçado com arame."
+    },
+    "lanca_ferro": {
+      "nome": "Lança de patrulha",
+      "proc": "trincheira",
+      "g": "f",
+      "desc": "Haste de patrulha de muralha."
+    },
+    "lanca_aco": {
+      "nome": "Lança de patrulha de aço",
+      "proc": "trincheira",
+      "g": "f",
+      "desc": "Ponta de aço de fundição."
+    },
+    "besta_leve": {
+      "nome": "Besta de parapeito",
+      "proc": "trincheira",
+      "g": "f",
+      "desc": "Armada do alto da trincheira."
+    },
+    "besta_pesada": {
+      "nome": "Besta pesada de parapeito",
+      "proc": "trincheira",
+      "g": "f",
+      "desc": "Manivela de aço; precisa de apoio."
+    },
+    "adagas_ferro": {
+      "nome": "Adagas de trincheira",
+      "proc": "trincheira",
+      "g": "f",
+      "desc": "Curtas para o corpo a corpo no buraco."
+    },
+    "adagas_aco": {
+      "nome": "Adagas de aço de fundição",
+      "proc": "trincheira",
+      "g": "f",
+      "desc": "Fio que segura depois de muita luta."
+    },
+    "arco_curto": {
+      "nome": "Arco curto",
+      "proc": "trincheira",
+      "g": "m",
+      "desc": "Teixo de sebe, corda encerada."
+    },
+    "arco_longo": {
+      "nome": "Arco longo",
+      "proc": "trincheira",
+      "g": "m",
+      "desc": "Arco de caça da guarda da vila."
+    },
+    "elmo_ferro": {
+      "nome": "Elmo de chapa",
+      "proc": "trincheira",
+      "g": "m",
+      "desc": "Chapa batida e forro de lona."
+    },
+    "gibao_couro": {
+      "nome": "Gibão encerado",
+      "proc": "trincheira",
+      "g": "m",
+      "desc": "Couro encerado que segura a garoa."
+    },
+    "cota_malha": {
+      "nome": "Cota de malha rebitada",
+      "proc": "trincheira",
+      "g": "f",
+      "desc": "Anéis rebitados à mão, pesada."
+    },
+    "capuz_cacador": {
+      "nome": "Capuz de caçador",
+      "proc": "trincheira",
+      "g": "m",
+      "desc": "Lã verde, cheiro de mato."
+    },
+    "capuz_sombrio": {
+      "nome": "Capuz sombrio",
+      "proc": "academia",
+      "g": "m",
+      "desc": "Tecido escuro da Academia, bordado de selos."
+    },
+    "cajado_carvalho": {
+      "nome": "Cajado rúnico de carvalho",
+      "proc": "academia",
+      "g": "m",
+      "desc": "Runas da Academia queimadas na madeira; a Graça corre por elas."
+    },
+    "cajado_teixo": {
+      "nome": "Cajado rúnico de teixo",
+      "proc": "academia",
+      "g": "m",
+      "desc": "Teixo antigo, selo de prata na ponta."
+    },
+    "cajado_folha": {
+      "nome": "Cajado de folha",
+      "proc": "academia",
+      "g": "m",
+      "desc": "Galho vivo que ainda brota."
+    },
+    "cajado_folha_antigo": {
+      "nome": "Cajado de folha antiga",
+      "proc": "academia",
+      "g": "m",
+      "desc": "Galho que brota há gerações."
+    },
+    "orbe_cristal": {
+      "nome": "Orbe de cristal",
+      "proc": "academia",
+      "g": "m",
+      "desc": "Cristal de aula, para aprender a segurar a Graça."
+    },
+    "orbe_arcano": {
+      "nome": "Orbe selado",
+      "proc": "academia",
+      "g": "m",
+      "desc": "Orbe com selo da Academia; a Graça arde dentro dele."
+    },
+    "grimorio": {
+      "nome": "Grimório de estudante",
+      "proc": "academia",
+      "g": "m",
+      "desc": "Anotações de aula, margens cheias."
+    },
+    "grimorio_antigo": {
+      "nome": "Grimório anotado",
+      "proc": "academia",
+      "g": "m",
+      "desc": "Anotado por três gerações de alunos."
+    },
+    "chapeu_mago": {
+      "nome": "Chapéu de aula",
+      "proc": "academia",
+      "g": "m",
+      "desc": "O chapéu de quem estudou na Academia."
+    },
+    "capa_encerada": {
+      "nome": "Capa encerada",
+      "proc": "trincheira",
+      "g": "f",
+      "desc": "Couro e resina: a chuva escorre."
+    },
+    "capuz_pele_lobo": {
+      "nome": "Capuz de pele de lobo",
+      "proc": "trincheira",
+      "g": "m",
+      "desc": "Pele de lobo da Orla; segura o vento."
+    }
+  }
+}

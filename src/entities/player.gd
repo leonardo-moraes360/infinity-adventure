@@ -1069,6 +1069,8 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 		damage = roundi(damage * (1.0 + Combat.BRECHA_BONUS))
 	if stats.has_grace() and String(fx.get("skill", "")) != "" and not Circuits.is_circuit(String(fx["skill"])):
 		damage = roundi(damage * (1.0 + int(stats.gear_bonus.get("spell_pct", 0)) / 100.0))  # Rúnica
+		if equipment and WorldClock.is_rule_night(WorldClock.day_phase()):  # Lanterna de patrulha apagada
+			damage = roundi(damage * (1.0 + Items.relic_trait(equipment.slots, "noite_magia") / 100.0))
 	var info: Dictionary = {"kind": int(fx.get("kind", HitEvent.Kind.SKILL if (_casting or fx.get("summon", false)) else HitEvent.Kind.BASICO)),
 		"skill": fx.get("skill", ""), "melee": fx.get("melee", false), "summon": fx.get("summon", false),
 		"action_seq": action[0] if not action.is_empty() else -1}
@@ -1131,6 +1133,9 @@ func server_dot_hit(target: Node3D, amount: int) -> void:
 func server_on_kill(target: Node3D) -> void:
 	server_grant_xp(target.xp_reward)
 	stats.add_charge(Circuits.KILL_CHARGE + int(stats.gear_bonus.get("charge_per_kill", 0)))  # D24; Absorvente
+	var relic_stamina: float = Items.relic_trait(equipment.slots, "abate_estamina") if equipment else 0.0
+	if relic_stamina > 0.0 and stats.max_stamina() > 0:  # Baioneta do 3º Batalhão (itens §3.7)
+		stats.stamina = minf(stats.max_stamina(), stats.stamina + relic_stamina)
 	for id: String in Quests.on_kill(stats.quests, species_of_kill(target)):
 		stats.progressed.emit()
 		notify(Quests.tracker_line(stats.quests, id, inventory.count))
@@ -2109,7 +2114,10 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 		for eq: int in Items.Slot.values():  # D16: morrer desgasta o equipamento
 			var it: Variant = equipment.slots[eq]
 			if it != null:
-				wear(eq, ceili(Items.max_durability_of(it) * Items.DEATH_WEAR))
+				var death_wear: float = Items.DEATH_WEAR  # Couraça de quem voltou: 5% (itens §3.7)
+				if Items.relic_def(String(it["data"].get("reliquia", ""))).get("traco", "") == "morte_desgaste":
+					death_wear = float(Items.relic_def(String(it["data"]["reliquia"]))["valor"])
+				wear(eq, ceili(Items.max_durability_of(it) * death_wear))
 		var before_death: float = stats.exposure
 		stats.on_death()
 		_unguento_refund(before_death)

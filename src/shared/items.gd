@@ -147,11 +147,47 @@ const BASE_DEFS: Dictionary = {
 
 static func _build_defs() -> Dictionary:
 	var out: Dictionary = BASE_DEFS.duplicate(true)
+	var names: Dictionary = Catalog.load_json(NAMES_DATA).get("itens", {})
 	for id: String in GEAR:
 		var g: Dictionary = GEAR[id]
-		out[id] = {"name": g["name"], "kind": Kind.EQUIPAMENTO, "weight": g["weight"], "stack": 1,
-			"icon": "res://assets/art/itens/%s.png" % id}
+		out[id] = {"name": String(names.get(id, {}).get("nome", g["name"])), "kind": Kind.EQUIPAMENTO,
+			"weight": g["weight"], "stack": 1, "icon": "res://assets/art/itens/%s.png" % id}
 	return out
+
+
+## Nomes sóbrios pela procedência, gênero e descrição do mundo (itens §3.1; V16).
+const NAMES_DATA: String = "res://data/itens/nomes.json"
+## Relíquias escritas à mão (itens §3.7).
+const RELICS_DATA: String = "res://data/itens/reliquias.json"
+
+
+## Descrição do mundo da peça (vai no tooltip, não no nome).
+static func description(def: String) -> String:
+	return String(Catalog.load_json(NAMES_DATA).get("itens", {}).get(def, {}).get("desc", ""))
+
+
+static func relic_def(id: String) -> Dictionary:
+	return Catalog.load_json(RELICS_DATA).get("reliquias", {}).get(id, {})
+
+
+## Instância de uma Relíquia: base tier 2, feitios fixos, `data.reliquia` = id.
+static func new_relic(id: String) -> Dictionary:
+	var r: Dictionary = relic_def(id)
+	var it: Dictionary = new_gear(String(r["base"]), {}, r["feitios"], "reliquia")
+	it["data"]["reliquia"] = id
+	it["data"]["dur"] = max_durability_of(it)
+	return it
+
+
+## Traço de Relíquia vestido (`traco` de reliquias.json): o valor, ou 0 sem a peça.
+static func relic_trait(slots: Array, traco: String) -> float:
+	for it: Variant in slots:
+		if it == null or int(it.get("data", {}).get("dur", 1)) <= 0:
+			continue
+		var r: Dictionary = relic_def(String(it.get("data", {}).get("reliquia", "")))
+		if String(r.get("traco", "")) == traco:
+			return float(r["valor"])
+	return 0.0
 
 
 ## O que cada criatura pode soltar: [item, quantidade, chance]. Cai no chão (D3).
@@ -288,7 +324,7 @@ static func stat(instance: Variant, attr: String) -> int:
 ## Nome com os feitios, ex.: "Machado de ferro, afiado e isolado" (itens §3.3).
 static func instance_name(def: String, data: Dictionary) -> String:
 	var adjs: Array[String] = []
-	var fem: int = 1 if def in FEMININE else 0
+	var fem: int = 1 if String(Catalog.load_json(NAMES_DATA).get("itens", {}).get(def, {}).get("g", "f" if def in FEMININE else "m")) == "f" else 0
 	for f: Variant in data.get("feitios", []):
 		var fd: Dictionary = feitio_def(str(f.get("id", "")) if f is Dictionary else str(f))
 		if not fd.is_empty():
@@ -296,7 +332,10 @@ static func instance_name(def: String, data: Dictionary) -> String:
 	var total: int = 0
 	for v: Variant in data.get("bonus", {}).values():
 		total += int(v)
-	var name: String = display_name(def) + (" +%d" % total if total > 0 else "")
+	var base_name: String = String(relic_def(String(data.get("reliquia", ""))).get("nome", display_name(def)))
+	if data.has("reliquia"):
+		return base_name  # Relíquia: nome próprio, sem lista de feitios
+	var name: String = base_name + (" +%d" % total if total > 0 else "")
 	if adjs.is_empty():
 		return name
 	if adjs.size() == 1:
@@ -316,6 +355,9 @@ static func feitio_def(id: String) -> Dictionary:
 
 ## Procedência da peça: "academia" ou "trincheira" (itens §3.1).
 static func procedencia(def: String) -> String:
+	var named: Dictionary = Catalog.load_json(NAMES_DATA).get("itens", {}).get(def, {})
+	if named.has("proc"):
+		return String(named["proc"])
 	var g: Dictionary = gear(def)
 	return "academia" if String(g.get("weapon", g.get("look", ""))) in ACADEMIA or def in ACADEMIA else "trincheira"
 
@@ -506,6 +548,8 @@ static func sanitize_data(data: Dictionary) -> Dictionary:
 		out.erase("bonus")
 	if out.has("rar") and not str(out["rar"]) in feitios_data().get("raridade", {}).get("ordem", []):
 		out.erase("rar")
+	if out.has("reliquia") and relic_def(str(out["reliquia"])).is_empty():
+		out.erase("reliquia")
 	if out.has("feitios"):
 		var seen: Dictionary = {}
 		var clean: Array = []
@@ -588,7 +632,7 @@ static func roll_gear_drop(species: String, zone: int, class_id: int, rng: Rando
 
 ## Equipamento aleatório do tier com raridade (F4.1) e feitios (§3.3). `species` dá o k da
 ## raridade; com `class_id` ≥ 0, o item sai com probabilidade β do conjunto da classe (F4.2).
-## (Relíquia sai como Raro até a story das Relíquias.)
+## Relíquia só de quem está na lista (urso, §3.7): sai uma das escritas à mão; nos outros vira Raro.
 static func roll_rare_gear(rng: RandomNumberGenerator = null, species: String = "", tier: int = 1, class_id: int = -1) -> Dictionary:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
@@ -603,6 +647,12 @@ static func roll_rare_gear(rng: RandomNumberGenerator = null, species: String = 
 			pool = own
 	var def: String = pool[rng.randi_range(0, pool.size() - 1)]
 	var rarity: String = roll_rarity(species, rng)
+	if rarity == "reliquia":
+		var rel: Dictionary = Catalog.load_json(RELICS_DATA)
+		if species in rel.get("especies", []):
+			var ids: Array = rel["reliquias"].keys()
+			return new_relic(ids[rng.randi_range(0, ids.size() - 1)])
+		rarity = "raro"
 	var n: int = int(feitios_data()["raridade"]["feitios"][rarity])
 	return new_gear(def, {}, roll_feitios(def, n, rng), rarity)
 
