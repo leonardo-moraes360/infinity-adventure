@@ -277,7 +277,8 @@ ANIMAIS = {
 	"cobra": (cobra, 40, 44, 29, TROTE, {"atacar": GOLPE}),
 	"javali": (javali, 56, 52, 37, TROTE, {"atacar": GOLPE}),
 	"urso": (urso, 72, 80, 60, TROTE, {"atacar": GOLPE}),
-	# novos da região (bestiário §3.5); sprites provisórios do gerador
+	# novos da região (bestiário §3.5): modelos antigos, só referência; a arte do jogo
+	# é a definitiva de tools/art/fauna_px.py (arte_96.py pula estes três)
 	"corvo": (corvo, 36, 52, 43, SALTO, {"voar": VOO}),
 	"coruja": (coruja, 36, 52, 43, SALTO, {"voar": VOO}),
 	"raposa": (raposa, 48, 48, 37, TROTE, {}),

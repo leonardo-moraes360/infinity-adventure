@@ -77,6 +77,18 @@ RAMPAS: dict[str, list[str]] = {
 	"penas_coruja": ["#b89a72", "#8e7252", "#66503a", "#443528"],  # novo: coruja
 	"peito_coruja": ["#e6d6b6", "#c4ae8a", "#968266", "#6a5c4a"],
 	"raposa": ["#e08a44", "#b8642c", "#864620", "#5a2e18"],  # novo: raposa
+	# fauna definitiva em pseudo pixel art (fauna_px.py, 2026-12-04): naturais, um pouco
+	# dessaturadas para o mundo de trincheira; o acento saturado é o olho da coruja
+	"corvo": ["#646a86", "#3a3d4e", "#24252f", "#141419"],  # novo: luz puxada para o azul-violeta (brilho iridescente)
+	"corvo_bico": ["#76767c", "#4e4e55", "#323238", "#1a1a1e"],  # novo: bico e patas
+	"olho_corvo": ["#8a6c56", "#5a4436"],  # novo: íris castanho-escura
+	"coruja": ["#b0905e", "#86683f", "#5c4529", "#3a2b1b"],  # novo: dorso e asas (bufo)
+	"coruja_peito": ["#dcc596", "#bb9f6c", "#927a4f", "#655437"],  # novo: peito e pés emplumados
+	"coruja_listra": ["#5a4229", "#3e2d1b", "#2a1e13", "#1b140d"],  # novo: estrias, barras e aro do disco
+	"coruja_disco": ["#d4c09a", "#b09a74", "#887456", "#5e513e"],  # novo: disco facial
+	"olho_coruja": ["#ec9426", "#c06212", "#86400c"],  # novo: acento saturado da coruja
+	"raposa_pelo": ["#cf8c54", "#a6653a", "#774628", "#4c2d1b"],  # novo: raposa (dessaturada da `raposa`)
+	"raposa_meia": ["#4e3e36", "#302622", "#1f1917", "#141010"],  # novo: meias, dorso das orelhas
 	# lobo
 	"pelo": ["#b4b2bc", "#8a8898", "#626074", "#444256"],  # ajustado: lobo cinzento, não branco
 	"pelo_escuro": ["#5e5c6c", "#46445a", "#323044", "#232130"],
