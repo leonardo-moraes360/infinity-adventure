@@ -54,7 +54,7 @@ func test_afiada_e_reforcada_somam_no_atributo() -> void:
 	var it: Dictionary = Items.new_gear("espada_ferro", {}, [{"id": "afiada", "v": 3}, {"id": "reforcada", "v": 2}])
 	eq(Items.stat(it, "attack"), int(Items.gear("espada_ferro")["attack"]) + 3)
 	eq(Items.stat(it, "defense"), int(Items.gear("espada_ferro")["defense"]) + 2)
-	eq(Items.instance_name("espada_ferro", it["data"]), "Espada e escudo de ferro, afiada e reforçada")
+	eq(Items.instance_name("espada_ferro", it["data"]), "Baioneta e escudo de chapa, afiada e reforçada")
 
 
 func test_bonus_dos_feitios_no_personagem() -> void:

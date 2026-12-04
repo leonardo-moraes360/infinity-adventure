@@ -1,0 +1,59 @@
+{
+  "fonte": "itens §3.7 (provisório): base tier 2, 2 feitios fixos e um traço; só de urso ou missão",
+  "especies": [
+    "urso"
+  ],
+  "reliquias": {
+    "baioneta_3o_batalhao": {
+      "nome": "Baioneta do 3º Batalhão",
+      "base": "espada_aco",
+      "feitios": [
+        {
+          "id": "afiada",
+          "v": 6
+        },
+        {
+          "id": "duravel",
+          "v": 50
+        }
+      ],
+      "traco": "abate_estamina",
+      "valor": 5,
+      "desc": "Golpe que mata devolve 5 de estamina."
+    },
+    "lanterna_patrulha": {
+      "nome": "Lanterna de patrulha apagada",
+      "base": "orbe_arcano",
+      "feitios": [
+        {
+          "id": "bento",
+          "v": 20
+        },
+        {
+          "id": "leve",
+          "v": 40
+        }
+      ],
+      "traco": "noite_magia",
+      "valor": 15,
+      "desc": "À noite, +15% de dano de magias."
+    },
+    "couraca_quem_voltou": {
+      "nome": "Couraça de quem voltou",
+      "base": "cota_malha",
+      "feitios": [
+        {
+          "id": "robusta",
+          "v": 20
+        },
+        {
+          "id": "isolada",
+          "v": 25
+        }
+      ],
+      "traco": "morte_desgaste",
+      "valor": 0.05,
+      "desc": "Ao morrer, perde 5% de durabilidade em vez de 10%."
+    }
+  }
+}

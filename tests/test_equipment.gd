@@ -58,7 +58,7 @@ func test_comeca_com_porrete_e_cabelo() -> void:
 func test_arma_de_outra_classe_e_recusada() -> void:
 	await _start_world()
 	var slot: int = _give("espada_ferro")
-	eq(player.server_equip(slot), "Vagante não usa espada e escudo de ferro.")
+	eq(player.server_equip(slot), "Vagante não usa baioneta e escudo de chapa.")
 	eq(player.equipment.slots[Items.Slot.ARMA]["def"], "porrete", "continua com o porrete")
 
 
