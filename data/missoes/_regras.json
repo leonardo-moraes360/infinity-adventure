@@ -17,5 +17,6 @@
     "queda": 0.15,
     "piso": 0.2
   },
-  "ir_raio_tiles": 6
+  "ir_raio_tiles": 6,
+  "rastro_raio_tiles": 1.5
 }

@@ -537,7 +537,7 @@ func _server_tick(delta: float) -> void:
 	_quest_reach_left -= delta
 	if _quest_reach_left <= 0.0:  # passos "ir" (missoes §3.3), duas vezes por segundo
 		_quest_reach_left = 0.5
-		_on_quest_steps(Quests.on_reach(stats.quests, position))
+		_on_quest_steps(Quests.on_reach(stats.quests, position, WorldClock.is_rule_night(WorldClock.day_phase())))
 	_publish_state()
 
 
@@ -582,11 +582,15 @@ func _publish_state() -> void:
 				lines.append(Quests.tracker_line(stats.quests, id, have))
 				if Quests.is_complete(stats.quests, id, have):
 					givers.append(Quests.DEFS[id]["giver"])
+				var g: Dictionary = Quests.goal_of(stats.quests, id)
+				if g["type"] == "escolher" and not Quests.choices_of(stats.quests, id).is_empty():
+					givers.append(String(g["what"]))  # escolha no meio da cadeia (missoes §3.3)
 		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca"]:
 			if not Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace()).is_empty():
 				givers.append(kind)
 		d["missoes"] = lines
 		d["missao_npc"] = givers
+		d["marcas"] = Quests.visible_marks(stats.quests)  # pistas, rastro e alvos (missoes §3.3)
 	d["canal"] = [_gather["label"], snappedf(1.0 - _gather["left"] / _gather["total"], 0.05)] if not _gather.is_empty() else []
 	if d != state:
 		state = d
@@ -1517,6 +1521,41 @@ func server_quest_talk(kind: String) -> String:
 	return "nada"
 
 
+# --- Marcas de missão (missoes §3.3) -------------------------------------------------
+
+## Marca de missão ao alcance do G: pista a coletar ou alvo de "usar_em" com o item.
+func quest_mark_near() -> Dictionary:
+	return Quests.mark_at(stats.quests, position, WorldLayout.INTERACT_RADIUS + 0.5, inventory.count)
+
+
+## G numa marca: coleta a pista ou usa o item no alvo (tirado do inventário). "" ou o motivo.
+func server_quest_mark() -> String:
+	var mark: Dictionary = quest_mark_near()
+	if mark.is_empty():
+		return "nada"
+	if mark["tipo"] == "usar_em":
+		if int(mark["falta"]) > 0:
+			notify("Precisa de %d × %s." % [int(mark["quantidade"]), Items.display_name(String(mark["item"]))])
+			cue(&"ui_erro")
+			return "sem item"
+		var snap: Array = inventory.snapshot()
+		if not Session.commit_inventory(self, inventory.remove(String(mark["item"]), int(mark["quantidade"])), snap):
+			send_inventory()
+			return "erro"
+		send_inventory()
+	Quests.apply_mark(stats.quests, mark)
+	cue(&"ui_notificacao")
+	_on_quest_steps([String(mark["id"])] as Array[String])
+	_publish_state()
+	return ""
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_quest_mark() -> void:
+	if _from_owner():
+		server_quest_mark()
+
+
 # --- Quadro de avisos (missoes §3.5) -------------------------------------------------
 
 ## Quadro ao alcance? (Praça do Poço; posição em data/missoes/contratos.json)
@@ -1625,15 +1664,16 @@ func server_quest_view(kind: String) -> Dictionary:
 	_on_quest_steps(Quests.on_talk(stats.quests, kind))
 	var have: Callable = inventory.count
 	var active: String = Quests.active_from(stats.quests, kind)
-	if active != "" and Quests.is_complete(stats.quests, active, have):
+	var pick: String = _quest_to_answer(kind)
+	if pick != "":
 		var opts: Array = []
-		var cs: Array = Quests.choices_of(stats.quests, active)
+		var cs: Array = Quests.choices_of(stats.quests, pick)
 		for i: int in cs.size():
 			var sabor: bool = String(cs[i].get("tipo", "escolha")) == "sabor"
 			opts.append(["%s:%d" % ["sabor" if sabor else "escolha", i], String(cs[i]["texto"]), not sabor])
 		if opts.is_empty():
 			opts.append(["entregar", "Entregar", false])
-		return {"texto": Quests.tracker_line(stats.quests, active, have), "opcoes": opts}
+		return {"texto": Quests.tracker_line(stats.quests, pick, have), "opcoes": opts}
 	if active != "":
 		var pt: String = String(Quests.DEFS[active].get("progress_text", ""))
 		return {"texto": pt if pt != "" else Quests.tracker_line(stats.quests, active, have), "opcoes": []}
@@ -1658,10 +1698,12 @@ func server_quest_answer(kind: String, option: String) -> Dictionary:
 		return {}
 	if option == "recusar":
 		return {}  # a oferta continua lá
-	var active: String = Quests.active_from(stats.quests, kind)
-	if active == "" or not Quests.is_complete(stats.quests, active, inventory.count):
+	var active: String = _quest_to_answer(kind)
+	if active == "":
 		return {}
 	if option == "entregar":
+		if not Quests.is_complete(stats.quests, active, inventory.count):
+			return {}
 		_finish_quest(active)
 		return {}
 	var i: int = option.get_slice(":", 1).to_int()
@@ -1672,9 +1714,23 @@ func server_quest_answer(kind: String, option: String) -> Dictionary:
 		var view: Dictionary = server_quest_view(kind)
 		view["texto"] = String(c.get("fala", view.get("texto", "")))
 		return view
+	if not Quests.is_complete(stats.quests, active, inventory.count):  # escolha no meio da cadeia
+		Quests.after_choice(stats.quests, active)
+		_on_quest_steps([active] as Array[String])  # flag e reputação gravadas (sem volta)
+		_publish_state()
+		return {}
 	stats.progressed.emit()  # flag e reputação gravadas junto com a missão (sem volta)
 	_finish_quest(active)
 	return {}
+
+
+## Missão que o aldeão `kind` está esperando responder: a pronta para entregar a ele ou a que
+## está num passo "escolher" com ele. "" se nenhuma.
+func _quest_to_answer(kind: String) -> String:
+	var active: String = Quests.active_from(stats.quests, kind)
+	if active != "" and Quests.is_complete(stats.quests, active, inventory.count):
+		return active
+	return Quests.choice_from(stats.quests, kind)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -1819,6 +1875,7 @@ func _tick_gather(delta: float) -> void:
 		return
 	if server_give_item(item, 1) <= 0:
 		return
+	_on_quest_steps(Quests.on_craft(stats.quests, item, WorldClock.is_rule_night(WorldClock.day_phase())))  # "oficio" (D23)
 	var craft: String = src["craft"]
 	var ups: int = stats.add_craft_xp(craft, int(src["xp"]))
 	notify("+1 %s (+%d XP de %s)" % [Items.display_name(item), int(src["xp"]), Crafts.NAMES[craft]])

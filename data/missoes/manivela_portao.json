@@ -1,0 +1,73 @@
+{
+  "fonte": "missoes §3.3, §3.8 (a manivela do portão: seguir_rastro, usar_em e escolher; story-002)",
+  "id": "manivela_portao",
+  "tipo": "secundaria",
+  "nome": "A manivela do portão",
+  "doador": "ferreiro",
+  "nivel": 2,
+  "condicoes": {
+    "nivel_min": 2,
+    "missoes_feitas": [
+      "lenha_forja"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "seguir_rastro",
+      "alvo": "corrente",
+      "pontos": [[159, 210], [162, 208], [165, 206], [168, 204], [171, 203]],
+      "texto_rastreador": "Siga os sulcos da corrente a leste do portão"
+    },
+    {
+      "objetivo": "usar_em",
+      "alvo": "couro",
+      "quantidade": 2,
+      "pontos": [[156, 212]],
+      "texto_rastreador": "Prenda a corrente na roldana do portão com 2 couros"
+    },
+    {
+      "objetivo": "escolher",
+      "alvo": "ferreiro",
+      "quantidade": 1,
+      "texto_rastreador": "Conte ao Bruno o que arrastou a corrente"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "textos": {
+    "oferta": "Bruno: A corrente da manivela do portão sumiu na noite da chuva. Ferro não anda sozinho. Os sulcos ainda devem estar no barro, a leste.",
+    "em_andamento": "Bruno: Achou a corrente? Sem ela o portão fica aberto à noite.",
+    "entrega": "Bruno: Corrente no lugar, portão fechando. Fico te devendo."
+  },
+  "escolhas": {
+    "2": [
+      {
+        "texto": "\"Pegadas pequenas junto do sulco. Goblins.\"",
+        "tipo": "escolha",
+        "define_flags": [
+          "manivela_goblins"
+        ],
+        "rep": {
+          "vila": 20
+        }
+      },
+      {
+        "texto": "\"A enxurrada levou. Não vi mais nada.\"",
+        "tipo": "escolha",
+        "define_flags": [
+          "manivela_enxurrada"
+        ],
+        "rep": {
+          "vila": 10
+        }
+      },
+      {
+        "texto": "\"Por que a corrente e não a manivela?\"",
+        "tipo": "sabor",
+        "fala": "Bruno: Corrente se vende aos pedaços do outro lado da fronteira. Manivela, não."
+      }
+    ]
+  }
+}
