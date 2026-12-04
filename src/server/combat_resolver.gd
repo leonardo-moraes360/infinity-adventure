@@ -46,6 +46,8 @@ static func push(target: Node3D, direction: Vector3, k: float) -> Dictionary:
 	var motion: Motion = target.get("motion")
 	if motion == null or k <= 0.0:
 		return {}
+	if target is Player and (target as Player)._push_resist_left > 0.0:  # Grito de guerra
+		return {}
 	var st: StatusEffects = target.get("status")
 	var controlled: bool = st != null and (st.has(StatusEffects.Kind.ATORDOADO) or st.has(StatusEffects.Kind.PRESO))
 	var species: String = "lobo" if target is Wolf else str(target.get("species"))

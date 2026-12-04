@@ -9,6 +9,8 @@ const RADIUS: float = 0.8
 var owner_player: Player
 var damage: int = 0
 var root_time: float = 2.5
+## Desequilibrado ao prender (s; §3.7, abre Brecha para o grupo).
+var unbalance: float = 0.0
 var left: float = 30.0
 
 var _mesh: MeshInstance3D
@@ -43,6 +45,6 @@ func _physics_process(delta: float) -> void:
 		if t.is_dead():
 			continue
 		if Vector2(t.position.x - position.x, t.position.z - position.z).length() <= RADIUS + Combat.TARGET_RADIUS:
-			owner_player.server_apply_hit(t, damage, {"root": root_time})
+			owner_player.server_apply_hit(t, damage, {"root": root_time, "unbalance": unbalance} if unbalance > 0.0 else {"root": root_time})
 			queue_free()
 			return

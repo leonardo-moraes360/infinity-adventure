@@ -337,6 +337,8 @@ var _fx_state: Array = []
 var motion: Motion = Motion.new()
 ## Servidor: segundos restantes sem levar dano (Rolamento).
 var _invuln_left: float = 0.0
+## Grito de guerra: não é empurrado enquanto durar (§3.7).
+var _push_resist_left: float = 0.0
 ## Servidor: último alvo que o personagem acertou (o pet ataca o mesmo).
 var last_hit_target: Node3D
 ## Servidor: o pet em campo (D17), ou null.
@@ -354,6 +356,7 @@ func _server_tick(delta: float) -> void:
 	for hit: Dictionary in dodge.due(actions.tick):
 		_resolve_bite(hit)
 	_invuln_left = maxf(0.0, _invuln_left - delta)
+	_push_resist_left = maxf(0.0, _push_resist_left - delta)
 	CombatResolver.burn(self, status.tick(delta))
 	if status.has(StatusEffects.Kind.REGENERA) and not stats.is_dead():
 		stats.heal(status.power(StatusEffects.Kind.REGENERA) * delta)
@@ -676,6 +679,8 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 				stats.mana = minf(stats.max_mana(), stats.mana + amount)
 			else:
 				stats.stamina = minf(stats.max_stamina(), stats.stamina + amount)
+			if def.get("zera_atraso", false):  # Vaso: a estamina volta a regenerar na hora (§3.7)
+				stats.since_stamina_spend = GameClasses.STAMINA_REGEN_DELAY
 			cue(&"pocao_beber")
 		_:
 			var why: String = _cast_class_skill(id, rank, def, dir)
@@ -714,6 +719,8 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				return "Nenhum alvo ao alcance."
 			_pay(def)
 			var fx: Dictionary = _skill_hit_fx(id, rank)
+			if def.has("unbalance"):  # Lâmina carregada (§3.7)
+				fx["unbalance"] = float(def["unbalance"])
 			if _cast_elo >= 3:  # skill como 3º elo vira fecho (§3.2)
 				fx["e"] = float(Combat.BASIC_FECHO["e"])
 				fx["unbalance"] = float(Combat.BASIC_FECHO["unbalance"])
@@ -740,7 +747,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			var stun: float = Skills.value(id, "stun", rank)
 			_dash(aim, dist, func() -> void:  # acerta ao chegar (fim do ativo)
 				if first and is_instance_valid(first) and not stats.is_dead():
-					server_apply_hit(first, dmg, {"stun": stun}))
+					server_apply_hit(first, dmg, {"stun": stun, "skill": id, "melee": true, "weight": &"medio"}))
 		"buff":
 			_pay(def)
 			var kind: int = {"defesa": StatusEffects.Kind.DEFESA, "escudo": StatusEffects.Kind.ESCUDO,
@@ -750,6 +757,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				power *= signature.consume_graca()  # Graça guardada (classes §3.3)
 			for p: Player in _allies(float(def.get("radius", 0.0))):
 				p.status.apply(kind, float(def["duration"]), power)
+				p._push_resist_left = float(def["duration"]) if def.get("push_resist", false) else p._push_resist_left
 				p._publish_state()
 			_show_fx(StringName(def["buff"]), position, float(def.get("radius", 1.0)))
 			cue(&"classe_escolhida")
@@ -760,7 +768,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				return "Nenhum alvo ao alcance."
 			_pay(def)
 			var fx: Dictionary = {"skill": id}
-			for k: String in ["pierce", "splash", "lifesteal"]:
+			for k: String in ["pierce", "splash", "lifesteal", "lifesteal_presa"]:
 				if def.has(k):
 					fx[k] = def[k]
 			if def.has("slow"):
@@ -784,6 +792,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			trap.owner_player = self
 			trap.damage = dmg
 			trap.root_time = Skills.value(id, "root", rank)
+			trap.unbalance = float(def.get("unbalance", 0.0))
 			trap.left = float(def["duration"])
 			trap.position = at
 			World.find(self).loot.add_child(trap, true)
@@ -793,7 +802,9 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			if aim == Vector3.ZERO:
 				aim = _facing_vec
 			_pay(def)
-			_dash(-aim, Skills.value(id, "distance", rank))
+			_dash(-aim, Skills.value(id, "distance", rank), func() -> void:
+				if def.get("arma_pe_firme", false):  # pousa com o Pé firme armado (§3.7)
+					signature.pe_firme = true)
 			var pat: Dictionary = Combat.pattern(_look["arma"])
 			_face(aim)
 			_fire(aim, float(pat.get("speed", 14.0)), float(pat["range"]) + 2.0, dmg, {})
@@ -813,6 +824,8 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				return "Não há onde aparecer."
 			_pay(def)
 			_show_fx(&"teleporte", position, 0.8)
+			if def.has("trail"):  # rastro: Lento em quem estava no caminho (§3.7)
+				_trail_slow(position, dest, def["trail"])
 			dest.y = WorldLayout.height_at(dest)
 			_face(aim)
 			if Combat.TELEPORT_TRAVERSE:  # percorrido no ativo, sem colisão no meio
@@ -862,6 +875,20 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 		_:
 			return "Skill ainda sem efeito."
 	return ""
+
+
+## Teleporte: quem está a até `trail.width` do segmento a→b fica Lento.
+func _trail_slow(a: Vector3, b: Vector3, trail: Dictionary) -> void:
+	var seg: Vector2 = Vector2(b.x - a.x, b.z - a.z)
+	for t: Node in get_tree().get_nodes_in_group("targets"):
+		if t is Player or t.is_dead():
+			continue
+		var p: Vector2 = Vector2((t as Node3D).position.x - a.x, (t as Node3D).position.z - a.z)
+		var k: float = clampf(p.dot(seg) / maxf(seg.length_squared(), 0.0001), 0.0, 1.0)
+		if (p - seg * k).length() <= float(trail["width"]):
+			var st: StatusEffects = t.get("status")
+			if st:
+				st.apply(StatusEffects.Kind.LENTO, float(trail["slow"][1]), float(trail["slow"][0]))
 
 
 ## Ponto do chão na direção da mira, limitado ao alcance (o cliente manda o vetor até o
@@ -1002,12 +1029,17 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 		var from: Vector3 = fx.get("from", position)  # área empurra a partir do ponto de impacto
 		push = CombatResolver.push(target, target.position - from, float(fx["knockback"]))
 	var weight: StringName = fx.get("weight", &"leve" if kind == HitEvent.Kind.BASICO else &"medio")
+	if weight == &"leve" and fx.get("melee", kind == HitEvent.Kind.BASICO) and status.has(StatusEffects.Kind.ATAQUE):
+		weight = StringName(Skills.DEFS["furia_do_urso"].get("hitstop_min", &"leve"))  # Fúria: médio no mínimo
 	CombatResolver.emit(self, target, hp_before - int(target.get("hp")), kind, weight, killed,
 		float(fx.get("m", 1.0)), float(fx.get("e", 1.0)), push, -1, (HitEvent.FLAG_BRECHA if brecha else 0) | int(sig["flags"])
 		| (HitEvent.FLAG_RESISTE if resisted else 0))
 	signature.after_hit(info, st, self, attack_power())
 	if fx.has("lifesteal"):
-		stats.heal(damage * float(fx["lifesteal"]))
+		var ls: float = float(fx["lifesteal"])
+		if fx.has("lifesteal_presa") and signature.is_presa(target):  # Drenar na Presa (§3.7)
+			ls = float(fx["lifesteal_presa"])
+		stats.heal(damage * ls)
 	if not fx.get("summon", false):  # mordida do espírito não gasta a arma do dono
 		wear(Items.Slot.ARMA, 1)
 	if killed:
@@ -1860,6 +1892,18 @@ func _resolve_bite(hit: Dictionary) -> void:
 	CombatResolver.mob_hits_player(mob, self, float(hit["damage"]), true)
 
 
+## Escudo arcano quebrou: empurra quem está em volta (§3.7).
+func _shield_break() -> void:
+	var d: Dictionary = Skills.DEFS["escudo_arcano"]
+	for t: Node in get_tree().get_nodes_in_group("targets"):
+		if t is Player or t.is_dead():
+			continue
+		var to: Vector3 = (t as Node3D).position - position
+		if Vector2(to.x, to.z).length() <= float(d.get("break_radius", 2.0)):
+			CombatResolver.push(t, to, float(d.get("break_push", 1.5)))
+	_show_fx(&"escudo", position, float(d.get("break_radius", 2.0)))
+
+
 ## Aplica dano de inimigo (depois de defesa e escudo). Devolve o dano tirado da vida
 ## (0 se invulnerável ou já caído). Chamado por CombatResolver, que gera o HitEvent.
 func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant = null) -> int:
@@ -1869,7 +1913,10 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 		amount *= Combat.GUARD_FACTOR  # Guarda (classes §3.4)
 	_cancel_gather("Coleta interrompida pelo ataque.")
 	var hp_before: int = stats.hp
+	var shielded: bool = status.has(StatusEffects.Kind.ESCUDO)
 	stats.take_damage(status.absorb(mitigate(amount, defense())))
+	if shielded and not status.has(StatusEffects.Kind.ESCUDO):
+		_shield_break()
 	var applied: int = hp_before - stats.hp
 	wear(Items.Slot.CABECA, 1)
 	wear(Items.Slot.CORPO, 1)
