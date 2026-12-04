@@ -100,6 +100,8 @@ func _ready() -> void:
 	if multiplayer.is_server():
 		stats = CharacterStats.new()
 		stats.leveled_up.connect(_on_leveled_up)
+		stats.gold_moved.connect(func(amount: int, reason: String) -> void:  # telemetria de ouro
+			Telemetry.gold(Session.account_name(peer_id), stats.level, reason, amount))
 		inventory = Inventory.new()
 		equipment = Inventory.new(Items.Slot.size())
 		_publish_state()
@@ -1045,7 +1047,7 @@ func server_respec() -> String:
 		return "longe"
 	if stats.skills.is_empty():
 		return "nada"
-	if not stats.spend_gold(Skills.RESPEC_PRICE):
+	if not stats.spend_gold(Skills.RESPEC_PRICE, "respec"):
 		notify("Refazer os pontos custa %d de ouro." % Skills.RESPEC_PRICE)
 		cue(&"ui_erro")
 		return "sem ouro"
@@ -1325,7 +1327,7 @@ func server_customize(look: Dictionary, grace: bool = false) -> String:
 		cost = Appearance.price(stats.appearance, look)
 		if cost == 0:
 			return ""
-		if not stats.spend_gold(cost):
+		if not stats.spend_gold(cost, "barbeira"):
 			notify("Custa %d de ouro; você tem %d." % [cost, stats.gold])
 			cue(&"ui_erro")
 			return "sem ouro"
@@ -1383,7 +1385,7 @@ func _finish_quest(id: String) -> String:
 			send_inventory()
 			return "erro"
 	stats.quests[id]["state"] = Quests.DONE
-	stats.add_gold(int(reward.get("gold", 0)))
+	stats.add_gold(int(reward.get("gold", 0)), "missao")
 	if reward.has("exposure"):
 		stats._set_exposure(stats.exposure - float(reward["exposure"]))
 	for pair: Array in reward.get("items", []):
@@ -1586,7 +1588,8 @@ func server_sell(def: String, qty: int, confirm_zero: bool = false) -> String:
 	var gold_before: int = stats.gold
 	var story_before: Dictionary = stats.story.duplicate(true)
 	var changed: PackedInt32Array = inventory.remove(def, qty)
-	stats.add_gold(int(deal["gold"]))
+	stats.add_gold(int(deal["gold"]), "venda")
+	Telemetry.over_quota(Session.account_name(peer_id), stats.level, int(deal["over"][def]))
 	Economy.register_sale(stats.story, day, lot)
 	if not Session.commit_items(self, changed, PackedInt32Array(), snap, [], true):
 		stats.gold = gold_before  # tudo ou nada (economia §3.1)
@@ -1646,7 +1649,7 @@ func server_repair(container: int, slot: int) -> String:
 		var full: int = Items.max_durability_of(it)
 		it["data"]["dur"] = full if partial < 0 else mini(full, int(it["data"].get("dur", 0)) + partial)
 		(inv_changed if t[0] == 0 else eq_changed).append(t[1])
-	stats.spend_gold(cost)
+	stats.spend_gold(cost, "conserto")
 	if not Session.commit_items(self, inv_changed, eq_changed, inv_snap, eq_snap, true):
 		stats.gold += cost
 		send_inventory()
@@ -1727,7 +1730,7 @@ func server_pick_up() -> String:
 			return "bolsa cheia"
 		g.taken = true
 		g.queue_free()
-		stats.add_gold(g.qty)
+		stats.add_gold(g.qty, "abate")
 		notify("+%d de ouro." % g.qty)
 		cue(&"item_drop")
 		send_inventory()
@@ -2029,6 +2032,8 @@ func server_grant_xp(amount: int) -> void:
 
 func _on_leveled_up(new_level: int) -> void:
 	notify("Nível %d!" % new_level)
+	if new_level == 15:
+		Telemetry.balance_at_15(Session.account_name(peer_id), stats.gold)
 	send_inventory()  # a carga máxima cresce com o nível
 	if new_level == Progression.EVOLUTION_LEVEL and GameClasses.is_start_class(stats.class_id):
 		notify("Você pode escolher uma classe. Fale com o Mestre de Classes na praça.")
