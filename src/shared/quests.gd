@@ -173,7 +173,24 @@ static func sanitize_state(raw: Variant) -> Dictionary:
 	story["codex"] = _strings(raw.get("codex", []))
 	story["dreams"] = _strings(raw.get("dreams", []))
 	story["chapter"] = clampi(int(raw.get("chapter", 0)), 0, CHAPTER_MAX)
+	var venda: Variant = raw.get("venda", {})  # cota diária de venda ao Otávio (economia §3.6)
+	if venda is Dictionary and venda.get("n") is Dictionary:
+		var n: Dictionary = {}
+		for def: Variant in venda["n"]:
+			n[str(def)] = maxi(0, int(venda["n"][def]))
+		story["venda"] = {"dia": str(venda.get("dia", "")), "n": n}
 	return {"quests": sanitize(raw["quests"]), "story": story}
+
+
+## Unidades de `def` reservadas por missões "entregar" ativas (economia §5: não se vendem).
+static func reserved(quests: Dictionary, def: String) -> int:
+	var n: int = 0
+	for id: String in quests:
+		if state_of(quests, id) == ACTIVE and DEFS.has(id):
+			var goal: Dictionary = DEFS[id]["goal"]
+			if goal["type"] == "entregar" and goal["what"] == def:
+				n += int(goal["count"])
+	return n
 
 
 ## Junta missões e estado narrativo no formato gravado.
