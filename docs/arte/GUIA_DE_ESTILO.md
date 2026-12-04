@@ -145,6 +145,21 @@ Front, Graça e Motor**.
 - **Integração no cliente:** `Items.icon(def, data)` prioriza o ícone próprio de Relíquias
   (`data.reliquia`); `GroundItem` replica `relic_id`, usa `item_chao.png` como fallback e
   normaliza `pixel_size = Iso.PIXEL_SIZE * 24.0 / tex_w` para preservar a altura no mundo.
+- **Animações de loot (`LootFx` + `GroundItem`, 2026-12-04):** seguem *cartum de trincheira*
+  (`personagens-e-animacao.md` §3.1) e UX V17 com 7 spritesheets em `assets/art/fx/loot_*.png`
+  (gerados e auditados em `tools/art/loot_fx.py`, publicados na página `08 · Animações de Loot`
+  da biblioteca Paprika `jysbht3scc` v3, 110 componentes):
+  - **Drop (520 ms):** arco parabólico de `drop_origin` até o pouso (stretch ≤ 9%, sem rotação,
+    snap em px inteiro) → pouso pesado (squash 15% + `loot_poeira.png`, flash quente em Raro/Relíquia)
+    → 1 rebote curto (4 px) + sombra viva.
+  - **Idle no chão (~2,4 s, dessincronizado):** flutuação ±2 px + respiração ≤ 3% + sombra viva
+    + cintilação periódica (`loot_brilho.png` / `_notavel` / `_raro`) + marcadores V17
+    (`loot_marcador_raridade.png`: 1 rebite Notável, 2 rebites Raro, selo de cera estático Relíquia)
+    + pisca binário nos últimos 10 s antes da expiração.
+  - **Coleta (355 ms, 100% cliente-side):** servidor continua atômico; `LootFx.PickupGhost` (fora de
+    `world.loot`) faz antecipação squash 8% → arco magnético seguindo o coletor → estalo
+    `loot_coleta.png` (Corrente ciano) ou `loot_coleta_ouro.png` (moedas) + `SpriteMotion.pickup_pulse()`.
+    Coleta parcial dispara recuo de 140 ms no item restante.
 
 > **Atualização (96 px, 64 px por tile):** personagens em 64×96 e em camadas (corpo por
 > classe e sexo, arma, cabeça), lobo, animais, árvores, arbustos e tiles no dobro de pixels.

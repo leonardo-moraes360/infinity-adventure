@@ -1,0 +1,31 @@
+{
+  "frameSize": [
+    24,
+    24
+  ],
+  "pivot": [
+    12,
+    12
+  ],
+  "durations_ms": [
+    65,
+    55,
+    95,
+    70,
+    50
+  ],
+  "loop": false,
+  "tags": {
+    "brilho": {
+      "from": 0,
+      "to": 4,
+      "durations_ms": [
+        65,
+        55,
+        95,
+        70,
+        50
+      ]
+    }
+  }
+}

@@ -2157,6 +2157,7 @@ func server_pick_up() -> String:
 			notify("Bolsa cheia de ouro.")
 			cue(&"ui_erro")
 			return "bolsa cheia"
+		world.server_notify_loot_picked(g.position, g.def, g.relic_id, peer_id, g)
 		g.taken = true
 		g.queue_free()
 		stats.add_gold(g.qty, "abate")
@@ -2173,12 +2174,14 @@ func server_pick_up() -> String:
 		return "cheio"
 	if not Session.commit_inventory(self, res["changed"], snap):
 		return "erro"
+	world.server_notify_loot_picked(g.position, g.def, g.relic_id, peer_id, g)
 	if added >= g.qty:
 		g.taken = true  # pedidos seguintes no mesmo frame já veem o item como pego
 		g.queue_free()
 	else:
 		g.qty -= added
 		g.item["qty"] = g.qty
+		g.partial_seq += 1
 		notify("Inventário cheio: sobrou %d no chão." % g.qty)
 	notify("Pegou %s%s." % [Items.display_name(g.def), " ×%d" % added if added > 1 else ""])
 	cue(&"item_drop")

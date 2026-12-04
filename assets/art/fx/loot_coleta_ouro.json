@@ -1,0 +1,31 @@
+{
+  "frameSize": [
+    40,
+    40
+  ],
+  "pivot": [
+    20,
+    20
+  ],
+  "durations_ms": [
+    40,
+    55,
+    70,
+    60,
+    45
+  ],
+  "loop": false,
+  "tags": {
+    "coleta": {
+      "from": 0,
+      "to": 4,
+      "durations_ms": [
+        40,
+        55,
+        70,
+        60,
+        45
+      ]
+    }
+  }
+}

@@ -517,11 +517,13 @@ func _screenshot_check(delta: float) -> void:
 				_bound_player.server_skill_up(id)
 			_bound_player.server_cast(_bound_player.stats.skill_bar.find("folego"), Vector2.ZERO)
 			skill_book.toggle()
-		if Network.has_flag("--loot-demo"):  # itens no chão: meu, de outro (cinza) e livre
+		if Network.has_flag("--loot-demo"):  # itens no chão: meu, de outro (cinza), livre, ouro e Relíquia
 			var here: Vector3 = _bound_player.position + Vector3(1.2, 0, 0.6)
 			world.drop_item(Items.new_instance("pocao_vida", 1), here, PackedInt32Array([1]))
 			world.drop_item(Items.new_instance("pele_lobo", 2), here + Vector3(0.6, 0, 0.5), PackedInt32Array([99]))
 			world.drop_item(Items.new_instance("carne", 3), here + Vector3(-0.5, 0, 0.7))
+			world.drop_item(Items.new_instance(Items.GOLD, 25), here + Vector3(-0.9, 0, 0.2), PackedInt32Array([1]))
+			world.drop_item(Items.new_relic("baioneta_3o_batalhao"), here + Vector3(0.2, 0, -0.5), PackedInt32Array([1]))
 		if Network.has_flag("--evolve-demo"):
 			var demo_class: String = _arg_value("--classe-demo=")
 			var demo_id: int = demo_class.to_int() if demo_class.is_valid_int() else -1
