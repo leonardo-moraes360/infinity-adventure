@@ -48,8 +48,9 @@ func test_aldeoes_povoam_a_vila_e_andam() -> void:
 	check(guard.position.distance_to(start) > 0.3, "guarda patrulha")
 	check(not guard.next_line().is_empty(), "fala")
 	player.position = guard.position + Vector3(0.8, 0, 0)
+	guard.hold()  # só o G para o NPC (npcs §3.2: quem passa perto não congela a vila)
 	await frames(2)
-	check(not guard.moving, "para perto do jogador")
+	check(not guard.moving, "para quando o jogador aperta G")
 	eq(world.nearest_villager(player.position, WorldLayout.VILLAGER_TALK_RADIUS), guard, "mais próximo")
 
 

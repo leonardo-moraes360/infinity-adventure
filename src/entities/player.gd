@@ -255,6 +255,17 @@ func rpc_sell(def: String, qty: int, confirm_zero: bool) -> void:
 		server_sell(def, qty, confirm_zero)
 
 
+## G num aldeão: o servidor segura ele parado (npcs §3.2).
+@rpc("any_peer", "call_local", "reliable")
+func rpc_hold_villager(villager_name: String) -> void:
+	if not _from_owner():
+		return
+	var world: World = World.find(self)
+	var v: Node = world.villagers.get_node_or_null(villager_name) if world else null
+	if v is Villager and (v as Villager).position.distance_to(position) <= WorldLayout.INTERACT_RADIUS + 1.0:
+		(v as Villager).hold()
+
+
 @rpc("any_peer", "call_local", "reliable")
 func rpc_treat_exposure() -> void:
 	if _from_owner():

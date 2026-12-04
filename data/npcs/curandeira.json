@@ -1,0 +1,34 @@
+{
+  "nome": "Curandeira Ilsa",
+  "sheet": "aldeao_curandeira",
+  "servico": "tratamento",
+  "voz": [
+    "quer que ninguém mais volte queimado",
+    "teme a Corrente",
+    "fala baixo, cuidadosa"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "enfermaria",
+      "raio": 1.5
+    },
+    "tarde": {
+      "lugar": "praca",
+      "raio": 1.5
+    },
+    "noite": {
+      "lugar": "enfermaria",
+      "raio": 1.5
+    },
+    "madrugada": {
+      "lugar": "enfermaria",
+      "raio": 1.5
+    }
+  },
+  "falas": [
+    "Ilsa: Quem nasce sem Graça e cai muitas vezes acaba marcado pela Queima.",
+    "Ilsa: Traga ouro e eu tiro a Exposição do seu corpo, ponto a ponto.",
+    "Ilsa: Do campo de batalha ainda chegam feridos. Nem todos voltam inteiros."
+  ],
+  "fonte": "npcs §3.1, §3.2 (ficha de voz, rotina); falas antigas de villager.gd"
+}

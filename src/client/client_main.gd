@@ -287,6 +287,8 @@ func _interact() -> void:
 	var p: Player = _bound_player
 	if p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
 		var villager: Villager = _near_villager(p)
+		if villager:
+			p.rpc_hold_villager.rpc_id(1, String(villager.name))  # o NPC para 6 s (npcs §3.2)
 		if villager and villager.kind in p.state.get("missao_npc", []):
 			Sfx.play(&"ui_notificacao")
 			p.rpc_quest_talk.rpc_id(1, villager.kind)

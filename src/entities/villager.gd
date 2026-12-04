@@ -4,37 +4,41 @@ extends Node3D
 ## Magicless, docs/design/regiao-inicial.md seção 0). Anda pela vila no servidor (posição replicada) e conversa
 ## com o jogador que aperta E por perto (falas no cliente).
 
-## kind -> [arquivo da sheet, nome mostrado, falas]
-const KINDS: Dictionary = {
-	"ferreiro": ["aldeao_ferreiro", "Ferreiro Bruno", [
-		"Ferreiro: Na guerra eu forjava ponta de lança para o front. Hoje conserto o que volta.",
-		"Ferreiro: Ouvi uivos ontem à noite, lá pelos pinheiros queimados.",
-		"Ferreiro: A runa do portão pede Graça. Aqui ninguém tem, então pus uma manivela."]],
-	"camponesa": ["aldeao_camponesa", "Marta", [
-		"Marta: Meus campos alimentaram o exército a guerra inteira. Agora sobra para nós.",
-		"Marta: Cuidado com os lobos. Levaram duas galinhas minhas.",
-		"Marta: O poço tem runa de nobre. A gente puxa a corda mesmo."]],
-	"mercador": ["aldeao_mercador", "Mercador Otávio", [
-		"Otávio: Poções? Os lobos às vezes deixam cair algumas, sabia?",
-		"Otávio: Pedravale é a última vila antes do Campo de Cinzas. Daqui para lá, só estrada vazia.",
-		"Otávio: Com a paz, as carroças do exército pararam. Um dia abro uma loja aqui na praça."]],
-	"barbeira": ["aldeao_barbeira", "Barbeira Rosa", [
-		"Rosa: Cabelo novo, vida nova! Fale comigo para mudar o visual.",
-		"Rosa: Tenho tinturas de todas as cores. Dizem que as bruxas da floresta fazem melhores.",
-		"Rosa: O espelho não mente, mas eu ajudo um pouco."]],
-	"guarda": ["aldeao_guarda", "Guarda", [
-		"Guarda: A trilha a leste corta a Floresta das Bruxas até o Pinheiral das Cinzas. Vá preparado.",
-		"Guarda: Depois do Pinheiral fica o Campo de Cinzas. O armistício não chegou até os lobos.",
-		"Guarda: Fale com o Mestre de Classes quando ficar mais forte."]],
-	"curandeira": ["aldeao_curandeira", "Curandeira Ilsa", [
-		"Ilsa: Quem nasce sem Graça e cai muitas vezes acaba marcado pela Queima.",
-		"Ilsa: Traga ouro e eu tiro a Exposição do seu corpo, ponto a ponto.",
-		"Ilsa: Do campo de batalha ainda chegam feridos. Nem todos voltam inteiros."]],
-	"crianca": ["aldeao_crianca", "Lia", [
-		"Lia: Você é um aventureiro de verdade?",
-		"Lia: Quando crescer vou ser maga! Mamãe diz que sem Graça não dá, mas eu treino.",
-		"Lia: Aposto que você não me pega!"]],
-}
+## Perfis em dados (ADR-0006; npcs §3.1): data/npcs/<kind>.json com nome, sheet, ficha de
+## voz, falas e âncoras por período. KINDS mantém a forma antiga (kind -> [sheet, nome, falas]).
+const DATA_DIR: String = "res://data/npcs/"
+const PLACES: String = "res://data/npcs/lugares.json"
+const KIND_IDS: Array[String] = ["ferreiro", "camponesa", "mercador", "barbeira", "guarda", "curandeira", "crianca"]
+static var KINDS: Dictionary = _load_kinds()
+## Segura o NPC parado depois de um G (npcs §3.2).
+const HOLD_S: float = 6.0
+
+
+static func _load_kinds() -> Dictionary:
+	var out: Dictionary = {}
+	for k: String in KIND_IDS:
+		var d: Dictionary = profile(k)
+		if not d.is_empty():
+			out[k] = [d["sheet"], d["nome"], d["falas"]]
+	return out
+
+
+## Perfil do NPC (vazio se não houver arquivo).
+static func profile(k: String) -> Dictionary:
+	var path: String = DATA_DIR + k + ".json"
+	return Catalog.load_json(path) if FileAccess.file_exists(path) else {}
+
+
+## Coluna de rotina (npcs §3.2): manhã, tarde, noite, madrugada; o crepúsculo do entardecer
+## segue a noite e o do amanhecer a manhã.
+static func routine_column(phase: float) -> String:
+	var p: float = fposmod(phase, 1.0)
+	var period: StringName = WorldClock.period(p)
+	if period == &"crepusculo":
+		return "noite" if p < 0.75 else "manha"
+	return String(period)
+
+
 const ART: String = "res://assets/art/personagens/%s.png"
 const SPEED: float = 0.9
 const RADIUS: float = 2.5
@@ -51,6 +55,11 @@ var route: Array[Vector3] = []
 
 var _target: Vector3 = Vector3.ZERO
 var _wait: float = 0.0
+## Casa (tile do mapa) e âncora da coluna atual da rotina.
+var house: Vector3 = Vector3.ZERO
+var _column: String = ""
+var _anchor_radius: float = RADIUS
+var _hold_left: float = 0.0
 var _route_i: int = 0
 var _line: int = 0
 var _sprite: AnimatedSprite3D
@@ -61,6 +70,8 @@ func _ready() -> void:
 	if multiplayer.is_server():
 		if home == Vector3.ZERO:
 			home = position
+		if house == Vector3.ZERO:
+			house = home
 		_target = position
 		_wait = randf_range(0.5, 3.0)
 	if World.visuals_enabled():
@@ -86,19 +97,55 @@ func _physics_process(delta: float) -> void:
 		_update_visuals()
 
 
+## Servidor: um jogador apertou G aqui; o NPC fica parado HOLD_S s (npcs §3.2).
+func hold(seconds: float = HOLD_S) -> void:
+	_hold_left = seconds
+	moving = false
+
+
+## Ponto da âncora da coluna (lugar nomeado, casa ou rota).
+func anchor_point(column: String) -> Vector3:
+	var a: Dictionary = profile(kind).get("ancoras", {}).get(column, {})
+	var where: String = String(a.get("lugar", "casa"))
+	if where == "casa" or where == "rota":
+		return house
+	var t: Variant = Catalog.load_json(PLACES).get("lugares", {}).get(where)
+	if t is Array and int(t[0]) >= 0 and int(t[1]) >= 0 and int(t[0]) < WorldLayout.width() and int(t[1]) < WorldLayout.height():
+		var p: Vector3 = WorldLayout.cell_center(int(t[0]), int(t[1]))
+		if WorldLayout.is_walkable(p):
+			return p
+	return house
+
+
+func _follow_routine() -> void:
+	var col: String = routine_column(WorldClock.day_phase())
+	if col == _column:
+		return
+	_column = col  # mudou o período: anda até a nova âncora (npcs §3.2)
+	var a: Dictionary = profile(kind).get("ancoras", {}).get(col, {})
+	_patrol = String(a.get("lugar", "")) == "rota" and not route.is_empty()
+	_anchor_radius = float(a.get("raio", RADIUS))
+	home = anchor_point(col)
+	_target = home
+	_wait = 0.0
+
+
+var _patrol: bool = true
+
+
 func _server_tick(delta: float) -> void:
-	# para e olha para quem chegar perto (para conversar)
-	for p: Node3D in get_tree().get_nodes_in_group("players"):
-		var to_p: Vector3 = p.position - position
-		to_p.y = 0
-		if to_p.length() < STOP_NEAR_PLAYER:
-			moving = false
-			facing = Dir8.from_world(to_p)
-			return
+	_follow_routine()
+	if _hold_left > 0.0:  # alguém apertou G: fica parado olhando para ele
+		_hold_left -= delta
+		moving = false
+		return
 	var to: Vector3 = _target - position
 	to.y = 0
 	if to.length() < 0.1:
 		moving = false
+		var near: Node3D = _nearest_player(STOP_NEAR_PLAYER)
+		if near:  # parado, vira o rosto para quem passa perto (não congela)
+			facing = Dir8.from_world(near.position - position)
 		_wait -= delta
 		if _wait <= 0.0:
 			_pick_target()
@@ -112,11 +159,24 @@ func _server_tick(delta: float) -> void:
 		_target = position  # bloqueado: espera e escolhe outro destino
 
 
+func _nearest_player(r: float) -> Node3D:
+	for p: Node3D in get_tree().get_nodes_in_group("players"):
+		var d: Vector3 = p.position - position
+		d.y = 0
+		if d.length() < r:
+			return p
+	return null
+
+
 func _pick_target() -> void:
-	if route.is_empty():
+	if route.is_empty() or not _patrol:
+		if _anchor_radius <= 0.0:
+			_target = home
+			_wait = 1.0
+			return
 		_wait = randf_range(2.0, 6.0)
 		for _i: int in 8:
-			var p: Vector3 = home + Vector3(randf_range(-RADIUS, RADIUS), 0, randf_range(-RADIUS, RADIUS))
+			var p: Vector3 = home + Vector3(randf_range(-_anchor_radius, _anchor_radius), 0, randf_range(-_anchor_radius, _anchor_radius))
 			if WorldLayout.is_walkable(p):
 				_target = p
 				return

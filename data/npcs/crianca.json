@@ -1,0 +1,34 @@
+{
+  "nome": "Lia",
+  "sheet": "aldeao_crianca",
+  "servico": "",
+  "voz": [
+    "quer ser maga",
+    "teme o escuro da mata",
+    "fala rápido, pergunta tudo"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "praca",
+      "raio": 2.5
+    },
+    "tarde": {
+      "lugar": "poco",
+      "raio": 2.5
+    },
+    "noite": {
+      "lugar": "casa",
+      "raio": 2.5
+    },
+    "madrugada": {
+      "lugar": "casa",
+      "raio": 1.0
+    }
+  },
+  "falas": [
+    "Lia: Você é um aventureiro de verdade?",
+    "Lia: Quando crescer vou ser maga! Mamãe diz que sem Graça não dá, mas eu treino.",
+    "Lia: Aposto que você não me pega!"
+  ],
+  "fonte": "npcs §3.1, §3.2 (ficha de voz, rotina); falas antigas de villager.gd"
+}

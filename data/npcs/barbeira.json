@@ -1,0 +1,34 @@
+{
+  "nome": "Barbeira Rosa",
+  "sheet": "aldeao_barbeira",
+  "servico": "visual",
+  "voz": [
+    "quer ver gente bonita na vila",
+    "teme ficar sem tinta",
+    "fala animada, brinca"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "casa",
+      "raio": 1.5
+    },
+    "tarde": {
+      "lugar": "casa",
+      "raio": 1.5
+    },
+    "noite": {
+      "lugar": "praca",
+      "raio": 1.5
+    },
+    "madrugada": {
+      "lugar": "casa",
+      "raio": 1.0
+    }
+  },
+  "falas": [
+    "Rosa: Cabelo novo, vida nova! Fale comigo para mudar o visual.",
+    "Rosa: Tenho tinturas de todas as cores. Dizem que as bruxas da floresta fazem melhores.",
+    "Rosa: O espelho não mente, mas eu ajudo um pouco."
+  ],
+  "fonte": "npcs §3.1, §3.2 (ficha de voz, rotina); falas antigas de villager.gd"
+}
