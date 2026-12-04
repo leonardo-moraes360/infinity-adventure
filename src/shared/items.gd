@@ -278,8 +278,8 @@ static func stat(instance: Variant, attr: String) -> int:
 	var data: Dictionary = instance.get("data", {})
 	if int(data.get("dur", 1)) <= 0:
 		return 0
-	return int(gear(instance["def"]).get(attr, 0)) + int(data.get("bonus", {}).get(attr, 0)) \
-		+ int(feitio_values(data).get(attr, 0))
+	return roundi(int(gear(instance["def"]).get(attr, 0)) * quality_mult(data)) + int(data.get("bonus", {}).get(attr, 0)) \
+		+ int(feitio_values(data).get(attr, 0))  # grau de artesão multiplica o atributo base (§3.5)
 
 
 ## Nome com os feitios, ex.: "Machado de ferro, afiado e isolado" (itens §3.3).
@@ -361,7 +361,7 @@ static func gear_bonus(slots: Array, has_grace: bool) -> Dictionary:
 static func max_durability_of(instance: Variant) -> int:
 	var base: int = max_durability(instance["def"])
 	var pct: int = int(feitio_values(instance.get("data", {})).get("dur_pct", 0))
-	return roundi(base * (1.0 + pct / 100.0))
+	return roundi(base * (1.0 + pct / 100.0) * quality_mult(instance.get("data", {})))
 
 
 ## Peso da instância (Leve tira %).
@@ -447,6 +447,36 @@ const GRADE_MASTERWORK: String = "Obra-prima"
 ## Texto inscrito na Obra-prima e nome do artesão: tamanhos máximos.
 const INSCRIPTION_MAX: int = 24
 const CRAFTER_MAX: int = 16
+
+
+const QUALITY_DATA: String = "res://data/itens/qualidade.json"
+
+
+## Qualidade de artesão (F4.3): Q = clamp(50 + 2·min(L_of − L_rec, 10) + B_mat + U, 0, 100).
+## `u` é o sorteio uniforme em [−15, 15], feito por quem chama no servidor.
+static func quality_q(l_of: int, l_rec: int, b_mat: int, u: int) -> int:
+	var c: Dictionary = Catalog.load_json(QUALITY_DATA)["q"]
+	var lvl: int = clampi(l_of - l_rec, 0, int(c["corte_nivel"]))
+	var spread: int = int(c["sorteio"])
+	return clampi(int(c["base"]) + int(c["por_nivel"]) * lvl + b_mat + clampi(u, -spread, spread), 0, 100)
+
+
+## Multiplicador de atributo e durabilidade pelo grau (§3.5); 1 sem `q` (item que caiu).
+static func quality_mult(data: Dictionary) -> float:
+	if not data.has("q"):
+		return 1.0
+	return float(Catalog.load_json(QUALITY_DATA)["grau_mult"].get(grade_of(int(data["q"])), 1.0))
+
+
+## Estado de desgaste pela durabilidade (§3.11): Novo, Gasto, Avariado ou Quebrado.
+static func wear_state(instance: Variant) -> String:
+	if instance == null or not is_gear(instance["def"]):
+		return ""
+	var ratio: float = float(instance.get("data", {}).get("dur", 0)) / maxf(1.0, float(max_durability_of(instance)))
+	for row: Array in Catalog.load_json(QUALITY_DATA)["desgaste"]:
+		if ratio >= float(row[0]):
+			return String(row[1])
+	return "Quebrado"
 
 
 ## Grau pela qualidade Q (0–100).

@@ -1007,7 +1007,7 @@ func _pay(def: Dictionary) -> void:
 		return
 	if def.get("circuit", false):
 		var before: float = stats.exposure
-		stats.spend_charge(float(def["carga"]))
+		stats.spend_charge(float(def["carga"]), String(def.get("book", "")))
 		_unguento_refund(before)
 		return
 	var cost: float = float(def["cost"])
@@ -1521,6 +1521,10 @@ func server_read_book(slot: int, skill_id: String) -> String:
 			cue(&"ui_erro")
 			return why
 	var snap: Array = inventory.snapshot()
+	if Circuits.is_circuit(skill_id):  # guarda grau e Isolado do circuito encaixado (itens §3.10)
+		var cdata: Dictionary = inventory.slots[slot].get("data", {})
+		var iso: bool = cdata.get("feitios", []).any(func(f: Variant) -> bool: return f is Dictionary and f.get("id", "") == "isolado")
+		stats.circuit_quality[skill_id] = {"q": int(cdata.get("q", -1)), "iso": iso}
 	stats.skills[skill_id] = 1
 	var free: int = stats.skill_bar.find("")
 	if free >= 0:

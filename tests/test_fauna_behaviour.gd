@@ -51,6 +51,7 @@ func test_animal_dormindo_leva_golpe_furtivo() -> void:
 			deer = a
 	if deer:
 		WorldClock._fixed = 0.7  # noite: o veado dorme
+		Weather.forced = &"limpo"  # chuva abriga em vez de dormir: o teste não pode depender do clima real
 		deer.set_physics_process(false)
 		deer._server_tick(0.016)
 		check(deer._mood["asleep"], "dormindo")
@@ -61,6 +62,7 @@ func test_animal_dormindo_leva_golpe_furtivo() -> void:
 		deer.server_take_damage(4, null)
 		eq(hp0 - deer.hp, 4, "acordou: normal")
 		WorldClock._fixed = 0.3
+		Weather.forced = &""
 	world.queue_free()
 	await frames(1)
 	Session.stop_server()
