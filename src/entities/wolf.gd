@@ -61,6 +61,10 @@ var max_hp: int = MAX_HP
 ## Variante (bestiário §3.5): "" = lobo; "lobo_jovem" = sozinho ou em dupla, sem matilha, foge
 ## com pouca vida. Vai ao cliente no spawn (nome na tela).
 @export var variant: String = ""
+## Alvo de passo (missoes §3.6): só estes peers veem e acertam. Vazio = todos.
+var only_peers: PackedInt32Array = []
+## Último golpe recebido (s, relógio do processo): o alvo de passo some sem combate.
+var last_hit_at: float = 0.0
 var _flee_below: float = 0.0
 var damage: int = DAMAGE
 
@@ -115,6 +119,11 @@ func set_variant(id: String) -> void:
 	_flee_below = float(Fauna.variant(id).get("foge_vida", 0.0))
 
 
+## Alvo de passo: só o dono (e o grupo) vê e acerta (missoes §3.6).
+func can_be_seen_by(peer: int) -> bool:
+	return only_peers.is_empty() or peer in only_peers
+
+
 ## Chave de drop e ouro (bestiário §3.11): a variante tem a própria linha.
 func loot_key() -> String:
 	return variant if variant != "" else "lobo"
@@ -128,6 +137,7 @@ func is_dead() -> bool:
 func server_take_damage(amount: int, attacker: Player) -> bool:
 	if is_dead():
 		return false
+	last_hit_at = Time.get_ticks_msec() / 1000.0
 	if attacker and not attacker.peer_id in hitters:  # crédito em grupo (missoes §3.3)
 		hitters.append(attacker.peer_id)
 	hp = maxi(0, hp - amount)
@@ -248,7 +258,7 @@ func _pick_target() -> void:
 	var bold: float = float(Fauna.behaviour(Fauna.WOLF, WorldClock.day_phase(), &"limpo")["alert"])  # mais ousado à noite
 	var best: float = AGGRO_RADIUS * bold * Weather.perception_factor(position)  # clima (habilidades §3.8)
 	for p: Player in get_tree().get_nodes_in_group("players"):
-		if p.stats == null or p.stats.is_dead():
+		if p.stats == null or p.stats.is_dead() or not can_be_seen_by(p.peer_id):
 			continue
 		var d: float = p.position.distance_to(position)
 		if d < best and p.position.distance_to(home) <= LEASH_RADIUS \
@@ -358,16 +368,31 @@ func _bar_quad(color: Color, z: float) -> MeshInstance3D:
 	return m
 
 
+var _styled: String = ""
+
+
+## Cor e tamanho da variante (cinza no pelo do chamuscado, porte do Cinzento; dados "tom" e
+## "escala" em especies.json).
+func _variant_tint() -> Color:
+	return Color(String(Fauna.variant(variant).get("tom", "#ffffff"))) if variant != "" else Color.WHITE
+
+
 func _update_visuals() -> void:
 	visible = not is_dead() or (anim != null and anim.dying())
 	_update_anim_motion()
+	if variant != _styled:
+		_styled = variant
+		_sprite.scale = Vector3.ONE * float(Fauna.variant(variant).get("escala", 1.0))
+		if anim:
+			anim._base_scale = _sprite.scale  # a animação respira em cima do porte
+		_shown_mask = -1  # reaplica a cor com o tom da variante
 	if status_mask != _shown_mask:  # cor e ícones do estado (habilidades §3.5)
 		_shown_mask = status_mask
 		if _status_view:
 			_status_view.show_mask(status_mask, SpriteSheet.frame_size(SHEET).y * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE * 0.75)
-		_sprite.modulate = status_tint(status_mask)
+		_sprite.modulate = status_tint(status_mask) * _variant_tint()
 		if anim:
-			anim.rest_modulate = status_tint(status_mask)
+			anim.rest_modulate = status_tint(status_mask) * _variant_tint()
 	var seen: Dictionary = _view.on_action(action)
 	if seen.get("event") == "start":
 		_bite_in = float(seen["fire_in"])  # segura o preparo: agacha até o bote

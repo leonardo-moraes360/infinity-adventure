@@ -19,7 +19,7 @@ const DONE: String = "feita"
 const DATA_DIR: String = "res://data/missoes/"
 const RULES: String = "res://data/missoes/_regras.json"
 ## Arquivos da pasta que não são missão (regras e quadro de avisos).
-const NOT_QUESTS: Array[String] = ["contratos"]
+const NOT_QUESTS: Array[String] = ["contratos", "eventos"]
 ## Missões conhecidas: cada .json da pasta (menos os que começam com "_"), em ordem de nome.
 ## Uma missão nova é só um arquivo novo (missoes §8, critério 1).
 static var IDS: Array[String] = _list_ids()
@@ -187,7 +187,7 @@ static func on_kill(quests: Dictionary, species: String) -> Array[String]:
 		if state_of(quests, id) != ACTIVE or not DEFS.has(id):
 			continue
 		var goal: Dictionary = goal_of(quests, id)
-		if goal["type"] == "matar" and goal["what"] == species and int(quests[id]["count"]) < int(goal["count"]):
+		if goal["type"] in ["matar", "matar_alvo_de_passo"] and goal["what"] == species and int(quests[id]["count"]) < int(goal["count"]):
 			quests[id]["count"] = int(quests[id]["count"]) + 1
 			if int(quests[id]["count"]) >= int(goal["count"]):
 				_advance(quests, id)  # passo do meio cumprido: segue para o próximo

@@ -1,0 +1,57 @@
+{
+  "fonte": "missoes §3.6 e §4 (story-006). Tiles provisórios: a Pedra do Uivo ainda não está no mapa (historia §3.4, 'Localização da Pedra do Uivo').",
+  "ciclos": [
+    2,
+    3
+  ],
+  "noite_comeca": 0.55,
+  "noite_termina": 0.95,
+  "duracao_max_s": 300,
+  "f": 0.15,
+  "g": 4,
+  "parte_piso": 0.25,
+  "abate_contribuicao_s": 5,
+  "eventos": [
+    {
+      "id": "matilha_galinheiro",
+      "nome": "Matilha no galinheiro",
+      "lugar": "galinheiro",
+      "nivel": 2,
+      "raio": 8,
+      "objetivo": "defender",
+      "ondas": 3,
+      "alvo": "lobo_jovem",
+      "por_onda": 2
+    },
+    {
+      "id": "carroca_lenhadores",
+      "nome": "Carroça dos lenhadores",
+      "pontos": [
+        171,
+        203
+      ],
+      "nivel": 3,
+      "raio": 6,
+      "objetivo": "defender",
+      "segundos": 90
+    }
+  ],
+  "alvo_de_passo": {
+    "nasce_tiles": [
+      6,
+      9
+    ],
+    "some_s": 180,
+    "volta_s": 30
+  },
+  "cinzento": {
+    "variante": "cinzento",
+    "pontos": [
+      540,
+      230
+    ],
+    "renasce_s": 1800,
+    "perto_tiles": 40,
+    "fonte": "nasce quando alguém chega a perto_tiles da Pedra (nada nasce longe dos jogadores, bestiário §3.5); renasce 30 min depois de cair"
+  }
+}

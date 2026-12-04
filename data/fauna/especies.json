@@ -337,6 +337,32 @@
         "zona": 3,
         "raio": 4
       }
+    },
+    "lobo_chamuscado": {
+      "de": "lobo",
+      "nome": "Lobo chamuscado",
+      "nivel": [
+        11,
+        11
+      ],
+      "foge_vida": 0.2,
+      "sem_matilha": true,
+      "alvo_de_passo": true,
+      "tom": "#e6dccd",
+      "fonte": "missoes §3.6 (revisões N1, C29): cinza no pelo, contorno mais claro"
+    },
+    "cinzento": {
+      "de": "lobo",
+      "nome": "O Cinzento",
+      "nivel": [
+        15,
+        15
+      ],
+      "sem_matilha": true,
+      "chefe": true,
+      "tom": "#b9b4ad",
+      "escala": 1.5,
+      "fonte": "missoes §3.6 (nascimento e renascimento); a luta é do bestiário §3.5"
     }
   }
 }

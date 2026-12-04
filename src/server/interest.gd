@@ -81,6 +81,9 @@ func refresh() -> void:
 		shown.erase(player)  # o próprio personagem fica fora da conta: sempre visível
 		var own_chunks: Dictionary = chunks.duplicate()
 		own_chunks.erase(player)
+		for e: Node in chunks:  # alvo de passo: só para quem tem o passo (missoes §3.6)
+			if e.has_method("can_be_seen_by") and not e.can_be_seen_by(peer):
+				own_chunks.erase(e)
 		var changes: Array = diff(WorldLayout.chunk_of(player.position), shown, own_chunks)
 		for e: Node in changes[0]:
 			_set_visible(e, peer, true)
