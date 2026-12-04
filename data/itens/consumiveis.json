@@ -1,0 +1,33 @@
+{
+  "fonte": "itens §3.9, §3.5 (provisórios)",
+  "grau_mult": {
+    "Comum": 1.0,
+    "Bom": 1.1,
+    "Fino": 1.2,
+    "Obra-prima": 1.3
+  },
+  "itens": {
+    "unguento_resina": {
+      "efeito": "unguento",
+      "duracao_s": 600,
+      "exposicao_mult": 0.7
+    },
+    "carne_assada": {
+      "efeito": "comida",
+      "vida_s": 2.0,
+      "duracao_s": 20,
+      "combate_s": 5.0
+    },
+    "peixe_brasa": {
+      "efeito": "comida",
+      "vida_s": 2.0,
+      "duracao_s": 20,
+      "combate_s": 5.0
+    },
+    "atadura_couro": {
+      "efeito": "atadura",
+      "canal_s": 3.0,
+      "cura": 30
+    }
+  }
+}

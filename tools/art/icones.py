@@ -162,6 +162,26 @@ def bolota():
 	return Icone().disco(8, 10, 4.2, "couro", 4.8).poli([(3, 7), (13, 7), (12, 4), (4, 4)], "urso").linha(8, 4, 9, 1, "urso", 1.4)
 
 
+def unguento_resina():
+	"""Pote de barro com tampa de couro e resina dourada na borda."""
+	i = Icone().disco(8, 10, 5.0, "couro", 4.2).poli([(3, 6), (13, 6), (12, 4), (4, 4)], "urso")
+	return i.linha(4, 7, 12, 7, "bico", 1).ponto(6, 11, "chifre")
+
+
+def carne_assada():
+	return Icone().linha(4, 11, 7, 8, "osso", 2).disco(3, 12, 1.4, "osso").disco(4.5, 13.2, 1.3, "osso").disco(9.5, 6.5, 4.6, "urso", 3.8).ponto(9, 5, "bico").ponto(11, 7, "bico")
+
+
+def peixe_brasa():
+	i = _peixe("urso", True)
+	return i.linha(2, 13, 14, 13, "couro", 1).ponto(6, 7, "bico").ponto(9, 8, "bico")
+
+
+def atadura_couro():
+	i = Icone().disco(7, 9, 4.6, "pelo_claro", 4.6).disco(7, 9, 1.6, "couro")
+	return i.linha(11, 9, 15, 13, "pelo_claro", 2)
+
+
 def pena():
 	return Icone().poli([(13, 2), (9, 4), (4, 10), (3, 13), (6, 12), (11, 7)], "penas").linha(13, 2, 2, 14, "branco", 1)
 
@@ -444,7 +464,8 @@ def ouro():
 
 ICONES = {
 	"carne": carne, "couro": couro, "pele_lobo": pele_lobo, "pele_urso": pele_urso, "pena": pena,
-	"pele_raposa": pele_raposa, "presa_javali": presa_javali, "bolota": bolota,
+	"pele_raposa": pele_raposa, "unguento_resina": unguento_resina, "carne_assada": carne_assada,
+	"peixe_brasa": peixe_brasa, "atadura_couro": atadura_couro, "presa_javali": presa_javali, "bolota": bolota,
 	"porrete": porrete, "porrete_cravejado": lambda: porrete(True),
 	"espada_ferro": espada, "espada_aco": lambda: espada(True),
 	"cajado_carvalho": cajado, "cajado_teixo": lambda: cajado(True),

@@ -1,0 +1,23 @@
+{
+	"frameSize": {
+		"w": 16,
+		"h": 16
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 16,
+			"h": 16,
+			"duration": 140
+		}
+	],
+	"image": "carne_assada.png",
+	"scale": 1,
+	"size": {
+		"w": 16,
+		"h": 16
+	},
+	"tags": []
+}
