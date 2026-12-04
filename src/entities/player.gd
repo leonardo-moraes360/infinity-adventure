@@ -138,6 +138,12 @@ func rpc_skill_up(id: String) -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
+func rpc_choose_variant(id: String, v: String) -> void:
+	if _from_owner():
+		server_choose_variant(id, v)
+
+
+@rpc("any_peer", "call_local", "reliable")
 func rpc_bind_skill(slot: int, id: String) -> void:
 	if _from_owner():
 		server_bind_skill(slot, id)
@@ -357,6 +363,7 @@ func _server_tick(delta: float) -> void:
 		_resolve_bite(hit)
 	_invuln_left = maxf(0.0, _invuln_left - delta)
 	_push_resist_left = maxf(0.0, _push_resist_left - delta)
+	_contra_passo_left = maxf(0.0, _contra_passo_left - delta)
 	CombatResolver.burn(self, status.tick(delta))
 	if status.has(StatusEffects.Kind.REGENERA) and not stats.is_dead():
 		stats.heal(status.power(StatusEffects.Kind.REGENERA) * delta)
@@ -459,6 +466,9 @@ func server_attack(dir: Vector2 = Vector2.ZERO, client_seq: int = 0) -> String:
 	var pat: Dictionary = Combat.pattern(_look["arma"])
 	var melee: bool = pat["kind"] == Combat.Kind.ARCO
 	var elo: int = actions.next_elo(melee)
+	if melee and _contra_passo_left > 0.0:  # Contra-passo (§3.6): básico logo após rolar é fecho
+		elo = 3
+		_contra_passo_left = 0.0
 	var basic: Dictionary = Combat.basic_action(elo, stats.has_grace())
 	var cmd: Dictionary = basic.duplicate()
 	cmd["id"] = "basico"
@@ -544,6 +554,19 @@ func server_skill_up(id: String) -> String:
 		cue(&"ui_erro")
 	else:
 		notify("%s: rank %d." % [Skills.display_name(id), int(stats.skills[id])])
+		cue(&"ui_clique")
+	_publish_state()
+	return reason
+
+
+## Escolha no rank 3 das básicas (§3.6).
+func server_choose_variant(id: String, v: String) -> String:
+	var reason: String = stats.choose_variant(id, v)
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+	else:
+		notify("%s: %s." % [Skills.display_name(id), Skills.variant_def(id, v)["nome"]])
 		cue(&"ui_clique")
 	_publish_state()
 	return reason
@@ -652,7 +675,7 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 				return "Nenhum alvo ao alcance."
 			_pay(def)
 			var gfx: Dictionary = _skill_hit_fx(id, rank)
-			var gdmg: float = attack_power() * Skills.value(id, "mult", rank)
+			var gdmg: float = attack_power() * _sv(id, "mult", rank)
 			if def.get("circuit", false) and _overflow:
 				gdmg *= 1.0 + GameClasses.OVERFLOW_BONUS  # transbordar (classes §3.1)
 			if _cast_elo >= 3:  # skill como 3º elo vira fecho (§3.2)
@@ -667,14 +690,16 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 			_pay(def)
 			var roll_ticks: int = Ticks.from_s(Combat.DASH_ACTIVE_S)
 			var invuln_ticks: int = roll_ticks + Ticks.from_s(Combat.ROLL_INVULN_EXTRA_S)
-			_dash(aim, Skills.value(id, "distance", rank))  # o corpo anda a partir de agora
+			_dash(aim, _sv(id, "distance", rank))  # o corpo anda a partir de agora
+			if _sv(id, "contra_passo", rank) > 0.0:
+				_contra_passo_left = _sv(id, "contra_passo", rank)
 			_invuln_left = Ticks.to_s(invuln_ticks)
 			# O i-frame vale desde o tick que o cliente via (limitado a 150 ms; decisão 6).
 			dodge.add_roll(_roll_view_tick if _roll_view_tick > 0 else actions.tick, actions.tick, invuln_ticks)
 			cue(&"passo_trilha")
 		"recupera":
 			_pay(def)
-			var amount: float = Skills.value(id, "amount", rank)
+			var amount: float = _sv(id, "amount", rank)
 			if GameClasses.uses_mana(stats.class_id):
 				stats.mana = minf(stats.max_mana(), stats.mana + amount)
 			else:
@@ -689,17 +714,36 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 					notify(why)
 					cue(&"ui_erro")
 				return why
-	stats.skill_cooldowns[id] = float(Skills.DEFS[id]["cooldown"]) if _roll_exhausted else Skills.cooldown(id, rank)
+	stats.skill_cooldowns[id] = float(Skills.DEFS[id]["cooldown"]) if _roll_exhausted else Skills.cooldown(id, rank, stats.variant_of(id))
 	_roll_exhausted = false
 	_publish_state()
 	return ""
 
 
+## Valor da skill no rank com a variante escolhida no rank 3 (§3.6).
+func _sv(id: String, key: String, rank: int) -> float:
+	return Skills.value(id, key, rank, stats.variant_of(id))
+
+
+## Servidor: Contra-passo armado (s restantes; §3.6).
+var _contra_passo_left: float = 0.0
+
+
 ## Peso, multiplicador e empurrão de um golpe de skill (F2/F3): knockback da skill × k_arma.
+## Variante do rank 3 pode trocar o empurrão (Arremesso) ou somar Desequilibrado (Quebra-guarda).
 func _skill_hit_fx(id: String, rank: int) -> Dictionary:
 	var act: Dictionary = Skills.action(id)
-	return {"knockback": float(act["knockback"]) * Combat.weapon_knockback_k(_look["arma"]),
-		"weight": act["hitstop"], "m": Skills.value(id, "mult", rank), "skill": id,
+	var unbalance: float = _sv(id, "unbalance", rank)
+	if unbalance > 0.0:
+		var hit: Dictionary = _skill_hit_fx_base(id, rank, act)
+		hit["unbalance"] = unbalance
+		return hit
+	return _skill_hit_fx_base(id, rank, act)
+
+
+func _skill_hit_fx_base(id: String, rank: int, act: Dictionary) -> Dictionary:
+	return {"knockback": _sv(id, "knockback", rank) * Combat.weapon_knockback_k(_look["arma"]),
+		"weight": act["hitstop"], "m": _sv(id, "mult", rank), "skill": id,
 		"melee": Combat.pattern(_look["arma"])["kind"] == Combat.Kind.ARCO}
 
 
@@ -707,7 +751,7 @@ func _skill_hit_fx(id: String, rank: int) -> Dictionary:
 ## Retorna "" ou o motivo de não sair.
 func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> String:
 	var aim: Vector3 = Combat.ground_dir(dir)
-	var mult: float = Skills.value(id, "mult", rank)
+	var mult: float = _sv(id, "mult", rank)
 	if def.get("circuit", false) and _overflow:
 		mult *= 1.0 + GameClasses.OVERFLOW_BONUS  # transbordar: circuito com a Carga cheia (classes §3.1)
 	if def.get("circuit", false):
@@ -728,7 +772,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				fx["unbalance"] = float(Combat.BASIC_FECHO["unbalance"])
 				dmg = roundi(dmg * float(Combat.BASIC_FECHO["e"]))
 			if def.has("stun"):
-				fx["stun"] = Skills.value(id, "stun", rank)
+				fx["stun"] = _sv(id, "stun", rank)
 				if id == "golpe_esmagador":  # consome o Ímpeto: +0,25 s de atordoar cada
 					fx["stun"] = float(fx["stun"]) + signature.consume_impeto()
 			var arc: Array = [float(def["reach"]), float(def["angle"])] if def.has("angle") else []
@@ -742,11 +786,11 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				aim = _facing_vec
 			_pay(def)
 			var targets: Array = get_tree().get_nodes_in_group("targets")
-			var dist: float = Skills.value(id, "distance", rank)
+			var dist: float = _sv(id, "distance", rank)
 			var first: Node3D = Combat.first_on_segment(targets, position, position + aim * dist)
 			if first:  # para logo antes do alvo
 				dist = maxf(0.0, Vector2(first.position.x - position.x, first.position.z - position.z).length() - 0.8)
-			var stun: float = Skills.value(id, "stun", rank)
+			var stun: float = _sv(id, "stun", rank)
 			_dash(aim, dist, func() -> void:  # acerta ao chegar (fim do ativo)
 				if first and is_instance_valid(first) and not stats.is_dead():
 					server_apply_hit(first, dmg, {"stun": stun, "skill": id, "melee": true, "weight": &"medio"}))
@@ -754,7 +798,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			_pay(def)
 			var kind: int = {"defesa": StatusEffects.Kind.DEFESA, "escudo": StatusEffects.Kind.ESCUDO,
 				"regenera": StatusEffects.Kind.REGENERA, "ataque": StatusEffects.Kind.ATAQUE}[def["buff"]]
-			var power: float = Skills.value(id, "power", rank)
+			var power: float = _sv(id, "power", rank)
 			if id == "bencao":
 				power *= signature.consume_graca()  # Graça guardada (classes §3.3)
 			for p: Player in _allies(float(def.get("radius", 0.0))):
@@ -774,9 +818,13 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				if def.has(k):
 					fx[k] = def[k]
 			if def.has("slow"):
-				fx["slow"] = [float(def["slow"]), Skills.value(id, "slow_time", rank)]
+				fx["slow"] = [float(def["slow"]), _sv(id, "slow_time", rank)]
 			if def.has("root"):
-				fx["root"] = Skills.value(id, "root", rank)
+				fx["root"] = _sv(id, "root", rank)
+			if _sv(id, "pierce_count", rank) > 0.0:  # Fagulha: atravessa 1 alvo (§3.6)
+				fx["pierce"] = int(_sv(id, "pierce_count", rank))
+			if _sv(id, "stun", rank) > 0.0:  # Faísca densa
+				fx["stun"] = _sv(id, "stun", rank)
 			_face(aim)
 			_fire(aim, float(def["speed"]), float(def["range"]), dmg, fx)
 		"area":
@@ -793,7 +841,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			trap.name = "Armadilha%d" % Time.get_ticks_usec()
 			trap.owner_player = self
 			trap.damage = dmg
-			trap.root_time = Skills.value(id, "root", rank)
+			trap.root_time = _sv(id, "root", rank)
 			trap.unbalance = float(def.get("unbalance", 0.0))
 			trap.left = float(def["duration"])
 			trap.position = at
@@ -804,7 +852,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			if aim == Vector3.ZERO:
 				aim = _facing_vec
 			_pay(def)
-			_dash(-aim, Skills.value(id, "distance", rank), func() -> void:
+			_dash(-aim, _sv(id, "distance", rank), func() -> void:
 				if def.get("arma_pe_firme", false):  # pousa com o Pé firme armado (§3.7)
 					signature.pe_firme = true)
 			var pat: Dictionary = Combat.pattern(_look["arma"])
@@ -813,7 +861,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 		"teleporte":
 			if aim == Vector3.ZERO:
 				aim = _facing_vec
-			var dist: float = Skills.value(id, "distance", rank)
+			var dist: float = _sv(id, "distance", rank)
 			var dest: Vector3 = position
 			var step: float = 0.25
 			var walked: float = step
@@ -838,15 +886,19 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 				_show_fx(&"teleporte", position, 0.8)
 		"cura":
 			_pay(def)
-			var amount: float = Skills.value(id, "amount", rank) * signature.consume_graca()  # Graça guardada
+			var amount: float = _sv(id, "amount", rank) * signature.consume_graca()  # Graça guardada
+			var regen_s: float = _sv(id, "regen_s", rank)  # Alento Brando: vira Regenera (§3.6)
 			for p: Player in _allies(float(def["radius"])):
-				p.stats.heal(amount)
+				if regen_s > 0.0:
+					p.status.apply(StatusEffects.Kind.REGENERA, regen_s, amount / regen_s)
+				else:
+					p.stats.heal(amount)
 				p._publish_state()
 			_show_fx(&"cura", position, float(def["radius"]))
 			cue(&"pocao_beber")
 		"purificar":
 			_pay(def)
-			var amount: float = Skills.value(id, "amount", rank)
+			var amount: float = _sv(id, "amount", rank)
 			for p: Player in _allies(float(def["radius"])):
 				p.status.purify()  # tira Em brasa e dá imunidade a controle duro (§3.7)
 				p.stats.heal(amount)
@@ -859,7 +911,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			if stats.mana >= stats.max_mana():
 				return "Mana já está cheia."
 			stats.hp -= cost
-			stats.mana = minf(stats.max_mana(), stats.mana + cost * Skills.value(id, "mana_gain", rank))
+			stats.mana = minf(stats.max_mana(), stats.mana + cost * _sv(id, "mana_gain", rank))
 			_show_fx(&"pacto", position, 1.0)
 		"invocar":
 			_pay(def)
@@ -870,7 +922,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 			spirit.name = "Espirito%d" % Time.get_ticks_usec()
 			spirit.owner_player = self
 			spirit.damage = maxi(1, dmg)
-			spirit.left = Skills.value(id, "duration", rank)
+			spirit.left = _sv(id, "duration", rank)
 			spirit.position = WorldLayout.slide(position, _facing_vec * 0.8)
 			World.find(self).monsters.add_child(spirit, true)
 			_show_fx(&"invocar", spirit.position, 0.8)

@@ -4,6 +4,8 @@ extends PanelContainer
 ## atalho de cada uma na barra (D8) e refazer os pontos com o Mestre de Classes.
 
 signal rank_up_requested(id: String)
+## Escolha no rank 3 das básicas (§3.6): v = "a" ou "b".
+signal variant_requested(id: String, v: String)
 signal bind_requested(slot: int, id: String)
 signal respec_requested
 
@@ -55,7 +57,7 @@ func toggle() -> void:
 func update(state: Dictionary, near_mestre: bool) -> void:
 	if not visible or state.is_empty():
 		return
-	var key: String = "%s|%s|%s|%s|%s" % [state.get("skills"), state.get("bar"), state.get("level"), state.get("class_id"), near_mestre]
+	var key: String = "%s|%s|%s|%s|%s|%s" % [state.get("skills"), state.get("bar"), state.get("level"), state.get("class_id"), near_mestre, state.get("variantes")]
 	if key == _last:
 		return
 	_last = key
@@ -108,3 +110,30 @@ func update(state: Dictionary, near_mestre: bool) -> void:
 				bind_requested.emit(index - 1, id))
 		row.add_child(slot)
 		_list.add_child(row)
+		if Skills.has_variants(id) and rank >= Skills.VARIANT_RANK:
+			_list.add_child(_variant_row(id, String(state.get("variantes", {}).get(id, ""))))
+
+
+## Linha da escolha do rank 3 (§3.6): dois botões; depois de escolher, mostra a escolhida.
+func _variant_row(id: String, chosen: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(24, 0)
+	row.add_child(gap)
+	var title := Label.new()
+	title.text = "Rank 3:" if chosen == "" else "Escolhido:"
+	row.add_child(title)
+	for v: String in ["a", "b"]:
+		var vd: Dictionary = Skills.variant_def(id, v)
+		if chosen != "" and chosen != v:
+			continue
+		var b := Button.new()
+		b.text = String(vd["nome"])
+		b.tooltip_text = String(vd["desc"])
+		b.disabled = chosen != ""
+		b.pressed.connect(func() -> void: variant_requested.emit(id, v))
+		UiKit.style_button(b)
+		row.add_child(b)
+	return row
+

@@ -48,7 +48,11 @@ func step(delta: float) -> void:
 		while hit:
 			s["hit"][hit.get_instance_id()] = true
 			_impact(owner, hit, s["damage"], s["fx"], targets)
-			if not s["fx"].get("pierce", false):
+			var pierce: Variant = s["fx"].get("pierce", false)
+			if pierce is int:  # atravessa N alvos (Fagulha, §3.6)
+				s["fx"]["pierce"] = int(pierce) - 1
+				pierce = int(pierce) >= 1
+			if not pierce:
 				done = true
 				break
 			candidates = candidates.filter(func(t: Node3D) -> bool: return t != hit)
