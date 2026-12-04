@@ -1,0 +1,29 @@
+{
+  "frameSize": [
+    48,
+    24
+  ],
+  "pivot": [
+    24,
+    20
+  ],
+  "durations_ms": [
+    50,
+    75,
+    85,
+    65
+  ],
+  "loop": false,
+  "tags": {
+    "pouso": {
+      "from": 0,
+      "to": 3,
+      "durations_ms": [
+        50,
+        75,
+        85,
+        65
+      ]
+    }
+  }
+}

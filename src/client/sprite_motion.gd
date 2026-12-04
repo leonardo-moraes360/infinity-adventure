@@ -140,6 +140,13 @@ func hit_as_target(hitstop_s: float, weight: int, from_dir: Vector3, key: String
 	_pending_recoil_band = _band
 
 
+## Pulso leve de confirmação ao coletar um item (micro-squash ~5%, volta por mola).
+func pickup_pulse() -> void:
+	if _death_t >= 0.0 or _hitstop_left > 0.0 or _hold:
+		return
+	_set_ramp(-0.62, 0.05, 1)
+
+
 ## O próprio Rolamento encerra o hit-stop deste personagem na hora (habilidades §3.1 r6).
 func end_hitstop() -> void:
 	_hitstop_left = 0.0

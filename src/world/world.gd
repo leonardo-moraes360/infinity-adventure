@@ -109,14 +109,50 @@ func drop_item(instance: Dictionary, at: Vector3, owners: PackedInt32Array = [])
 	var g: GroundItem = GroundItemScene.instantiate()
 	_loot_seq += 1
 	g.name = "Item%d" % _loot_seq
-	g.setup(instance, owners)
 	var spot: Vector3 = at + Vector3(randf_range(-0.45, 0.45), 0, randf_range(-0.45, 0.45))
 	if not WorldLayout.is_walkable(spot):
 		spot = at
 	spot.y = WorldLayout.height_at(spot)
+	var origin: Vector3 = at
+	origin.y = WorldLayout.height_at(origin)
+	g.setup(instance, owners, origin)
 	g.position = spot
 	loot.add_child(g, true)
 	return g
+
+
+## Servidor: avisa os clientes interessados que um item foi coletado (só animação cosmética).
+func server_notify_loot_picked(from_pos: Vector3, def: String, relic_id: String, collector_peer_id: int, ground_node: Node = null) -> void:
+	var to: Dictionary = {}
+	if interest:
+		if ground_node and is_instance_valid(ground_node):
+			for p: int in interest.peers_seeing(ground_node):
+				to[p] = true
+		var collector: Player = get_player(collector_peer_id)
+		if collector and is_instance_valid(collector):
+			for p: int in interest.peers_seeing(collector):
+				to[p] = true
+	to[collector_peer_id] = true
+	var me: int = multiplayer.get_unique_id()
+	if not host_has_player:
+		to.erase(me)
+	var peers: PackedInt32Array = multiplayer.get_peers()
+	for p: int in to:
+		if p == me:
+			_present_loot_picked(from_pos, def, relic_id, collector_peer_id)
+		elif p in peers:
+			_rpc_loot_picked.rpc_id(p, from_pos, def, relic_id, collector_peer_id)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _rpc_loot_picked(from_pos: Vector3, def: String, relic_id: String, collector_peer_id: int) -> void:
+	_present_loot_picked(from_pos, def, relic_id, collector_peer_id)
+
+
+func _present_loot_picked(from_pos: Vector3, def: String, relic_id: String, collector_peer_id: int) -> void:
+	if not visuals_enabled():
+		return
+	LootFx.spawn_pickup(self, from_pos, def, relic_id, collector_peer_id)
 
 
 ## Item no chão mais próximo de `from` que `peer_id` pode pegar, ou null.
