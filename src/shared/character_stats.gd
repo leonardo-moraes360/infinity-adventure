@@ -50,18 +50,27 @@ func _init() -> void:
 	refill()
 
 
+## Bônus dos feitios do equipamento vestido (Items.gear_bonus; o Player atualiza).
+var gear_bonus: Dictionary = {}
+
+
 func max_hp() -> int:
-	return floori(GameClasses.max_hp(class_id, level) * Exposure.hp_factor(burned))
+	return floori(GameClasses.max_hp(class_id, level) * Exposure.hp_factor(burned)) + int(gear_bonus.get("max_hp", 0))
 
 
 func max_mana() -> int:
-	return GameClasses.max_resource(class_id, level) if GameClasses.uses_mana(class_id) else 0
+	return GameClasses.max_resource(class_id, level) + int(gear_bonus.get("max_mana", 0)) if GameClasses.uses_mana(class_id) else 0
 
 
 func max_stamina() -> int:
 	if not GameClasses.uses_stamina(class_id):
 		return 0
-	return floori(GameClasses.max_resource(class_id, level) * Exposure.stamina_factor(exposure))
+	return floori(GameClasses.max_resource(class_id, level) * Exposure.stamina_factor(exposure)) + int(gear_bonus.get("max_stamina", 0))
+
+
+## Fator da Exposição ganha (feitio Isolada; itens §3.3).
+func _exposure_gain() -> float:
+	return 1.0 - int(gear_bonus.get("exposure_pct", 0)) / 100.0
 
 
 func is_dead() -> bool:
@@ -140,7 +149,7 @@ func on_death() -> float:
 	if has_grace():
 		return 0.0
 	var before: float = exposure
-	_set_exposure(Exposure.after_death(exposure))
+	_set_exposure(exposure + (Exposure.after_death(exposure) - exposure) * _exposure_gain())
 	progressed.emit()
 	return exposure - before
 
@@ -172,7 +181,7 @@ func add_charge(amount: float) -> float:
 ## Gasta Carga num circuito: conduzir a Corrente sem teia soma Exposição.
 func spend_charge(amount: float) -> void:
 	charge = maxf(0.0, charge - amount)
-	_set_exposure(exposure + Circuits.EXPOSURE_PER_USE)
+	_set_exposure(exposure + Circuits.EXPOSURE_PER_USE * _exposure_gain())
 
 
 ## Soma XP no ofício. Retorna quantos níveis do ofício subiu.
@@ -287,7 +296,7 @@ func spend_attack(cooldown_mult: float = 1.0) -> void:
 		free_basic = false  # Exausto: este sai sem custo
 	else:
 		stamina = maxf(0.0, stamina - basic_cost())
-	attack_cooldown = d["cooldown"] * cooldown_mult
+	attack_cooldown = d["cooldown"] * cooldown_mult * (1.0 - int(gear_bonus.get("basic_cd_pct", 0)) / 100.0)  # Ligeira
 
 
 ## Se nasceu com Graça (deriva da classe; a Graça não muda).

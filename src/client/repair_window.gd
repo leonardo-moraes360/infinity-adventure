@@ -68,7 +68,7 @@ func update(inventory_view: Array, equipment_view: Array, gold: int) -> void:
 			var row := HBoxContainer.new()
 			var name := Label.new()
 			name.text = "%s%s — %d/%d" % [Items.instance_name(it[0], data), " (equipado)" if container == 1 else "",
-				int(data.get("dur", 0)), Items.max_durability(it[0])]
+				int(data.get("dur", 0)), Items.max_durability_of({"def": it[0], "data": data})]
 			name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(name)
 			var btn := Button.new()

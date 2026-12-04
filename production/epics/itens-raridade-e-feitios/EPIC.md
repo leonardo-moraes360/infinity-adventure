@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/itens.md
 > **Architecture Module**: `src/shared/items.gd`, `src/shared/inventory.gd`, `src/shared/circuits.gd` (objeto), `src/entities/ground_item.gd`
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories itens-raridade-e-feitios`
+> **Stories**: 7 (abaixo)
 
 ## Overview
 
@@ -44,3 +44,15 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Feitios com efeito e raridade no drop | Logic | Ready | ADR-0006, ADR-0002 |
+| 002 | Viés de classe e origem de cada tier | Logic | Ready | ADR-0006 |
+| 003 | Procedência, nomes do mundo e Relíquias | Logic | Ready | ADR-0006, ADR-0002 |
+| 004 | Qualidade de artesão, circuitos e desgaste | Logic | Ready | ADR-0002 |
+| 005 | Proteção de clima e feitio Velada | Logic | Ready | ADR-0005 |
+| 006 | Tooltip de item e cor de raridade | UI | Ready | ADR-0004 |
+| 007 | Consumíveis novos: unguento, comida e atadura | Logic | Ready | ADR-0004 |
