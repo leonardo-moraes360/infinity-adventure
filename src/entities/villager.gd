@@ -151,12 +151,27 @@ func tick_barks(delta: float, now: float) -> int:
 	return 0
 
 
+## Servidor: fala de conversa para o jogador (npcs §3.4): genéricas do perfil (ou do passante)
+## e conversas com condição, sem repetir as 3 últimas que esse jogador ouviu.
+func talk_line(pl: Player) -> String:
+	var lines: Array = []
+	for t: Variant in passerby().get("falas", profile(kind).get("falas", [])):
+		lines.append({"texto": String(t), "cond": {}, "peso": 1, "prio": 0})
+	lines.append_array(profile(kind).get("conversa", []))
+	var key: String = "g%d" % pl.peer_id
+	var heard: Array = _heard.get(key, [])
+	var text: String = NpcLines.pick(lines, pl.npc_context(routine_column(WorldClock.day_phase())), heard, _rng, next_line())
+	heard.append(text)
+	_heard[key] = heard.slice(maxi(0, heard.size() - NpcLines.RECENT))
+	return text
+
+
 ## Cliente: balão do bark sobre o NPC por 3,5 s.
 var _bubble: Label3D
 var _bubble_left: float = 0.0
 
 
-func show_bark(text: String) -> void:
+func show_bark(text: String, seconds: float = NpcLines.BARK_S) -> void:
 	if not World.visuals_enabled():
 		return
 	if _bubble == null:
@@ -173,7 +188,7 @@ func show_bark(text: String) -> void:
 		add_child(_bubble)
 	_bubble.text = text
 	_bubble.visible = true
-	_bubble_left = NpcLines.BARK_S
+	_bubble_left = seconds
 
 
 ## Servidor: um jogador apertou G aqui; o NPC fica parado HOLD_S s (npcs §3.2).

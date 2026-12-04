@@ -255,6 +255,57 @@ func rpc_sell(def: String, qty: int, confirm_zero: bool) -> void:
 		server_sell(def, qty, confirm_zero)
 
 
+## Opções que o aldeão oferece a este jogador (npcs §3.3): serviço do perfil e missões.
+## Vazio = só conversa (balão). Ids: conserto, tratamento, loja, visual, missao.
+func npc_offers(v: Villager) -> Array:
+	var out: Array = []
+	match String(Villager.profile(v.kind).get("servico", "")):
+		"conserto":
+			out.append("conserto")
+		"tratamento":
+			if not stats.has_grace():  # com Graça a opção não aparece (economia §5)
+				out.append("tratamento")
+		"loja":
+			out.append("loja")
+		"visual":
+			out.append("visual")
+	if v.kind in state.get("missao_npc", []):
+		out.append("missao")
+	return out
+
+
+## G num aldeão (npcs §3.3): segura o NPC 6 s e responde ao dono com balão (só conversa) ou
+## caixa com retrato (serviço ou missão). A fala é escolhida no servidor para este jogador.
+@rpc("any_peer", "call_local", "reliable")
+func rpc_talk_villager(villager_name: String) -> void:
+	if _from_owner():
+		server_talk_villager(villager_name)
+
+
+func server_talk_villager(villager_name: String) -> void:
+	var world: World = World.find(self)
+	var v: Node = world.villagers.get_node_or_null(villager_name) if world else null
+	if not v is Villager or (v as Villager).position.distance_to(position) > WorldLayout.INTERACT_RADIUS + 1.0:
+		return
+	var vil: Villager = v
+	vil.hold()
+	var line: String = vil.talk_line(self)
+	var offers: Array = npc_offers(vil)
+	if peer_id == multiplayer.get_unique_id():
+		rpc_npc_talk(villager_name, line, offers)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_npc_talk.rpc_id(peer_id, villager_name, line, offers)
+
+
+## Cliente: resposta do G (balão ou caixa); o ClientMain apresenta.
+signal npc_talked(villager_name: String, line: String, offers: Array)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_npc_talk(villager_name: String, line: String, offers: Array) -> void:
+	npc_talked.emit(villager_name, line, offers)
+
+
 ## G num aldeão: o servidor segura ele parado (npcs §3.2).
 @rpc("any_peer", "call_local", "reliable")
 func rpc_hold_villager(villager_name: String) -> void:
