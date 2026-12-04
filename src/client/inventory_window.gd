@@ -190,7 +190,7 @@ static func describe(it: Array) -> String:
 				if GameClasses.can_use_weapon(id, g["weapon"]):
 					classes.append(GameClasses.display_name(id))
 			lines.append("Classes: " + ", ".join(classes))
-		lines.append("Durabilidade %d / %d" % [int(data.get("dur", 0)), Items.max_durability(def)])
+		lines.append("Durabilidade %d / %d" % [int(data.get("dur", 0)), Items.max_durability_of({"def": def, "data": data})])
 	lines.append("%s kg" % _kg(Items.weight(def) * qty))
 	return "\n".join(lines)
 

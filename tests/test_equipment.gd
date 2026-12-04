@@ -142,15 +142,16 @@ func test_equipamento_sobrevive_a_reiniciar_sem_perder_itens() -> void:
 	eq(player.attack_power(), GameClasses.attack(GameClasses.Id.VAGANTE, 1) + 5 + 3)
 
 
-func test_drop_raro_tem_bonus() -> void:
+func test_drop_raro_tem_raridade_e_feitios() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i: int in 20:
 		var it: Dictionary = Items.roll_rare_gear(rng)
 		check(Items.is_gear(it["def"]), "é equipamento")
 		eq(int(Items.gear(it["def"])["tier"]), 1, "tier 1")
-		check(not it["data"]["bonus"].is_empty(), "tem bônus")
-		check(Items.instance_name(it["def"], it["data"]).contains("+"), "nome com +N")
+		var rar: String = it["data"]["rar"]
+		eq(it["data"].get("feitios", []).size(), int(Items.feitios_data()["raridade"]["feitios"][rar]), "feitios da raridade")
+		check(not it["data"].has("bonus"), "sem bônus antigo (itens §3.3)")
 
 
 func test_migracao_da_o_kit_a_quem_ja_existia() -> void:

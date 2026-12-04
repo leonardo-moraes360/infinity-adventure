@@ -1,0 +1,281 @@
+{
+  "fonte": "itens §3.2, §3.3, §4.1 (provisórios)",
+  "raridade": {
+    "ordem": [
+      "simples",
+      "notavel",
+      "raro",
+      "reliquia"
+    ],
+    "pesos": {
+      "simples": 55,
+      "notavel": 35,
+      "raro": 9,
+      "reliquia": 1
+    },
+    "feitios": {
+      "simples": 0,
+      "notavel": 1,
+      "raro": 2,
+      "reliquia": 2
+    },
+    "k": {
+      "urso": {
+        "raro": 2.0,
+        "reliquia": 3.0
+      }
+    }
+  },
+  "feitios": {
+    "afiada": {
+      "adj": [
+        "afiado",
+        "afiada"
+      ],
+      "atributo": "attack",
+      "faixa": [
+        2,
+        3
+      ],
+      "por_tier": true,
+      "slots": [
+        "arma"
+      ],
+      "peso": [
+        3,
+        1
+      ]
+    },
+    "reforcada": {
+      "adj": [
+        "reforçado",
+        "reforçada"
+      ],
+      "atributo": "defense",
+      "faixa": [
+        1,
+        2
+      ],
+      "por_tier": true,
+      "slots": [
+        "cabeca",
+        "corpo",
+        "arma_escudo"
+      ],
+      "peso": [
+        3,
+        1
+      ]
+    },
+    "robusta": {
+      "adj": [
+        "robusto",
+        "robusta"
+      ],
+      "atributo": "max_hp",
+      "faixa": [
+        6,
+        10
+      ],
+      "por_tier": true,
+      "slots": [
+        "cabeca",
+        "corpo"
+      ],
+      "peso": [
+        2,
+        1
+      ]
+    },
+    "incansavel": {
+      "adj": [
+        "incansável",
+        "incansável"
+      ],
+      "atributo": "max_stamina",
+      "faixa": [
+        6,
+        10
+      ],
+      "por_tier": true,
+      "slots": [
+        "todos"
+      ],
+      "peso": [
+        2,
+        0
+      ]
+    },
+    "bento": {
+      "adj": [
+        "bento",
+        "benta"
+      ],
+      "atributo": "max_mana",
+      "faixa": [
+        6,
+        10
+      ],
+      "por_tier": true,
+      "slots": [
+        "todos"
+      ],
+      "peso": [
+        0,
+        3
+      ],
+      "nascimento": "graca"
+    },
+    "ligeira": {
+      "adj": [
+        "ligeiro",
+        "ligeira"
+      ],
+      "atributo": "basic_cd_pct",
+      "faixa": [
+        6,
+        10
+      ],
+      "slots": [
+        "arma"
+      ],
+      "peso": [
+        1,
+        2
+      ]
+    },
+    "leve": {
+      "adj": [
+        "leve",
+        "leve"
+      ],
+      "atributo": "weight_pct",
+      "faixa": [
+        40,
+        40
+      ],
+      "slots": [
+        "todos"
+      ],
+      "peso": [
+        2,
+        2
+      ]
+    },
+    "duravel": {
+      "adj": [
+        "durável",
+        "durável"
+      ],
+      "atributo": "dur_pct",
+      "faixa": [
+        30,
+        50
+      ],
+      "slots": [
+        "todos"
+      ],
+      "peso": [
+        2,
+        1
+      ]
+    },
+    "isolada": {
+      "adj": [
+        "isolado",
+        "isolada"
+      ],
+      "atributo": "exposure_pct",
+      "faixa": [
+        15,
+        25
+      ],
+      "slots": [
+        "cabeca",
+        "corpo"
+      ],
+      "peso": [
+        1,
+        0
+      ],
+      "nascimento": "sem_graca"
+    },
+    "absorvente": {
+      "adj": [
+        "absorvente",
+        "absorvente"
+      ],
+      "atributo": "charge_per_kill",
+      "faixa": [
+        1,
+        2
+      ],
+      "slots": [
+        "arma"
+      ],
+      "peso": [
+        1,
+        0
+      ],
+      "nascimento": "sem_graca"
+    },
+    "runica": {
+      "adj": [
+        "rúnico",
+        "rúnica"
+      ],
+      "atributo": "spell_pct",
+      "faixa": [
+        8,
+        12
+      ],
+      "slots": [
+        "arma"
+      ],
+      "peso": [
+        0,
+        2
+      ],
+      "nascimento": "graca"
+    },
+    "encerada": {
+      "adj": [
+        "encerado",
+        "encerada"
+      ],
+      "atributo": "clima_p",
+      "faixa": [
+        25,
+        25
+      ],
+      "slots": [
+        "cabeca",
+        "corpo"
+      ],
+      "peso": [
+        2,
+        1
+      ]
+    },
+    "velada": {
+      "adj": [
+        "velado",
+        "velada"
+      ],
+      "atributo": "velada",
+      "faixa": [
+        1,
+        1
+      ],
+      "slots": [
+        "cabeca",
+        "corpo"
+      ],
+      "peso": [
+        0,
+        2
+      ],
+      "nascimento": "graca"
+    }
+  }
+}

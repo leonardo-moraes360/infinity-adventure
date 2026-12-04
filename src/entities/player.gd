@@ -421,6 +421,8 @@ func _face(dir: Vector3) -> void:
 
 
 func _publish_state() -> void:
+	if equipment:
+		stats.gear_bonus = Items.gear_bonus(equipment.slots, stats.has_grace())  # feitios (itens §3.3)
 	var d: Dictionary = stats.to_dict()
 	d.merge(_look)
 	d["assinatura"] = signature.view()  # marcador do HUD (classes §3.3)
@@ -1055,6 +1057,8 @@ func server_apply_hit(target: Node3D, damage: int, fx: Dictionary) -> void:
 		or st.has(StatusEffects.Kind.DESEQUILIBRADO))
 	if brecha:
 		damage = roundi(damage * (1.0 + Combat.BRECHA_BONUS))
+	if stats.has_grace() and String(fx.get("skill", "")) != "" and not Circuits.is_circuit(String(fx["skill"])):
+		damage = roundi(damage * (1.0 + int(stats.gear_bonus.get("spell_pct", 0)) / 100.0))  # Rúnica
 	var info: Dictionary = {"kind": int(fx.get("kind", HitEvent.Kind.SKILL if (_casting or fx.get("summon", false)) else HitEvent.Kind.BASICO)),
 		"skill": fx.get("skill", ""), "melee": fx.get("melee", false), "summon": fx.get("summon", false),
 		"action_seq": action[0] if not action.is_empty() else -1}
@@ -1116,7 +1120,7 @@ func server_dot_hit(target: Node3D, amount: int) -> void:
 ## Recompensa por abater um lobo ou animal (qualquer nó do grupo "targets").
 func server_on_kill(target: Node3D) -> void:
 	server_grant_xp(target.xp_reward)
-	stats.add_charge(Circuits.KILL_CHARGE)  # sem Graça absorve a Corrente do abatido (D24)
+	stats.add_charge(Circuits.KILL_CHARGE + int(stats.gear_bonus.get("charge_per_kill", 0)))  # D24; Absorvente
 	for id: String in Quests.on_kill(stats.quests, species_of_kill(target)):
 		stats.progressed.emit()
 		notify(Quests.tracker_line(stats.quests, id, inventory.count))
@@ -1129,7 +1133,7 @@ func server_on_kill(target: Node3D) -> void:
 	var species: String = (target as Wolf).loot_key() if target is Wolf else str(target.get("species"))
 	var rare: Dictionary = {}
 	if randf() < float(Items.RARE_GEAR_CHANCE.get(species, 0.0)):
-		rare = Items.roll_rare_gear()
+		rare = Items.roll_rare_gear(null, species)
 	if Items.GOLD_DROP.has(species):
 		var r: Array = Items.GOLD_DROP[species]
 		loot.append([Items.GOLD, randi_range(r[0], r[1])])
@@ -1561,7 +1565,7 @@ func server_repair(container: int, slot: int) -> String:
 	var eq_changed := PackedInt32Array()
 	for t: Array in targets:
 		var it: Dictionary = (inventory if t[0] == 0 else equipment).slots[t[1]]
-		it["data"]["dur"] = Items.max_durability(it["def"])
+		it["data"]["dur"] = Items.max_durability_of(it)
 		(inv_changed if t[0] == 0 else eq_changed).append(t[1])
 	stats.spend_gold(cost)
 	if not Session.commit_items(self, inv_changed, eq_changed, inv_snap, eq_snap, true):
@@ -1983,7 +1987,7 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 		for eq: int in Items.Slot.values():  # D16: morrer desgasta o equipamento
 			var it: Variant = equipment.slots[eq]
 			if it != null:
-				wear(eq, ceili(Items.max_durability(it["def"]) * Items.DEATH_WEAR))
+				wear(eq, ceili(Items.max_durability_of(it) * Items.DEATH_WEAR))
 		var exposed: float = stats.on_death()
 		if exposed > 0.0:
 			notify("Você caiu! Voltando à vila... (equipamento desgastado, Exposição %d)" % ceili(stats.exposure))
