@@ -1,0 +1,161 @@
+{
+  "fonte": "missoes §3.5 (provisório); orçamento de ouro em economia §3.7 (≤ 15 × L por dia)",
+  "quadro": [
+    85,
+    211
+  ],
+  "ofertas": 3,
+  "entregas_dia": 3,
+  "trocas_gratis": 1,
+  "troca_ouro": 10,
+  "virada_hora": 6,
+  "f_xp": 0.1,
+  "g_ouro": 5,
+  "rep_vila": 10,
+  "contratos": [
+    {
+      "id": "caca_coelhos",
+      "familia": "caca",
+      "nivel": [
+        1,
+        4
+      ],
+      "objetivo": "matar",
+      "alvo": "coelho",
+      "quantidade": 6,
+      "zona": 2,
+      "remetente": "Marta",
+      "textos": [
+        "Marta pede: coelhos estão comendo a horta. 6, na Orla.",
+        "A horta da Marta não aguenta mais coelho. Seis, por favor.",
+        "Recado da Marta: menos coelhos na Orla, mais couve na mesa."
+      ]
+    },
+    {
+      "id": "caca_lobos_jovens",
+      "familia": "caca",
+      "nivel": [
+        2,
+        5
+      ],
+      "objetivo": "matar",
+      "alvo": "lobo",
+      "quantidade": 3,
+      "zona": 2,
+      "remetente": "Guarda",
+      "textos": [
+        "O guarda pede: 3 lobos rondando as bordas da Orla.",
+        "Lobos novos nas bordas da Orla. O guarda paga por 3.",
+        "Ordem do posto: afastar os lobos jovens. Três bastam."
+      ]
+    },
+    {
+      "id": "caca_javalis",
+      "familia": "caca",
+      "nivel": [
+        5,
+        10
+      ],
+      "objetivo": "matar",
+      "alvo": "javali",
+      "quantidade": 4,
+      "zona": 3,
+      "remetente": "Bruno",
+      "textos": [
+        "Bruno pede: 4 javalis estão revirando a trilha da Floresta.",
+        "Javali na trilha quebra carroça. O Bruno paga por 4.",
+        "Recado do Bruno: a trilha da Floresta precisa de paz. Quatro javalis."
+      ]
+    },
+    {
+      "id": "caca_lobos",
+      "familia": "caca",
+      "nivel": [
+        6,
+        15
+      ],
+      "objetivo": "matar",
+      "alvo": "lobo",
+      "quantidade": 6,
+      "zona": 0,
+      "remetente": "Guarda",
+      "textos": [
+        "O guarda pede: 6 lobos. As matilhas estão ousadas.",
+        "Matilhas perto demais da vila. Seis lobos, paga o posto.",
+        "Ordem do posto: seis lobos a menos antes do sino."
+      ]
+    },
+    {
+      "id": "coleta_ervas",
+      "familia": "coleta",
+      "nivel": [
+        1,
+        15
+      ],
+      "objetivo": "entregar",
+      "alvo": "erva",
+      "quantidade": 8,
+      "zona": 0,
+      "remetente": "Ilsa",
+      "textos": [
+        "Ilsa pede: 8 ervas para a enfermaria.",
+        "A enfermaria está sem erva. Oito, diz a Ilsa.",
+        "Recado da Ilsa: ervas, oito delas, para os feridos que chegam."
+      ]
+    },
+    {
+      "id": "coleta_madeira",
+      "familia": "coleta",
+      "nivel": [
+        1,
+        15
+      ],
+      "objetivo": "entregar",
+      "alvo": "madeira",
+      "quantidade": 10,
+      "zona": 0,
+      "remetente": "Abel",
+      "textos": [
+        "Abel pede: 10 de madeira para o telhado da viúva.",
+        "O carpinteiro precisa de 10 de madeira. Boa, da Orla.",
+        "Recado do Abel: dez de madeira e a casa da viúva fica de pé."
+      ]
+    },
+    {
+      "id": "pesca_lambari",
+      "familia": "pesca",
+      "nivel": [
+        1,
+        8
+      ],
+      "objetivo": "entregar",
+      "alvo": "peixe_lambari",
+      "quantidade": 4,
+      "zona": 0,
+      "remetente": "Tomé",
+      "textos": [
+        "Tomé pede: 4 lambaris para a taverna.",
+        "A taverna quer lambari. Quatro, diz o Tomé.",
+        "Recado do Tomé: quatro lambaris, frescos."
+      ]
+    },
+    {
+      "id": "pesca_truta",
+      "familia": "pesca",
+      "nivel": [
+        4,
+        15
+      ],
+      "objetivo": "entregar",
+      "alvo": "peixe_truta",
+      "quantidade": 2,
+      "zona": 0,
+      "remetente": "Ilsa",
+      "textos": [
+        "Ilsa pede: 2 trutas, para fazer caldo aos feridos.",
+        "Caldo de truta para a enfermaria. Duas, pede a Ilsa.",
+        "Recado da Ilsa: duas trutas e os feridos comem melhor."
+      ]
+    }
+  ]
+}
