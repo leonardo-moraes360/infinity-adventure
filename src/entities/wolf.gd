@@ -162,7 +162,21 @@ func _server_tick(delta: float) -> void:
 			_wander_target = home
 		return
 	_ignore_left = maxf(0.0, _ignore_left - delta)
+	if _retreating(delta):
+		return
+	if _eating_left > 0.0:  # comendo a presa: só reage a quem chega bem perto (bestiário §3.1)
+		_eating_left -= delta
+		moving = false
+		var near: float = float(FaunaTraits.cfg().get("comer_reage_raio", 2.0))
+		for p: Player in get_tree().get_nodes_in_group("players"):
+			if p.stats != null and not p.stats.is_dead() and p.position.distance_to(position) <= near:
+				_eating_left = 0.0
+				_target = p
+		if _eating_left > 0.0:
+			return
 	_pick_target()
+	if _target == null and _hunt(delta):
+		return
 	aggro = _target != null
 	if _target:
 		var to_target: Vector3 = _target.position - position
@@ -205,6 +219,12 @@ func _pick_target() -> void:
 		_target = null
 	if _target or _ignore_left > 0.0:
 		return
+	for m: Node3D in FaunaTraits.mates(self, get_tree()):  # matilha divide o alvo
+		var t: Variant = m.get("_target")
+		if t is Player and is_instance_valid(t) and not (t as Player).stats.is_dead() \
+				and (t as Player).position.distance_to(position) <= float(FaunaTraits.cfg().get("matilha_raio", 10.0)):
+			_target = t
+			return
 	var bold: float = float(Fauna.behaviour(Fauna.WOLF, WorldClock.day_phase(), &"limpo")["alert"])  # mais ousado à noite
 	var best: float = AGGRO_RADIUS * bold * Weather.perception_factor(position)  # clima (habilidades §3.8)
 	for p: Player in get_tree().get_nodes_in_group("players"):
@@ -220,7 +240,11 @@ func _pick_target() -> void:
 ## Persegue pelo caminho (desce pela escada em vez de forçar o paredão). Se não há
 ## caminho ou fica barrado, desiste em vez de andar no lugar.
 func _chase(delta: float) -> void:
-	var goal: Variant = WorldLayout.next_waypoint(position, _target.position, CHASE_PATH, RADIUS)
+	# Matilha cerca: cada membro mira um ângulo em volta do alvo (bestiário §3.1).
+	var aim_at: Vector3 = FaunaTraits.encircle_point(self, _target, ATTACK_RANGE, get_tree())
+	if not WorldLayout.is_walkable(aim_at):
+		aim_at = _target.position
+	var goal: Variant = WorldLayout.next_waypoint(position, aim_at, CHASE_PATH, RADIUS)
 	if goal == null:
 		_give_up()
 		return
@@ -244,6 +268,7 @@ func _give_up() -> void:
 
 
 func _wander(delta: float) -> void:
+	_avoid_check()
 	var to: Vector3 = _wander_target - position
 	to.y = 0
 	if to.length() < 0.1:
@@ -403,3 +428,87 @@ func set_level(l: int) -> void:
 	hp = max_hp
 	damage = sc["damage"]
 	xp_reward = sc["xp"]
+
+
+# --- Traços (bestiário §3.1, §4) ---------------------------------------------------
+
+var _eating_left: float = 0.0
+var _hunger_left: float = randf_range(120.0, 240.0)
+var _hunt_left: float = 0.0
+var _prey: Node3D
+var _retreat: bool = false
+
+
+## Moral da matilha: recua para casa e ignora jogadores até chegar.
+func _retreating(delta: float) -> bool:
+	if not _retreat and FaunaTraits.pack_breaks(self, float(hp) / maxf(float(max_hp), 1.0), get_tree()):
+		_retreat = true
+		_target = null
+		_prey = null
+		aggro = false
+	if not _retreat:
+		return false
+	var to: Vector3 = home - position
+	to.y = 0
+	if to.length() < 0.5:
+		_retreat = false
+		_ignore_left = IGNORE_TIME
+		moving = false
+		return true
+	_move(to.normalized() * minf(CHASE_SPEED * delta, to.length()))
+	return true
+
+
+## Predador com fome caça presas (bestiário §3.1; fome em §4). Devolve true se está caçando.
+func _hunt(delta: float) -> bool:
+	var c: Dictionary = FaunaTraits.cfg()
+	_hunger_left -= delta
+	if _hunger_left > 0.0 and _prey == null:
+		return false
+	if _prey == null or not is_instance_valid(_prey) or _prey.is_dead():
+		if _hunt_left <= 0.0:
+			_hunt_left = float(c.get("fome_busca_s", 30.0))
+		_hunt_left -= delta
+		_prey = FaunaTraits.nearest_prey(position, float(c.get("caca_raio", 10.0)), get_tree())
+		if _prey == null:
+			if _hunt_left <= 0.0:  # não achou: volta ao normal até a próxima fome
+				var iv: Array = c.get("fome_intervalo", [120, 240])
+				_hunger_left = randf_range(float(iv[0]), float(iv[1]))
+			return false
+	var to: Vector3 = _prey.position - position
+	to.y = 0
+	if to.length() > ATTACK_RANGE:
+		_move(to.normalized() * minf(CHASE_SPEED * delta, to.length()))
+		return true
+	moving = false
+	facing = Dir8.from_world(to)
+	if _attack_cd <= 0.0 and not attack.busy():
+		var prey: Node3D = _prey
+		attack.start(WINDUP, Vector2(to.x, to.z).normalized(), func() -> void: _attack_cd = ATTACK_COOLDOWN,
+			func() -> void:
+				if is_instance_valid(prey) and not prey.is_dead() and prey.position.distance_to(position) <= ATTACK_RANGE * Fauna.HIT_RANGE_FACTOR:
+					if prey.server_take_damage(damage, null):
+						_prey = null
+						_eating_left = float(c.get("comer_s", 20.0))
+						var iv: Array = c.get("fome_intervalo", [120, 240])
+						_hunger_left = randf_range(float(iv[0]), float(iv[1]))
+		)
+		action = attack.packed()
+	return true
+
+
+## evita:urso — mantém distância, a não ser que a matilha tenha 4 ou mais.
+func _avoid_check() -> void:
+	var other: String = FaunaTraits.avoids(Fauna.WOLF)
+	if other == "":
+		return
+	var c: Dictionary = FaunaTraits.cfg()
+	if FaunaTraits.mates(self, get_tree()).size() + 1 >= int(c.get("evita_matilha_min", 4)):
+		return
+	var r: float = float(c.get("evita_raio", 8.0))
+	for a: Node in get_tree().get_nodes_in_group("animals"):
+		if a.get("species") == other and not a.is_dead() and (a as Node3D).position.distance_to(position) < r:
+			var away: Vector3 = position - (a as Node3D).position
+			away.y = 0
+			_wander_target = position + away.normalized() * r
+			return

@@ -25,6 +25,7 @@ var spawn_fn: Callable
 ## Fase do dia fixa (testes); < 0 usa SpawnTables.current_phase().
 var phase_override: float = -1.0
 var rng := RandomNumberGenerator.new()
+var _pack_seq: int = 0
 
 var _players: Node
 var _monsters: Node
@@ -134,8 +135,17 @@ func _try_spawn(c: Vector2i, st: Dictionary, n_players: int, players: Array[Vect
 			continue
 		var pack: Array = SpawnTables.ZONES[int(_map.zones[_map.index(tile.x, tile.y)])]["packs"].get(sp, [1, 1])
 		var count: int = clampi(rng.randi_range(pack[0], pack[1]), 1, free)
+		_pack_seq += 1
 		for k: int in count:
-			_spawn(st, sp, ai, tile if k == 0 else _near_tile(tile))
+			var mob: Node3D = _spawn(st, sp, ai, tile if k == 0 else _near_tile(tile))
+			if mob and count > 1:  # bando/matilha (bestiário §3.1): mesmo id; o 1º é o alfa
+				mob.set_meta("pack", _pack_seq)
+				mob.set_meta("pack_size", count)
+				if k == 0:
+					mob.set_meta("alfa", true)
+					if mob is Wolf:  # alfa da matilha: +30% de vida
+						(mob as Wolf).max_hp = roundi((mob as Wolf).max_hp * float(FaunaTraits.cfg().get("matilha_alfa_vida", 1.3)))
+						(mob as Wolf).hp = (mob as Wolf).max_hp
 		var cd: Array = SpawnTables.CATEGORIES[_map.anchor_cat(ai)]["cooldown"]
 		var secs: float = rng.randf_range(cd[0], cd[1]) * rng.randf_range(1.0 - SpawnTables.JITTER, 1.0 + SpawnTables.JITTER)
 		secs *= SpawnTables.pressure_factor(st["pressure"]) / SpawnTables.cooldown_divisor(n_players)
@@ -184,16 +194,17 @@ func _near_tile(tile: Vector2i) -> Vector2i:
 	return tile
 
 
-func _spawn(st: Dictionary, sp: String, ai: int, tile: Vector2i) -> void:
+func _spawn(st: Dictionary, sp: String, ai: int, tile: Vector2i) -> Node3D:
 	var home: Vector3 = WorldLayout.cell_center(tile.x, tile.y)
 	var mob: Node3D = spawn_fn.call(sp, home, home)
 	if mob == null:
-		return
+		return null
 	if mob.has_method("set_level"):  # nível pela faixa da zona (bestiário §3.4, §4)
 		mob.set_level(Fauna.roll_level(sp, WorldLayout.zone(tile.x, tile.y), rng))
 	if mob.has_signal("died"):
 		mob.connect("died", _on_died.bind(mob))
 	st["mobs"].append({"node": mob, "species": sp, "anchor": ai, "tile": tile})
+	return mob
 
 
 func _on_died(mob: Node3D) -> void:

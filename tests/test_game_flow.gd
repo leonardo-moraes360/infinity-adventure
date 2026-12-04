@@ -113,7 +113,10 @@ func test_urso_ataca_quem_chega_perto() -> void:
 	u.position = u.home
 	player.position = u.position + Vector3(2.5, 0, 0)
 	var hp0: int = player.stats.hp
-	await frames(150)
+	await frames(30)
+	check(u.warning, "territorial: avisa antes (bestiário §3.1)")
+	eq(player.stats.hp, hp0, "ainda não atacou no aviso")
+	await frames(240)
 	check(player.stats.hp < hp0, "urso atacou")
 
 
