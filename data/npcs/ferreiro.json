@@ -1,0 +1,34 @@
+{
+  "nome": "Ferreiro Bruno",
+  "sheet": "aldeao_ferreiro",
+  "servico": "conserto",
+  "voz": [
+    "quer a forja acesa",
+    "teme voltar a forjar ponta de lança",
+    "fala curto, de ofício"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "forja",
+      "raio": 1.5
+    },
+    "tarde": {
+      "lugar": "forja",
+      "raio": 1.5
+    },
+    "noite": {
+      "lugar": "taverna",
+      "raio": 1.5
+    },
+    "madrugada": {
+      "lugar": "casa",
+      "raio": 1.0
+    }
+  },
+  "falas": [
+    "Ferreiro: Na guerra eu forjava ponta de lança para o front. Hoje conserto o que volta.",
+    "Ferreiro: Ouvi uivos ontem à noite, lá pelos pinheiros queimados.",
+    "Ferreiro: A runa do portão pede Graça. Aqui ninguém tem, então pus uma manivela."
+  ],
+  "fonte": "npcs §3.1, §3.2 (ficha de voz, rotina); falas antigas de villager.gd"
+}

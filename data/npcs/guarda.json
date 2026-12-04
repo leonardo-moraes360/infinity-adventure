@@ -1,0 +1,34 @@
+{
+  "nome": "Guarda",
+  "sheet": "aldeao_guarda",
+  "servico": "",
+  "voz": [
+    "quer ordem e o portão fechado à noite",
+    "teme a capital e os hereges",
+    "fala de Império, seco"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "rota",
+      "raio": 0
+    },
+    "tarde": {
+      "lugar": "rota",
+      "raio": 0
+    },
+    "noite": {
+      "lugar": "portao",
+      "raio": 1.0
+    },
+    "madrugada": {
+      "lugar": "rota",
+      "raio": 0
+    }
+  },
+  "falas": [
+    "Guarda: A trilha a leste corta a Floresta das Bruxas até o Pinheiral das Cinzas. Vá preparado.",
+    "Guarda: Depois do Pinheiral fica o Campo de Cinzas. O armistício não chegou até os lobos.",
+    "Guarda: Fale com o Mestre de Classes quando ficar mais forte."
+  ],
+  "fonte": "npcs §3.1, §3.2 (ficha de voz, rotina); falas antigas de villager.gd"
+}

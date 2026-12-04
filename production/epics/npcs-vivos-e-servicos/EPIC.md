@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/npcs.md
 > **Architecture Module**: `src/entities/villager.gd`, `src/client/client_main.gd` (G e fala), `src/entities/player.gd` (serviços)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories npcs-vivos-e-servicos`
+> **Stories**: 5 (abaixo)
 
 ## Overview
 
@@ -45,3 +45,13 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | NPC em dados e rotinas de 4 períodos | Integration | Ready | ADR-0006, ADR-0003 |
+| 002 | Barks e seleção de fala por condições | Logic | Ready | ADR-0006 |
+| 003 | Balão, caixa com retrato e serviço separado da conversa | UI | Ready | ADR-0004 |
+| 004 | Reação a nascimento, Exposição, circuitos e reputação | Logic | Ready | ADR-0006 |
+| 005 | NPCs que faltam e o Mestre como aldeão | Config/Data | Ready | ADR-0006 |

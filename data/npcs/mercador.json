@@ -1,0 +1,34 @@
+{
+  "nome": "Mercador Otávio",
+  "sheet": "aldeao_mercador",
+  "servico": "loja",
+  "voz": [
+    "quer vender e saber das estradas",
+    "teme a vila morrer de vez",
+    "fala de mascate, conta causos"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "casa",
+      "raio": 1.5
+    },
+    "tarde": {
+      "lugar": "casa",
+      "raio": 1.5
+    },
+    "noite": {
+      "lugar": "taverna",
+      "raio": 1.5
+    },
+    "madrugada": {
+      "lugar": "casa",
+      "raio": 1.0
+    }
+  },
+  "falas": [
+    "Otávio: Pedravale é a última vila antes do Campo de Cinzas. Daqui para lá, só estrada vazia.",
+    "Otávio: Com a paz, as carroças do exército pararam. Agora o comércio é com vocês.",
+    "Otávio: Material bom eu compro. Equipamento, não: isso é com o ferreiro."
+  ],
+  "fonte": "npcs §3.1, §3.2 (ficha de voz, rotina); falas antigas de villager.gd"
+}

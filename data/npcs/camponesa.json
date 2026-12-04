@@ -1,0 +1,34 @@
+{
+  "nome": "Marta",
+  "sheet": "aldeao_camponesa",
+  "servico": "",
+  "voz": [
+    "quer os campos cheios e a vila quieta",
+    "teme os lobos e os de cima",
+    "fala de vizinho, direta"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "campos",
+      "raio": 2.5
+    },
+    "tarde": {
+      "lugar": "galinheiro",
+      "raio": 2.5
+    },
+    "noite": {
+      "lugar": "casa",
+      "raio": 2.5
+    },
+    "madrugada": {
+      "lugar": "casa",
+      "raio": 1.0
+    }
+  },
+  "falas": [
+    "Marta: Meus campos alimentaram o exército a guerra inteira. Agora sobra para nós.",
+    "Marta: Cuidado com os lobos. Levaram duas galinhas minhas.",
+    "Marta: O poço tem runa de nobre. A gente puxa a corda mesmo."
+  ],
+  "fonte": "npcs §3.1, §3.2 (ficha de voz, rotina); falas antigas de villager.gd"
+}

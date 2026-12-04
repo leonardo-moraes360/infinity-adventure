@@ -1,0 +1,37 @@
+{
+  "fonte": "npcs §3.2: pontos nomeados da vila (tiles de pedravale)",
+  "lugares": {
+    "praca": [
+      84,
+      214
+    ],
+    "taverna": [
+      87,
+      209
+    ],
+    "forja": [
+      74,
+      211
+    ],
+    "campos": [
+      72,
+      206
+    ],
+    "galinheiro": [
+      77,
+      206
+    ],
+    "enfermaria": [
+      80,
+      213
+    ],
+    "poco": [
+      83,
+      216
+    ],
+    "portao": [
+      156,
+      213
+    ]
+  }
+}
