@@ -30,5 +30,29 @@
     "Guarda: Depois do Pinheiral fica o Campo de Cinzas. O armistício não chegou até os lobos.",
     "Guarda: Fale com o Mestre de Classes quando ficar mais forte."
   ],
-  "fonte": "npcs §3.1, §3.2 (ficha de voz, rotina); falas antigas de villager.gd"
+  "fonte": "npcs §3.1, §3.2 (ficha de voz, rotina); falas antigas de villager.gd",
+  "barks": [
+    {
+      "texto": "Guarda: Portão fechado até o sino. Quem sai, sai por conta própria.",
+      "cond": {
+        "periodo": "noite"
+      },
+      "peso": 1,
+      "prio": 1
+    },
+    {
+      "texto": "Guarda: Às suas ordens.",
+      "cond": {
+        "nascimento": "graca"
+      },
+      "peso": 1,
+      "prio": 2
+    },
+    {
+      "texto": "Guarda: Vá preparado.",
+      "cond": {},
+      "peso": 1,
+      "prio": 0
+    }
+  ]
 }
