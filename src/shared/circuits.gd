@@ -21,6 +21,15 @@ const EXPOSURE_PER_USE: float = 1.0
 const SECOND_SLOT_LEVEL: int = 15
 
 
+## Exposição por uso (itens F4.4): E = 1,0 · g(grau) − 0,25 se Isolado, em [0,25; 1,0].
+## Sem `q` (circuito que caiu, "de trincheira") = Comum, 1,0.
+static func exposure_per_use(q: int = -1, isolado: bool = false) -> float:
+	var c: Dictionary = Catalog.load_json(Items.QUALITY_DATA)["circuito"]
+	var g: float = 1.0 if q < 0 else float(c["g"].get(Items.grade_of(q), 1.0))
+	var e: float = EXPOSURE_PER_USE * g - (float(c["isolado"]) if isolado else 0.0)
+	return clampf(e, float(c["min"]), float(c["max"]))
+
+
 ## Encaixes de circuito no nível.
 static func slots(level: int) -> int:
 	return 2 if level >= SECOND_SLOT_LEVEL else 1

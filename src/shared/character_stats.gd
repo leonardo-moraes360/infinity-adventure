@@ -178,10 +178,18 @@ func add_charge(amount: float) -> float:
 	return charge - before
 
 
-## Gasta Carga num circuito: conduzir a Corrente sem teia soma Exposição.
-func spend_charge(amount: float) -> void:
+## Grau e feitio Isolado de cada circuito encaixado (itens §3.10): id -> {q, iso}.
+var circuit_quality: Dictionary = {}
+const CIRCUITS_KEY: String = "_circuitos"
+
+
+## Gasta Carga num circuito: conduzir a Corrente sem teia soma Exposição (pelo grau do
+## circuito encaixado, itens F4.4).
+func spend_charge(amount: float, circuit: String = "") -> void:
 	charge = maxf(0.0, charge - amount)
-	_set_exposure(exposure + Circuits.EXPOSURE_PER_USE * _exposure_gain())
+	var cq: Dictionary = circuit_quality.get(circuit, {})
+	var per_use: float = Circuits.exposure_per_use(int(cq.get("q", -1)), bool(cq.get("iso", false)))
+	_set_exposure(exposure + per_use * _exposure_gain())
 
 
 ## Soma XP no ofício. Retorna quantos níveis do ofício subiu.
@@ -454,6 +462,8 @@ func _skills_with_variants() -> Dictionary:
 	var out: Dictionary = skills.duplicate()
 	if not variants.is_empty():
 		out[VARIANTS_KEY] = variants.duplicate()
+	if not circuit_quality.is_empty():
+		out[CIRCUITS_KEY] = circuit_quality.duplicate(true)
 	return out
 
 
@@ -523,6 +533,12 @@ func apply_save(data: Dictionary) -> void:
 		for id: Variant in vs:
 			if Skills.has_variants(str(id)) and str(vs[id]) in ["a", "b"]:
 				variants[str(id)] = str(vs[id])
+	circuit_quality = {}
+	if saved_skills is Dictionary and saved_skills.get(CIRCUITS_KEY) is Dictionary:
+		var cs: Dictionary = saved_skills[CIRCUITS_KEY]
+		for id: Variant in cs:
+			if Circuits.is_circuit(str(id)) and cs[id] is Dictionary:
+				circuit_quality[str(id)] = {"q": clampi(int(cs[id].get("q", -1)), -1, 100), "iso": bool(cs[id].get("iso", false))}
 	if saved_skills is Dictionary:
 		for id: Variant in saved_skills:
 			if Skills.exists(str(id)):

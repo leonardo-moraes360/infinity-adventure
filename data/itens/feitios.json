@@ -276,6 +276,60 @@
         2
       ],
       "nascimento": "graca"
+    },
+    "isolado": {
+      "adj": [
+        "isolado",
+        "isolado"
+      ],
+      "atributo": "circuito_iso",
+      "faixa": [
+        1,
+        1
+      ],
+      "slots": [
+        "circuito"
+      ],
+      "peso": [
+        0,
+        0
+      ]
+    },
+    "economico": {
+      "adj": [
+        "econômico",
+        "econômico"
+      ],
+      "atributo": "circuito_carga_pct",
+      "faixa": [
+        20,
+        20
+      ],
+      "slots": [
+        "circuito"
+      ],
+      "peso": [
+        0,
+        0
+      ]
+    },
+    "potente": {
+      "adj": [
+        "potente",
+        "potente"
+      ],
+      "atributo": "circuito_dano_pct",
+      "faixa": [
+        20,
+        20
+      ],
+      "slots": [
+        "circuito"
+      ],
+      "peso": [
+        0,
+        0
+      ]
     }
   }
 }
