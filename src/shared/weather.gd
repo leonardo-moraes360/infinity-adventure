@@ -112,6 +112,30 @@ static func resource_factors(pos: Vector3, now: float = -1.0) -> Dictionary:
 	return data().get("recurso", {}).get(String(s), {})
 
 
+## Efeito do clima no combate (habilidades §3.8, F6) num eixo (`alcance_projetil`,
+## `velocidade_projetil`, `brasa`, `circuito_efeito`) para quem está em `pos`; 1 sem efeito.
+## Vale igual para jogador e inimigo (regra 1). Quem chama lê no início da ação (regra 5).
+static func combat_factor(pos: Vector3, axis: String, now: float = -1.0) -> float:
+	var zone: int = WorldLayout.zone(floori(pos.x), floori(pos.z))
+	for safe: Variant in data()["zonas_sem_efeito"]:
+		if int(safe) == zone:
+			return 1.0
+	var s: StringName = state_at(zone, now if now >= 0.0 else WorldClock.now())
+	return float(data().get("combate", {}).get(String(s), {}).get(axis, 1.0))
+
+
+## Cliente: nome e barra de vida de quem está em `target` aparecem para quem está em
+## `viewer`? Sob neblina, só até 8 m (§3.8).
+static func names_visible(viewer: Vector3, target: Vector3, now: float = -1.0) -> bool:
+	var zone: int = WorldLayout.zone(floori(viewer.x), floori(viewer.z))
+	for safe: Variant in data()["zonas_sem_efeito"]:
+		if int(safe) == zone:
+			return true
+	var s: StringName = state_at(zone, now if now >= 0.0 else WorldClock.now())
+	var r: float = float(data().get("nomes_raio_m", {}).get(String(s), -1.0))
+	return r < 0.0 or Vector2(target.x - viewer.x, target.z - viewer.z).length() <= r
+
+
 ## Cliente (HUD, §3.8 regra 4): clima de quem está em `pos`, a linha de efeito e o aviso de
 ## troca (cenário: 60 s antes). {estado, texto, proximo, em_s} (proximo "" sem aviso).
 static func hud_line(pos: Vector3, now: float = -1.0) -> Dictionary:

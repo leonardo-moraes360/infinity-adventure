@@ -82,6 +82,27 @@ JSON e o tamanho do frame de `frameSize`. Decidido em 2026-12-03: a luz
 pintada fica em 85 % junto com a luz do jogo. A passada à mão do rosto vira regra do gerador
 (ancorada nos olhos de cada quadro), para valer em todas as direções e animações.
 
+### Fauna definitiva (2026-12-04): corvo, coruja e raposa
+
+`python3 tools/art/fauna_px.py [corvo coruja raposa]` gera as sheets em
+`assets/art/animais/` com o mesmo acabamento dos personagens (`pseudo_px.compor`: 7 tons,
+luz pintada 85 %, contorno seletivo, sem dithering, alfa binário, normal map), a
+**128 px por unidade**. O tamanho no mundo é o mesmo da arte de 96 px; só a densidade dobra.
+`arte_96.py animais` pula essas três espécies para não sobrescrevê-las.
+
+| | Corvo | Coruja (bufo) | Raposa |
+| --- | --- | --- | --- |
+| Frame / pivô | 144×208, (72, 175) | 144×208, (72, 175) | 192×192, (96, 151) |
+| Tags | `andar_*` (4, saltos), `voar_*` (4) | `andar_*` (4, balanço de pé em pé), `voar_*` (4) | `andar_*` (4, trote) |
+| Rampas (`paleta.py`) | `corvo` (luz azul-violeta), `corvo_bico`, `olho_corvo` | `coruja`, `coruja_peito`, `coruja_listra`, `coruja_disco`, `olho_coruja` | `raposa_pelo`, `raposa_meia`, `pelo_claro` |
+| Leitura | bico pesado com cerdas, garganta eriçada, cauda em cunha, "dedos" na ponta da asa em voo | disco facial com aro escuro, tufos, estrias no peito, asa redonda | orelhas de dorso preto, bochecha e peito brancos, meias pretas, cauda de ponta branca |
+
+Acento saturado: só o olho laranja da coruja; corvo e raposa ficam nos tons naturais um
+pouco dessaturados. Quadro 0 de `andar_*` é o parado (o motor faz a respiração, V28).
+Checks: `python3 tools/art/checar_sprite.py <sheet.png>` (furos, alfa, cantos em L,
+paleta mestre, alfa do normal map); painel de revisão: `python3 tools/art/painel_fauna.py`.
+Prévia no jogo (build de debug): `--screenshot=x.png --fauna-demo=corvo,coruja,raposa`.
+
 > **Atualização (96 px, 64 px por tile):** personagens em 64×96 e em camadas (corpo por
 > classe e sexo, arma, cabeça), lobo, animais, árvores, arbustos e tiles no dobro de pixels.
 > Gerador: `python3 tools/art/arte_96.py [personagens npcs lobo animais props tiles]`

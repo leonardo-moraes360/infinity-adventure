@@ -376,8 +376,10 @@ func _smoke_check(delta: float) -> void:
 ## --look-demo=sexo,cabelo,cor_cabelo,pele,olhos aplica uma aparência;
 ## --exposicao-demo=N soma a Exposição de N mortes; --coleta-demo dá as ferramentas e começa
 ## a coletar no ponto mais perto (use com --spawn-at=); --circuito-demo encaixa um circuito;
-## --pet-demo=lobo|javali já começa com o pet; --missao-demo mostra o rastreador de missões.
+## --pet-demo=lobo|javali já começa com o pet; --missao-demo mostra o rastreador de missões;
+## --fauna-demo=corvo,coruja,raposa põe esses bichos em volta do jogador (prévia da arte).
 var _shot_setup: bool = false
+var _fauna_spawned: bool = false
 
 
 func _screenshot_check(delta: float) -> void:
@@ -479,6 +481,11 @@ func _screenshot_check(delta: float) -> void:
 	if _bound_player == null:
 		return  # só conta o tempo depois que o jogador existe
 	_shot_left -= delta
+	# bichos da prévia nascem perto do fim: ainda não tiveram tempo de fugir da foto
+	var demo_fauna: String = _arg_value("--fauna-demo=")
+	if not demo_fauna.is_empty() and not _fauna_spawned and _shot_left <= 0.5 and multiplayer.is_server():
+		_fauna_spawned = true
+		world.spawn_demo_animals(demo_fauna.split(","), _bound_player.position)
 	if _shot_left <= 0.0:
 		get_viewport().get_texture().get_image().save_png(path)
 		print("[client] screenshot salvo em %s" % path)

@@ -408,8 +408,15 @@ func _update_visuals() -> void:
 	if not multiplayer.is_server() and level > 0:
 		max_hp = Fauna.scaled("lobo", level)["hp"]  # cliente: deriva do nível replicado
 	var ratio: float = float(hp) / maxf(float(max_hp), 1.0)
-	_bar.visible = ratio < 1.0 and not is_dead()
+	_bar.visible = ratio < 1.0 and not is_dead() and _seen_through_weather()
 	_bar_fill.scale.x = maxf(0.001, ratio)
+
+## Cliente: sob neblina a barra só aparece até 8 m do jogador local (habilidades §3.8).
+func _seen_through_weather() -> bool:
+	var world: World = World.find(self)
+	var me: Player = world.get_player(multiplayer.get_unique_id()) if world else null
+	return me == null or Weather.names_visible(me.position, position)
+
 
 ## Cor do efeito mais forte (cliente): atordoado amarelo, preso roxo, lento azul.
 static func status_tint(mask: int) -> Color:
