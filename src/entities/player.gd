@@ -1280,6 +1280,9 @@ func server_on_kill(target: Node3D) -> void:
 	var relic_stamina: float = Items.relic_trait(equipment.slots, "abate_estamina") if equipment else 0.0
 	if relic_stamina > 0.0 and stats.max_stamina() > 0:  # Baioneta do 3º Batalhão (itens §3.7)
 		stats.stamina = minf(stats.max_stamina(), stats.stamina + relic_stamina)
+	var kill_zone: int = WorldLayout.zone(floori(target.position.x), floori(target.position.z))
+	if not Contracts.on_kill(_contracts(), species_of_kill(target), kill_zone).is_empty():
+		stats.progressed.emit()  # avisos de caça do quadro (missoes §3.5)
 	for id: String in Quests.on_kill(stats.quests, species_of_kill(target)):
 		stats.progressed.emit()
 		notify(Quests.tracker_line(stats.quests, id, inventory.count))
@@ -1512,6 +1515,105 @@ func server_quest_talk(kind: String) -> String:
 		notify(Quests.tracker_line(stats.quests, active, have))
 		return "em andamento"
 	return "nada"
+
+
+# --- Quadro de avisos (missoes §3.5) -------------------------------------------------
+
+## Quadro ao alcance? (Praça do Poço; posição em data/missoes/contratos.json)
+func near_board() -> bool:
+	var t: Array = Contracts.cfg().get("quadro", [0, 0])
+	return Vector2(position.x - (float(t[0]) + 0.5), position.z - (float(t[1]) + 0.5)).length() <= WorldLayout.INTERACT_RADIUS + 0.5
+
+
+func _contracts() -> Dictionary:
+	return Contracts.state(stats.story, Session.account_name(peer_id), stats.level, Contracts.board_day())
+
+
+## Vista do quadro: os 3 avisos do dia com estado e progresso, entregas e custo da troca.
+func server_board_view() -> Dictionary:
+	var c: Dictionary = _contracts()
+	var rows: Array = []
+	for id: String in c["oferta"]:
+		var t: Dictionary = Contracts.template(id)
+		var st: String = "feito" if id in c["feitos"] else ("pronto" if Contracts.ready(c, id, inventory.count) else ("ativo" if c["ativos"].has(id) else "livre"))
+		var have: int = inventory.count(String(t["alvo"])) if String(t["objetivo"]) == "entregar" else int(c["ativos"].get(id, 0))
+		rows.append({"id": id, "texto": Contracts.text(id, String(c["dia"])), "remetente": String(t["remetente"]),
+			"estado": st, "progresso": "%d/%d" % [mini(have, int(t["quantidade"])), int(t["quantidade"])],
+			"recompensa": Contracts.reward(id, stats.level)})
+	return {"avisos": rows, "entregas": int(c["entregas"]), "max": int(Contracts.cfg().get("entregas_dia", 3)),
+		"troca": Contracts.swap_cost(c)}
+
+
+## Ação no quadro: aceitar, entregar ou trocar um aviso. "" ou o motivo.
+func server_board_action(action: String, id: String) -> String:
+	if not near_board():
+		return "longe"
+	var c: Dictionary = _contracts()
+	var reason: String = ""
+	match action:
+		"aceitar":
+			reason = Contracts.accept(c, id)
+		"entregar":
+			if not Contracts.ready(c, id, inventory.count):
+				reason = "Ainda não está pronto."
+			elif not Contracts.can_turn_in(c):
+				reason = "Já entregou %d avisos hoje. Volte amanhã." % int(Contracts.cfg().get("entregas_dia", 3))
+			else:
+				var t: Dictionary = Contracts.template(id)
+				if String(t["objetivo"]) == "entregar":
+					var snap: Array = inventory.snapshot()
+					if not Session.commit_inventory(self, inventory.remove(String(t["alvo"]), int(t["quantidade"])), snap):
+						send_inventory()
+						return "erro"
+				var r: Dictionary = Contracts.reward(id, stats.level)
+				Contracts.turn_in(c, id)
+				stats.story["rep"]["vila"] = clampi(int(stats.story["rep"].get("vila", 0)) + int(r["vila"]), 0, 1000)
+				stats.add_gold(int(r["gold"]), "missao")
+				notify("Aviso cumprido: %s (+%d XP, +%d de ouro, Vila +%d)." % [String(t["remetente"]), int(r["xp"]), int(r["gold"]), int(r["vila"])])
+				server_grant_xp(int(r["xp"]))
+				cue(&"level_up")
+				send_inventory()
+		"trocar":
+			var cost: int = Contracts.swap_cost(c)
+			if stats.gold < cost:
+				reason = "Trocar custa %d de ouro." % cost
+			else:
+				var rng := RandomNumberGenerator.new()
+				rng.randomize()
+				if Contracts.swap(c, id, stats.level, rng) == "":
+					reason = "Não há outro aviso para trocar."
+				elif cost > 0:
+					stats.spend_gold(cost, "quadro")
+		_:
+			reason = "?"
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	stats.progressed.emit()
+	_publish_state()
+	return ""
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_board(action: String, id: String) -> void:
+	if not _from_owner():
+		return
+	if action != "ver":
+		server_board_action(action, id)
+	var view: Dictionary = server_board_view()
+	if peer_id == multiplayer.get_unique_id():
+		rpc_board_view(view)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_board_view.rpc_id(peer_id, view)
+
+
+signal board_viewed(view: Dictionary)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_board_view(view: Dictionary) -> void:
+	board_viewed.emit(view)
 
 
 func _finish_quest(id: String) -> String:

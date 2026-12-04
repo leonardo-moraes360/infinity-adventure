@@ -279,6 +279,11 @@ static func sanitize_state(raw: Variant) -> Dictionary:
 	var rd: Variant = raw.get("rep_dia", {})  # tetos diários de reputação (npcs §4)
 	if rd is Dictionary and not (rd as Dictionary).is_empty():
 		story["rep_dia"] = (rd as Dictionary).duplicate()
+	var ct: Variant = raw.get("contratos", {})  # quadro de avisos do dia (missoes §3.5)
+	if ct is Dictionary and ct.get("ativos") is Dictionary and ct.get("oferta") is Array:
+		story["contratos"] = {"dia": str(ct.get("dia", "")), "oferta": _strings(ct["oferta"]),
+			"ativos": (ct["ativos"] as Dictionary).duplicate(), "feitos": _strings(ct.get("feitos", [])),
+			"entregas": maxi(0, int(ct.get("entregas", 0))), "trocas": maxi(0, int(ct.get("trocas", 0)))}
 	var tools: Variant = raw.get("ferramentas", [])  # 1ª ferramenta de cada tipo já dada (economia §3.3)
 	if tools is Array and not (tools as Array).is_empty():
 		story["ferramentas"] = _strings(tools)

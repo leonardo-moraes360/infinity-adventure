@@ -62,6 +62,7 @@ func _ready() -> void:
 	if visuals_enabled():
 		streamer = ChunkStreamer.new()
 		add_child(streamer)
+		_spawn_board()  # placa do quadro: só visual, em todo cliente
 	if multiplayer.is_server():
 		shots = ShotSystem.new()
 		shots.name = "Shots"
@@ -237,6 +238,45 @@ func _spawn_wolves() -> void:
 		wolf.home = den
 		monsters.add_child(wolf, true)
 		i += 1
+
+
+## Quadro de avisos na Praça do Poço (missoes §3.5): placa com nome (o visual definitivo vem
+## com a arquitetura da vila).
+func _spawn_board() -> void:
+	if not visuals_enabled():
+		return
+	var t: Array = Contracts.cfg().get("quadro", [0, 0])
+	if int(t[0]) >= WorldLayout.width() or int(t[1]) >= WorldLayout.height():
+		return
+	var root := Node3D.new()
+	root.name = "QuadroDeAvisos"
+	root.position = WorldLayout.cell_center(int(t[0]), int(t[1]))
+	root.position.y = WorldLayout.height_at(root.position)
+	var board := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.0, 0.7, 0.08)
+	board.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#7a5230")
+	board.material_override = mat
+	board.position = Vector3(0, 1.1, 0)
+	root.add_child(board)
+	var post := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(0.1, 1.1, 0.1)
+	post.mesh = pm
+	post.material_override = mat
+	post.position = Vector3(0, 0.55, 0)
+	root.add_child(post)
+	var label := Label3D.new()
+	label.text = "Quadro de avisos"
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.pixel_size = 0.006
+	label.font_size = 24
+	label.outline_size = 8
+	label.position = Vector3(0, 1.7, 0)
+	root.add_child(label)
+	add_child(root)
 
 
 func _spawn_villagers() -> void:

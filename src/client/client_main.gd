@@ -15,6 +15,7 @@ var inventory_window: InventoryWindow
 var repair_window: RepairWindow
 var shop_window: ShopWindow
 var npc_dialog: NpcDialog
+var board_window: BoardWindow
 var creation_window: CreationWindow
 var skill_book: SkillBook
 var skill_bar_view: SkillBarView
@@ -83,6 +84,11 @@ func _ready() -> void:
 	hud.add_child(shop_window)
 	npc_dialog = NpcDialog.new()
 	hud.add_child(npc_dialog)
+	board_window = BoardWindow.new()
+	hud.add_child(board_window)
+	board_window.action_requested.connect(func(action: String, id: String) -> void:
+		if _bound_player:
+			_bound_player.rpc_board.rpc_id(1, action, id))
 	npc_dialog.option_chosen.connect(_on_npc_option)
 	shop_window.buy_requested.connect(func(def: String) -> void:
 		if _bound_player:
@@ -156,6 +162,8 @@ func _process(delta: float) -> void:
 		var smith: Villager = world.nearest_villager(player.position, WorldLayout.INTERACT_RADIUS + 1.0)
 		if smith == null or smith.kind != "ferreiro":
 			repair_window.visible = false
+	if board_window.visible and not player.near_board():  # afastou do quadro: fecha
+		board_window.visible = false
 	if shop_window.visible:  # afastou do Otávio: fecha
 		var seller: Villager = world.nearest_villager(player.position, WorldLayout.INTERACT_RADIUS + 1.0)
 		if seller == null or seller.kind != "mercador":
@@ -168,6 +176,8 @@ func _process(delta: float) -> void:
 		hint = "G — pegar %s" % Items.display_name(ground.def)
 	elif near_mestre:
 		hint = "G — falar com o Mestre de Classes"
+	elif player.near_board():
+		hint = "G — quadro de avisos"
 	elif villager and villager.kind in player.state.get("missao_npc", []):
 		hint = "G — missão com %s" % villager.display_name()
 	elif villager and villager.kind == "ferreiro":
@@ -223,6 +233,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		shop_window.visible = false
 	if npc_dialog.visible and event.is_action_pressed(&"ui_cancel"):
 		npc_dialog.visible = false
+	if board_window.visible and event.is_action_pressed(&"ui_cancel"):
+		board_window.visible = false
 		return
 	if event.is_action_pressed(&"attack"):
 		# Clique: mira na direção do cursor (D7). Tecla: mira assistida no alvo mais próximo.
@@ -291,6 +303,10 @@ func _near_villager(p: Node3D) -> Villager:
 
 func _interact() -> void:
 	var p: Player = _bound_player
+	if p.near_board() and p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
+		Sfx.play(&"ui_abrir")
+		p.rpc_board.rpc_id(1, "ver", "")  # quadro de avisos (missoes §3.5)
+		return
 	if p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
 		var villager: Villager = _near_villager(p)
 		if villager:  # o servidor decide balão ou caixa e escolhe a fala (npcs §3.3)
@@ -346,6 +362,7 @@ func _bind(player: Player) -> void:
 	if _bound_player and is_instance_valid(_bound_player):
 		_bound_player.notified.disconnect(hud.show_message)
 		_bound_player.npc_talked.disconnect(_on_npc_talked)
+		_bound_player.board_viewed.disconnect(board_window.show_view)
 		_bound_player.inventory_changed.disconnect(_on_inventory_changed)
 	_bound_player = player
 	hud.set_minimap_focus(player)
@@ -355,6 +372,7 @@ func _bind(player: Player) -> void:
 		return
 	player.notified.connect(hud.show_message)
 	player.npc_talked.connect(_on_npc_talked)
+	player.board_viewed.connect(board_window.show_view)
 	player.inventory_changed.connect(_on_inventory_changed)
 	_on_inventory_changed()
 	camera.position = player.position + Iso.camera_offset()
