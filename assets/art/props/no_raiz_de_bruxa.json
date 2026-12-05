@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 68,
+		"h": 72
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 68,
+			"h": 72,
+			"duration": 140
+		}
+	],
+	"image": "no_raiz_de_bruxa.png",
+	"scale": 1,
+	"size": {
+		"w": 68,
+		"h": 72
+	},
+	"tags": [],
+	"pivot": {
+		"x": 34,
+		"y": 66
+	},
+	"pixelsPerUnit": 72
+}

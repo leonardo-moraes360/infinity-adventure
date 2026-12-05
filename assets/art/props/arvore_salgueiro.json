@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 196,
+		"h": 200
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 196,
+			"h": 200,
+			"duration": 140
+		}
+	],
+	"image": "arvore_salgueiro.png",
+	"scale": 1,
+	"size": {
+		"w": 196,
+		"h": 200
+	},
+	"tags": [],
+	"pivot": {
+		"x": 98,
+		"y": 192
+	},
+	"pixelsPerUnit": 72
+}

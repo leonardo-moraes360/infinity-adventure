@@ -4,9 +4,15 @@ extends RefCounted
 ## compilador (§4.1, §4.2; ADR-0003 adendo A). `data/cenario/biomas.json`.
 
 const DATA: String = "res://data/cenario/biomas.json"
-## Árvores com arte hoje: as outras espécies caem na mais parecida até a arte chegar.
-const TREE_ART: Dictionary = {"carvalho": "carvalho", "frutifera": "carvalho", "salgueiro": "carvalho",
-	"pinheiro": "pinheiro", "seca": "pinheiro", "queimada": "pinheiro"}
+## Espécies de árvore com arte definitiva em assets/art/props/arvore_<especie>.png.
+const TREE_ART: Dictionary = {
+	"carvalho": "carvalho",
+	"frutifera": "frutifera",
+	"salgueiro": "salgueiro",
+	"pinheiro": "pinheiro",
+	"seca": "seca",
+	"queimada": "queimada",
+}
 
 static var _data: Dictionary = {}
 

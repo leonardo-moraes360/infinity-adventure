@@ -174,18 +174,18 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| FLO-01 | Carvalho | 3 | #20; cenário §3.4 | ANT | 1 variação hoje; pede 3; escala 0,85–1,2 por hash | P3 |
-| FLO-02 | Pinheiro | 3 | #20 | ANT | idem | P3 |
-| FLO-03 | Frutífera (maçã) | 3 | #20; #11 | ANT | idem; estado colhido (§11) | P3 |
-| FLO-04 | Árvore seca | 3 | #2 s003; #20; `biomas.json` | SEM | o código desenha carvalho no lugar | P3 |
-| FLO-05 | Árvore queimada | 3 | #2 s003; #20 | SEM | zona 4 | P3 |
-| FLO-06 | Salgueiro | 3 | #20; `biomas.json` zona 5 | SEM | | P3 |
+| FLO-01 | Carvalho | 3 | #20; cenário §3.4 | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_carvalho.png`); faltam variações 2–3 | P3 |
+| FLO-02 | Pinheiro | 3 | #20 | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_pinheiro.png`); faltam variações 2–3 | P3 |
+| FLO-03 | Frutífera (maçã) | 3 | #20; #11 | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_frutifera.png`); faltam variações 2–3 e estado colhido (§11) | P3 |
+| FLO-04 | Árvore seca | 3 | #2 s003; #20; `biomas.json` | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_seca.png`, ligado em `Biomes`/`WorldVisuals`); faltam variações 2–3 | P3 |
+| FLO-05 | Árvore queimada | 3 | #2 s003; #20 | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_queimada.png`, zona 4); faltam variações 2–3 | P3 |
+| FLO-06 | Salgueiro | 3 | #20; `biomas.json` zona 5 | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_salgueiro.png`, zona 5); faltam variações 2–3 | P3 |
 | FLO-07 | Pinheiro gigante (marco) | 1 | #2 s004; cenário §3.3 | ANT | `marca_pinheiro_gigante`; visível a ≥ 20 tiles | P3 |
-| FLO-08 | Arbusto | 3 | #20; #11 | ANT | 1 variação; estado esgotado | P3 |
-| FLO-09 | Arbusto frutífero | 2 | #11 | ANT | com e sem fruto | P2 |
+| FLO-08 | Arbusto | 3 | #20; #11 | DEF | base Síntese 5 72 ppu em jogo (`props/arbusto.png`); faltam variações 2–3 e estado esgotado | P3 |
+| FLO-09 | Arbusto frutífero | 2 | #11 | DEF | base com fruto Síntese 5 72 ppu em jogo (`props/arbusto_frutifero.png`); falta estado sem fruto | P2 |
 | FLO-10 | Moita fechada | 1 | #20; cenário §3.4 | SEM | massas densas | P3 |
-| FLO-11 | Capim (tufo) | 2 | #20 | ANT | `cenario/capim` 48×32 + tufo seco/cinza (zonas 4 e 6) | P3 |
-| FLO-12 | Flores (tufo) | 1 | #20 | ANT | `cenario/flores` | P3 |
+| FLO-11 | Capim (tufo) | 2 | #20 | DEF | tufo verde Síntese 5 72 ppu em jogo (`cenario/capim.png`); falta tufo seco/cinza (zonas 4 e 6) | P3 |
+| FLO-12 | Flores (tufo) | 1 | #20 | DEF | Síntese 5 72 ppu em jogo (`cenario/flores.png`) | P3 |
 | FLO-13 | Raízes e pedras na beira do paredão (fora da vila) | 2 | #20; cenário §3.4 | SEM | substituem a cerca no mato | P3 |
 
 ## 8. Chão, texturas de material e decalques
@@ -273,7 +273,7 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
 | COL-01 | Estado cortado/esgotado de árvore e arbusto (3 cargas, recarga 90 s) | 5 | #11; ofícios §3.2 | SEM | hoje só texto; nenhum GDD especifica o visual (§19) | P2 |
-| COL-02 | Raiz-de-bruxa, flor-da-lua (brilho noturno), musgo-de-veio (ciano) | 3 | #11; bestiário §3.10 | SEM | ficam no slice de ofícios | P2 |
+| COL-02 | Raiz-de-bruxa, flor-da-lua (brilho noturno), musgo-de-veio (ciano) | 3 | #11; bestiário §3.10 | DEF | Síntese 5 72 ppu em jogo (`props/no_raiz_de_bruxa.png`, `props/no_flor_da_lua.png`, `props/no_musgo_de_veio.png`, ligados em `World._spawn_flora_marks`) | P2 |
 | COL-03 | Cardo-cinza, junco | 2 | bestiário §3.10 | SEM | fora do slice | P4 |
 | COL-04 | Nós de pedra e minério (ferro, cobre) | 3 | região §4 | SEM | pedreira e mina | P4 |
 | COL-05 | Pesca: boia e fisgada | 2 | #11; ofícios §3.2.4 (V36) | SEM | boia afunda; feedback de peixe graúdo | P2 |
@@ -432,18 +432,18 @@ arte). "Itens" = linhas da BOM; "Arquivos" = soma de Qtd.
 | Fauna | 3 (3) | 8 (8) | 0 (0) | 7 (17) | 18 (28) |
 | Inimigos, autômatos, chefes e variantes | 0 (0) | 0 (0) | 4 (0) | 13 (17) | 17 (17) |
 | Pets | 0 (0) | 3 (0) | 0 (0) | 1 (2) | 4 (2) |
-| Flora e árvores | 0 (0) | 8 (18) | 0 (0) | 5 (12) | 13 (30) |
+| Flora e árvores | 10 (26) | 1 (1) | 0 (0) | 2 (3) | 13 (30) |
 | Chão, texturas de material e decalques | 0 (0) | 6 (21) | 2 (2) | 7 (17) | 15 (40) |
 | Construções (geometria 3D) | 0 (0) | 0 (0) | 5 (12) | 20 (29) | 25 (41) |
 | Props (vila, guerra, missão e marcos) | 0 (0) | 4 (5) | 5 (13) | 16 (30) | 25 (48) |
-| Coleta, produção e acampamento | 0 (0) | 0 (0) | 0 (0) | 13 (25) | 13 (25) |
+| Coleta, produção e acampamento | 1 (3) | 0 (0) | 0 (0) | 12 (22) | 13 (25) |
 | Céu, fundos e ambiente | 0 (0) | 2 (3) | 4 (7) | 6 (14) | 12 (24) |
 | VFX de combate, projéteis e telegrafia | 0 (0) | 0 (0) | 6 (19) | 8 (18) | 14 (37) |
 | Ícones de item | 16 (100) | 0 (0) | 0 (0) | 0 (0) | 16 (100) |
 | Ícones de skill | 0 (0) | 7 (24) | 0 (0) | 3 (15) | 10 (39) |
 | Ícones de estado, clima e HUD | 0 (0) | 2 (16) | 0 (0) | 9 (41) | 11 (57) |
 | UI e tema (couro, latão e papel de ofício) | 0 (0) | 4 (6) | 6 (7) | 16 (31) | 26 (44) |
-| **Total** | **22 (149)** | **51 (108)** | **34 (64)** | **151 (474)** | **258 (795)** |
+| **Total** | **33 (178)** | **44 (91)** | **34 (64)** | **147 (462)** | **258 (795)** |
 
 Células: itens (arquivos). Linhas `MOTOR` fora da conta: 12.
 
@@ -453,8 +453,8 @@ Trabalho pendente por prioridade (tudo que não é `DEF`):
 |---|---|---|
 | P0 | 7 | 12 |
 | P1 | 45 | 112 |
-| P2 | 90 | 236 |
-| P3 | 82 | 246 |
+| P2 | 88 | 231 |
+| P3 | 73 | 222 |
 | P4 | 11 | 39 |
 
 Leitura rápida:

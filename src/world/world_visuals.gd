@@ -44,6 +44,19 @@ const PROP_SPRITES: Dictionary = {
 	"M": ["personagens/mestre_de_classes.png"],
 }
 
+## Sprite de cada espécie de árvore retornada por Biomes.tree_for().
+const TREE_SPECIES_SPRITES: Dictionary = {
+	"carvalho": "props/arvore_carvalho.png",
+	"pinheiro": "props/arvore_pinheiro.png",
+	"frutifera": "props/arvore_frutifera.png",
+	"seca": "props/arvore_seca.png",
+	"queimada": "props/arvore_queimada.png",
+	"salgueiro": "props/arvore_salgueiro.png",
+}
+
+## Espécies de bioma que substituem árvores de madeira ("O"/"T") dentro do mapa.
+const BIOME_TIMBER_SPECIES: Array[String] = ["seca", "queimada", "salgueiro"]
+
 ## Sprite de cada marca de marcas.png (ADR-0003 adendo A); provisórios de tools/art/marcas.py.
 const MARK_SPRITES: Dictionary = {
 	"estaca": "props/marca_estaca.png", "carroca": "props/marca_carroca.png",
@@ -318,8 +331,14 @@ static func _build_props(world: Node3D, tiles: Rect2i) -> void:
 				if SpriteSheet.exists(mpng):
 					_sprite(props, mpng, at)
 			elif PROP_SPRITES.has(ch):
-				var candidates: Array = PROP_SPRITES[ch].map(func(p: String) -> String: return ART + p)
-				var png: String = SpriteSheet.first_existing(candidates)
+				var png: String = ""
+				if ch == "O" or ch == "T":
+					var species: String = Biomes.tree_for(WorldLayout.zone(x, z), absi(hash(Vector2i(x * 7, z * 13))))
+					if species in BIOME_TIMBER_SPECIES:
+						png = tree_sprite_for(species)
+				if png.is_empty():
+					var candidates: Array = PROP_SPRITES[ch].map(func(p: String) -> String: return ART + p)
+					png = SpriteSheet.first_existing(candidates)
 				if png.is_empty():
 					continue  # arte ainda não existe: não desenha nada
 				_sprite(props, variant(png, x, z), at)
@@ -332,11 +351,15 @@ static func _build_props(world: Node3D, tiles: Rect2i) -> void:
 	_scatter_small_props(props, in_map_tiles)
 
 
+## Caminho do sprite para a espécie de árvore devolvida por Biomes.tree_for().
+static func tree_sprite_for(species: String) -> String:
+	var rel: String = TREE_SPECIES_SPRITES.get(species, "props/arvore_carvalho.png")
+	return SpriteSheet.first_existing([ART + rel, ART + "props/arvore_carvalho.png"])
+
+
 ## Mata fechando o anel de fora do mapa: mais densa quanto mais longe do mapa.
 static func _build_border_trees(parent: Node3D, tiles: Rect2i) -> void:
-	var oak: String = SpriteSheet.first_existing([ART + "props/arvore_carvalho.png"])
-	var pine: String = SpriteSheet.first_existing([ART + "props/arvore_pinheiro.png"])
-	if oak.is_empty() or pine.is_empty():
+	if tree_sprite_for("carvalho").is_empty():
 		return
 	for z: int in range(tiles.position.y, tiles.end.y):
 		for x: int in range(tiles.position.x, tiles.end.x):
@@ -348,7 +371,7 @@ static func _build_border_trees(parent: Node3D, tiles: Rect2i) -> void:
 			var h: int = absi(hash(Vector2i(x * 7, z * 13)))
 			if dist < 2 or h % 100 >= mini(20 + dist * 5, 60):
 				continue
-			var png: String = pine if Biomes.tree_for(WorldLayout.zone(cx, cz), h) == "pinheiro" else oak  # mistura da zona
+			var png: String = tree_sprite_for(Biomes.tree_for(WorldLayout.zone(cx, cz), h))  # mistura da zona
 			var sprite: Sprite3D = SpriteSheet.make_billboard(variant(png, x, z))
 			sprite.position = WorldLayout.cell_center(x, z) + Vector3(float(h % 7) / 10.0 - 0.3, 0, float(h / 7 % 7) / 10.0 - 0.3)
 			if dist > 4:
