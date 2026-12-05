@@ -299,20 +299,40 @@ func _spawn_wolves() -> void:
 		i += 1
 
 
-## Quadro de avisos na Praça do Poço (missoes §3.5): placa com nome (o visual definitivo vem
-## com a arquitetura da vila).
-## Nós de flora fora do mapa de caracteres: um tufo com o ícone do item em cada tile (até a
-## arte dos nós). A coleta é a mesma de qualquer fonte (Gathering.node_at).
+## Sprites dos nós de coleta botânica em assets/art/props/no_<item>.png (COL-02).
+const FLORA_NODE_SPRITES: Dictionary = {
+	"raiz_de_bruxa": "res://assets/art/props/no_raiz_de_bruxa.png",
+	"flor_da_lua": "res://assets/art/props/no_flor_da_lua.png",
+	"musgo_de_veio": "res://assets/art/props/no_musgo_de_veio.png",
+}
+
+
+## Caminho do sprite de prop do nó de coleta botânica, ou "" se o item ainda usa ícone provisório.
+static func flora_node_sprite_path(item: String) -> String:
+	var path: String = FLORA_NODE_SPRITES.get(item, "")
+	return path if not path.is_empty() and SpriteSheet.exists(path) else ""
+
+
+## Nós de flora fora do mapa de caracteres (data/oficios/nos.json): billboard definitivo no chão
+## quando existe sprite dedicado (no_<item>.png), com fallback para o ícone do item.
 func _spawn_flora_marks() -> void:
 	for tile: Vector2i in Gathering.nodes():
 		var n: Dictionary = Gathering.nodes()[tile]
+		var item: String = String(n["item"])
+		var at: Vector3 = WorldLayout.cell_center(tile.x, tile.y)
+		var ground_y: float = WorldLayout.height_at(at)
+		var png: String = flora_node_sprite_path(item)
+		if not png.is_empty():
+			var sprite: Sprite3D = SpriteSheet.make_billboard(png)
+			sprite.position = Vector3(at.x, ground_y, at.z)
+			add_child(sprite)
+			continue
 		var s := Sprite3D.new()
-		s.texture = Items.icon(String(n["item"]))
+		s.texture = Items.icon(item)
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		s.pixel_size = 0.02
-		var at: Vector3 = WorldLayout.cell_center(tile.x, tile.y)
-		s.position = Vector3(at.x, WorldLayout.height_at(at) + 0.5, at.z)
+		s.position = Vector3(at.x, ground_y + 0.5, at.z)
 		add_child(s)
 
 

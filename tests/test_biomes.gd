@@ -54,4 +54,4 @@ func test_sem_limiar_fixo_de_coluna() -> void:
 	for path: String in ["res://src/client/client_main.gd", "res://src/world/world_visuals.gd"]:
 		var src: String = FileAccess.get_file_as_string(path)
 		check(not src.contains(">= 23") and not src.contains("FOREST_START_X"), "%s sem x >= 23" % path)
-	eq(Biomes.tree_for(4, 0) in ["pinheiro"], true, "pinheiral só tem pinheiro/seco/queimado (arte: pinheiro)")
+	eq(Biomes.tree_for(4, 0) in ["pinheiro", "seca", "queimada"], true, "pinheiral só tem pinheiro, seca ou queimada")

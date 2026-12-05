@@ -1,0 +1,318 @@
+{
+  "ppu": 72,
+  "bioma": "Floresta Temperada Decídua",
+  "referencia_escala": {
+    "nome": "vagante_sem_graca_m",
+    "frame": [
+      88,
+      128
+    ],
+    "bbox_h": 112,
+    "pivo": [
+      44,
+      119
+    ]
+  },
+  "total_ativos": 13,
+  "ativos": {
+    "carvalho": {
+      "nome": "Carvalho",
+      "grupo": "arvore",
+      "bom_id": "FLO-01",
+      "arquivo": "docs/arte/flora/sintese5/carvalho.png",
+      "destino_jogo": "assets/art/props/arvore_carvalho.png",
+      "frame": [
+        196,
+        204
+      ],
+      "pivo": [
+        98,
+        196
+      ],
+      "bbox": {
+        "w": 181,
+        "h": 174
+      },
+      "altura_mundo": 2.417,
+      "cores": 94,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "pinheiro": {
+      "nome": "Pinheiro",
+      "grupo": "arvore",
+      "bom_id": "FLO-02",
+      "arquivo": "docs/arte/flora/sintese5/pinheiro.png",
+      "destino_jogo": "assets/art/props/arvore_pinheiro.png",
+      "frame": [
+        168,
+        224
+      ],
+      "pivo": [
+        84,
+        216
+      ],
+      "bbox": {
+        "w": 134,
+        "h": 208
+      },
+      "altura_mundo": 2.889,
+      "cores": 120,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "frutifera": {
+      "nome": "Árvore Frutífera (Maçã)",
+      "grupo": "arvore",
+      "bom_id": "FLO-03",
+      "arquivo": "docs/arte/flora/sintese5/frutifera.png",
+      "destino_jogo": "assets/art/props/arvore_frutifera.png",
+      "frame": [
+        180,
+        180
+      ],
+      "pivo": [
+        90,
+        172
+      ],
+      "bbox": {
+        "w": 162,
+        "h": 145
+      },
+      "altura_mundo": 2.014,
+      "cores": 161,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arvore_seca": {
+      "nome": "Árvore Seca",
+      "grupo": "arvore",
+      "bom_id": "FLO-04",
+      "arquivo": "docs/arte/flora/sintese5/arvore_seca.png",
+      "destino_jogo": "assets/art/props/arvore_seca.png",
+      "frame": [
+        184,
+        188
+      ],
+      "pivo": [
+        92,
+        180
+      ],
+      "bbox": {
+        "w": 156,
+        "h": 165
+      },
+      "altura_mundo": 2.292,
+      "cores": 136,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arvore_queimada": {
+      "nome": "Árvore Queimada",
+      "grupo": "arvore",
+      "bom_id": "FLO-05",
+      "arquivo": "docs/arte/flora/sintese5/arvore_queimada.png",
+      "destino_jogo": "assets/art/props/arvore_queimada.png",
+      "frame": [
+        148,
+        196
+      ],
+      "pivo": [
+        74,
+        188
+      ],
+      "bbox": {
+        "w": 113,
+        "h": 180
+      },
+      "altura_mundo": 2.5,
+      "cores": 105,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "salgueiro": {
+      "nome": "Salgueiro",
+      "grupo": "arvore",
+      "bom_id": "FLO-06",
+      "arquivo": "docs/arte/flora/sintese5/salgueiro.png",
+      "destino_jogo": "assets/art/props/arvore_salgueiro.png",
+      "frame": [
+        196,
+        200
+      ],
+      "pivo": [
+        98,
+        192
+      ],
+      "bbox": {
+        "w": 158,
+        "h": 171
+      },
+      "altura_mundo": 2.375,
+      "cores": 113,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arbusto": {
+      "nome": "Arbusto",
+      "grupo": "arbusto",
+      "bom_id": "FLO-08",
+      "arquivo": "docs/arte/flora/sintese5/arbusto.png",
+      "destino_jogo": "assets/art/props/arbusto.png",
+      "frame": [
+        84,
+        84
+      ],
+      "pivo": [
+        42,
+        78
+      ],
+      "bbox": {
+        "w": 70,
+        "h": 65
+      },
+      "altura_mundo": 0.903,
+      "cores": 73,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arbusto_frutifero": {
+      "nome": "Arbusto Frutífero",
+      "grupo": "arbusto",
+      "bom_id": "FLO-09",
+      "arquivo": "docs/arte/flora/sintese5/arbusto_frutifero.png",
+      "destino_jogo": "assets/art/props/arbusto_frutifero.png",
+      "frame": [
+        84,
+        84
+      ],
+      "pivo": [
+        42,
+        78
+      ],
+      "bbox": {
+        "w": 71,
+        "h": 65
+      },
+      "altura_mundo": 0.903,
+      "cores": 83,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "capim": {
+      "nome": "Tufo de Capim",
+      "grupo": "solo",
+      "bom_id": "FLO-11",
+      "arquivo": "docs/arte/flora/sintese5/capim.png",
+      "destino_jogo": "assets/art/cenario/capim.png",
+      "frame": [
+        56,
+        52
+      ],
+      "pivo": [
+        28,
+        47
+      ],
+      "bbox": {
+        "w": 40,
+        "h": 40
+      },
+      "altura_mundo": 0.556,
+      "cores": 54,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "flores": {
+      "nome": "Tufo de Flores Silvestres",
+      "grupo": "solo",
+      "bom_id": "FLO-12",
+      "arquivo": "docs/arte/flora/sintese5/flores.png",
+      "destino_jogo": "assets/art/cenario/flores.png",
+      "frame": [
+        60,
+        52
+      ],
+      "pivo": [
+        30,
+        47
+      ],
+      "bbox": {
+        "w": 48,
+        "h": 38
+      },
+      "altura_mundo": 0.528,
+      "cores": 75,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "raiz_de_bruxa": {
+      "nome": "Nó Raiz-de-Bruxa",
+      "grupo": "no_coleta",
+      "bom_id": "COL-02",
+      "arquivo": "docs/arte/flora/sintese5/raiz_de_bruxa.png",
+      "destino_jogo": "assets/art/props/no_raiz_de_bruxa.png",
+      "frame": [
+        68,
+        72
+      ],
+      "pivo": [
+        34,
+        66
+      ],
+      "bbox": {
+        "w": 45,
+        "h": 60
+      },
+      "altura_mundo": 0.833,
+      "cores": 116,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "flor_da_lua": {
+      "nome": "Nó Flor-da-Lua",
+      "grupo": "no_coleta",
+      "bom_id": "COL-02",
+      "arquivo": "docs/arte/flora/sintese5/flor_da_lua.png",
+      "destino_jogo": "assets/art/props/no_flor_da_lua.png",
+      "frame": [
+        60,
+        64
+      ],
+      "pivo": [
+        30,
+        59
+      ],
+      "bbox": {
+        "w": 36,
+        "h": 50
+      },
+      "altura_mundo": 0.694,
+      "cores": 71,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "musgo_de_veio": {
+      "nome": "Nó Musgo-de-Veio",
+      "grupo": "no_coleta",
+      "bom_id": "COL-02",
+      "arquivo": "docs/arte/flora/sintese5/musgo_de_veio.png",
+      "destino_jogo": "assets/art/props/no_musgo_de_veio.png",
+      "frame": [
+        72,
+        56
+      ],
+      "pivo": [
+        36,
+        51
+      ],
+      "bbox": {
+        "w": 58,
+        "h": 38
+      },
+      "altura_mundo": 0.528,
+      "cores": 91,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    }
+  }
+}
