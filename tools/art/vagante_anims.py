@@ -55,163 +55,171 @@ VARIANTS = [
 
 
 def build_animations(is_grace: bool) -> list[dict]:
-    """Retorna a lista ordenada das 10 animações com PuppetPose (cutout fiel ao conceito) e durações assimétricas."""
+    """Retorna a lista ordenada das 10 animações com PuppetPose (cutout fiel ao conceito) e durações assimétricas.
+
+    Todas as trajetórias de raiz, tronco, cabeça e pernas são 100% sincronizadas entre
+    `is_grace=False` e `is_grace=True` para garantir mix-and-match modular perfeito sem
+    descolar botas/calças/torso, mantendo amplitude dentro da margem do quadro 88×128
+    (`quadros_toca_borda = 0`) e linha de pés estável (`pivot.y = 119`).
+    """
     P = R.PuppetPose
     b = P()  # q0 de repouso: 100% pixel-for-pixel idêntico ao conceito aprovado!
-    c = 1.25 if is_grace else 1.0  # Com Graça: sobrecasaca ondula +25%
+    c = 1.05 if is_grace else 1.0  # Com Graça: sobrecasaca ondula sutilmente mais sem sair da borda
     w_comp = 1.0 if is_grace else 0.0  # Cajado mantém orientação quase vertical durante caminhada/corrida
 
     # 1. Idle 1 — Respiração & Guarda (q0 = conceito exato!)
     idle_1 = [
         b,
-        P(torso_dy=-1, head_dy=-1, arm_l_dy=-1, arm_r_dy=-1, coat_l_ang=3 * c, coat_l_shear=-0.03),
-        P(torso_dy=-1, head_dy=-1, arm_l_dy=-1, coat_l_ang=5 * c, coat_r_ang=-2, coat_l_shear=-0.05),
+        P(torso_dy=-1, head_dy=-1, arm_l_dy=-1, arm_r_dy=-1, coat_l_ang=2 * c, coat_l_shear=-0.02),
+        P(torso_dy=-1, head_dy=-1, arm_l_dy=-1, coat_l_ang=3 * c, coat_r_ang=-2, coat_l_shear=-0.03),
         P(torso_dy=1, head_dy=1, coat_l_ang=-2 * c, coat_l_shear=0.02),
     ]
 
     # 2. Idle 2 — Vigília / Olhar ao Redor
     idle_2 = [
         b,
-        P(root_dx=-1, torso_ang=-3, head_dx=-1, head_ang=-5, arm_l_ang=6, coat_l_ang=-4 * c),
-        P(root_dx=-1, torso_ang=-4, head_dx=-2, head_ang=-7, arm_l_ang=10, coat_l_ang=-6 * c),
-        P(root_dx=1, torso_ang=4, head_dx=1, head_ang=6, arm_r_ang=-8, wpn_ang=8 * w_comp - 5 * (1 - w_comp), coat_l_ang=6 * c),
+        P(root_dx=-1, torso_ang=-3, head_dx=-1, head_ang=-5, arm_l_ang=6, coat_l_ang=-3 * c),
+        P(root_dx=-1, torso_ang=-4, head_dx=-2, head_ang=-7, arm_l_ang=10, coat_l_ang=-5 * c),
+        P(root_dx=0, torso_ang=3, head_dx=1, head_ang=5, arm_r_ang=-4, wpn_ang=4 * w_comp + 5 * (1 - w_comp), coat_l_ang=4 * c),
         P(torso_ang=1, head_ang=2, coat_l_ang=2 * c),
     ]
 
-    # 3. Idle 3 — Gesto de Classe (Sem Graça: checa acumulador; Com Graça: canaliza cajado)
+    # 3. Idle 3 — Gesto de Classe (tronco/raiz idênticos; braço/arma/FX característicos)
     if not is_grace:
         idle_3 = [
             b,
-            P(torso_ang=2, head_ang=4, head_dy=1, arm_l_ang=-20, arm_l_dx=3, arm_l_dy=-3),
-            P(torso_ang=2, head_ang=5, head_dy=1, arm_l_ang=-26, arm_l_dx=4, arm_l_dy=-4, fx="core_glow"),
-            P(torso_ang=1, head_ang=3, arm_l_ang=-24, arm_l_dx=4, arm_l_dy=-3, arm_r_ang=-10, wpn_ang=-8, fx="core_glow"),
-            P(arm_l_ang=-10, arm_l_dx=1, arm_l_dy=-1, coat_l_ang=3),
+            P(torso_ang=1, head_ang=3, head_dy=1, arm_l_ang=-20, arm_l_dx=3, arm_l_dy=-3),
+            P(torso_ang=1, head_ang=4, head_dy=1, arm_l_ang=-26, arm_l_dx=4, arm_l_dy=-4, fx="core_glow"),
+            P(torso_ang=1, head_ang=3, arm_l_ang=-24, arm_l_dx=4, arm_l_dy=-3, arm_r_ang=-2, wpn_ang=4, fx="core_glow"),
+            P(arm_l_ang=-10, arm_l_dx=1, arm_l_dy=-1, coat_l_ang=2),
             P(coat_l_ang=1),
         ]
     else:
         idle_3 = [
             b,
-            P(root_dy=-1, torso_dy=-1, arm_r_ang=-12, arm_r_dy=-2, wpn_ang=12, fx="staff_glow", coat_l_ang=4),
-            P(root_dy=-1, torso_dy=-1, head_ang=-3, arm_r_ang=-20, arm_r_dy=-4, wpn_ang=20, arm_l_ang=-10, fx="staff_glow", coat_l_ang=7, coat_l_shear=-0.05),
-            P(root_dy=-1, torso_dy=-1, arm_r_ang=-18, arm_r_dy=-3, wpn_ang=18, arm_l_ang=-8, fx="staff_glow", coat_l_ang=5),
-            P(arm_r_ang=-7, arm_r_dy=-1, wpn_ang=7, coat_l_ang=2),
-            b,
+            P(torso_ang=1, head_ang=3, head_dy=1, arm_r_ang=-10, arm_r_dy=-2, wpn_ang=10, fx="staff_glow", coat_l_ang=3),
+            P(torso_ang=1, head_ang=4, head_dy=1, arm_r_ang=-14, arm_r_dy=-3, wpn_ang=14, arm_l_ang=-10, fx="staff_glow", coat_l_ang=4, coat_l_shear=-0.02),
+            P(torso_ang=1, head_ang=3, arm_r_ang=-12, arm_r_dy=-2, wpn_ang=12, arm_l_ang=-8, fx="staff_glow", coat_l_ang=3),
+            P(arm_r_ang=-6, arm_r_dy=-1, wpn_ang=6, coat_l_ang=2),
+            P(coat_l_ang=1),
         ]
 
-    # 4. Caminhada (6q em loop: -ang balança membro p/ frente/direita, +ang p/ trás/esquerda, +knee dobra joelho!)
-    lean_w = 4.0 if not is_grace else 3.0
+    # 4. Caminhada (6q em loop: raiz/tronco/pernas unificados + pés ancorados perto de y=119 + zero corte de borda!)
+    lean_w = 3.5
     caminhada = [
         # q0: contato E à frente, D atrás; braço oposto (E atrás, D frente)
-        P(root_dy=1, torso_ang=lean_w, head_ang=-2,
-          leg_l_ang=-20, leg_l_knee=10, leg_r_ang=18, leg_r_knee=22,
-          arm_l_ang=20, arm_r_ang=-16, wpn_ang=14 * w_comp,
-          coat_l_ang=10 * c, coat_r_ang=-6, coat_l_shear=-0.04),
+        P(root_dx=0, root_dy=0, torso_ang=lean_w, head_ang=-2,
+          leg_l_ang=-15, leg_l_knee=8, leg_r_ang=13, leg_r_knee=16,
+          arm_l_ang=18, arm_r_ang=-10, wpn_ang=10 * w_comp + 12 * (1 - w_comp),
+          coat_l_ang=3 * c, coat_r_ang=-4, coat_l_shear=-0.01),
         # q1: baixo (squash do passo)
-        P(root_dy=2, torso_ang=lean_w + 1, torso_dy=1, head_ang=-2,
-          leg_l_ang=-12, leg_l_knee=16, leg_r_ang=10, leg_r_knee=24,
-          arm_l_ang=12, arm_r_ang=-10, wpn_ang=8 * w_comp,
-          coat_l_ang=8 * c, coat_r_ang=-4),
+        P(root_dx=0, root_dy=1, torso_ang=lean_w + 1, torso_dy=1, head_ang=-2,
+          leg_l_ang=-10, leg_l_knee=14, leg_r_ang=8, leg_r_knee=18,
+          arm_l_ang=10, arm_r_ang=-6, wpn_ang=6 * w_comp + 9 * (1 - w_comp),
+          coat_l_ang=3 * c, coat_r_ang=-3),
         # q2: passagem D (mais alto, joelho D passando à frente)
-        P(root_dy=-1, torso_ang=lean_w, head_ang=-2,
-          leg_l_ang=4, leg_l_knee=6, leg_r_ang=-12, leg_r_knee=28,
-          arm_l_ang=-4, arm_r_ang=4, wpn_ang=-4 * w_comp,
-          coat_l_ang=11 * c, coat_r_ang=4, coat_l_shear=-0.05),
+        P(root_dx=1, root_dy=0, torso_ang=lean_w, head_ang=-2,
+          leg_l_ang=3, leg_l_knee=4, leg_r_ang=-10, leg_r_knee=22,
+          arm_l_ang=-4, arm_r_ang=4, wpn_ang=-4 * w_comp + 4 * (1 - w_comp),
+          coat_l_ang=4 * c, coat_r_ang=3, coat_l_shear=-0.02),
         # q3: contato D à frente, E atrás; braço oposto (E frente, D atrás)
-        P(root_dy=1, torso_ang=lean_w, head_ang=-2,
-          leg_l_ang=18, leg_l_knee=22, leg_r_ang=-20, leg_r_knee=10,
-          arm_l_ang=-18, arm_r_ang=14, wpn_ang=-14 * w_comp,
-          coat_l_ang=12 * c, coat_r_ang=-5, coat_l_shear=-0.05),
+        P(root_dx=1, root_dy=1, torso_ang=lean_w, head_ang=-2,
+          leg_l_ang=13, leg_l_knee=16, leg_r_ang=-15, leg_r_knee=8,
+          arm_l_ang=-16, arm_r_ang=12, wpn_ang=-12 * w_comp,
+          coat_l_ang=4 * c, coat_r_ang=-4, coat_l_shear=-0.02),
         # q4: baixo D
-        P(root_dy=2, torso_ang=lean_w + 1, torso_dy=1, head_ang=-2,
-          leg_l_ang=10, leg_l_knee=24, leg_r_ang=-12, leg_r_knee=16,
-          arm_l_ang=-10, arm_r_ang=8, wpn_ang=-8 * w_comp,
-          coat_l_ang=8 * c, coat_r_ang=-3),
+        P(root_dx=1, root_dy=1, torso_ang=lean_w + 1, torso_dy=1, head_ang=-2,
+          leg_l_ang=8, leg_l_knee=18, leg_r_ang=-10, leg_r_knee=14,
+          arm_l_ang=-10, arm_r_ang=6, wpn_ang=-6 * w_comp,
+          coat_l_ang=3 * c, coat_r_ang=-2),
         # q5: passagem E
-        P(root_dy=-1, torso_ang=lean_w, head_ang=-2,
-          leg_l_ang=-12, leg_l_knee=28, leg_r_ang=4, leg_r_knee=6,
-          arm_l_ang=6, arm_r_ang=-6, wpn_ang=6 * w_comp,
-          coat_l_ang=10 * c, coat_r_ang=4, coat_l_shear=-0.04),
+        P(root_dx=0, root_dy=0, torso_ang=lean_w, head_ang=-2,
+          leg_l_ang=-10, leg_l_knee=22, leg_r_ang=3, leg_r_knee=4,
+          arm_l_ang=6, arm_r_ang=-4, wpn_ang=4 * w_comp + 8 * (1 - w_comp),
+          coat_l_ang=3 * c, coat_r_ang=3, coat_l_shear=-0.01),
     ]
 
-    # 5. Corrida (6q em loop: inclinação marcada, joelhos altos, fase aérea, capote voando!)
-    lean_r = 11.0 if not is_grace else 9.0
+    # 5. Corrida (6q em loop: inclinação marcada, joelhos altos, capote voando dentro da margem!)
+    lean_r = 8.0
     corrida = [
         # q0: contato E + impacto
-        P(root_dy=2, torso_ang=lean_r, torso_dy=1, head_ang=-6,
-          leg_l_ang=-26, leg_l_knee=16, leg_r_ang=24, leg_r_knee=36,
-          arm_l_ang=30, arm_r_ang=-22, wpn_ang=18 * w_comp,
-          coat_l_ang=16 * c, coat_r_ang=8, coat_l_shear=-0.09),
+        P(root_dx=1, root_dy=1, torso_ang=lean_r, torso_dy=1, head_ang=-5,
+          leg_l_ang=-18, leg_l_knee=14, leg_r_ang=16, leg_r_knee=26,
+          arm_l_ang=24, arm_r_ang=-12, arm_r_dx=-2 * w_comp, wpn_ang=10 * w_comp + 16 * (1 - w_comp),
+          coat_l_ang=5 * c, coat_r_ang=5, coat_l_shear=-0.02),
         # q1: impulso E
-        P(root_dy=0, torso_ang=lean_r + 1, head_ang=-6,
-          leg_l_ang=8, leg_l_knee=12, leg_r_ang=-14, leg_r_knee=38,
-          arm_l_ang=10, arm_r_ang=-8, wpn_ang=6 * w_comp,
-          coat_l_ang=19 * c, coat_r_ang=12, coat_l_shear=-0.11),
-        # q2: voo / extensão máxima (D à frente, E esticada atrás)
-        P(root_dy=-2, torso_ang=lean_r + 2, head_ang=-7,
-          leg_l_ang=28, leg_l_knee=38, leg_r_ang=-28, leg_r_knee=20,
-          arm_l_ang=-26, arm_r_ang=20, wpn_ang=-22 * w_comp,
-          coat_l_ang=22 * c, coat_r_ang=14, coat_l_shear=-0.13),
+        P(root_dx=2, root_dy=1, torso_ang=lean_r + 1, head_ang=-5,
+          leg_l_ang=6, leg_l_knee=10, leg_r_ang=-10, leg_r_knee=28,
+          arm_l_ang=10, arm_r_ang=-5, arm_r_dx=-2 * w_comp, wpn_ang=4 * w_comp + 10 * (1 - w_comp),
+          coat_l_ang=6 * c, coat_r_ang=6, coat_l_shear=-0.03),
+        # q2: extensão máxima (D à frente, E esticada atrás)
+        P(root_dx=7, root_dy=2, torso_ang=lean_r + 1, head_ang=-5,
+          leg_l_ang=18, leg_l_knee=26, leg_r_ang=-18, leg_r_knee=14,
+          arm_l_ang=-20, arm_r_ang=14, arm_r_dx=-5 * w_comp, wpn_ang=-14 * w_comp + 4 * (1 - w_comp),
+          coat_l_ang=1 * c, coat_r_ang=7, coat_l_shear=-0.01),
         # q3: contato D + impacto
-        P(root_dy=2, torso_ang=lean_r, torso_dy=1, head_ang=-6,
-          leg_l_ang=24, leg_l_knee=36, leg_r_ang=-26, leg_r_knee=16,
-          arm_l_ang=-24, arm_r_ang=16, wpn_ang=-18 * w_comp,
-          coat_l_ang=16 * c, coat_r_ang=8, coat_l_shear=-0.09),
+        P(root_dx=6, root_dy=2, torso_ang=lean_r, torso_dy=1, head_ang=-5,
+          leg_l_ang=16, leg_l_knee=26, leg_r_ang=-18, leg_r_knee=14,
+          arm_l_ang=-18, arm_r_ang=12, arm_r_dx=-4 * w_comp, wpn_ang=-12 * w_comp + 4 * (1 - w_comp),
+          coat_l_ang=2 * c, coat_r_ang=5, coat_l_shear=-0.01),
         # q4: impulso D
-        P(root_dy=0, torso_ang=lean_r + 1, head_ang=-6,
-          leg_l_ang=-14, leg_l_knee=38, leg_r_ang=8, leg_r_knee=12,
-          arm_l_ang=-8, arm_r_ang=6, wpn_ang=-6 * w_comp,
-          coat_l_ang=19 * c, coat_r_ang=12, coat_l_shear=-0.11),
-        # q5: voo E à frente
-        P(root_dy=-2, torso_ang=lean_r + 2, head_ang=-7,
-          leg_l_ang=-28, leg_l_knee=20, leg_r_ang=28, leg_r_knee=38,
-          arm_l_ang=32, arm_r_ang=-24, wpn_ang=20 * w_comp,
-          coat_l_ang=22 * c, coat_r_ang=14, coat_l_shear=-0.13),
+        P(root_dx=2, root_dy=1, torso_ang=lean_r + 1, head_ang=-5,
+          leg_l_ang=-10, leg_l_knee=28, leg_r_ang=6, leg_r_knee=10,
+          arm_l_ang=-8, arm_r_ang=5, arm_r_dx=-1 * w_comp, wpn_ang=-5 * w_comp + 6 * (1 - w_comp),
+          coat_l_ang=6 * c, coat_r_ang=6, coat_l_shear=-0.03),
+        # q5: extensão E à frente
+        P(root_dx=1, root_dy=1, torso_ang=lean_r + 1, head_ang=-5,
+          leg_l_ang=-18, leg_l_knee=14, leg_r_ang=18, leg_r_knee=26,
+          arm_l_ang=24, arm_r_ang=-12, arm_r_dx=-2 * w_comp, wpn_ang=10 * w_comp + 16 * (1 - w_comp),
+          coat_l_ang=5 * c, coat_r_ang=7, coat_l_shear=-0.02),
     ]
 
-    # 6. Ataque (5q assimétricos: antecipa -> golpe/smear -> impacto -> acompanha -> recupera)
+    # 6. Ataque (5q assimétricos: base de pernas/raiz/tronco 100% sincronizada; braço direito/arma/FX por classe!)
     if not is_grace:
         ataque = [
-            # q0: antecipa (recua e ergue o porrete ALTO sobre o ombro — 100% dentro do quadro 88x128!)
-            P(root_dx=-5, root_dy=2, torso_ang=-9, torso_dy=1, head_ang=4,
-              leg_l_ang=14, leg_l_knee=12, leg_r_ang=-12, leg_r_knee=12,
-              arm_l_ang=-16, arm_r_ang=-88, arm_r_dx=-3, arm_r_dy=-3, wpn_ang=-52, wpn_in_front=True,
-              coat_l_ang=-8, coat_r_ang=-6),
+            # q0: antecipa (ergue o porrete vertical sobre o ombro — 100% dentro de [1..86, 1..126]!)
+            P(root_dx=0, root_dy=1, torso_ang=-6, torso_dy=1, head_ang=3,
+              leg_l_ang=12, leg_l_knee=10, leg_r_ang=-12, leg_r_knee=10,
+              arm_l_ang=-14, arm_r_ang=-82, arm_r_dx=-11, arm_r_dy=-1, wpn_ang=-60, wpn_in_front=True,
+              coat_l_ang=-3, coat_r_ang=-4),
             # q1: golpe com arco smear (avança firme!)
-            P(root_dx=-3, root_dy=1, torso_ang=12, head_ang=-6,
-              leg_l_ang=20, leg_l_knee=14, leg_r_ang=-22, leg_r_knee=14,
-              arm_l_ang=26, arm_r_ang=-30, arm_r_dx=-2, wpn_ang=-26, wpn_in_front=True,
-              fx="club_arc", coat_l_ang=16, coat_l_shear=-0.08),
+            P(root_dx=2, root_dy=2, torso_ang=9, head_ang=-5,
+              leg_l_ang=15, leg_l_knee=12, leg_r_ang=-16, leg_r_knee=12,
+              arm_l_ang=20, arm_r_ang=-12, arm_r_dx=-11, wpn_ang=-6, wpn_in_front=True,
+              fx="club_arc", coat_l_ang=5, coat_l_shear=-0.02),
             # q2: impacto pesado (segura baixo!)
-            P(root_dx=-2, root_dy=3, torso_ang=15, torso_dy=1, head_ang=-8,
-              leg_l_ang=22, leg_l_knee=16, leg_r_ang=-24, leg_r_knee=18,
-              arm_l_ang=30, arm_r_ang=6, arm_r_dx=-3, wpn_ang=12, wpn_in_front=True,
-              coat_l_ang=18, coat_l_shear=-0.10),
+            P(root_dx=2, root_dy=2, torso_ang=10, torso_dy=1, head_ang=-6,
+              leg_l_ang=16, leg_l_knee=14, leg_r_ang=-18, leg_r_knee=14,
+              arm_l_ang=22, arm_r_ang=6, arm_r_dx=-6, wpn_ang=16, wpn_in_front=True,
+              coat_l_ang=5, coat_l_shear=-0.02),
             # q3: acompanha
-            P(root_dx=-1, root_dy=1, torso_ang=7, head_ang=-3,
-              leg_l_ang=10, leg_r_ang=-10, arm_l_ang=12, arm_r_ang=-4, wpn_ang=4,
-              coat_l_ang=9),
+            P(root_dx=1, root_dy=1, torso_ang=5, head_ang=-2,
+              leg_l_ang=8, leg_r_ang=-8, arm_l_ang=10, arm_r_ang=-4, wpn_ang=8,
+              coat_l_ang=4),
             # q4: recupera
-            P(torso_ang=2, coat_l_ang=3),
+            P(torso_ang=1, coat_l_ang=2),
         ]
         ataque_durs = [120, 45, 105, 80, 110]
     else:
         ataque = [
-            # q0: prepara ereto (ergue o cajado aceso com folga superior limpa!)
-            P(root_dx=-2, root_dy=0, torso_ang=-4, torso_dy=0, head_ang=2,
-              arm_l_ang=-12, arm_r_ang=-18, arm_r_dy=-2, wpn_ang=16,
-              fx="staff_glow", coat_l_ang=6),
+            # q0: prepara ereto (mesma base de pernas/raiz/tronco para mix-and-match perfeito!)
+            P(root_dx=0, root_dy=1, torso_ang=-6, torso_dy=1, head_ang=3,
+              leg_l_ang=12, leg_l_knee=10, leg_r_ang=-12, leg_r_knee=10,
+              arm_l_ang=-14, arm_r_ang=-12, arm_r_dx=-2, arm_r_dy=-1, wpn_ang=10,
+              fx="staff_glow", coat_l_ang=3),
             # q1: descarga rúnica (avança passo e projeta cajado à frente + pulso ciano!)
-            P(root_dx=-3, root_dy=0, torso_ang=8, head_ang=-4,
-              leg_l_ang=16, leg_l_knee=12, leg_r_ang=-18, leg_r_knee=12,
-              arm_l_ang=22, arm_r_ang=-12, arm_r_dx=2, wpn_ang=24, wpn_in_front=True,
-              fx="staff_pulse", coat_l_ang=16, coat_l_shear=-0.08),
+            P(root_dx=2, root_dy=2, torso_ang=9, head_ang=-5,
+              leg_l_ang=15, leg_l_knee=12, leg_r_ang=-16, leg_r_knee=12,
+              arm_l_ang=20, arm_r_ang=-8, arm_r_dx=-5, wpn_ang=6, wpn_in_front=True,
+              fx="staff_pulse", coat_l_ang=5, coat_l_shear=-0.02),
             # q2: segura a descarga
-            P(root_dx=-2, root_dy=1, torso_ang=9, head_ang=-4,
-              leg_l_ang=16, leg_l_knee=12, leg_r_ang=-18, leg_r_knee=14,
-              arm_l_ang=20, arm_r_ang=-10, arm_r_dx=2, wpn_ang=22, wpn_in_front=True,
-              fx="staff_glow", coat_l_ang=14, coat_l_shear=-0.06),
+            P(root_dx=2, root_dy=2, torso_ang=10, torso_dy=1, head_ang=-6,
+              leg_l_ang=16, leg_l_knee=14, leg_r_ang=-18, leg_r_knee=14,
+              arm_l_ang=22, arm_r_ang=-6, arm_r_dx=-5, wpn_ang=5, wpn_in_front=True,
+              fx="staff_glow", coat_l_ang=5, coat_l_shear=-0.02),
             # q3: acompanha
-            P(root_dx=-1, torso_ang=4, arm_r_ang=-6, wpn_ang=10, coat_l_ang=7),
+            P(root_dx=1, root_dy=1, torso_ang=5, head_ang=-2,
+              leg_l_ang=8, leg_r_ang=-8, arm_l_ang=10, arm_r_ang=-6, arm_r_dx=-2, wpn_ang=6, coat_l_ang=4),
             # q4: recupera
             P(torso_ang=1, coat_l_ang=2),
         ]
@@ -226,66 +234,66 @@ def build_animations(is_grace: bool) -> list[dict]:
         P(head_ang=-1, arm_l_ang=-4),
     ]
 
-    # 8. Interação · Pick / Coleta de Item no chão (5q: agacha -> alcança -> pega -> levanta)
+    # 8. Interação · Pick / Coleta de Item no chão (5q: agacha com pés firmes em y=118..122!)
     interacao_coleta = [
-        P(root_dy=5, torso_ang=10, torso_dy=1, head_ang=-4,
-          leg_l_ang=-14, leg_l_knee=26, leg_r_ang=-10, leg_r_knee=24,
-          arm_l_ang=8, arm_r_ang=-10, wpn_ang=10 * w_comp, coat_l_ang=8),
-        P(root_dy=11, torso_ang=20, torso_dy=2, head_ang=-10,
-          leg_l_ang=-22, leg_l_knee=44, leg_r_ang=-16, leg_r_knee=40,
-          arm_l_ang=16, arm_r_ang=-16, arm_r_dy=3, wpn_ang=18 * w_comp,
-          coat_l_ang=14, coat_l_shear=-0.06),
-        P(root_dy=10, torso_ang=18, torso_dy=2, head_ang=-8,
-          leg_l_ang=-20, leg_l_knee=42, leg_r_ang=-14, leg_r_knee=38,
-          arm_l_ang=14, arm_r_ang=-12, arm_r_dy=2, wpn_ang=14 * w_comp,
-          fx="pick_spark", coat_l_ang=12, coat_l_shear=-0.05),
-        P(root_dy=4, torso_ang=7, head_ang=-3,
-          leg_l_ang=-10, leg_l_knee=18, leg_r_ang=-8, leg_r_knee=16,
-          arm_l_ang=-10, arm_r_ang=-4, wpn_ang=4 * w_comp, coat_l_ang=5),
-        P(root_dy=-1, coat_l_ang=2),
+        P(root_dx=2, root_dy=0, torso_ang=9, torso_dy=1, head_ang=-4,
+          leg_l_ang=-10, leg_l_knee=20, leg_r_ang=-8, leg_r_knee=18,
+          arm_l_ang=8, arm_r_ang=-6, arm_r_dx=-4 * w_comp, wpn_ang=4 * w_comp + 12 * (1 - w_comp), coat_l_ang=3),
+        P(root_dx=4, root_dy=1, torso_ang=16, torso_dy=2, head_ang=-8,
+          leg_l_ang=-14, leg_l_knee=28, leg_r_ang=-12, leg_r_knee=26,
+          arm_l_ang=14, arm_r_ang=-8, arm_r_dx=-7 * w_comp, arm_r_dy=1, wpn_ang=4 * w_comp + 16 * (1 - w_comp),
+          coat_l_ang=3, coat_l_shear=-0.01),
+        P(root_dx=4, root_dy=1, torso_ang=15, torso_dy=2, head_ang=-7,
+          leg_l_ang=-13, leg_l_knee=26, leg_r_ang=-11, leg_r_knee=24,
+          arm_l_ang=12, arm_r_ang=-6, arm_r_dx=-7 * w_comp, arm_r_dy=1, wpn_ang=4 * w_comp + 14 * (1 - w_comp),
+          fx="pick_spark", coat_l_ang=3, coat_l_shear=-0.01),
+        P(root_dx=1, root_dy=0, torso_ang=6, head_ang=-3,
+          leg_l_ang=-8, leg_l_knee=16, leg_r_ang=-6, leg_r_knee=14,
+          arm_l_ang=-8, arm_r_ang=-4, arm_r_dx=-2 * w_comp, wpn_ang=4 * w_comp + 8 * (1 - w_comp), coat_l_ang=3),
+        P(root_dy=0, coat_l_ang=2),
     ]
 
-    # 9. Defesa / Bloqueio (4q: firma base -> fecha guarda à frente -> estalo defensivo -> recupera)
-    wpn_def_ang = -16 if is_grace else -92
-    arm_r_def_ang = -18 if is_grace else -34
-    arm_r_def_dx = -12 if is_grace else -3
+    # 9. Defesa / Bloqueio (4q: base unificada + guarda à frente dentro da margem)
+    wpn_def_ang = -4 if is_grace else -112
+    arm_r_def_ang = -12 if is_grace else -48
+    arm_r_def_dx = -11 if is_grace else -11
     defesa = [
-        P(root_dx=-2, root_dy=2, torso_ang=-5, torso_dy=1, head_ang=3,
-          leg_l_ang=14, leg_l_knee=14, leg_r_ang=-14, leg_r_knee=14,
-          arm_l_ang=-22, arm_l_dx=3, arm_l_dy=-3,
-          arm_r_ang=arm_r_def_ang * 0.6, arm_r_dx=arm_r_def_dx * 0.5, arm_r_dy=-3,
-          wpn_ang=wpn_def_ang * 0.6, wpn_in_front=True, coat_l_ang=-4),
-        P(root_dx=-3, root_dy=4, torso_ang=-7, torso_dy=1, head_ang=5, head_dy=1,
-          leg_l_ang=18, leg_l_knee=18, leg_r_ang=-18, leg_r_knee=18,
-          arm_l_ang=-30, arm_l_dx=5, arm_l_dy=-5,
-          arm_r_ang=arm_r_def_ang, arm_r_dx=arm_r_def_dx, arm_r_dy=-5,
-          wpn_ang=wpn_def_ang, wpn_in_front=True, coat_l_ang=-7),
-        P(root_dx=-4, root_dy=4, torso_ang=-8, torso_dy=2, head_ang=6, head_dy=1,
-          leg_l_ang=20, leg_l_knee=20, leg_r_ang=-20, leg_r_knee=20,
-          arm_l_ang=-32, arm_l_dx=5, arm_l_dy=-5,
-          arm_r_ang=arm_r_def_ang, arm_r_dx=arm_r_def_dx, arm_r_dy=-5,
-          wpn_ang=wpn_def_ang, wpn_in_front=True, fx="block_spark", coat_l_ang=-8),
-        P(root_dx=-1, root_dy=1, torso_ang=-2, arm_l_ang=-10, arm_r_ang=-6, wpn_ang=-10, coat_l_ang=-2),
+        P(root_dx=2, root_dy=1, torso_ang=-4, torso_dy=1, head_ang=3,
+          leg_l_ang=12, leg_l_knee=12, leg_r_ang=-12, leg_r_knee=12,
+          arm_l_ang=-20, arm_l_dx=3, arm_l_dy=-3,
+          arm_r_ang=arm_r_def_ang * 0.85, arm_r_dx=arm_r_def_dx * 0.85, arm_r_dy=-3,
+          wpn_ang=wpn_def_ang * 0.85, wpn_in_front=True, coat_l_ang=0),
+        P(root_dx=3, root_dy=2, torso_ang=-6, torso_dy=1, head_ang=4, head_dy=1,
+          leg_l_ang=16, leg_l_knee=16, leg_r_ang=-16, leg_r_knee=16,
+          arm_l_ang=-28, arm_l_dx=5, arm_l_dy=-4,
+          arm_r_ang=arm_r_def_ang, arm_r_dx=arm_r_def_dx, arm_r_dy=-4,
+          wpn_ang=wpn_def_ang, wpn_in_front=True, coat_l_ang=0),
+        P(root_dx=3, root_dy=2, torso_ang=-7, torso_dy=1, head_ang=5, head_dy=1,
+          leg_l_ang=16, leg_l_knee=18, leg_r_ang=-16, leg_r_knee=18,
+          arm_l_ang=-30, arm_l_dx=5, arm_l_dy=-4,
+          arm_r_ang=arm_r_def_ang, arm_r_dx=arm_r_def_dx, arm_r_dy=-4,
+          wpn_ang=wpn_def_ang, wpn_in_front=True, fx="block_spark", coat_l_ang=0),
+        P(root_dx=0, root_dy=1, torso_ang=-2, arm_l_ang=-10, arm_r_ang=-4, arm_r_dx=-2 * w_comp, wpn_ang=-4 * w_comp + 6 * (1 - w_comp), coat_l_ang=-1),
     ]
 
-    # 10. Esquiva / Deslize baixo (5q: antecipa -> impulso com poeira -> deslize compacto -> freio -> recupera; ZERO rotação 2D!)
+    # 10. Esquiva / Deslize baixo (5q: compacto dentro do quadro 88×128 e com pés próximos ao chão!)
     esquiva = [
-        P(root_dx=-4, root_dy=6, torso_ang=8, torso_dy=1, head_ang=-4,
-          leg_l_ang=-14, leg_l_knee=30, leg_r_ang=-10, leg_r_knee=26,
-          arm_l_ang=12, arm_r_ang=-10, wpn_ang=10 * w_comp, coat_l_ang=10),
-        P(root_dx=0, root_dy=8, torso_ang=20, torso_dy=2, head_ang=-11,
-          leg_l_ang=26, leg_l_knee=36, leg_r_ang=-26, leg_r_knee=34,
-          arm_l_ang=32, arm_r_ang=-20, wpn_ang=20 * w_comp,
-          fx="dodge_dust", coat_l_ang=22 * c, coat_r_ang=12, coat_l_shear=-0.14),
-        P(root_dx=2, root_dy=9, torso_ang=22, torso_dy=2, head_ang=-12,
-          leg_l_ang=22, leg_l_knee=42, leg_r_ang=-28, leg_r_knee=38,
-          arm_l_ang=30, arm_r_ang=-16, wpn_ang=16 * w_comp,
-          fx="dodge_dust", coat_l_ang=24 * c, coat_r_ang=14, coat_l_shear=-0.16),
-        P(root_dx=1, root_dy=5, torso_ang=10, torso_dy=1, head_ang=-5,
-          leg_l_ang=14, leg_l_knee=22, leg_r_ang=-16, leg_r_knee=24,
-          arm_l_ang=16, arm_r_ang=-8, wpn_ang=8 * w_comp,
-          coat_l_ang=14 * c, coat_l_shear=-0.07),
-        P(root_dy=1, torso_ang=2, coat_l_ang=4),
+        P(root_dx=2, root_dy=1, torso_ang=7, torso_dy=1, head_ang=-4,
+          leg_l_ang=-10, leg_l_knee=22, leg_r_ang=-8, leg_r_knee=20,
+          arm_l_ang=12, arm_r_ang=-6, arm_r_dx=-3 * w_comp, wpn_ang=4 * w_comp + 12 * (1 - w_comp), coat_l_ang=3),
+        P(root_dx=6, root_dy=2, torso_ang=14, torso_dy=2, head_ang=-8,
+          leg_l_ang=16, leg_l_knee=26, leg_r_ang=-18, leg_r_knee=24,
+          arm_l_ang=24, arm_r_ang=-10, arm_r_dx=-9 * w_comp, wpn_ang=4 * w_comp + 18 * (1 - w_comp),
+          fx="dodge_dust", coat_l_ang=2 * c, coat_r_ang=6, coat_l_shear=-0.01),
+        P(root_dx=6, root_dy=2, torso_ang=16, torso_dy=2, head_ang=-9,
+          leg_l_ang=14, leg_l_knee=28, leg_r_ang=-20, leg_r_knee=26,
+          arm_l_ang=22, arm_r_ang=-8, arm_r_dx=-9 * w_comp, wpn_ang=4 * w_comp + 16 * (1 - w_comp),
+          fx="dodge_dust", coat_l_ang=3 * c, coat_r_ang=7, coat_l_shear=-0.01),
+        P(root_dx=2, root_dy=1, torso_ang=8, torso_dy=1, head_ang=-4,
+          leg_l_ang=12, leg_l_knee=18, leg_r_ang=-12, leg_r_knee=20,
+          arm_l_ang=14, arm_r_ang=-5, arm_r_dx=-3 * w_comp, wpn_ang=4 * w_comp + 10 * (1 - w_comp),
+          coat_l_ang=4 * c, coat_l_shear=-0.01),
+        P(root_dy=1, torso_ang=2, coat_l_ang=3),
     ]
 
     return [
@@ -765,23 +773,25 @@ def exportar_godot() -> int:
     ]
 
     fails = 0
-    # 1) Exporta as 4 sheets compostas completas (51 quadros, 10 animações) + normal map exato 4488×128
+    # 1) Exporta as 4 sheets compostas completas (51 quadros, 10 animações) + normal map volumétrico por membro (OpenGL +Y up)
     for vid, out_base, is_grace in godot_map:
         lo = R.default_loadout(vid)
         anims = build_animations(is_grace)
         total_f = sum(len(a["poses"]) for a in anims)
         strip = Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0))
+        nstrip = Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0))
         fi = 0
         for anim in anims:
             for po in anim["poses"]:
-                comp, _layers, _bones, _sk = R.render_pose(lo, po)
+                comp, comp_n, _layers, _layers_n, _wpn, _wpn_n, _bones, _sk = R.render_pose_full(lo, po)
                 strip.paste(comp, (fi * R.W, 0))
+                nstrip.paste(comp_n, (fi * R.W, 0))
                 fi += 1
         png_path = corpo_dir / f"{out_base}.png"
         nrm_path = corpo_dir / f"{out_base}_n.png"
         json_path = corpo_dir / f"{out_base}.json"
         strip.save(png_path, optimize=True)
-        _make_normal_strip(strip).save(nrm_path, optimize=True)
+        nstrip.save(nrm_path, optimize=True)
         meta = _build_godot_meta(png_path.name, anims, ppu=72)
         json_path.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -797,7 +807,8 @@ def exportar_godot() -> int:
 
     # 2) Exporta as camadas modulares de 51 quadros por sexo (`m`, `f`):
     #    - Slots de corpo/armadura renderizados SEM arma (`arma="nenhuma"`) para NUNCA furar tronco/braço ao desequipar!
-    #    - Arma e FX exportados separadamente para composição limpa em qualquer combinação!
+    #    - Armas exportadas INTACTAS (`raw_wpn`, sem oclusão da mão!) em empunhadura baixa (`base`/`trincheira`)
+    #      e alta (`academia`) para encaixe perfeito em qualquer combinação de armadura + arma!
     body_sets = [
         ("base", False, {"cabeca": "base", "torso": "base", "bracos": "base", "calcas": "base", "sapatos": "base", "arma": "nenhuma"},
          [("cabeca", "cabeca_base"), ("torso", "torso_base"), ("bracos", "bracos_base"), ("calcas", "calcas_base"), ("sapatos", "sapatos_base")]),
@@ -807,10 +818,14 @@ def exportar_godot() -> int:
          [("cabeca", "cabeca_academia"), ("torso", "torso_academia"), ("bracos", "bracos_academia"), ("calcas", "calcas_academia"), ("sapatos", "sapatos_academia")]),
     ]
     wpn_sets = [
-        ("trincheira", False, {"cabeca": "trincheira", "torso": "trincheira", "bracos": "trincheira", "calcas": "trincheira", "sapatos": "trincheira", "arma": "trincheira"},
-         [("arma", "arma_porrete"), ("fx", "fx_sem_graca")]),
-        ("academia", True, {"cabeca": "academia", "torso": "academia", "bracos": "academia", "calcas": "academia", "sapatos": "academia", "arma": "academia"},
-         [("arma", "arma_cajado"), ("fx", "fx_com_graca")]),
+        ("porrete_baixo", False, {"cabeca": "trincheira", "torso": "trincheira", "bracos": "trincheira", "calcas": "trincheira", "sapatos": "trincheira", "arma": "trincheira"},
+         [("raw_arma", "arma_porrete"), ("fx", "fx_sem_graca")]),
+        ("porrete_alto", True, {"cabeca": "academia", "torso": "academia", "bracos": "academia", "calcas": "academia", "sapatos": "academia", "arma": "trincheira"},
+         [("raw_arma", "arma_porrete_alto")]),
+        ("cajado_alto", True, {"cabeca": "academia", "torso": "academia", "bracos": "academia", "calcas": "academia", "sapatos": "academia", "arma": "academia"},
+         [("raw_arma", "arma_cajado"), ("fx", "fx_com_graca")]),
+        ("cajado_baixo", False, {"cabeca": "trincheira", "torso": "trincheira", "bracos": "trincheira", "calcas": "trincheira", "sapatos": "trincheira", "arma": "academia"},
+         [("raw_arma", "arma_cajado_baixo")]),
     ]
     for sex in ("m", "f"):
         sdir = mod_game_dir / sex
@@ -820,19 +835,25 @@ def exportar_godot() -> int:
             anims = build_animations(is_grace)
             total_f = sum(len(a["poses"]) for a in anims)
             strips = {fname: Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0)) for _sl, fname in export_list}
+            nstrips = {fname: Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0)) for _sl, fname in export_list}
             fi = 0
             for anim in anims:
                 for po in anim["poses"]:
-                    _comp, layers, _bones, _sk = R.render_pose(lo, po)
+                    _comp, _comp_n, layers, layers_n, raw_wpn, raw_wpn_n, _bones, _sk = R.render_pose_full(lo, po)
                     for sl, fname in export_list:
-                        strips[fname].paste(layers[sl], (fi * R.W, 0))
+                        if sl == "raw_arma":
+                            strips[fname].paste(raw_wpn, (fi * R.W, 0))
+                            nstrips[fname].paste(raw_wpn_n, (fi * R.W, 0))
+                        else:
+                            strips[fname].paste(layers[sl], (fi * R.W, 0))
+                            nstrips[fname].paste(layers_n[sl], (fi * R.W, 0))
                     fi += 1
             for _sl, fname in export_list:
                 p_png = sdir / f"{fname}.png"
                 p_nrm = sdir / f"{fname}_n.png"
                 p_json = sdir / f"{fname}.json"
                 strips[fname].save(p_png, optimize=True)
-                _make_normal_strip(strips[fname]).save(p_nrm, optimize=True)
+                nstrips[fname].save(p_nrm, optimize=True)
                 meta = _build_godot_meta(p_png.name, anims, ppu=72)
                 p_json.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"[OK]   camadas modulares 51q + _n.png exportadas em {sdir.relative_to(ROOT)} ({sum(len(e[3]) for e in body_sets + wpn_sets)} slots)")

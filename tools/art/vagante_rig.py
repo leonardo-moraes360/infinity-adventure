@@ -139,10 +139,17 @@ def _classify_pixel(x: int, y: int, set_name: str, sex: str, rgba: tuple[int, in
 
     # 1) Arma isolada (antes de tudo para nunca misturar com perna/capote/bota!)
     if set_name == "trincheira":
-        if x >= 56 and y >= 64 and (y - 62) <= (x - 52) * 1.45 and (y - 68) >= (x - 62) * 0.75:
-            return "weapon"
-        if x >= 62 and y >= 68:
-            return "weapon"
+        # Mão direita fica em arm_r (y <= 67 em M, y <= 68 em F); haste/cabeça do porrete vai 100% para weapon
+        if not is_f:
+            if y >= 68 and x >= 57 + max(0.0, (y - 72) * 0.85):
+                return "weapon"
+            if x >= 63 and y >= 76:
+                return "weapon"
+        else:
+            if y >= 69 and x >= 58.5 + max(0.0, (y - 70) * 0.65):
+                return "weapon"
+            if x >= 65 and y >= 78:
+                return "weapon"
     elif is_cg:
         sx = _staff_cx(y)
         if 41 <= y <= 48 and 58 <= x <= 70:
@@ -462,16 +469,16 @@ def _inpaint_leg_behind_coat(leg_up: Image.Image, leg_lo: Image.Image, coat_l: I
 
 
 def _inpaint_staff_behind_hand(weapon: Image.Image, arm_r: Image.Image) -> None:
-    """Garante haste contínua do cajado atrás da mão em y=40..50 (nunca quebra ao girar)."""
+    """Garante haste contínua do cajado atrás da mão em y=38..52 (sem vão mesmo sem `arm_r` por cima)."""
     wpx = weapon.load()
-    apx = arm_r.load()
-    wood_d = (*L.hex_to_rgb("#4c3322"), 255)
-    wood_m = (*L.hex_to_rgb("#734f35"), 255)
-    for y in range(40, 51):
+    wood_o = (*_pal_rgb("#17100f"), 255)
+    wood_d = (*_pal_rgb("#4c3322"), 255)
+    wood_m = (*_pal_rgb("#734f35"), 255)
+    for y in range(38, 53):
         cx = int(round(_staff_cx(y)))
-        for ox, col in [(-1, wood_d), (0, wood_m), (1, wood_d)]:
+        for ox, col in [(-1, wood_d), (0, wood_m), (1, wood_o)]:
             x = cx + ox
-            if 0 <= x < W and wpx[x, y][3] == 0 and apx[x, y][3] > 0:
+            if 0 <= x < W and wpx[x, y][3] == 0:
                 wpx[x, y] = col
 
 
@@ -684,14 +691,14 @@ def _draw_fx_overlay(sk: dict[str, tuple[float, float]], fx: str, is_grace: bool
     elif fx == "club_arc":
         # Arco crescente contínuo de golpe de porrete (tons papel/lona da paleta)
         wx, wy = sk["pulso_d"]
-        cx, cy = wx - 8.0, wy - 4.0
+        cx, cy = wx - 11.0, wy - 4.0
         for i in range(18):
             t = i / 17.0
             ang = -1.75 + t * 2.45
-            r = 21.0
-            px = cx + math.cos(ang) * r
-            py = cy + math.sin(ang) * r
-            rad = 0.8 + 1.8 * math.sin(t * math.pi)
+            r = 17.5
+            px = min(W - 3.0, cx + math.cos(ang) * r)
+            py = max(3.0, min(H - 3.0, cy + math.sin(ang) * r))
+            rad = 0.8 + 1.6 * math.sin(t * math.pi)
             disc(px, py, rad, "#f4f0e6" if t > 0.45 else "#cbbd9a")
     elif fx == "staff_pulse":
         tx, ty = sk["arma_ponta"]
@@ -705,8 +712,8 @@ def _draw_fx_overlay(sk: dict[str, tuple[float, float]], fx: str, is_grace: bool
             disc(tx + math.cos(rad) * 7.2, ty + math.sin(rad) * 7.2, 1.3, "#b2f7ec")
     elif fx == "dodge_dust":
         ax, ay = sk["tornozelo_e"]
-        for ox, oy, r, hc in [(-11, 5, 4.0, "#877960"), (-11, 4, 2.5, "#ab9b7e"), (-17, 3, 2.8, "#625746"), (-22, 1, 1.8, "#877960")]:
-            disc(ax + ox, ay + oy, r, hc)
+        for ox, oy, r, hc in [(-7, 4, 3.4, "#877960"), (-7, 3, 2.2, "#ab9b7e"), (-11, 2, 2.4, "#625746"), (-14, 1, 1.5, "#877960")]:
+            disc(max(3.5, ax + ox), min(H - 5.0, ay + oy), r, hc)
     elif fx == "block_spark":
         wx, wy = sk["pulso_e"]
         bx, by = wx + 8, wy - 4
@@ -724,10 +731,95 @@ def _draw_fx_overlay(sk: dict[str, tuple[float, float]], fx: str, is_grace: bool
     return im
 
 
-def _post_clean(comp: Image.Image, slot_map: list[str], layers: dict[str, Image.Image]) -> None:
+def _subpart_normal(im: Image.Image, kind: str) -> Image.Image:
+    """Gera normal map volumétrico independente por subparte na convenção OpenGL (Godot).
+
+    - R (+X direita), G (+Y PARA CIMA — sol iluminando de cima), B (+Z câmera).
+    - Cada membro (cabeça, tronco, braços, pernas, botas, abas do capote, arma) tem seu
+      próprio volume arredondado, evitando o cilindro global chapado (CONTRATO_DE_SPRITES.md).
+    """
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bb = im.getbbox()
+    if not bb:
+        return out
+    spx = im.load()
+    opx = out.load()
+    x0, y0, x1, y1 = bb
+    bh = max(2.0, float(y1 - y0))
+    bw = max(2.0, float(x1 - x0))
+    bcx = (x0 + x1) * 0.5
+    bcy = (y0 + y1) * 0.5
+
+    if kind == "fx":
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                if spx[x, y][3] > 0:
+                    opx[x, y] = (128, 128, 255, 255)
+        return out
+
+    for y in range(y0, y1):
+        xs = [x for x in range(x0, x1) if spx[x, y][3] > 0]
+        if not xs:
+            continue
+        xmin, xmax = xs[0], xs[-1]
+        span = max(2.0, float(xmax - xmin))
+        rcx = (xmin + xmax) * 0.5
+        # v in [-1 (topo), +1 (base)] -> OpenGL +Y é PARA CIMA, então topo tem ny positivo!
+        v_norm = ((y - bcy) / (bh * 0.5))
+
+        for x in xs:
+            if kind == "cabeca":
+                # Domo esférico/elipsoidal: testa/topo recebem luz de cima (+ny), bochechas curvam em X
+                u = max(-1.0, min(1.0, (x - bcx) / (bw * 0.5)))
+                nx = u * 0.62
+                ny = max(-0.55, min(0.62, -v_norm * 0.52 + 0.14))
+            elif kind == "torso":
+                # Cilindro anatômico de peito/cintura com leve inclinação superior nos ombros
+                u = max(-1.0, min(1.0, (x - rcx) / (span * 0.5)))
+                nx = u * 0.60
+                ny = max(-0.32, min(0.45, -v_norm * 0.30 + 0.12))
+            elif kind in ("boot_l", "boot_r"):
+                # Peito do pé arredondado voltado para cima
+                u = max(-1.0, min(1.0, (x - rcx) / (span * 0.5)))
+                nx = u * 0.58
+                ny = max(-0.25, min(0.55, -v_norm * 0.38 + 0.20))
+            elif kind in ("coat_l", "coat_r"):
+                # Tecido com cilindro próprio + modulação suave de dobras verticais
+                u = max(-1.0, min(1.0, (x - rcx) / (span * 0.5)))
+                fold = 0.14 * math.sin((x - xmin) * 0.75)
+                nx = max(-0.68, min(0.68, u * 0.52 + fold))
+                ny = max(-0.25, min(0.32, -v_norm * 0.22 + 0.08))
+            elif kind == "weapon":
+                # Haste/cabeça cilíndrica firme desacoplada do corpo
+                u = max(-1.0, min(1.0, (x - rcx) / (span * 0.5)))
+                nx = u * 0.68
+                ny = max(-0.25, min(0.35, -v_norm * 0.18 + 0.10))
+            else:
+                # Braços e pernas: cilindro independente por segmento
+                u = max(-1.0, min(1.0, (x - rcx) / (span * 0.5)))
+                nx = u * 0.66
+                ny = max(-0.28, min(0.35, -v_norm * 0.20 + 0.10))
+
+            nz = math.sqrt(max(0.20, 1.0 - nx * nx - ny * ny))
+            r = int(round((nx * 0.5 + 0.5) * 255))
+            g = int(round((ny * 0.5 + 0.5) * 255))
+            b = int(round((nz * 0.5 + 0.5) * 255))
+            opx[x, y] = (r, g, b, 255)
+    return out
+
+
+def _post_clean(
+    comp: Image.Image,
+    slot_map: list[str],
+    layers: dict[str, Image.Image],
+    comp_n: Image.Image | None = None,
+    layers_n: dict[str, Image.Image] | None = None,
+) -> None:
     """Fecha furos isolados de 1 px pós-transformação sem alterar nenhuma cor da paleta."""
     cpx = comp.load()
     lpx = {s: im.load() for s, im in layers.items()}
+    cnpx = comp_n.load() if comp_n is not None else None
+    lnpx = {s: im.load() for s, im in layers_n.items()} if layers_n is not None else None
     for y in range(1, H - 1):
         for x in range(1, W - 1):
             if cpx[x, y][3] > 0:
@@ -739,6 +831,10 @@ def _post_clean(comp: Image.Image, slot_map: list[str], layers: dict[str, Image.
                 cpx[x, y] = col
                 slot_map[y * W + x] = sl
                 lpx[sl][x, y] = col
+                if cnpx is not None and lnpx is not None:
+                    ncol = cnpx[x, y - 1]
+                    cnpx[x, y] = ncol
+                    lnpx[sl][x, y] = ncol
 
 
 @dataclass
@@ -906,13 +1002,24 @@ def default_loadout(variant: str) -> dict[str, str]:
             "calcas": "academia", "sapatos": "academia", "arma": "academia"}
 
 
-def render_pose(
+def render_pose_full(
     loadout: dict[str, str],
     pose: PuppetPose,
-) -> tuple[Image.Image, dict[str, Image.Image], Image.Image, dict[str, tuple[float, float]]]:
-    """Compõe um quadro articulado usando os PIXELS EXATOS dos conceitos aprovados!
+) -> tuple[
+    Image.Image,
+    Image.Image,
+    dict[str, Image.Image],
+    dict[str, Image.Image],
+    Image.Image,
+    Image.Image,
+    Image.Image,
+    dict[str, tuple[float, float]],
+]:
+    """Compõe um quadro articulado usando os PIXELS EXATOS dos conceitos aprovados + normal maps por membro!
 
-    Retorna (composto, camadas_por_slot, camada_bones, skeleton_joints).
+    Retorna:
+      (composto, composto_normal, camadas_por_slot, camadas_normal_por_slot,
+       arma_intacta, arma_intacta_normal, camada_bones, skeleton_joints).
     Verifica por código que a soma das camadas recompõe 100% do sprite composto!
     """
     sex = loadout["sex"]
@@ -922,7 +1029,6 @@ def render_pose(
     sk = solve_puppet_skeleton(sex, pose, is_grace_arm)
 
     # Busca cada subparte do seu respectivo set modular (permite mix-and-match real!)
-    p_base = get_concept_parts("base", sex)
     p_cab = get_concept_parts(loadout["cabeca"], sex)
     p_tor = get_concept_parts(loadout["torso"], sex)
     p_bra = get_concept_parts(loadout["bracos"], sex)
@@ -957,9 +1063,9 @@ def render_pose(
         bt_align_x = 0.0
         if side == "e" and sex == "m" and loadout["calcas"] != loadout["sapatos"]:
             if loadout["sapatos"] == "academia" and loadout["calcas"] in ("trincheira", "base"):
-                bt_align_x = -5.0
+                bt_align_x = -4.0
             elif loadout["calcas"] == "academia" and loadout["sapatos"] in ("trincheira", "base"):
-                bt_align_x = 5.0
+                bt_align_x = 4.0
         im_bt = _xform_part(p_sap[bt_key], kn, lo_dx + bt_align_x, lo_dy, ang + knee_a)
         return im_up, im_lo, im_bt
 
@@ -998,7 +1104,12 @@ def render_pose(
                         pose.torso_ang + pose.arm_r_ang)
 
     # Arma ancorada no pulso direito movido pelo braço direito (funciona até em mix-and-match!)
-    wr_wpn_src = (65.0, 44.5) if is_grace_wpn else r["pulso_d"]
+    if is_grace_wpn:
+        # Quando segurado por braço abaixado (base/trincheira), pega mais baixo na haste (y=58)
+        # para manter a base do cajado dentro do quadro [0..128] e colada na mão!
+        wr_wpn_src = (65.0, 44.5) if is_grace_arm else (_staff_cx(58), 58.0)
+    else:
+        wr_wpn_src = r["pulso_d"]
     wr_d_m = sk["pulso_d"]
     if p_arm is not None:
         wpn = _xform_part(p_arm["weapon"], wr_wpn_src,
@@ -1007,77 +1118,85 @@ def render_pose(
                           pose.torso_ang + pose.arm_r_ang + pose.wpn_ang)
     else:
         wpn = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    wpn_n = _subpart_normal(wpn, "weapon")
 
     # Nunca vaza `corpo_base` por trás de armadura completa (corrige Pins 1 e 2: zero roupas sobrepostas!).
-    # Só usa `corpo_base` quando o próprio slot `torso` está sem armadura (`base`).
     under_base = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
     fx_im = _draw_fx_overlay(sk, pose.fx, is_grace_wpn)
 
-    # Ordem de empilhamento 2.5D correta (trás -> frente) com rastreamento exato do slot visível por pixel!
+    # Ordem de empilhamento 2.5D correta (trás -> frente) com normal map volumétrico por subparte!
     if pose.wpn_in_front:
-        stack: list[tuple[str, Image.Image]] = [
-            ("torso", coat_r),
-            ("calcas", leg_r_up),
-            ("calcas", leg_r_lo),
-            ("sapatos", boot_r),
-            ("calcas", leg_l_up),
-            ("calcas", leg_l_lo),
-            ("sapatos", boot_l),
-            ("corpo_base", under_base),
-            ("torso", coat_l),
-            ("torso", torso),
-            ("cabeca", head_im),
-            ("arma", wpn),
-            ("bracos", arm_r),
-            ("bracos", arm_l),
-            ("fx", fx_im),
+        stack: list[tuple[str, str, Image.Image]] = [
+            ("torso", "coat_r", coat_r),
+            ("calcas", "leg_r_up", leg_r_up),
+            ("calcas", "leg_r_lo", leg_r_lo),
+            ("sapatos", "boot_r", boot_r),
+            ("calcas", "leg_l_up", leg_l_up),
+            ("calcas", "leg_l_lo", leg_l_lo),
+            ("sapatos", "boot_l", boot_l),
+            ("corpo_base", "torso", under_base),
+            ("torso", "coat_l", coat_l),
+            ("torso", "torso", torso),
+            ("cabeca", "cabeca", head_im),
+            ("arma", "weapon", wpn),
+            ("bracos", "arm_r", arm_r),
+            ("bracos", "arm_l", arm_l),
+            ("fx", "fx", fx_im),
         ]
     else:
         stack = [
-            ("torso", coat_r),
-            ("calcas", leg_r_up),
-            ("calcas", leg_r_lo),
-            ("sapatos", boot_r),
-            ("calcas", leg_l_up),
-            ("calcas", leg_l_lo),
-            ("sapatos", boot_l),
-            ("corpo_base", under_base),
-            ("arma", wpn),
-            ("bracos", arm_r),
-            ("torso", coat_l),
-            ("torso", torso),
-            ("cabeca", head_im),
-            ("bracos", arm_l),
-            ("fx", fx_im),
+            ("torso", "coat_r", coat_r),
+            ("calcas", "leg_r_up", leg_r_up),
+            ("calcas", "leg_r_lo", leg_r_lo),
+            ("sapatos", "boot_r", boot_r),
+            ("calcas", "leg_l_up", leg_l_up),
+            ("calcas", "leg_l_lo", leg_l_lo),
+            ("sapatos", "boot_l", boot_l),
+            ("corpo_base", "torso", under_base),
+            ("arma", "weapon", wpn),
+            ("bracos", "arm_r", arm_r),
+            ("torso", "coat_l", coat_l),
+            ("torso", "torso", torso),
+            ("cabeca", "cabeca", head_im),
+            ("bracos", "arm_l", arm_l),
+            ("fx", "fx", fx_im),
         ]
 
     comp = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    comp_n = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     cpx = comp.load()
+    cnpx = comp_n.load()
     slot_map = [""] * (W * H)
-    for sl, im_layer in stack:
-        lpx = im_layer.load()
+    for sl, kind, im_layer in stack:
         bb = im_layer.getbbox()
         if not bb:
             continue
+        im_norm = wpn_n if kind == "weapon" else _subpart_normal(im_layer, kind)
+        lpx = im_layer.load()
+        npx = im_norm.load()
         for y in range(bb[1], bb[3]):
             for x in range(bb[0], bb[2]):
                 rgba = lpx[x, y]
                 if rgba[3] > 0:
                     cpx[x, y] = (rgba[0], rgba[1], rgba[2], 255)
+                    cnpx[x, y] = npx[x, y]
                     slot_map[y * W + x] = sl
 
     # Separa camadas finais por slot (exatamente os pixels visíveis de cada slot -> soma == composto!)
     layers: dict[str, Image.Image] = {s: Image.new("RGBA", (W, H), (0, 0, 0, 0)) for s in SLOTS}
+    layers_n: dict[str, Image.Image] = {s: Image.new("RGBA", (W, H), (0, 0, 0, 0)) for s in SLOTS}
     lpx_out = {s: im.load() for s, im in layers.items()}
+    lnpx_out = {s: im.load() for s, im in layers_n.items()}
     for y in range(H):
         for x in range(W):
             rgba = cpx[x, y]
             if rgba[3] > 0:
                 sl = slot_map[y * W + x]
                 lpx_out[sl][x, y] = rgba
+                lnpx_out[sl][x, y] = cnpx[x, y]
 
-    _post_clean(comp, slot_map, layers)
+    _post_clean(comp, slot_map, layers, comp_n, layers_n)
 
     # Verificação obrigatória pixel-artist §5: soma das camadas == sprite composto (0 px diff)
     recomposed = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -1087,4 +1206,13 @@ def render_pose(
         raise AssertionError("Recomposicao das camadas modulares divergiu do sprite composto!")
 
     bones = draw_bones_layer(sk)
+    return comp, comp_n, layers, layers_n, wpn, wpn_n, bones, sk
+
+
+def render_pose(
+    loadout: dict[str, str],
+    pose: PuppetPose,
+) -> tuple[Image.Image, dict[str, Image.Image], Image.Image, dict[str, tuple[float, float]]]:
+    """Compatibilidade: retorna (composto, camadas_por_slot, camada_bones, skeleton_joints)."""
+    comp, _comp_n, layers, _layers_n, _wpn, _wpn_n, bones, sk = render_pose_full(loadout, pose)
     return comp, layers, bones, sk

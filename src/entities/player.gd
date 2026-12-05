@@ -3053,14 +3053,15 @@ static func vagante_modular_layers(
 		base + "sapatos_%s.png" % sap_set,
 	]
 	if eff_wpn == "porrete":
-		out.append(base + "arma_porrete.png")
+		out.append(base + ("arma_porrete_alto.png" if bra_set == "academia" else "arma_porrete.png"))
 	elif eff_wpn == "cajado":
-		out.append(base + "arma_cajado.png")
+		out.append(base + ("arma_cajado.png" if bra_set == "academia" else "arma_cajado_baixo.png"))
 	out.append(base + "torso_%s.png" % tor_set)
 	out.append(base + "cabeca_%s.png" % cab_set)
 	out.append(base + "bracos_%s.png" % bra_set)
 	if eff_wpn != "":
-		out.append(base + ("fx_com_graca.png" if is_grace else "fx_sem_graca.png"))
+		var grace_fx: bool = (eff_wpn == "cajado") or (eff_wpn != "porrete" and is_grace)
+		out.append(base + ("fx_com_graca.png" if grace_fx else "fx_sem_graca.png"))
 	return out
 
 
