@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/economia.md §3.8 (+ itens.md: o que troca; ux: janela de troca)
 > **Architecture Module**: `src/server/persistence/store.gd` (transação de dois personagens), `src/entities/player.gd`, nova janela em `src/client/`
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories troca-entre-jogadores`
+> **Stories**: 3 stories (ver tabela)
 
 ## Overview
 
@@ -44,3 +44,13 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Sessão de troca: pedido, ofertas, trava e confirmação | Logic | Ready | ADR-0002 |
+| 002 | Troca atômica no servidor e gravação dos dois lados | Integration | Ready | ADR-0002 |
+| 003 | Janela de troca | UI | Ready | ADR-0002 |
+
+ADR-0002 cobre a troca: `Store.transaction` já grava tudo ou nada; a troca usa uma transação com os dois personagens.

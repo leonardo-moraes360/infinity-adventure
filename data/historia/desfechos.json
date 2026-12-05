@@ -1,0 +1,24 @@
+{
+  "fonte": "historia-e-progressao §3.5 (as duas rotas, um desfecho por personagem), §5; missoes §4 (desfecho +150 em qualquer rota)",
+  "coracao_mestre": {
+    "titulo": "Caçador do Cinzento",
+    "rep": {"vila": 150},
+    "fala": "Mestre: O coração de uma fera. A Graça corrige o que a mata estraga. Guarde o nome que ganhou hoje."
+  },
+  "coracao_raizes": {
+    "titulo": "Quem devolveu à terra",
+    "rep": {"raizes": 150},
+    "itens": [["amuleto_bruxa", 1]],
+    "fala": "Bruxa: A cinza volta para a terra e a terra fecha a ferida. Leve este amuleto.",
+    "sonho": "Está quieto aqui embaixo.\nDormir de novo. Dormir de novo."
+  },
+  "cinzento_acalmado": {
+    "titulo": "Quem fez o Cinzento dormir",
+    "rep": {"raizes": 150},
+    "itens": [["amuleto_bruxa", 1]],
+    "fala": "Bruxa: Ele dorme. Não para sempre, mas dorme. Leve este amuleto.",
+    "sonho": "Está quieto aqui embaixo.\nDormir de novo. Dormir de novo."
+  },
+  "bark_acordou": "Bruxa: Você o fez dormir e agora o acorda com ferro?",
+  "coracao_cai": "O Cinzento cai. No meio da cinza, um coração ainda morno: leve ao Mestre ou devolva às bruxas."
+}

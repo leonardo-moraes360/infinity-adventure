@@ -1,0 +1,45 @@
+{
+  "fonte": "historia §3.2 (camada falsa do Império), §3.3 (a fera da Confederação), §3.4 (cap. 3 começa no Mirante, nível 8–10)",
+  "id": "o_despacho",
+  "tipo": "historia",
+  "nome": "O despacho do Mirante",
+  "doador": "guarda",
+  "nivel": 9,
+  "capitulo": 3,
+  "condicoes": {
+    "nivel_min": 8,
+    "missoes_feitas": [
+      "clareira_da_lua"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "coletar_pista",
+      "alvo": "despacho",
+      "pontos": [
+        [
+          302,
+          56
+        ]
+      ],
+      "texto_rastreador": "Pegue o despacho no Mirante"
+    },
+    {
+      "objetivo": "falar",
+      "alvo": "guarda",
+      "texto_rastreador": "Leve o despacho ao guarda"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "ouve_nome": {
+    "entrega": "imperio"
+  },
+  "textos": {
+    "oferta": "Guarda: O capitão largou um despacho no posto de vigia do Mirante, lá nas Colinas. Ninguém foi buscar. Vá você.",
+    "em_andamento": "Guarda: O Mirante fica nas Colinas do Norte. O despacho deve estar na mesa da vigia.",
+    "entrega": "Guarda: \"Fera solta pela Confederação nos pinheirais. Abater e não comentar.\" Então é isso: a fera da Confederação. O capitão sabia e não disse nada."
+  }
+}

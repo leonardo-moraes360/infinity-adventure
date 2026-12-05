@@ -1,0 +1,88 @@
+{
+  "fonte": "historia §3.4 (cap. 3: trincheiras, cristal partido, escoltar lenhadores, Lobo chamuscado que foge para leste; fecha com a Pedra do Uivo), §3.6 (sonho emprestado)",
+  "id": "cinza_nos_pinheiros",
+  "tipo": "historia",
+  "nome": "Cinza nos pinheiros",
+  "doador": "bruxa",
+  "nivel": 11,
+  "capitulo": 3,
+  "condicoes": {
+    "nivel_min": 10,
+    "missoes_feitas": [
+      "o_despacho"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "coletar_pista",
+      "alvo": "trincheira",
+      "pontos": [
+        [
+          500,
+          215
+        ],
+        [
+          520,
+          244
+        ]
+      ],
+      "texto_rastreador": "Trincheira rasa e cristal partido no Pinheiral"
+    },
+    {
+      "objetivo": "escoltar",
+      "alvo": "carpinteiro",
+      "pontos": [
+        [
+          490,
+          225
+        ],
+        [
+          504,
+          228
+        ],
+        [
+          520,
+          231
+        ]
+      ],
+      "texto_rastreador": "Escolte o lenhador pelo Pinheiral"
+    },
+    {
+      "objetivo": "matar_alvo_de_passo",
+      "alvo": "lobo_chamuscado",
+      "texto_rastreador": "Lobo chamuscado"
+    },
+    {
+      "objetivo": "escolher",
+      "alvo": "bruxa",
+      "texto_rastreador": "Conte à bruxa para onde ele fugiu"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "sonho_emprestado": true,
+  "textos": {
+    "oferta": "Bruxa: O pinheiral cheira a cinza. Veja as trincheiras e o cristal partido, ajude os lenhadores a sair de lá e encontre o lobo de pelo queimado.",
+    "em_andamento": "Bruxa: O pinheiral não espera. Vá.",
+    "entrega": "Bruxa: Ele fugiu para leste, para a Pedra do Uivo. Lá o veio é mais aberto. Tome: um sonho que eu ouvi por você."
+  },
+  "escolhas": {
+    "3": [
+      {
+        "texto": "\"Que sonho?\"",
+        "tipo": "escolha",
+        "fala": "Bruxa: \"Onde estou? Está escuro e todos me mordem.\" Foi o que ele disse. Não odeia. Está perdido.",
+        "rep": {
+          "raizes": 40
+        }
+      },
+      {
+        "texto": "\"O despacho diz que é fera da Confederação.\"",
+        "tipo": "sabor",
+        "fala": "Bruxa: Papel do Império. A mata não lê."
+      }
+    ]
+  }
+}

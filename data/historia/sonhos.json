@@ -1,0 +1,16 @@
+{
+  "fonte": "historia-e-progressao §3.6 (sonhos vazados, só sem Graça), §4 (limiar(i) = L1 + passo × (i − 1); provisório), §7 (duração 4 s)",
+  "L1": 25,
+  "passo": 10,
+  "duracao_s": 4.0,
+  "intervalo_s": 90.0,
+  "checa_s": 2.0,
+  "fragmentos": [
+    {"id": "1", "capitulo": 2, "zonas": [2, 3], "texto": "Onde estou?\nO chão tem cheiro de raiz. Eu não tenho cheiro de nada."},
+    {"id": "2", "capitulo": 2, "zonas": [3], "texto": "Eles correm comigo.\nEu não pedi que corressem."},
+    {"id": "3", "capitulo": 3, "zonas": [3, 4], "texto": "Havia luz e depois não havia.\nAlguém quebrou a luz."},
+    {"id": "4", "capitulo": 3, "zonas": [4, 6], "texto": "Está escuro e todos me mordem.\nEu mordo de volta. Dói igual."},
+    {"id": "5", "capitulo": 4, "zonas": [4], "texto": "Uma pedra que uiva.\nSe eu ficar quieto, ela canta por mim?"},
+    {"id": "6", "capitulo": 4, "zonas": [4], "texto": "Quero voltar para dentro da terra.\nOnde estou?"}
+  ]
+}
