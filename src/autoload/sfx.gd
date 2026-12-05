@@ -241,7 +241,7 @@ func set_listener(at: Vector3, camera_basis: Basis) -> void:
 
 
 ## Troca o ambiente de fundo com crossfade. &"" silencia.
-func set_ambience(id: StringName) -> void:
+func set_ambience(id: StringName, fade_s: float = AMBIENCE_FADE) -> void:
 	if not enabled() or id == _amb_current:
 		return
 	_ensure_loaded()
@@ -251,7 +251,7 @@ func set_ambience(id: StringName) -> void:
 	if _amb_players.has(_amb_current):
 		var old: AudioStreamPlayer = _amb_players[_amb_current]
 		var out: Tween = old.create_tween()
-		out.tween_property(old, "volume_db", MUTED_DB, AMBIENCE_FADE)
+		out.tween_property(old, "volume_db", MUTED_DB, fade_s)
 		out.tween_callback(old.stop)
 	_amb_current = id
 	if id == &"":
@@ -267,7 +267,28 @@ func set_ambience(id: StringName) -> void:
 	if not p.playing:
 		p.play(randf() * p.stream.get_length())
 	var fade_in: Tween = p.create_tween()
-	fade_in.tween_property(p, "volume_db", float(_amb[id]["volume_db"]), AMBIENCE_FADE)
+	fade_in.tween_property(p, "volume_db", float(_amb[id]["volume_db"]), fade_s)
+
+
+## Camada de guerra (som §3.1, §4): loop `amb_guerra` sempre tocando por baixo, no volume
+## que a cicatriz do tile pede.
+func set_war_layer(volume_db: float) -> void:
+	if not enabled():
+		return
+	_ensure_loaded()
+	if not _amb.has(&"amb_guerra"):
+		return
+	if _war == null:
+		_war = AudioStreamPlayer.new()
+		_war.stream = _amb[&"amb_guerra"]["stream"]
+		_war.bus = &"Ambiente"
+		_war.volume_db = MUTED_DB
+		add_child(_war)
+		_war.play(randf() * _war.stream.get_length())
+	_war.volume_db = lerpf(_war.volume_db, volume_db, 0.05)  # anda devagar, sem degrau
+
+
+var _war: AudioStreamPlayer
 
 
 func current_ambience() -> StringName:
