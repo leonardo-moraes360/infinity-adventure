@@ -1,0 +1,28 @@
+{
+	"image": "mestre_de_classes.png",
+	"size": {
+		"w": 88,
+		"h": 128
+	},
+	"frameSize": {
+		"w": 88,
+		"h": 128
+	},
+	"pivot": {
+		"x": 44,
+		"y": 119
+	},
+	"pixelsPerUnit": 72,
+	"scale": 1,
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 88,
+			"h": 128,
+			"duration": 200
+		}
+	],
+	"tags": []
+}

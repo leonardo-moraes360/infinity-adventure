@@ -386,11 +386,13 @@ func _update_visuals() -> void:
 	if _bubble and _bubble.visible:
 		_bubble_left -= get_physics_process_delta_time()
 		_bubble.visible = _bubble_left > 0.0
-	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "andar", facing, Player.LEGACY_ANIMS)
+	var has_idle: bool = DirAnim.has_eight_directions(_sprite.sprite_frames, "parado")
+	var action: String = "andar" if moving else ("parado" if has_idle else "andar")
+	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, action, facing, Player.LEGACY_ANIMS)
 	var anim: StringName = pick[0]
 	_sprite.flip_h = pick[1]
 	DirAnim.switch(_sprite, anim)  # virar mantém o quadro do passo
-	if moving:
+	if moving or has_idle:
 		if not _sprite.is_playing():
 			_sprite.play(anim)
 	else:
