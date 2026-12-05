@@ -1,0 +1,53 @@
+{
+  "fonte": "historia §3.2 (camada 3), §3.3 (o galho que secou por dentro), §3.4 (cap. 2 fecha com o nome)",
+  "id": "clareira_da_lua",
+  "tipo": "historia",
+  "nome": "A Clareira da Lua",
+  "doador": "bruxa",
+  "nivel": 7,
+  "capitulo": 2,
+  "condicoes": {
+    "nivel_min": 5,
+    "missoes_feitas": [
+      "as_raizes"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "escolher",
+      "alvo": "bruxa",
+      "texto_rastreador": "Ouça a bruxa na Clareira da Lua"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "ouve_nome": {
+    "oferta": "bruxas"
+  },
+  "textos": {
+    "oferta": "Bruxa: Algo veio do Campo de Cinzas e entrou num lobo. A floresta sente como febre. Nós chamamos de o galho que secou por dentro: ainda está preso à árvore, mas já não bebe dela.",
+    "em_andamento": "Bruxa: Sente-se. A mata fala devagar.",
+    "entrega": "Bruxa: Agora você sabe o que a vila não sabe. Volte quando o pinheiral começar a cheirar a cinza."
+  },
+  "escolhas": {
+    "0": [
+      {
+        "texto": "\"Como se cura um galho seco?\"",
+        "tipo": "escolha",
+        "define_flags": [
+          "ouviu_bruxa"
+        ],
+        "rep": {
+          "raizes": 40
+        }
+      },
+      {
+        "texto": "\"O guarda diz que é fera da Confederação.\"",
+        "tipo": "sabor",
+        "fala": "Bruxa: O guarda diz o que o capitão manda. A mata não tem bandeira."
+      }
+    ]
+  }
+}

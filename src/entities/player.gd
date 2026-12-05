@@ -1939,6 +1939,8 @@ func _finish_quest(id: String) -> String:
 	stats.quests[id]["state"] = Quests.DONE
 	if d.get("ouve_nome", {}).has("entrega"):
 		Story.hear(stats.story, String(d["ouve_nome"]["entrega"]))
+	for f: Variant in d.get("flags_fim", []):
+		Story.add_flag(stats.story, String(f))
 	stats.add_gold(int(reward.get("gold", 0)), "missao")
 	if reward.has("exposure"):
 		stats._set_exposure(stats.exposure - float(reward["exposure"]))

@@ -352,6 +352,18 @@ func _spawn_villagers() -> void:
 			v.route.append(WorldLayout.cell_center(c.x, c.y))
 		villagers.add_child(v, true)
 		i += 1
+	for k: String in Villager.KIND_IDS:  # NPCs fora do mapa compilado: nascem num lugar nomeado
+		var where: String = String(Villager.profile(k).get("nasce_em", ""))
+		var t: Variant = Catalog.load_json(Villager.PLACES).get("lugares", {}).get(where)
+		if not t is Array:
+			continue
+		var v: Villager = VillagerScene.instantiate()
+		v.name = "Aldeao%d" % i
+		v.kind = k
+		v.position = WorldLayout.cell_center(int(t[0]), int(t[1]))
+		v.home = v.position
+		villagers.add_child(v, true)
+		i += 1
 
 
 ## Aldeão mais próximo dentro de max_range, ou null.
@@ -359,6 +371,8 @@ func nearest_villager(from: Vector3, max_range: float) -> Villager:
 	var best: Villager = null
 	var best_d: float = max_range
 	for v: Villager in villagers.get_children():
+		if v.absent:
+			continue
 		var d: float = v.position.distance_to(from)
 		if d <= best_d:
 			best_d = d

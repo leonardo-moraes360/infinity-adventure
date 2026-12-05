@@ -15,6 +15,9 @@ properties/2/replication_mode = 2
 properties/3/path = NodePath(".:moving")
 properties/3/spawn = true
 properties/3/replication_mode = 2
+properties/4/path = NodePath(".:absent")
+properties/4/spawn = true
+properties/4/replication_mode = 2
 
 [node name="Villager" type="Node3D"]
 script = ExtResource("1")

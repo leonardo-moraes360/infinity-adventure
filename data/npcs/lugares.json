@@ -1,5 +1,5 @@
 {
-  "fonte": "npcs §3.2: pontos nomeados da vila (tiles de pedravale)",
+  "fonte": "npcs §3.2: pontos nomeados da vila (tiles de pedravale); marcos do arco (historia §3.4): clareiras de tools/mapa/gerar_pedravale.py",
   "lugares": {
     "praca": [
       84,
@@ -36,6 +36,22 @@
     "lagoa": [
       84,
       219
+    ],
+    "clareira": [
+      395,
+      214
+    ],
+    "posto_abandonado": [
+      342,
+      228
+    ],
+    "mirante": [
+      300,
+      50
+    ],
+    "pedra_do_uivo": [
+      540,
+      230
     ]
   }
 }
