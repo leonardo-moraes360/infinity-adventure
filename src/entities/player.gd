@@ -4047,6 +4047,11 @@ static func vagante_anim_action(
 	var dir_tag := StringName(str(base) + suffix)
 	if frames.has_animation(dir_tag):
 		return dir_tag
+	# Em direções diferentes de SL (3/4 frente-dir), mantém `idle_1_<dir>` ao invés de girar para `idle_2`/`idle_3` frontal
+	if not is_moving and oneshot == &"" and dir != Dir8.SL:
+		var idle_dir := StringName("idle_1" + suffix)
+		if frames.has_animation(idle_dir):
+			return idle_dir
 	if frames.has_animation(base):
 		return base
 	return &"idle_1"
@@ -4200,15 +4205,17 @@ func _play_oneshot_anim(anim_name: StringName, min_duration: float = 0.0) -> voi
 	if _sprite == null or _sprite.sprite_frames == null:
 		return
 	var frames: SpriteFrames = _sprite.sprite_frames
-	if not frames.has_animation(anim_name):
+	var dir_tag := StringName(str(anim_name) + "_" + Dir8.name_of(facing))
+	var play_tag: StringName = dir_tag if frames.has_animation(dir_tag) else anim_name
+	if not frames.has_animation(play_tag):
 		return
 	var total: float = 0.0
-	var spd: float = maxf(frames.get_animation_speed(anim_name), 0.001)
-	for i: int in frames.get_frame_count(anim_name):
-		total += frames.get_frame_duration(anim_name, i) / spd
+	var spd: float = maxf(frames.get_animation_speed(play_tag), 0.001)
+	for i: int in frames.get_frame_count(play_tag):
+		total += frames.get_frame_duration(play_tag, i) / spd
 	_oneshot_anim = anim_name
 	_oneshot_left = maxf(total, min_duration)
-	_sprite.play(anim_name)
+	_sprite.play(play_tag)
 	_sprite.frame = 0
 
 
