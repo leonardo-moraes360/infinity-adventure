@@ -122,8 +122,10 @@ func test_nenhum_quadro_dos_vagantes_corta_na_borda_88x128() -> void:
 	check(paths.size() >= 46, "valida 4 sheets compostas + 42 camadas modulares (%d)" % paths.size())
 	for png: String in paths:
 		var img: Image = (load(png) as Texture2D).get_image()
+		var n_frames: int = img.get_width() / 88
+		check(n_frames >= 51 and img.get_width() == n_frames * 88, "%s múltiplo exato de 88 px (%dq)" % [png.get_file(), n_frames])
 		var clipped: int = 0
-		for fi: int in 51:
+		for fi: int in n_frames:
 			var x0: int = fi * 88
 			var touches: bool = false
 			for y: int in 128:
@@ -137,7 +139,7 @@ func test_nenhum_quadro_dos_vagantes_corta_na_borda_88x128() -> void:
 						break
 			if touches:
 				clipped += 1
-		eq(clipped, 0, "%s nenhum dos 51 quadros encosta na borda 88x128" % png.get_file())
+		eq(clipped, 0, "%s nenhum dos %d quadros encosta na borda 88x128" % [png.get_file(), n_frames])
 
 
 func test_layers_for_usa_sheet_composta_no_kit_inicial() -> void:
@@ -164,13 +166,48 @@ func test_selecao_das_10_animacoes_do_vagante() -> void:
 	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_1"), &"idle_1")
 	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_2"), &"idle_2")
 	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_3"), &"idle_3")
-	eq(Player.vagante_anim_action(frames, true, false), &"caminhada")
+	# vagante_m já possui caminhada em 8 direções (`andar_<dir>`), priorizada sobre `caminhada`
+	eq(Player.vagante_anim_action(frames, true, false), &"andar_s")
 	eq(Player.vagante_anim_action(frames, true, true), &"corrida")
 	eq(Player.vagante_anim_action(frames, false, false, &"ataque"), &"ataque")
 	eq(Player.vagante_anim_action(frames, false, false, &"interacao_npc"), &"interacao_npc")
 	eq(Player.vagante_anim_action(frames, false, false, &"interacao_coleta"), &"interacao_coleta")
 	eq(Player.vagante_anim_action(frames, false, false, &"defesa"), &"defesa")
 	eq(Player.vagante_anim_action(frames, true, true, &"esquiva"), &"esquiva")
+	# Fallback para sheet sem tags direcionais (`vagante_f`) segue usando `caminhada`
+	var frames_f: SpriteFrames = SpriteSheet.load_frames(Player.LAYER_DIR + "corpo/vagante_f.png")
+	eq(Player.vagante_anim_action(frames_f, true, false, &"", &"idle_1", Dir8.S), &"caminhada")
+
+
+func test_vagante_m_caminhada_8_direcoes_completa() -> void:
+	var png: String = Player.LAYER_DIR + "corpo/vagante_m.png"
+	var nrm: String = SpriteSheet.normal_map_path(png)
+	var meta: Dictionary = SpriteSheet.read_meta(png)
+	eq((meta.get("frames", []) as Array).size(), 99, "vagante_m tem 51 + 48 = 99 quadros")
+	var a_img: Image = (load(png) as Texture2D).get_image()
+	var n_img: Image = (load(nrm) as Texture2D).get_image()
+	eq(a_img.get_size(), Vector2i(88 * 99, 128), "vagante_m tem 8712x128")
+	eq(n_img.get_size(), a_img.get_size(), "vagante_m_n tem exatamente o mesmo tamanho que vagante_m")
+	var frames: SpriteFrames = SpriteSheet.load_frames(png)
+	check(DirAnim.has_eight_directions(frames, "andar"), "vagante_m cumpre DirAnim.has_eight_directions('andar')")
+	for dir_id: int in range(Dir8.NAMES.size()):
+		var tag := StringName("andar_" + Dir8.name_of(dir_id))
+		check(frames.has_animation(tag), "vagante_m tem %s" % tag)
+		eq(frames.get_frame_count(tag), 6, "vagante_m:%s tem 6 quadros" % tag)
+		eq(frames.get_animation_loop(tag), true, "vagante_m:%s em loop" % tag)
+		eq(Player.vagante_anim_action(frames, true, false, &"", &"idle_1", dir_id), tag,
+			"Player.vagante_anim_action seleciona %s para Dir8=%d" % [tag, dir_id])
+	# Confirma normal map volumétrico válido também no primeiro quadro de cada uma das 8 direções (51..98)
+	for di: int in 8:
+		var x0: int = (51 + di * 6) * 88
+		var checked: int = 0
+		for y: int in range(8, 120, 6):
+			for x: int in range(16, 72, 6):
+				if a_img.get_pixel(x0 + x, y).a > 0.5:
+					var nc: Color = n_img.get_pixel(x0 + x, y)
+					check(nc.a > 0.5 and nc.b > 0.6, "vagante_m_n dir %d normal Z válido em (%d,%d)" % [di, x, y])
+					checked += 1
+		check(checked > 10, "vagante_m_n dir %d validou %d amostras" % [di, checked])
 
 
 func test_todas_skills_jogaveis_tem_icone() -> void:

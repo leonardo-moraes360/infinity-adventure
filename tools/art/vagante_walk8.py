@@ -1353,6 +1353,11 @@ def paprika_push() -> None:
     print(f"Seção 9 (Caminhada 8 Direções · Rosa dos Ventos) publicada em '{PAGE_NAME}' ({page_id})!")
 
 
+def exportar_godot() -> int:
+    """Exporta `vagante_m.{png,json}` + `vagante_m_n.png` (99 quadros: 10 animações base + 8 `andar_<dir>`) para o Godot."""
+    return A.exportar_vagante_composto("vagante_sem_graca_m", "vagante_m", False)
+
+
 def main() -> int:
     cmd = sys.argv[1] if len(sys.argv) > 1 else "tudo"
     if cmd == "gerar":
@@ -1366,7 +1371,9 @@ def main() -> int:
     if cmd == "paprika-push":
         paprika_push()
         return 0
-    print("Uso: python3 tools/art/vagante_walk8.py [gerar|auditar|tudo|paprika-push]")
+    if cmd == "exportar-godot":
+        return exportar_godot()
+    print("Uso: python3 tools/art/vagante_walk8.py [gerar|auditar|tudo|paprika-push|exportar-godot]")
     return 1
 
 

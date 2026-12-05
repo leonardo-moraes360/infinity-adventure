@@ -3954,11 +3954,14 @@ func _update_visuals() -> void:
 		var is_running: bool = moving and _anim_speed > v_ref * 1.15
 		var active_one: StringName = &"ataque" if _attack_anim_left > 0.0 else _oneshot_anim
 		var target_anim: StringName = vagante_anim_action(frames, moving, is_running, active_one, VAGANTE_IDLE_CYCLE[_idle_var_idx], facing)
+		var has_dir_suffix: bool = str(target_anim).ends_with("_" + Dir8.name_of(facing))
 		if _sprite.animation != target_anim:
-			_sprite.play(target_anim)
+			if has_dir_suffix:
+				DirAnim.switch(_sprite, target_anim)  # virar em 8 direções mantém o quadro do passo
+			else:
+				_sprite.play(target_anim)
 		elif not _sprite.is_playing():
 			_sprite.play(target_anim)
-		var has_dir_suffix: bool = str(target_anim).ends_with("_" + Dir8.name_of(facing))
 		_sprite.flip_h = false if has_dir_suffix else Dir8.faces_left(facing)
 	else:
 		var attacking: bool = _attack_anim_left > 0.0
