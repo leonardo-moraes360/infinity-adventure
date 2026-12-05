@@ -28,6 +28,10 @@ var _turn: int = 0
 var _step_targets: Dictionary = {}
 var boss: Wolf
 var _boss_back_at: float = 0.0
+## Ritos da Pedra em andamento: peer do dono -> Rite (historia §3.5, rota B).
+var rites: Dictionary = {}
+## peer -> relógio em que pode abrir o rito de novo (depois de quebrar).
+var rite_wait: Dictionary = {}
 
 
 static func data() -> Dictionary:
@@ -81,6 +85,7 @@ func tick(dt: float, now: float) -> void:
 	_tick_schedule(dt, now)
 	_tick_step_targets(now)
 	_tick_boss(now)
+	_tick_rites(dt, now)
 
 
 # --- Evento de área ---------------------------------------------------------------------
@@ -264,6 +269,7 @@ func _tick_boss(now: float) -> void:
 		return
 	if boss != null and is_instance_valid(boss):
 		if boss.is_dead():
+			_boss_fell(boss)
 			boss.queue_free()
 			boss = null
 			_boss_back_at = now + float(cfg.get("renasce_s", 1800))
@@ -286,6 +292,100 @@ func _tick_boss(now: float) -> void:
 	w.set_variant(String(cfg.get("variante", "cinzento")))
 	w.set_level(int(Fauna.variant(w.variant).get("nivel", [15])[0]))
 	boss = w
+
+
+## O Cinzento caiu (historia §3.5): um Coração de Cinza para cada um que feriu e ainda não tem
+## desfecho nem coração; quem acalmou e voltou com ferro ouve a bruxa. O espólio comum é do
+## bestiário (sai pelo abate normal).
+func _boss_fell(w: Wolf) -> void:
+	var d: Dictionary = Story.endings()
+	for peer: int in w.hitters:
+		var p: Player = world.get_player(peer)
+		if p == null or p.stats == null:
+			continue
+		var ended: String = Story.ending(p.stats.story)
+		if ended == "cinzento_acalmado":
+			p.notify(String(d.get("bark_acordou", "")))
+		if ended.is_empty() and p.inventory.count("coracao_cinza") == 0:
+			p.server_give_item("coracao_cinza", 1)
+			p.notify(String(d.get("coracao_cai", "")))
+
+
+# --- O rito da Pedra (historia §3.5, rota B) ----------------------------------------------
+
+## Rito em que `peer` está (dono ou do grupo), ou null.
+func rite_of(peer: int) -> Rite:
+	for r: Rite in rites.values():
+		if peer in r.group:
+			return r
+	return null
+
+
+## G de `p` perto da Pedra ou de uma pedra de vigília. Devolve "" (tratou), "nada" (não é com o
+## rito) ou o motivo da recusa.
+func rite_g(p: Player, now: float) -> String:
+	var r: Rite = rite_of(p.peer_id)
+	if r != null:
+		return r.start_stone(p) if r.stone_near(p) >= 0 else "nada"
+	if p.position.distance_to(Rite.pedra_point()) > WorldLayout.INTERACT_RADIUS + 0.5 or p.inventory.count("amuleto_seiva") <= 0:
+		return "nada"
+	var why: String = Rite.missing(p)
+	if why == "" and now < float(rite_wait.get(p.peer_id, 0.0)):
+		why = "O rito foi quebrado há pouco. Espere %d s." % ceili(float(rite_wait[p.peer_id]) - now)
+	if why != "":
+		p.notify(why)
+		return why
+	var free: Array = _players().filter(func(q: Player) -> bool: return rite_of(q.peer_id) == null)
+	r = Rite.new(p, free)
+	rites[p.peer_id] = r
+	r.spawn(world)
+	_hide_boss_from(r.group, true)
+	for q: Player in _players():
+		if q.peer_id in r.group:
+			q.notify("O amuleto esquenta. O Cinzento sai da sombra da Pedra, mas não ataca. Acenda as 3 pedras de vigília sem feri-lo.")
+	return ""
+
+
+func _hide_boss_from(peers: PackedInt32Array, hide: bool) -> void:
+	if boss == null or not is_instance_valid(boss):
+		return
+	for peer: int in peers:
+		if hide and not peer in boss.hidden_from:
+			boss.hidden_from.append(peer)
+		elif not hide and peer in boss.hidden_from:
+			boss.hidden_from.remove_at(boss.hidden_from.find(peer))
+
+
+func _tick_rites(dt: float, now: float) -> void:
+	if rites.is_empty():
+		return
+	var by_peer: Dictionary = {}
+	for p: Player in _players():
+		by_peer[p.peer_id] = p
+	for owner_peer: int in rites.keys():
+		var r: Rite = rites[owner_peer]
+		_hide_boss_from(r.group, true)  # o Cinzento de mundo pode ter renascido no meio
+		var res: String = r.tick(dt, by_peer)
+		if res == "ok":
+			continue
+		r.clear()
+		rites.erase(owner_peer)
+		_hide_boss_from(r.group, false)
+		for peer: int in r.group:
+			var p: Player = by_peer.get(peer)
+			if p == null:
+				continue
+			match res:
+				"sucesso":
+					if Rite.missing_story(p) == "":  # só quem cumpre os requisitos recebe o desfecho
+						p.server_close_arc("cinzento_acalmado")
+					else:
+						p.notify("O Cinzento dorme. Você ajudou, mas o desfecho não é seu.")
+				"quebrado":
+					rite_wait[peer] = now + float(Rite.cfg().get("espera_s", 180.0))
+					p.notify("Ferro no rito: o Cinzento some na sombra da Pedra. Dá para tentar de novo em %d min." % roundi(float(Rite.cfg().get("espera_s", 180.0)) / 60.0))
+				"fim":
+					p.notify("O tempo do rito passou. O Cinzento volta para a sombra; tente de novo.")
 
 
 # --- Apoio ------------------------------------------------------------------------------

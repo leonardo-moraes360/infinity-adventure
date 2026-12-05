@@ -1,0 +1,41 @@
+{
+  "fonte": "historia §3.4 (cap. 4: preparar o rito com a bruxa, coleta), §3.5 (rota B, requisito 1 e o Amuleto de seiva do passo 1)",
+  "id": "preparar_o_rito",
+  "tipo": "historia",
+  "nome": "A Pedra do Uivo",
+  "doador": "bruxa",
+  "nivel": 13,
+  "capitulo": 4,
+  "condicoes": {
+    "nivel_min": 12,
+    "missoes_feitas": [
+      "cinza_nos_pinheiros"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "entregar",
+      "alvo": "raiz_de_bruxa",
+      "quantidade": 3,
+      "texto_rastreador": "Raiz-de-bruxa para o amuleto"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true,
+    "itens": [
+      [
+        "amuleto_seiva",
+        1
+      ]
+    ]
+  },
+  "define_flags": [
+    "rito_preparado"
+  ],
+  "textos": {
+    "oferta": "Bruxa: Na Pedra do Uivo há dois jeitos de acabar com isso. Com ferro, em grupo. Ou cantando, de noite, com um amuleto de seiva. Para o amuleto eu preciso de três raízes-de-bruxa.",
+    "em_andamento": "Bruxa: Raiz-de-bruxa cresce perto dos amuletos de galho.",
+    "entrega": "Bruxa: Tome o amuleto. De noite, na Pedra, use-o e acenda as três pedras de vigília. Ou leve ferro e amigos. A escolha é sua."
+  }
+}

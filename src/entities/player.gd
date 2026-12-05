@@ -412,6 +412,42 @@ func rpc_trade_view(view: Dictionary) -> void:
 	trade_viewed.emit(view)
 
 
+# --- Sonhos vazados (historia-e-progressao §3.6) ----------------------------------
+
+signal dreamed(text: String, seconds: float)
+var _dream_check_left: float = 0.0
+var _last_dream_at: float = -100000.0
+
+
+## Servidor: a cada `checa_s`, vê se um fragmento novo cabe e manda ao dono.
+func _tick_dreams(delta: float) -> void:
+	_dream_check_left -= delta
+	if _dream_check_left > 0.0:
+		return
+	var cfg: Dictionary = Dreams.data()
+	_dream_check_left = float(cfg.get("checa_s", 2.0))
+	if _now() - _last_dream_at < float(cfg.get("intervalo_s", 90.0)):
+		return
+	var zone: int = WorldLayout.zone(floori(position.x), floori(position.z))
+	var night: bool = WorldClock.is_rule_night(WorldClock.day_phase())
+	var d: Dictionary = Dreams.next_dream(stats.story, stats.exposure, zone, night, stats.has_grace())
+	if d.is_empty():
+		return
+	_last_dream_at = _now()
+	Dreams.mark_seen(stats.story, String(d["id"]))
+	stats.progressed.emit()
+	var secs: float = float(cfg.get("duracao_s", 4.0))
+	if peer_id == multiplayer.get_unique_id():
+		dreamed.emit(String(d["texto"]), secs)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_dream.rpc_id(peer_id, String(d["texto"]), secs)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_dream(text: String, seconds: float) -> void:
+	dreamed.emit(text, seconds)
+
+
 # --- RPCs: servidor → dono ----------------------------------------------------
 
 @rpc("authority", "call_local", "reliable")
@@ -597,6 +633,7 @@ func _server_tick(delta: float) -> void:
 			_face(_input_dir)
 		_still_time = 0.0 if (moving or actions.runner.is_busy()) else _still_time + delta
 	_tick_gather(delta)
+	_tick_dreams(delta)
 	_check_pet_hunger()
 	_quest_reach_left -= delta
 	if _quest_reach_left <= 0.0:  # passos "ir" (missoes §3.3), duas vezes por segundo
@@ -665,12 +702,13 @@ func _publish_state() -> void:
 				var g: Dictionary = Quests.goal_of(stats.quests, id)
 				if g["type"] == "escolher" and not Quests.choices_of(stats.quests, id).is_empty():
 					givers.append(String(g["what"]))  # escolha no meio da cadeia (missoes §3.3)
-		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca"]:
+		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca", "bruxa"]:
 			if not Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace()).is_empty():
 				givers.append(kind)
 		d["missoes"] = lines
 		d["missao_npc"] = givers
-		d["marcas"] = Quests.visible_marks(stats.quests)  # pistas, rastro e alvos (missoes §3.3)
+		d["diario"] = Story.journal(stats.story)  # diário do arco (historia §3.3; story arco/008)
+		d["marcas"] = Quests.visible_marks(stats.quests) + _rite_marks()  # pistas, rastro e alvos (missoes §3.3)
 	d["canal"] = [_gather["label"], snappedf(1.0 - _gather["left"] / _gather["total"], 0.05)] if not _gather.is_empty() else []
 	var locks: Array = []
 	for craft: String in Crafts.PRODUCTION:  # trava do 50 no HUD (oficios §3.1)
@@ -1620,6 +1658,8 @@ static func species_of_kill(target: Node) -> String:
 func server_quest_talk(kind: String) -> String:
 	if not near_villager_kind(kind):
 		return "longe"
+	if kind == "bruxa" and inventory.count("coracao_cinza") > 0 and Story.ending(stats.story).is_empty():
+		return server_hand_heart("coracao_raizes")  # a bruxa queima o coração (historia §3.5)
 	_on_quest_steps(Quests.on_talk(stats.quests, kind))
 	var have: Callable = inventory.count
 	var active: String = Quests.active_from(stats.quests, kind)
@@ -1726,6 +1766,13 @@ func quest_mark_near() -> Dictionary:
 
 ## G numa marca: coleta a pista ou usa o item no alvo (tirado do inventário). "" ou o motivo.
 func server_quest_mark() -> String:
+	var world: World = World.find(self)
+	if world and world.area_events:  # o rito da Pedra vem antes das marcas de missão (historia §3.5)
+		var rite: String = world.area_events.rite_g(self, WorldClock.now())
+		if rite != "nada":
+			cue(&"ui_notificacao" if rite == "" else &"ui_erro")
+			_publish_state()
+			return rite
 	var mark: Dictionary = quest_mark_near()
 	if mark.is_empty():
 		return "nada"
@@ -1910,6 +1957,8 @@ func server_quest_answer(kind: String, option: String) -> Dictionary:
 		var view: Dictionary = server_quest_view(kind)
 		view["texto"] = String(c.get("fala", view.get("texto", "")))
 		return view
+	if c.has("fala"):  # a escolha também pode ter fala (o sonho que a bruxa conta)
+		notify(String(c["fala"]))
 	if not Quests.is_complete(stats.quests, active, inventory.count):  # escolha no meio da cadeia
 		Quests.after_choice(stats.quests, active)
 		_on_quest_steps([active] as Array[String])  # flag e reputação gravadas (sem volta)
@@ -1984,6 +2033,8 @@ func _finish_quest(id: String) -> String:
 		Story.hear(stats.story, String(d["ouve_nome"]["entrega"]))
 	for f: Variant in d.get("flags_fim", []):
 		Story.add_flag(stats.story, String(f))
+	if bool(d.get("sonho_emprestado", false)):
+		Story.lend_dream(stats.story)
 	stats.add_gold(int(reward.get("gold", 0)), "missao")
 	if reward.has("exposure"):
 		stats._set_exposure(stats.exposure - float(reward["exposure"]))
@@ -3402,6 +3453,113 @@ func server_use_potion(kind: int, slot: int = -1) -> String:
 	return ""
 
 
+# --- Desfecho do Cinzento (historia-e-progressao §3.5) --------------------------------
+
+## Marcas do rito: as pedras de vigília durante o rito; antes, a Pedra para quem tem o amuleto
+## e ainda não tem desfecho.
+func _rite_marks() -> Array:
+	var world: World = World.find(self)
+	if world == null or world.area_events == null:
+		return []
+	var r: Rite = world.area_events.rite_of(peer_id)
+	if r != null:
+		return r.marks()
+	if inventory.count("amuleto_seiva") > 0 and Story.ending(stats.story).is_empty():
+		var at: Vector3 = Rite.pedra_point()
+		return [{"p": [at.x, at.z], "t": "usar_em", "g": true, "n": "Pedra do Uivo"}]
+	return []
+
+
+## Entrega o Coração de Cinza ao Mestre (`coracao_mestre`) ou à bruxa (`coracao_raizes`).
+## Devolve "" ou o motivo.
+func server_hand_heart(flag: String) -> String:
+	if inventory.count("coracao_cinza") <= 0:
+		return "sem coração"
+	if not Story.ending(stats.story).is_empty():
+		return "já tem desfecho"
+	var snap: Array = inventory.snapshot()
+	if not Session.commit_inventory(self, inventory.remove("coracao_cinza", 1), snap):
+		send_inventory()
+		return "erro"
+	server_close_arc(flag)
+	return ""
+
+
+## Fecha o arco com o desfecho `flag` (qualquer rota): flag, título, reputação, itens, fala e o
+## último sonho. Um Coração guardado sem escolha vira "Coração apagado" (historia §5).
+func server_close_arc(flag: String) -> bool:
+	var d: Dictionary = Story.resolve_ending(stats.story, flag)
+	if d.is_empty():
+		return false
+	var hearts: int = inventory.count("coracao_cinza")
+	if hearts > 0:
+		var snap: Array = inventory.snapshot()
+		if Session.commit_inventory(self, inventory.remove("coracao_cinza", hearts), snap):
+			server_give_item("coracao_apagado", hearts)
+	for pair: Array in d.get("itens", []):
+		server_give_item(String(pair[0]), int(pair[1]))
+	notify(String(d.get("fala", "")))
+	notify("Título: %s" % String(d.get("titulo", "")))
+	if d.has("sonho"):
+		if peer_id == multiplayer.get_unique_id():
+			dreamed.emit(String(d["sonho"]), float(Dreams.data().get("duracao_s", 4.0)))
+		elif multiplayer.get_peers().has(peer_id):
+			rpc_dream.rpc_id(peer_id, String(d["sonho"]), float(Dreams.data().get("duracao_s", 4.0)))
+	stats.progressed.emit()
+	cue(&"level_up")
+	send_inventory()
+	_publish_state()
+	return true
+
+
+## G no Mestre de Classes: entrega o Coração, senão a fala de evolução (historia §3.7).
+## Devolve "coracao", "siga", "volte" ou "evoluir" (o cliente abre a janela).
+func server_master_talk() -> String:
+	if position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS + 0.5:
+		return "longe"
+	if inventory.count("coracao_cinza") > 0 and Story.ending(stats.story).is_empty():
+		server_hand_heart("coracao_mestre")
+		return "coracao"
+	if not GameClasses.is_start_class(stats.class_id):
+		notify("Mestre: Siga firme no caminho do %s." % GameClasses.display_name(stats.class_id))
+		return "siga"
+	if stats.level < Progression.EVOLUTION_LEVEL:
+		notify("Mestre: Volte quando chegar ao nível %d. Os lobos da Floresta das Bruxas, a leste, são um bom começo." % Progression.EVOLUTION_LEVEL)
+		return "volte"
+	notify(master_line())
+	_send_master_dialog()
+	return "evoluir"
+
+
+## Fala do Mestre no rito do 15 (historia §3.7): por desfecho e nascimento.
+func master_line() -> String:
+	var lines: Dictionary = Catalog.load_json("res://data/historia/mestre.json").get("rito", {})
+	var ending: String = Story.ending(stats.story)
+	var by_birth: Dictionary = lines.get(ending if ending != "" else "nenhum", lines.get("nenhum", {}))
+	return String(by_birth.get("com_graca" if stats.has_grace() else "sem_graca", ""))
+
+
+signal master_dialog_opened(from_class: int)
+
+
+func _send_master_dialog() -> void:
+	if peer_id == multiplayer.get_unique_id():
+		master_dialog_opened.emit(stats.class_id)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_master_dialog.rpc_id(peer_id, stats.class_id)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_master_dialog(from_class: int) -> void:
+	master_dialog_opened.emit(from_class)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_master_talk() -> void:
+	if _from_owner():
+		server_master_talk()
+
+
 func server_evolve(target_class: int) -> String:
 	if position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS + 0.5:
 		notify("Chegue mais perto do Mestre de Classes.")
@@ -3413,6 +3571,9 @@ func server_evolve(target_class: int) -> String:
 		cue(&"ui_erro")
 	else:
 		notify("Você agora é %s!" % GameClasses.display_name(target_class))
+		if Story.add_flag(stats.story, "evoluiu") and not Quests.available(stats.quests, "guarda", stats.level, stats.story, stats.has_grace()).is_empty():
+			notify(String(Catalog.load_json("res://data/historia/mestre.json").get("ponte", "")))  # missão-ponte (historia §3.7)
+		stats.progressed.emit()
 		if ClassSignature.HINTS.has(target_class):
 			notify(ClassSignature.HINTS[target_class])  # aviso de uma linha da assinatura (§3.5)
 		server_give_class_kit()

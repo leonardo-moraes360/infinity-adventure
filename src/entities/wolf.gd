@@ -77,6 +77,10 @@ var _prostrate_left: float = 0.0
 var _prostrated_once: bool = false
 ## Alvo de passo (missoes §3.6): só estes peers veem e acertam. Vazio = todos.
 var only_peers: PackedInt32Array = []
+## Quem está num rito da Pedra não vê nem acerta o Cinzento de mundo (historia §3.5).
+var hidden_from: PackedInt32Array = []
+## Lobo do rito (historia §3.5): não caça; o rito comanda as investidas de aviso.
+var rite_calm: bool = false
 ## Último golpe recebido (s, relógio do processo): o alvo de passo some sem combate.
 var last_hit_at: float = 0.0
 var _flee_below: float = 0.0
@@ -140,7 +144,32 @@ func set_variant(id: String) -> void:
 
 ## Alvo de passo: só o dono (e o grupo) vê e acerta (missoes §3.6).
 func can_be_seen_by(peer: int) -> bool:
-	return only_peers.is_empty() or peer in only_peers
+	return (only_peers.is_empty() or peer in only_peers) and not peer in hidden_from
+
+
+## Investida de aviso do rito: preparo com a telegrafia da mordida, depois arranca `tiles` na
+## direção de `target` e morde se ele não saiu do caminho (historia §3.5; dano provisório).
+func rite_charge(target: Player, windup_s: float, tiles: float, dmg: float) -> void:
+	if is_dead() or attack.busy():
+		return
+	var to: Vector3 = target.position - position
+	to.y = 0
+	if to.length() < 0.01:
+		return
+	facing = Dir8.from_world(to)
+	attack.start(windup_s, Vector2(to.x, to.z).normalized(), Callable(),
+		func() -> void:
+			if not is_instance_valid(target) or is_dead():
+				return
+			var dir: Vector3 = to.normalized()
+			motion.start(position, dir, tiles, Ticks.from_s(0.3))
+			var end: Vector3 = position + dir * tiles
+			var seg: Vector3 = end - position
+			var rel: Vector3 = target.position - position
+			var tproj: float = clampf(rel.dot(seg) / maxf(seg.length_squared(), 0.0001), 0.0, 1.0)
+			if (position + seg * tproj).distance_to(target.position) <= ATTACK_RANGE:
+				target.server_incoming_bite(self, dmg, ATTACK_RANGE))
+	action = attack.packed()
 
 
 ## Raio em que este lobo percebe `p` antes do dia e do clima: o Marcado é atraído pela Carga
@@ -275,6 +304,9 @@ func _server_tick(delta: float) -> void:
 			_wander_target = home
 		return
 	_ignore_left = maxf(0.0, _ignore_left - delta)
+	if rite_calm:  # ronda parado e rosna; o rito decide as investidas
+		moving = false
+		return
 	if marcado and _tick_marked(delta):
 		return
 	if _retreating(delta):

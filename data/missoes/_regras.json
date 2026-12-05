@@ -50,5 +50,13 @@
     "fonte": "bestiário §3.8 (janela 20 s, omissão = poupar) e ux/interface-e-componentes (t_segurar 0,8 s)",
     "janela_s": 20,
     "segurar_s": 0.8
+  },
+  "meta_xp": {
+    "fonte": "historia §4 (provisório): XP_missões ≈ f_missões × total_xp_for_level(15); arco 3.800, secundárias 1.100, quadro ~350",
+    "f_missoes": 0.5,
+    "historia": 3800,
+    "secundaria": 1100,
+    "quadro": 350,
+    "tolerancia": 0.15
   }
 }

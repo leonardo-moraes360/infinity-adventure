@@ -1,0 +1,35 @@
+{
+  "fonte": "historia §3.7 (ao evoluir, a missão-ponte do segundo arco), §3.8 (O eco do campo, 15–20; conteúdo fora do brief: só a oferta e o primeiro passo)",
+  "id": "o_eco_do_campo",
+  "tipo": "historia",
+  "nome": "O eco do campo",
+  "doador": "guarda",
+  "nivel": 15,
+  "condicoes": {
+    "nivel_min": 15,
+    "flags": [
+      "evoluiu"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "ir",
+      "alvo": "mirante",
+      "texto_rastreador": "Olhe o Campo de Cinzas do Mirante"
+    },
+    {
+      "objetivo": "falar",
+      "alvo": "guarda",
+      "texto_rastreador": "Conte ao guarda o que viu"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "textos": {
+    "oferta": "Guarda: Patrulhas do Império voltaram do Campo de Cinzas falando de chão torto e bichos errados. Suba ao Mirante e me diga o que se vê de lá.",
+    "em_andamento": "Guarda: O Mirante fica nas Colinas do Norte.",
+    "entrega": "Guarda: Chão deformado até onde a vista alcança. A estrada para lá ainda está fechada. Quando abrir, você vai na frente."
+  }
+}
