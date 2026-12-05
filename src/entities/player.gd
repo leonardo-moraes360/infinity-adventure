@@ -1585,7 +1585,7 @@ func server_quest_talk(kind: String) -> String:
 	var offer: Array[String] = Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace())
 	if active == "" and not offer.is_empty():
 		var id: String = offer[0]
-		stats.quests[id] = {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}
+		_accept_quest(id)
 		stats.progressed.emit()
 		notify(Quests.DEFS[id]["text"])
 		notify("Missão aceita: %s." % Quests.DEFS[id]["name"])
@@ -1842,7 +1842,7 @@ func server_quest_answer(kind: String, option: String) -> Dictionary:
 	if option.begins_with("aceitar:"):
 		var id: String = option.substr(8)
 		if id in Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace()):
-			stats.quests[id] = {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}
+			_accept_quest(id)
 			stats.progressed.emit()
 			notify("Missão aceita: %s." % Quests.DEFS[id]["name"])
 			cue(&"ui_notificacao")
@@ -1914,6 +1914,16 @@ func rpc_quest_dialog(kind: String, text: String, options: Array) -> void:
 	quest_dialog.emit(kind, text, options)
 
 
+## Aceita a missão `id`: abre o capítulo dela e grava o nome do Cinzento que a oferta diz
+## (historia-e-progressao §3.3, §3.4).
+func _accept_quest(id: String) -> void:
+	stats.quests[id] = {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}
+	var d: Dictionary = Quests.DEFS[id]
+	Story.enter_chapter(stats.story, int(d.get("capitulo", 0)))
+	if d.get("ouve_nome", {}).has("oferta"):
+		Story.hear(stats.story, String(d["ouve_nome"]["oferta"]))
+
+
 func _finish_quest(id: String) -> String:
 	var d: Dictionary = Quests.DEFS[id]
 	var goal: Dictionary = Quests.goal_of(stats.quests, id)
@@ -1926,6 +1936,8 @@ func _finish_quest(id: String) -> String:
 			send_inventory()
 			return "erro"
 	stats.quests[id]["state"] = Quests.DONE
+	if d.get("ouve_nome", {}).has("entrega"):
+		Story.hear(stats.story, String(d["ouve_nome"]["entrega"]))
 	stats.add_gold(int(reward.get("gold", 0)), "missao")
 	if reward.has("exposure"):
 		stats._set_exposure(stats.exposure - float(reward["exposure"]))
