@@ -121,7 +121,8 @@ func test_dono_caido_pet_vai_ao_corpo_e_levanta_com_saudacao() -> void:
 	eq(pet.mood, "luto")
 	check(pet.position.distance_to(player.position) < 1.0, "deitou ao lado do corpo")
 	player.stats.hp = 50.0
+	pet._greet_cd = 0.0  # a saudação de entrar no jogo já passou
 	var seq: int = pet.react_seq
 	_tick(0.1)
-	eq(pet.mood, "")
+	eq(pet.mood, "alegre", "levantou: alegre")
 	eq(pet.react_seq, seq + 1, "saudação")

@@ -1197,6 +1197,8 @@ func _pay(def: Dictionary) -> void:
 	if def.get("effect", "") == "esquiva" and GameClasses.uses_stamina(stats.class_id) and stats.is_exhausted():
 		_roll_exhausted = true  # Rolamento em Exausto: custo zero, recarga cheia
 		return
+	if pet_node and is_instance_valid(pet_node) and (def.get("circuit", false) or stats.has_grace()):
+		pet_node.on_owner_power(def.get("circuit", false))  # o pet sente o nascimento (pets §3.10)
 	if def.get("circuit", false):
 		var before: float = stats.exposure
 		stats.spend_charge(float(def["carga"]), String(def.get("book", "")))
@@ -2972,6 +2974,8 @@ func server_use_food(slot: int) -> String:
 		if float(stats.pet["hunger"]) < Pets.BOND_FOOD_BELOW:
 			Pets.add_bond(stats.pet, Pets.BOND_FOOD)  # comida com fome < 50 (pets F5)
 		stats.pet["hunger"] = minf(Pets.HUNGER_MAX, float(stats.pet["hunger"]) + float(Pets.FOOD[def]))
+		if pet_node and is_instance_valid(pet_node):
+			pet_node.greet()  # comida: saudação
 		stats.progressed.emit()
 		notify("Seu %s comeu. Fome %d/100." % [Pets.display_name(stats.pet).to_lower(), int(stats.pet["hunger"])])
 		cue(&"pocao_beber")
@@ -3193,6 +3197,7 @@ func server_spawn_pet() -> void:
 	pet_node.master = self
 	pet_node.position = position + Vector3(0.6, 0, 0.6)
 	world.monsters.add_child(pet_node, true)
+	pet_node.greet()  # o dono entrou no jogo (pets §3.2)
 
 
 func _exit_tree() -> void:

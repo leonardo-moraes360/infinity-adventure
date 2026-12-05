@@ -124,6 +124,41 @@ const LOOT_BITE: float = 0.6
 const LOOT_HUNGRY_SPEED: float = 0.5
 
 
+## Humor (pets §3.2): raios, tempos e limites de saudação e de deitar.
+const FEAR_RADIUS: float = 6.0
+const SAD_RADIUS: float = 8.0
+const GREET_CD: float = 60.0
+const HAPPY_S: float = 3.0
+const HUNGRY_FOLLOW_EXTRA: float = 2.0
+const SNIFF_EVERY_S: float = 20.0
+const REST_AFTER_S: float = 20.0
+const REST_AFTER_NIGHT_S: float = 10.0
+const CHARGE_KEEP_AWAY: float = 0.5
+const CHARGE_UNEASY: float = 50.0
+const SNEEZE_EVERY_S: float = 30.0
+
+
+## Humor pela prioridade de §3.2 (o primeiro que vale): caido, luto, medo, triste, faminto,
+## com_fome, alegre, contente (""). `ctx` = {down, owner_dead, fear, sad, happy}.
+static func mood_of(pet: Dictionary, ctx: Dictionary) -> String:
+	if ctx.get("down", false):
+		return "caido"
+	if ctx.get("owner_dead", false):
+		return "luto"
+	if ctx.get("fear", false):
+		return "medo"
+	if ctx.get("sad", false):
+		return "triste"
+	var h: float = float(pet.get("hunger", HUNGER_MAX))
+	if h <= 0.0:
+		return "faminto"
+	if h < HUNGRY_BELOW:
+		return "com_fome"
+	if ctx.get("happy", false):
+		return "alegre"
+	return ""
+
+
 ## Comandos (pets §3.3): um por COMMAND_CD s; Arisco hesita HESITATE_S; Ataca até ATTACK_RANGE
 ## m do dono; Fica não teleporta até STAY_MAX m; contra autômato, Ataca pede vínculo ≥ 50.
 const COMMANDS: Array[String] = ["segue", "ataca", "fica", "recolhe"]
