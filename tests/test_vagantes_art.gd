@@ -297,7 +297,17 @@ func test_todos_npcs_de_data_tem_spritesheet_normal_e_json() -> void:
 			check(SpriteSheet.exists(png), "NPC %s tem PNG: %s" % [fname, png])
 			check(SpriteSheet.exists(nrm), "NPC %s tem normal map: %s" % [fname, nrm])
 			check(FileAccess.file_exists(js), "NPC %s tem JSON: %s" % [fname, js])
+			eq(SpriteSheet.frame_size(png), Vector2(88, 128), "NPC %s Síntese 5 88x128" % sheet_id)
+			var sf: SpriteFrames = SpriteSheet.load_frames(png)
+			check(DirAnim.has_eight_directions(sf, "parado"), "NPC %s tem parado_* em 8 direções" % sheet_id)
+			check(DirAnim.has_eight_directions(sf, "andar"), "NPC %s tem andar_* em 8 direções" % sheet_id)
+			check(sf.has_animation(&"interacao_npc"), "NPC %s tem interacao_npc" % sheet_id)
 			checked += 1
 		fname = dir.get_next()
 	dir.list_dir_end()
 	check(checked >= 13, "validou todos os NPCs declarados em data/npcs (%d)" % checked)
+	# Mestre de Classes é estático (1 quadro, 88×128, 72 ppu)
+	var mestre_png: String = "res://assets/art/personagens/mestre_de_classes.png"
+	check(SpriteSheet.exists(mestre_png) and SpriteSheet.exists(SpriteSheet.normal_map_path(mestre_png)), "mestre_de_classes tem PNG e _n.png")
+	eq(SpriteSheet.frame_size(mestre_png), Vector2(88, 128), "mestre_de_classes 88x128")
+	eq((SpriteSheet.read_meta(mestre_png).get("frames", []) as Array).size(), 1, "mestre_de_classes estático tem 1 quadro")
