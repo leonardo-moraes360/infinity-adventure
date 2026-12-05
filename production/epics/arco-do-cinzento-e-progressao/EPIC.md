@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/historia-e-progressao.md
 > **Architecture Module**: `src/shared/progression.gd`, `src/shared/quests.gd` (conteúdo), `src/entities/villager.gd` (falas), `src/shared/exposure.gd` (sonhos)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories arco-do-cinzento-e-progressao`
+> **Stories**: 8 stories (ver tabela)
 
 ## Overview
 
@@ -44,3 +44,18 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Capítulos, códex e migração do estado narrativo | Logic | Ready | ADR-0002, ADR-0006 |
+| 002 | Capítulos 1 e 2: os que voltam e as raízes | Integration | Ready | ADR-0002, ADR-0006 |
+| 003 | Capítulos 3 e 4: cinza nos pinheiros e a Pedra do Uivo | Integration | Ready | ADR-0002, ADR-0006 |
+| 004 | Sonhos vazados pela Exposição | Integration | Ready | ADR-0002, ADR-0006 |
+| 005 | Rota A: o Coração de Cinza e a escolha | Integration | Ready | ADR-0002, ADR-0006 |
+| 006 | Rota B: o rito da Pedra do Uivo | Integration | Ready | ADR-0002, ADR-0006 |
+| 007 | Rito de evolução no 15 e XP das missões | Logic | Ready | ADR-0002, ADR-0006 |
+| 008 | Códex e capítulo na interface | UI | Ready | ADR-0002, ADR-0006 |
+
+Ordem: 001 → 002 → 003 → 004 → 005 → 006 → 007 → 008. Arte pendente (bruxa, Clareira, posto, Mirante, Pedra do Uivo, Círculo do Rito): placeholder até chegar.

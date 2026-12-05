@@ -71,7 +71,8 @@ static func parse_def(raw: Dictionary) -> Dictionary:
 			"exposure": r.get("exposicao", null), "xp_fator": bool(r.get("xp_fator", false)),
 			"ouro_fator": bool(r.get("ouro_fator", false))},
 		"text": String(raw["textos"]["oferta"]), "done_text": String(raw["textos"]["entrega"]),
-		"progress_text": String(raw["textos"].get("em_andamento", "")), "choices": raw.get("escolhas", {})}
+		"progress_text": String(raw["textos"].get("em_andamento", "")), "choices": raw.get("escolhas", {}),
+		"capitulo": int(raw.get("capitulo", 0)), "ouve_nome": raw.get("ouve_nome", {})}
 	if d["reward"]["exposure"] == null:
 		d["reward"].erase("exposure")
 	return d
@@ -522,7 +523,10 @@ static func sanitize_state(raw: Variant) -> Dictionary:
 	if not raw is Dictionary:
 		return {"quests": {}, "story": fresh_story()}
 	if not (raw as Dictionary).has("quests"):
-		return {"quests": sanitize(raw), "story": fresh_story()}
+		var old_qs: Dictionary = sanitize(raw)
+		var st: Dictionary = fresh_story()
+		Story.migrate(old_qs, st)
+		return {"quests": old_qs, "story": st}
 	var story: Dictionary = fresh_story()
 	var flags: Array = _strings(raw.get("flags", []))
 	var ending: String = ""
@@ -560,7 +564,9 @@ static func sanitize_state(raw: Variant) -> Dictionary:
 	var tools: Variant = raw.get("ferramentas", [])  # 1ª ferramenta de cada tipo já dada (economia §3.3)
 	if tools is Array and not (tools as Array).is_empty():
 		story["ferramentas"] = _strings(tools)
-	return {"quests": sanitize(raw["quests"]), "story": story}
+	var qs: Dictionary = sanitize(raw["quests"])
+	Story.migrate(qs, story)
+	return {"quests": qs, "story": story}
 
 
 ## Unidades de `def` reservadas por missões "entregar" ativas (economia §5: não se vendem).
@@ -606,10 +612,11 @@ static func choose(quests: Dictionary, story: Dictionary, id: String, i: int) ->
 	var c: Dictionary = opts[i]
 	if String(c.get("tipo", "escolha")) == "escolha":
 		var flags: Array = story.get("flags", [])
-		for f: Variant in c.get("define_flags", []):
-			if not String(f) in flags:
-				flags.append(String(f))
 		story["flags"] = flags
+		for f: Variant in c.get("define_flags", []):
+			Story.add_flag(story, String(f))  # desfechos são exclusivos (história §3.9)
+		if c.has("ouve_nome"):
+			Story.hear(story, String(c["ouve_nome"]))
 		var rep: Dictionary = story.get("rep", {})
 		for povo: String in c.get("rep", {}):
 			rep[povo] = clampi(int(rep.get(povo, 0)) + int(c["rep"][povo]), 0, 1000)

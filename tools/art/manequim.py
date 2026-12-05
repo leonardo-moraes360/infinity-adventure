@@ -505,12 +505,104 @@ def npc_barbeira(b, pose):
 	b.add("pente", c.na_mao(1, box((ex + 0.4, ey + 1.0, ez + 3.0), (0.4, 1.0, 2.4), 0.2)), "madeira", "pente", textura=_faixa(0.5, 0.15))
 
 
+def npc_curandeira(b, pose):
+	c = Manequim(b, "f", pose, {"tronco": "creme", "braco": "creme", "manto_longo": True, "cinto": "folha", "braco_fator": {-1: 0.25, 1: 0.2}, "braco_base": {1: -32.0}})
+	cabeca_cabelo_curto(c, "grisalho")
+	k = c.k
+	b.add("veu", c.T(intersect(ellipsoid((0, 82.0 * k, -0.8), (5.3, 5.8, 5.8)), halfspace((0, 1, -0.3), 78.6 * k))), "lenco", "lenco", textura=_dobras)
+	for s in (1, -1):
+		b.add("estola", c.T(round_cone((s * 2.6, 68.0 * k, 3.6), (s * 2.8, 16.0 * k, 6.8), 1.0, 1.0)), "folha", "estola")
+	b.add("broche", c.T(sphere((0, 62.0 * k, 5.0), 0.9)), "ouro", "broche", vies=0.15)
+	b.add("bolsa_ervas", c.T(sphere((-6.4, 44.0 * k, 2.6), 2.1)), "couro", "bolsa")
+	ex, ey, ez = c.mao(1)
+	b.add("frasco", c.na_mao(1, round_cone((ex + 0.4, ey - 0.6, ez + 3.2), (ex + 0.4, ey + 2.6, ez + 3.2), 1.5, 0.7)), "vidro", "frasco", vies=0.2)
+	b.add("extrato", c.na_mao(1, sphere((ex + 0.4, ey + 0.2, ez + 3.2), 1.2)), "cristal_verde", "extrato", vies=0.25)
+
+
+def npc_coveiro(b, pose):
+	c = Manequim(b, "m", pose, {"tronco": "capote", "braco": "capote", "saia": "capote", "saia_y": 34.0, "cinto": "couro_escuro", "braco_fator": {-1: 0.15}})
+	cabeca_cabelo_curto(c, "grisalho")
+	b.add("barba", c.T(ellipsoid((0, 75.4, 3.4), (3.0, 2.4, 1.8))), "grisalho", "barba", textura=_fios)
+	b.add("aba_chapeu", c.T(ellipsoid((0, 84.0, -0.2), (7.2, 0.85, 7.0))), "preto_feltro", "chapeu")
+	b.add("copa_chapeu", c.T(round_cone((0, 84.0, -0.2), (0, 88.2, -0.4), 4.8, 4.1)), "preto_feltro", "chapeu", textura=_dobras)
+	b.add("lanterna", c.T(box((6.6, 42.0, 3.4), (1.3, 2.2, 1.3), 0.3)), "latao", "lanterna")
+	b.add("vidro_lanterna", c.T(box((6.6, 42.0, 3.4), (1.0, 1.4, 1.45), 0.2)), "ouro", "vidro", vies=0.25)
+	mx, my, mz = c.mao(-1)
+	b.add("cabo_pa", c.na_mao(-1, round_cone((mx, 10.0, mz + 0.8), (mx, 78.0, mz + 0.8), 0.85, 0.85)), "madeira", "pa")
+	b.add("alca_pa", c.na_mao(-1, round_cone((mx - 2.0, 78.2, mz + 0.8), (mx + 2.0, 78.2, mz + 0.8), 0.65, 0.65)), "madeira", "pa")
+	b.add("lamina_pa", c.na_mao(-1, intersect(ellipsoid((mx, 7.5, mz + 0.8), (3.4, 6.2, 0.9)), halfspace((0, -1, 0), -11.5))), "ferro", "pa")
+
+
+def npc_pescador(b, pose):
+	c = Manequim(b, "m", pose, {"tronco": "azul_oficial", "braco": "camisa", "perna": "calca", "cinto": "couro", "bota": "couro_escuro", "braco_fator": {-1: 0.15}})
+	cabeca_cabelo_curto(c, "cabelo")
+	b.add("barba", c.T(ellipsoid((0, 75.6, 3.4), (3.0, 2.2, 1.8))), "cabelo", "barba", textura=_fios)
+	b.add("aba_chapeu", c.T(ellipsoid((0, 84.0, -0.2), (7.4, 0.9, 7.0))), "caqui", "chapeu", textura=_faixa(0.8, 0.08))
+	b.add("copa_chapeu", c.T(round_cone((0, 84.0, -0.2), (0, 87.6, -0.4), 4.7, 4.0)), "caqui", "chapeu")
+	b.add("fita_chapeu", c.T(round_cone((0, 84.2, -0.2), (0, 85.4, -0.2), 4.9, 4.8)), "couro", "chapeu")
+	b.add("cesto", c.T(box((6.8, 43.0, 2.4), (2.0, 2.8, 2.4), 0.6)), "madeira", "cesto", textura=_faixa(0.7, 0.10))
+	mx, my, mz = c.mao(-1)
+	b.add("vara", c.na_mao(-1, round_cone((mx, my - 4.0, mz + 0.6), (mx, 88.0, mz + 5.2), 0.75, 0.30)), "madeira", "vara")
+	b.add("linha", c.na_mao(-1, round_cone((mx, 88.0, mz + 5.2), (mx, 64.0, mz + 6.4), 0.22, 0.22)), "branco", "linha")
+	b.add("boia", c.na_mao(-1, sphere((mx, 63.0, mz + 6.4), 0.9)), "capa_vermelha", "boia", vies=0.1)
+
+
+def npc_carpinteiro(b, pose):
+	c = Manequim(b, "m", pose, {"tronco": "camisa", "braco": "pele", "antebraco": "pele", "perna": "calca", "cinto": "couro", "braco_fator": {-1: 0.35, 1: 0.25}})
+	cabeca_cabelo_curto(c, "cabelo")
+	b.add("avental", c.T(intersect(ellipsoid((0, 50.0, 1.0), (7.4, 17.0, 5.2)), halfspace((0, 0, 1), 1.8), halfspace((0, -1, 0), -66.0))), "couro", "avental", textura=_dobras)
+	b.add("bolso_ferramentas", c.T(box((0, 46.0, 5.4), (3.4, 2.2, 1.0), 0.4)), "couro_escuro", "bolsa")
+	mx, my, mz = c.mao(-1)
+	b.add("cabo_serrote", c.na_mao(-1, box((mx, my + 0.6, mz + 1.2), (0.8, 1.8, 1.4), 0.3)), "madeira", "serrote")
+	b.add("lamina_serrote", c.na_mao(-1, box((mx, my + 0.4, mz + 6.2), (0.35, 1.4, 4.4), 0.1)), "aco_claro", "serrote", vies=0.15)
+	ex, ey, ez = c.mao(1)
+	b.add("cabo_macete", c.na_mao(1, round_cone((ex, ey - 1.0, ez + 0.4), (ex, ey + 7.4, ez + 1.8), 0.55, 0.55)), "madeira", "macete")
+	b.add("cabeca_macete", c.na_mao(1, box((ex, ey + 8.0, ez + 1.8), (1.3, 1.5, 2.6), 0.3)), "madeira", "macete")
+
+
+def npc_passante(b, pose):
+	c = Manequim(b, "m", pose, {"tronco": "oliva", "braco": "caqui", "saia": "oliva", "saia_y": 36.0, "cinto": "couro", "braco_fator": {-1: 0.25}})
+	_capa(c, "lona", curta=True)
+	cabeca_cabelo_curto(c, "cabelo")
+	b.add("boina", c.T(ellipsoid((0, 84.4, -0.4), (5.6, 1.9, 5.8))), "caqui", "chapeu", textura=_dobras)
+	b.add("mochila", c.T(box((0, 55.0, -7.2), (5.2, 7.6, 3.2), 1.0)), "couro", "mochila", textura=_dobras)
+	b.add("rolo_cobertor", c.T(round_cone((-5.4, 64.2, -7.2), (5.4, 64.2, -7.2), 2.1, 2.1)), "lona", "mochila", textura=_faixa(0.9, 0.08))
+	mx, my, mz = c.mao(-1)
+	b.add("bordao", c.na_mao(-1, round_cone((mx, 2.0, mz + 0.6), (mx, 74.0, mz + 0.6), 0.85, 0.85)), "madeira", "bordao")
+
+
+def npc_viuva(b, pose):
+	c = Manequim(b, "f", pose, {"tronco": "preto_feltro", "braco": "preto_feltro", "manto_longo": True, "cinto": "couro_escuro", "braco_fator": {-1: 0.2, 1: 0.2}})
+	cabeca_cabelo_longo(c, "grisalho")
+	k = c.k
+	b.add("xale", c.T(intersect(ellipsoid((0, 65.0 * k, -0.6), (9.8, 7.6, 6.2)), halfspace((0, 1, 0), 56.0 * k))), "roxo_escuro", "xale", textura=_dobras)
+	b.add("veu", c.T(intersect(ellipsoid((0, 82.0 * k, -0.6), (5.3, 5.7, 5.8)), halfspace((0, 1, -0.22), 80.4 * k))), "preto_feltro", "veu", textura=_dobras)
+	b.add("lenco_gola", c.T(ellipsoid((0, 68.4 * k, 3.4), (3.0, 1.4, 1.8))), "lenco", "lenco")
+
+
+def npc_herbolaria(b, pose):
+	c = Manequim(b, "f", pose, {"tronco": "oliva", "braco": "creme", "manto_longo": True, "cinto": "couro", "braco_fator": {1: 0.2}, "braco_base": {1: -36.0}})
+	cabeca_cabelo_longo(c, "cabelo")
+	k = c.k
+	b.add("lenco", c.T(intersect(ellipsoid((0, 82.0 * k, -0.4), (5.2, 5.6, 5.6)), halfspace((0, 1, -0.2), 80.2 * k))), "capuz_verde", "lenco", textura=_dobras)
+	b.add("avental", c.T(intersect(round_cone((0, 48.0 * k, 1.6), (0, 10.0 * k, 3.0), 5.4, 8.0), halfspace((0, 0, 1), 3.4))), "lona", "avental", textura=_dobras)
+	ex, ey, ez = c.mao(1)
+	cesta = subtract(round_cone((ex + 0.6, ey - 2.0, ez + 4.4), (ex + 0.6, ey + 2.2, ez + 4.4), 3.2, 3.8), round_cone((ex + 0.6, ey, ez + 4.4), (ex + 0.6, ey + 3.0, ez + 4.4), 2.6, 3.2))
+	b.add("cesta", c.na_mao(1, cesta), "madeira", "cesta", textura=_faixa(0.6, 0.12))
+	b.add("ervas", c.na_mao(1, union(sphere((ex - 0.2, ey + 2.2, ez + 4.2), 1.4), sphere((ex + 1.4, ey + 2.4, ez + 4.8), 1.3))), "folha", "ervas", vies=0.1)
+	b.add("flores", c.na_mao(1, union(sphere((ex + 0.8, ey + 3.2, ez + 4.0), 0.9), sphere((ex - 0.5, ey + 3.0, ez + 5.0), 0.85))), "flor", "flores", vies=0.15)
+
+
 # NPC -> (fábrica, escala)
 NPCS = {
 	"mestre_de_classes": (npc_mestre, 1.0), "aldeao_ferreiro": (npc_ferreiro, 1.0),
 	"aldeao_camponesa": (npc_camponesa, 1.0), "aldeao_mercador": (npc_mercador, 1.0),
 	"aldeao_guarda": (npc_guarda, 1.0), "aldeao_crianca": (npc_crianca, 0.68),
 	"aldeao_barbeira": (npc_barbeira, 1.0),
+	"aldeao_curandeira": (npc_curandeira, 1.0), "aldeao_coveiro": (npc_coveiro, 1.0),
+	"aldeao_pescador": (npc_pescador, 1.0), "aldeao_carpinteiro": (npc_carpinteiro, 1.0),
+	"aldeao_passante": (npc_passante, 1.0), "aldeao_viuva": (npc_viuva, 1.0),
+	"aldeao_herbolaria": (npc_herbolaria, 1.0),
 }
 PADRAO = {
 	"vagante": ({"m": "cabelo_curto", "f": "cabelo_longo"}, "porrete"),

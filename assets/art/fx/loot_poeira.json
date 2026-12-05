@@ -1,29 +1,58 @@
 {
-  "frameSize": [
-    48,
-    24
+  "image": "loot_poeira.png",
+  "size": {
+    "w": 192,
+    "h": 24
+  },
+  "frameSize": {
+    "w": 48,
+    "h": 24
+  },
+  "pivot": {
+    "x": 24,
+    "y": 20
+  },
+  "scale": 1,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 24,
+      "duration": 50
+    },
+    {
+      "frame": 1,
+      "x": 48,
+      "y": 0,
+      "w": 48,
+      "h": 24,
+      "duration": 75
+    },
+    {
+      "frame": 2,
+      "x": 96,
+      "y": 0,
+      "w": 48,
+      "h": 24,
+      "duration": 85
+    },
+    {
+      "frame": 3,
+      "x": 144,
+      "y": 0,
+      "w": 48,
+      "h": 24,
+      "duration": 65
+    }
   ],
-  "pivot": [
-    24,
-    20
-  ],
-  "durations_ms": [
-    50,
-    75,
-    85,
-    65
-  ],
-  "loop": false,
-  "tags": {
-    "pouso": {
+  "tags": [
+    {
+      "name": "pouso",
       "from": 0,
       "to": 3,
-      "durations_ms": [
-        50,
-        75,
-        85,
-        65
-      ]
+      "loop": false
     }
-  }
+  ]
 }

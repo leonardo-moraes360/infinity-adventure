@@ -495,6 +495,8 @@ var _push_resist_left: float = 0.0
 var last_hit_target: Node3D
 ## Servidor: o pet em campo (D17), ou null.
 var pet_node: Pet
+## Última vez (s, _now) que usou uma habilidade de Graça: "núcleo quente" para os autômatos (V6).
+var last_grace_at: float = -1000.0
 ## Servidor: coleta em andamento {tile, left, total, src}; vazio = nenhuma (D11).
 var _gather: Dictionary = {}
 
@@ -1204,6 +1206,8 @@ func _pay(def: Dictionary) -> void:
 		return
 	if pet_node and is_instance_valid(pet_node) and (def.get("circuit", false) or stats.has_grace()):
 		pet_node.on_owner_power(def.get("circuit", false))  # o pet sente o nascimento (pets §3.10)
+	if stats.has_grace() and not def.get("circuit", false):
+		last_grace_at = _now()  # núcleo quente por 5 s (bestiário §3.6)
 	if def.get("circuit", false):
 		var before: float = stats.exposure
 		stats.spend_charge(float(def["carga"]), String(def.get("book", "")))
@@ -1581,7 +1585,7 @@ func server_quest_talk(kind: String) -> String:
 	var offer: Array[String] = Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace())
 	if active == "" and not offer.is_empty():
 		var id: String = offer[0]
-		stats.quests[id] = {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}
+		_accept_quest(id)
 		stats.progressed.emit()
 		notify(Quests.DEFS[id]["text"])
 		notify("Missão aceita: %s." % Quests.DEFS[id]["name"])
@@ -1839,7 +1843,7 @@ func server_quest_answer(kind: String, option: String) -> Dictionary:
 	if option.begins_with("aceitar:"):
 		var id: String = option.substr(8)
 		if id in Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace()):
-			stats.quests[id] = {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}
+			_accept_quest(id)
 			stats.progressed.emit()
 			notify("Missão aceita: %s." % Quests.DEFS[id]["name"])
 			cue(&"ui_notificacao")
@@ -1911,6 +1915,16 @@ func rpc_quest_dialog(kind: String, text: String, options: Array) -> void:
 	quest_dialog.emit(kind, text, options)
 
 
+## Aceita a missão `id`: abre o capítulo dela e grava o nome do Cinzento que a oferta diz
+## (historia-e-progressao §3.3, §3.4).
+func _accept_quest(id: String) -> void:
+	stats.quests[id] = {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}
+	var d: Dictionary = Quests.DEFS[id]
+	Story.enter_chapter(stats.story, int(d.get("capitulo", 0)))
+	if d.get("ouve_nome", {}).has("oferta"):
+		Story.hear(stats.story, String(d["ouve_nome"]["oferta"]))
+
+
 func _finish_quest(id: String) -> String:
 	var d: Dictionary = Quests.DEFS[id]
 	var goal: Dictionary = Quests.goal_of(stats.quests, id)
@@ -1923,6 +1937,8 @@ func _finish_quest(id: String) -> String:
 			send_inventory()
 			return "erro"
 	stats.quests[id]["state"] = Quests.DONE
+	if d.get("ouve_nome", {}).has("entrega"):
+		Story.hear(stats.story, String(d["ouve_nome"]["entrega"]))
 	stats.add_gold(int(reward.get("gold", 0)), "missao")
 	if reward.has("exposure"):
 		stats._set_exposure(stats.exposure - float(reward["exposure"]))
@@ -1980,6 +1996,8 @@ func server_start_gather() -> String:
 		reason = "Nada para coletar aqui."
 	elif inventory.count(src["tool"]) <= 0:
 		reason = "Precisa de %s. O mercador Otávio, na praça, empresta." % Items.display_name(src["tool"]).to_lower()
+	elif bool(src.get("noite", false)) and not WorldClock.is_rule_night(WorldClock.day_phase()):
+		reason = "A %s só abre à noite." % String(src["name"])  # flor-da-lua (bestiário §3.10)
 	elif World.find(self).gathering.charges(tile, _now()) <= 0:
 		reason = "Esgotado. Volta em %d s." % ceili(World.find(self).gathering.respawn_in(tile, _now()))
 	elif inventory.room_for(Gathering.item_at(tile)) <= 0 or not _fits_weight(Gathering.item_at(tile)):
@@ -2839,7 +2857,7 @@ func server_use_item(slot: int) -> String:
 		return "vazio"
 	if Items.is_gear(inventory.slots[slot]["def"]):
 		return server_equip(slot)
-	if Pets.FOOD.has(inventory.slots[slot]["def"]):
+	if Pets.FOOD.has(inventory.slots[slot]["def"]) or Pets.NUTS.has(inventory.slots[slot]["def"]):
 		return server_use_food(slot)
 	if inventory.slots[slot]["def"] == Circuits.CRYSTAL:
 		return server_use_crystal(slot)
@@ -2982,7 +3000,7 @@ func server_use_food(slot: int) -> String:
 	if tame == null:
 		if float(stats.pet["hunger"]) < Pets.BOND_FOOD_BELOW:
 			Pets.add_bond(stats.pet, Pets.BOND_FOOD)  # comida com fome < 50 (pets F5)
-		stats.pet["hunger"] = minf(Pets.HUNGER_MAX, float(stats.pet["hunger"]) + float(Pets.FOOD[def]))
+		stats.pet["hunger"] = minf(Pets.HUNGER_MAX, float(stats.pet["hunger"]) + float(Pets.FOOD.get(def, Pets.NUTS.get(def, 0.0))))
 		if pet_node and is_instance_valid(pet_node):
 			pet_node.greet()  # comida: saudação
 		stats.progressed.emit()
@@ -3480,34 +3498,59 @@ static func anim_action(frames: SpriteFrames, is_moving: bool, is_attacking: boo
 		return "parado"
 	return "andar"
 
+## Ordem declarativa de empilhamento (trás -> frente) dos slots modulares por direção Dir8
+## (padrão Flare RPG `hero_layers.txt` + `HANDOFF_SPRITES_MODULARES.md` §5.3).
+const VAGANTE_LAYER_ORDER_BY_DIR: Dictionary = {
+	Dir8.S: ["calcas", "sapatos", "arma", "torso", "cabeca", "bracos", "fx"],
+	Dir8.SL: ["calcas", "sapatos", "arma", "torso", "cabeca", "bracos", "fx"],
+	Dir8.SO: ["calcas", "sapatos", "arma", "torso", "cabeca", "bracos", "fx"],
+	Dir8.L: ["calcas", "sapatos", "torso", "cabeca", "arma", "bracos", "fx"],
+	Dir8.O: ["calcas", "sapatos", "torso", "cabeca", "arma", "bracos", "fx"],
+	Dir8.N: ["arma", "bracos", "calcas", "sapatos", "torso", "cabeca", "fx"],
+	Dir8.NL: ["arma", "bracos", "calcas", "sapatos", "torso", "cabeca", "fx"],
+	Dir8.NO: ["arma", "bracos", "calcas", "sapatos", "torso", "cabeca", "fx"],
+}
+
+
 ## Ação da animação dos Vagantes Síntese 5 (10 animações: idle_1/2/3, caminhada, corrida,
-## ataque, interacao_npc, interacao_coleta, defesa, esquiva).
+## ataque, interacao_npc, interacao_coleta, defesa, esquiva). Quando a sheet trouxer tags
+## direcionais (`<acao>_<dir>` ou `andar_<dir>`), prioriza a direção `dir`.
 static func vagante_anim_action(
 	frames: SpriteFrames,
 	is_moving: bool,
 	is_running: bool,
 	oneshot: StringName = &"",
 	idle_variant: StringName = &"idle_1",
+	dir: int = Dir8.S,
 ) -> StringName:
-	if oneshot != &"" and frames.has_animation(oneshot):
-		return oneshot
-	if is_moving:
-		if is_running and frames.has_animation(&"corrida"):
-			return &"corrida"
-		if frames.has_animation(&"caminhada"):
-			return &"caminhada"
-	if frames.has_animation(idle_variant):
-		return idle_variant
+	var suffix: String = "_" + Dir8.name_of(dir)
+	var base: StringName = idle_variant
+	if oneshot != &"" and (frames.has_animation(StringName(str(oneshot) + suffix)) or frames.has_animation(oneshot)):
+		base = oneshot
+	elif is_moving:
+		if is_running and (frames.has_animation(StringName("corrida" + suffix)) or frames.has_animation(&"corrida")):
+			base = &"corrida"
+		elif frames.has_animation(StringName("andar" + suffix)):
+			return StringName("andar" + suffix)
+		elif frames.has_animation(StringName("caminhada" + suffix)) or frames.has_animation(&"caminhada"):
+			base = &"caminhada"
+	var dir_tag := StringName(str(base) + suffix)
+	if frames.has_animation(dir_tag):
+		return dir_tag
+	if frames.has_animation(base):
+		return base
 	return &"idle_1"
 
 
 ## Camadas modulares 88×128 (51 quadros) para Vagantes com armadura substituível por slot
-## (Cabeça, Torso, Braços, Calças, Sapatos e Arma) em ambos os sexos (`m` / `f`).
+## (Cabeça, Torso, Braços, Calças, Sapatos e Arma) em ambos os sexos (`m` / `f`), respeitando
+## a ordem de profundidade por direção `dir` (Dir8).
 static func vagante_modular_layers(
 	id: int,
 	sex: String = "m",
 	weapon: String = "",
 	armor: Dictionary = {},
+	dir: int = Dir8.S,
 ) -> Array:
 	var is_grace: bool = (id == GameClasses.Id.VAGANTE_GRACA)
 	var def_set: String = "academia" if is_grace else "trincheira"
@@ -3525,25 +3568,34 @@ static func vagante_modular_layers(
 		cab_set == def_set and tor_set == def_set and bra_set == def_set
 		and cal_set == def_set and sap_set == def_set
 	)
-	if is_default_armor and (eff_wpn == default_wpn or eff_wpn == ""):
-		if eff_wpn == default_wpn:
-			var cls_name: String = "vagante_graca" if is_grace else "vagante"
-			return [LAYER_DIR + "corpo/%s_%s.png" % [cls_name, sex]]
+	if is_default_armor and eff_wpn == default_wpn and dir == Dir8.S:
+		var cls_name: String = "vagante_graca" if is_grace else "vagante"
+		return [LAYER_DIR + "corpo/%s_%s.png" % [cls_name, sex]]
 	var base: String = VAGANTE_MOD_DIR + "%s/" % sex
-	var out: Array = [
-		base + "calcas_%s.png" % cal_set,
-		base + "sapatos_%s.png" % sap_set,
-	]
+	var wpn_path: String = ""
 	if eff_wpn == "porrete":
-		out.append(base + ("arma_porrete_alto.png" if bra_set == "academia" else "arma_porrete.png"))
+		wpn_path = base + ("arma_porrete_alto.png" if bra_set == "academia" else "arma_porrete.png")
 	elif eff_wpn == "cajado":
-		out.append(base + ("arma_cajado.png" if bra_set == "academia" else "arma_cajado_baixo.png"))
-	out.append(base + "torso_%s.png" % tor_set)
-	out.append(base + "cabeca_%s.png" % cab_set)
-	out.append(base + "bracos_%s.png" % bra_set)
+		wpn_path = base + ("arma_cajado.png" if bra_set == "academia" else "arma_cajado_baixo.png")
+	var fx_path: String = ""
 	if eff_wpn != "":
 		var grace_fx: bool = (eff_wpn == "cajado") or (eff_wpn != "porrete" and is_grace)
-		out.append(base + ("fx_com_graca.png" if grace_fx else "fx_sem_graca.png"))
+		fx_path = base + ("fx_com_graca.png" if grace_fx else "fx_sem_graca.png")
+	var slot_paths: Dictionary = {
+		"calcas": base + "calcas_%s.png" % cal_set,
+		"sapatos": base + "sapatos_%s.png" % sap_set,
+		"arma": wpn_path,
+		"torso": base + "torso_%s.png" % tor_set,
+		"cabeca": base + "cabeca_%s.png" % cab_set,
+		"bracos": base + "bracos_%s.png" % bra_set,
+		"fx": fx_path,
+	}
+	var order: Array = VAGANTE_LAYER_ORDER_BY_DIR.get(dir, VAGANTE_LAYER_ORDER_BY_DIR[Dir8.S])
+	var out: Array = []
+	for slot_name: String in order:
+		var p: String = str(slot_paths.get(slot_name, ""))
+		if p != "":
+			out.append(p)
 	return out
 
 
@@ -3695,12 +3747,13 @@ func _update_visuals() -> void:
 		var v_ref: float = float(GameClasses.get_def(class_id())["speed"])
 		var is_running: bool = moving and _anim_speed > v_ref * 1.15
 		var active_one: StringName = &"ataque" if _attack_anim_left > 0.0 else _oneshot_anim
-		var target_anim: StringName = vagante_anim_action(frames, moving, is_running, active_one, VAGANTE_IDLE_CYCLE[_idle_var_idx])
+		var target_anim: StringName = vagante_anim_action(frames, moving, is_running, active_one, VAGANTE_IDLE_CYCLE[_idle_var_idx], facing)
 		if _sprite.animation != target_anim:
 			_sprite.play(target_anim)
 		elif not _sprite.is_playing():
 			_sprite.play(target_anim)
-		_sprite.flip_h = Dir8.faces_left(facing)
+		var has_dir_suffix: bool = str(target_anim).ends_with("_" + Dir8.name_of(facing))
+		_sprite.flip_h = false if has_dir_suffix else Dir8.faces_left(facing)
 	else:
 		var attacking: bool = _attack_anim_left > 0.0
 		var pick: Array = DirAnim.resolve(frames, anim_action(frames, moving, attacking), facing, LEGACY_ANIMS)

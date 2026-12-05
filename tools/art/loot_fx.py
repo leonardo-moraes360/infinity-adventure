@@ -254,12 +254,15 @@ def build_loot_poeira() -> tuple[Image.Image, dict]:
     sheet = _new(fw * len(frames), fh)
     for i, fr in enumerate(frames):
         sheet.paste(fr, (i * fw, 0))
+    durs = [50, 75, 85, 65]
     meta = {
-        "frameSize": [fw, fh],
-        "pivot": [fw // 2, fh - 4],
-        "durations_ms": [50, 75, 85, 65],
-        "loop": False,
-        "tags": {"pouso": {"from": 0, "to": 3, "durations_ms": [50, 75, 85, 65]}},
+        "image": "loot_poeira.png",
+        "size": {"w": fw * len(frames), "h": fh},
+        "frameSize": {"w": fw, "h": fh},
+        "pivot": {"x": fw // 2, "y": fh - 4},
+        "scale": 1,
+        "frames": [{"frame": i, "x": i * fw, "y": 0, "w": fw, "h": fh, "duration": durs[i]} for i in range(len(frames))],
+        "tags": [{"name": "pouso", "from": 0, "to": len(frames) - 1, "loop": False}],
     }
     return sheet, meta
 
@@ -326,12 +329,15 @@ def build_loot_brilho(
     sheet = _new(fw * len(frames), fh)
     for i, fr in enumerate(frames):
         sheet.paste(fr, (i * fw, 0))
+    durs = [65, 55, 95, 70, 50]
     meta = {
-        "frameSize": [fw, fh],
-        "pivot": [fw // 2, fh // 2],
-        "durations_ms": [65, 55, 95, 70, 50],
-        "loop": False,
-        "tags": {"brilho": {"from": 0, "to": 4, "durations_ms": [65, 55, 95, 70, 50]}},
+        "image": "loot_brilho.png",
+        "size": {"w": fw * len(frames), "h": fh},
+        "frameSize": {"w": fw, "h": fh},
+        "pivot": {"x": fw // 2, "y": fh // 2},
+        "scale": 1,
+        "frames": [{"frame": i, "x": i * fw, "y": 0, "w": fw, "h": fh, "duration": durs[i]} for i in range(len(frames))],
+        "tags": [{"name": "brilho", "from": 0, "to": len(frames) - 1, "loop": False}],
     }
     return sheet, meta
 
@@ -441,12 +447,15 @@ def build_loot_coleta(
     sheet = _new(fw * len(frames), fh)
     for i, fr in enumerate(frames):
         sheet.paste(fr, (i * fw, 0))
+    durs = [40, 55, 70, 60, 45]
     meta = {
-        "frameSize": [fw, fh],
-        "pivot": [fw // 2, fh // 2],
-        "durations_ms": [40, 55, 70, 60, 45],
-        "loop": False,
-        "tags": {"coleta": {"from": 0, "to": 4, "durations_ms": [40, 55, 70, 60, 45]}},
+        "image": "loot_coleta.png",
+        "size": {"w": fw * len(frames), "h": fh},
+        "frameSize": {"w": fw, "h": fh},
+        "pivot": {"x": fw // 2, "y": fh // 2},
+        "scale": 1,
+        "frames": [{"frame": i, "x": i * fw, "y": 0, "w": fw, "h": fh, "duration": durs[i]} for i in range(len(frames))],
+        "tags": [{"name": "coleta", "from": 0, "to": len(frames) - 1, "loop": False}],
     }
     return sheet, meta
 
@@ -539,9 +548,17 @@ def build_loot_marcadores() -> tuple[Image.Image, dict]:
     for i, fr in enumerate([f0, f1, f2]):
         sheet.paste(fr, (i * fw, 0))
     meta = {
-        "frameSize": [fw, fh],
-        "pivot": [fw // 2, fh // 2],
-        "frames": {"notavel": 0, "raro": 1, "reliquia": 2},
+        "image": "loot_marcador_raridade.png",
+        "size": {"w": fw * 3, "h": fh},
+        "frameSize": {"w": fw, "h": fh},
+        "pivot": {"x": fw // 2, "y": fh // 2},
+        "scale": 1,
+        "frames": [{"frame": i, "x": i * fw, "y": 0, "w": fw, "h": fh, "duration": 100} for i in range(3)],
+        "tags": [
+            {"name": "notavel", "from": 0, "to": 0, "loop": False},
+            {"name": "raro", "from": 1, "to": 1, "loop": False},
+            {"name": "reliquia", "from": 2, "to": 2, "loop": False},
+        ],
     }
     return sheet, meta
 

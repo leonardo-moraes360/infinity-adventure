@@ -285,7 +285,7 @@ ANIMAIS = {
 	"coelho": (coelho, 32, 36, 27, SALTO, {}),
 	"passaro": (passaro, 32, 48, 41, SALTO, {"voar": VOO}),
 	"veado": (veado, 56, 72, 61, TROTE, {}),
-	"cobra": (cobra, 40, 44, 29, TROTE, {"atacar": GOLPE}),
+	"cobra": (cobra, 48, 44, 29, TROTE, {"atacar": GOLPE}),
 	"javali": (javali, 56, 52, 37, TROTE, {"atacar": GOLPE}),
 	"urso": (urso, 72, 80, 60, TROTE, {"atacar": GOLPE}),
 	# novos da região (bestiário §3.5): modelos antigos, só referência; a arte do jogo

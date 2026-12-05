@@ -29,6 +29,7 @@ var _pack_seq: int = 0
 
 var _players: Node
 var _monsters: Node
+const AutomatonScene: PackedScene = preload("res://scenes/entities/automaton.tscn")
 var _map: MapData
 var _time: float = 0.0
 var _acc: float = 0.0
@@ -230,6 +231,11 @@ func _spawn(st: Dictionary, sp: String, ai: int, tile: Vector2i) -> Node3D:
 	var mob: Node3D = spawn_fn.call(sp, home, home)
 	if mob == null:
 		return null
+	if mob is Wolf and sp == "lobo":  # Marcado pela Corrente: chance da zona e cicatriz ≥ 0,55 (§4)
+		var mk: Dictionary = Fauna.variant("lobo_marcado")
+		var chance: float = float(mk.get("chance_zona", {}).get(str(WorldLayout.zone(tile.x, tile.y)), 0.0))
+		if chance > 0.0 and _map.scar_at(tile.x, tile.y) >= float(mk.get("cicatriz_min", 0.55)) and rng.randf() < chance:
+			(mob as Wolf).set_variant("lobo_marcado")
 	if mob.has_method("set_level"):  # nível pela faixa da zona (bestiário §3.4, §4)
 		mob.set_level(Fauna.roll_level(sp, WorldLayout.zone(tile.x, tile.y), rng))
 	if mob.has_signal("died"):
@@ -298,7 +304,11 @@ func _chunk_of_tile(t: Vector2i) -> Vector2i:
 func _spawn_default(sp: String, pos: Vector3, home: Vector3) -> Node3D:
 	_seq += 1
 	var mob: Node3D
-	if Fauna.base_of(sp) == "lobo":
+	if not Automata.def(sp).is_empty():  # restos da guerra (bestiário §3.6)
+		mob = AutomatonScene.instantiate()
+		mob.name = "Auto%d" % _seq
+		mob.kind = sp
+	elif Fauna.base_of(sp) == "lobo":
 		mob = World.WolfScene.instantiate()
 		mob.name = "LoboD%d" % _seq
 		if sp != "lobo":

@@ -38,7 +38,7 @@ func test_tabelas_de_spawn_so_tem_especies_conhecidas() -> void:
 		for sp: String in SpawnTables.ZONES[z]["weights"]:
 			check(SpawnTables.SPECIES_CAT.has(sp), "categoria de %s" % sp)
 			var base: String = Fauna.base_of(sp)
-			check(base == "lobo" or Fauna.SPECIES.has(base), "dados de %s" % sp)
+			check(base == "lobo" or Fauna.SPECIES.has(base) or not Automata.def(sp).is_empty(), "dados de %s" % sp)  # restos da guerra: automatos.json
 			check(Items.DROPS.has(sp), "drops de %s" % sp)
 	check(SpawnTables.ZONES[2]["weights"].has("lobo_jovem"), "lobo jovem na zona 2")
 	check(SpawnTables.ZONES[2]["weights"].has("raposa") and SpawnTables.ZONES[3]["weights"].has("raposa"), "raposa 2 e 3")
