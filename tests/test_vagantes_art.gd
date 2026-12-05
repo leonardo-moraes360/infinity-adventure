@@ -239,6 +239,59 @@ func test_quatro_vagantes_acoes_8_direcoes_completas() -> void:
 			check(checked > 10, "%s_n q%d validou %d amostras" % [base, fi, checked])
 
 
+func test_cinco_classes_evoluidas_sintese_5_completas() -> void:
+	var cls_map: Dictionary = {
+		"guerreiro": GameClasses.Id.GUERREIRO,
+		"arqueiro": GameClasses.Id.ARQUEIRO,
+		"mago": GameClasses.Id.MAGO,
+		"curador": GameClasses.Id.CURADOR,
+		"invocador": GameClasses.Id.INVOCADOR,
+	}
+	for cls_name: String in cls_map:
+		var cid: int = int(cls_map[cls_name])
+		for sex: String in ["m", "f"]:
+			var base: String = "%s_%s" % [cls_name, sex]
+			var png: String = Player.LAYER_DIR + "corpo/%s.png" % base
+			var nrm: String = SpriteSheet.normal_map_path(png)
+			check(SpriteSheet.exists(png) and SpriteSheet.exists(nrm), "%s tem PNG e _n.png" % base)
+			eq(SpriteSheet.frame_size(png), Vector2(88, 128), "%s frameSize 88x128" % base)
+			var meta: Dictionary = SpriteSheet.read_meta(png)
+			eq(int(meta.get("pixelsPerUnit", 0)), 72, "%s ppu=72" % base)
+			var f_list: Array = meta.get("frames", [])
+			eq(f_list.size(), 291, "%s tem 291 quadros (51 + 240)" % base)
+			var a_img: Image = (load(png) as Texture2D).get_image()
+			var n_img: Image = (load(nrm) as Texture2D).get_image()
+			eq(n_img.get_size(), a_img.get_size(), "%s_n == %s tamanho" % [base, base])
+			# Verifica 0 cortes de borda em amostras de todas as 6 ações e direções + normal Z válido
+			for fi: int in [0, 51, 99, 150, 200, 250]:
+				var fd: Dictionary = f_list[fi]
+				var x0: int = int(fd["x"])
+				var y0: int = int(fd["y"])
+				var clipped: bool = false
+				for y: int in 128:
+					if a_img.get_pixel(x0, y0 + y).a > 0.5 or a_img.get_pixel(x0 + 87, y0 + y).a > 0.5:
+						clipped = true
+						break
+				if not clipped:
+					for x: int in 88:
+						if a_img.get_pixel(x0 + x, y0).a > 0.5 or a_img.get_pixel(x0 + x, y0 + 127).a > 0.5:
+							clipped = true
+							break
+				check(not clipped, "%s q%d sem corte de borda 88x128" % [base, fi])
+				var valid_n: int = 0
+				for y: int in range(8, 120, 8):
+					for x: int in range(16, 72, 8):
+						if a_img.get_pixel(x0 + x, y0 + y).a > 0.5:
+							var nc: Color = n_img.get_pixel(x0 + x, y0 + y)
+							check(nc.a > 0.5 and nc.b > 0.6, "%s_n q%d Z válido" % [base, fi])
+							valid_n += 1
+				check(valid_n > 5, "%s_n q%d validou %d amostras" % [base, fi, valid_n])
+			var frames: SpriteFrames = SpriteSheet.load_frames(png)
+			for act_name: String in ["idle_1", "andar", "corrida", "ataque", "defesa", "esquiva"]:
+				check(DirAnim.has_eight_directions(frames, act_name), "%s cumpre Dir8 em '%s'" % [base, act_name])
+			eq(Player.layers_for(cid, sex, "espada_ferro"), [png], "Player.layers_for(%s) usa sheet Síntese 5 direta" % base)
+
+
 func test_todas_skills_jogaveis_tem_icone() -> void:
 	for id: String in Skills.DEFS:
 		check(Skills.icon(id) != null, "ícone de skill existe via Skills.icon(): %s" % id)

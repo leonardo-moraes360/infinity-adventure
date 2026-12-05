@@ -4114,13 +4114,17 @@ static func vagante_modular_layers(
 	return out
 
 
-## Camadas do visual: para Vagantes usa a arte Síntese 5 (88×128, 10 animações, armadura modular);
-## para as demais classes mantém o empilhamento legado (corpo, arma, cabeça).
+## Camadas do visual: Vagantes usam a arte Síntese 5 com armadura modular por slot (88×128);
+## as 5 classes evoluídas (Guerreiro, Arqueiro, Mago, Curador, Invocador) usam sua sheet definitiva Síntese 5.
 static func layers_for(id: int, sex: String = "m", weapon: String = "", head: String = "", hair: String = DEFAULT_HAIR, armor: Dictionary = {}) -> Array:
 	if id == GameClasses.Id.VAGANTE or id == GameClasses.Id.VAGANTE_GRACA:
 		return vagante_modular_layers(id, sex, weapon, armor)
 	var cls: String = BODY_FALLBACK.get(id, String(GameClasses.Id.keys()[id]).to_lower())
-	var out: Array = [LAYER_DIR + "corpo/%s_%s.png" % [cls, sex]]
+	var body_path: String = LAYER_DIR + "corpo/%s_%s.png" % [cls, sex]
+	# Classes evoluídas já migradas para Síntese 5 (88×128, 291q, kit completo + arma/elmo assinatura)
+	if SpriteSheet.exists(body_path) and SpriteSheet.frame_size(body_path) == Vector2(88, 128):
+		return [body_path]
+	var out: Array = [body_path]
 	if weapon != "":
 		out.append(LAYER_DIR + "arma/%s_%s.png" % [weapon, sex])
 	out.append(LAYER_DIR + "cabeca/%s_%s.png" % [head if head != "" else hair, sex])
@@ -4148,9 +4152,10 @@ func _apply_class_sprite() -> void:
 	if not SpriteSheet.exists(paths[0]):
 		paths[0] = SHEET
 	var is_vagante: bool = class_id() == GameClasses.Id.VAGANTE or class_id() == GameClasses.Id.VAGANTE_GRACA
-	# Vagantes Síntese 5 já usam a paleta definitiva; recolor legado só nas demais classes
-	var recolor: Dictionary = {} if is_vagante else Appearance.recolor_map(app)
-	var recolor_key: String = "" if is_vagante else Appearance.key(app)
+	var is_s5: bool = is_vagante or SpriteSheet.frame_size(paths[0]) == Vector2(88, 128)
+	# Personagens Síntese 5 (Vagantes e 5 classes evoluídas) já usam a paleta definitiva; recolor legado só fora de S5
+	var recolor: Dictionary = {} if is_s5 else Appearance.recolor_map(app)
+	var recolor_key: String = "" if is_s5 else Appearance.key(app)
 	SpriteSheet.apply_layers(_sprite, paths, recolor, recolor_key)
 
 
