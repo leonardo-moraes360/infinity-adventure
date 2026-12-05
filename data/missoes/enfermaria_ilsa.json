@@ -1,0 +1,37 @@
+{
+  "fonte": "missoes §3.8 (secundárias da região; textos provisórios); oficio: truta à noite",
+  "id": "enfermaria_ilsa",
+  "tipo": "secundaria",
+  "nome": "Truta para a enfermaria",
+  "doador": "curandeira",
+  "nivel": 4,
+  "condicoes": {
+    "nivel_min": 3,
+    "missoes_feitas": [
+      "ervas_feridos"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "oficio",
+      "alvo": "peixe_truta",
+      "quantidade": 2,
+      "noite": true,
+      "texto_rastreador": "Pesque 2 trutas à noite"
+    },
+    {
+      "objetivo": "falar",
+      "alvo": "curandeira",
+      "texto_rastreador": "Leve as trutas à Ilsa"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "textos": {
+    "oferta": "Ilsa: Os feridos precisam de caldo forte. Truta só morde à noite, no rio. Traga duas.",
+    "em_andamento": "Ilsa: A truta sobe quando escurece.",
+    "entrega": "Ilsa: Caldo para a semana toda. Os de veia escura comem pouco, mas comem."
+  }
+}

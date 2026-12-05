@@ -1,0 +1,52 @@
+{
+  "fonte": "missoes §3.8 (secundárias da região; textos provisórios); escoltar; o posto do ex-soldado fica na clareira do Toco Grande (Orla), não no posto de suprimento da Floresta, para caber na faixa e na trilha",
+  "id": "ex_soldado",
+  "tipo": "secundaria",
+  "nome": "O ex-soldado da Orla",
+  "doador": "coveiro",
+  "nivel": 6,
+  "condicoes": {
+    "nivel_min": 5,
+    "missoes_feitas": [
+      "pelo_chamuscado"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "escoltar",
+      "alvo": "passante",
+      "pontos": [
+        [
+          158,
+          213
+        ],
+        [
+          175,
+          214
+        ],
+        [
+          195,
+          215
+        ],
+        [
+          212,
+          216
+        ],
+        [
+          225,
+          216
+        ]
+      ],
+      "texto_rastreador": "Escolte o ex-soldado até o Toco Grande"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "textos": {
+    "oferta": "Coveiro: Um dos que voltaram quer ver o posto onde servia, na clareira do Toco Grande. Sozinho ele não chega. Vá com ele, que eu cuido dos nomes daqui.",
+    "em_andamento": "Coveiro: Não deixe o homem para trás.",
+    "entrega": "Coveiro: Ele voltou calado. Disse que o posto ainda está lá, e os nomes também."
+  }
+}

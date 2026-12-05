@@ -1,10 +1,83 @@
 {
-  "fonte": "bestiário §3.10 (flora) e oficios §3.2; posições provisórias até cenario-e-mapa marcar os nós (Clareira da Lua, amuletos, veios). Cardo-cinza, mel, junco e cogumelo-de-trincheira não nascem no slice (bestiário §3.11).",
+  "fonte": "bestiário §3.10 (flora) e oficios §3.2; posições provisórias até cenario-e-mapa marcar os nós (Clareira da Lua, amuletos, veios). Cardo-cinza, mel, junco e cogumelo-de-trincheira não nascem no slice (bestiário §3.11). Trigo nos campos da vila (missoes §3.8, o trigo da viúva).",
   "nos": [
-    {"nome": "raiz-de-bruxa", "item": "raiz_de_bruxa", "tile": [380, 199], "ferramenta": "foice", "tempo": 2.0, "xp": 10},
-    {"nome": "raiz-de-bruxa", "item": "raiz_de_bruxa", "tile": [420, 280], "ferramenta": "foice", "tempo": 2.0, "xp": 10},
-    {"nome": "flor-da-lua", "item": "flor_da_lua", "tile": [440, 180], "ferramenta": "foice", "tempo": 2.0, "xp": 12, "noite": true},
-    {"nome": "musgo-de-veio", "item": "musgo_de_veio", "tile": [520, 220], "ferramenta": "foice", "tempo": 2.0, "xp": 14},
-    {"nome": "musgo-de-veio", "item": "musgo_de_veio", "tile": [550, 260], "ferramenta": "foice", "tempo": 2.0, "xp": 14}
+    {
+      "nome": "raiz-de-bruxa",
+      "item": "raiz_de_bruxa",
+      "tile": [
+        380,
+        199
+      ],
+      "ferramenta": "foice",
+      "tempo": 2.0,
+      "xp": 10
+    },
+    {
+      "nome": "raiz-de-bruxa",
+      "item": "raiz_de_bruxa",
+      "tile": [
+        420,
+        280
+      ],
+      "ferramenta": "foice",
+      "tempo": 2.0,
+      "xp": 10
+    },
+    {
+      "nome": "flor-da-lua",
+      "item": "flor_da_lua",
+      "tile": [
+        440,
+        180
+      ],
+      "ferramenta": "foice",
+      "tempo": 2.0,
+      "xp": 12,
+      "noite": true
+    },
+    {
+      "nome": "musgo-de-veio",
+      "item": "musgo_de_veio",
+      "tile": [
+        520,
+        220
+      ],
+      "ferramenta": "foice",
+      "tempo": 2.0,
+      "xp": 14
+    },
+    {
+      "nome": "musgo-de-veio",
+      "item": "musgo_de_veio",
+      "tile": [
+        550,
+        260
+      ],
+      "ferramenta": "foice",
+      "tempo": 2.0,
+      "xp": 14
+    },
+    {
+      "nome": "trigo",
+      "item": "trigo",
+      "tile": [
+        70,
+        204
+      ],
+      "ferramenta": "foice",
+      "tempo": 1.5,
+      "xp": 4
+    },
+    {
+      "nome": "trigo",
+      "item": "trigo",
+      "tile": [
+        74,
+        204
+      ],
+      "ferramenta": "foice",
+      "tempo": 1.5,
+      "xp": 4
+    }
   ]
 }

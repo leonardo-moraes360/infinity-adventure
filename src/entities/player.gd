@@ -702,7 +702,7 @@ func _publish_state() -> void:
 				var g: Dictionary = Quests.goal_of(stats.quests, id)
 				if g["type"] == "escolher" and not Quests.choices_of(stats.quests, id).is_empty():
 					givers.append(String(g["what"]))  # escolha no meio da cadeia (missoes §3.3)
-		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca", "bruxa"]:
+		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca", "bruxa", "coveiro", "viuva", "herbolaria"]:
 			if not Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace()).is_empty():
 				givers.append(kind)
 		d["missoes"] = lines
