@@ -348,6 +348,14 @@ func move_chest_to_stash(character_id: int, now: int = -1) -> int:
 	return rows.size() if ok else -1
 
 
+## Personagens com itens no baú de acampamento (no boot nenhum baú está vivo: ADR 0007 decisão 5).
+func characters_with_chest() -> Array[int]:
+	var out: Array[int] = []
+	for r: Dictionary in _select("SELECT DISTINCT character_id FROM item WHERE container = ?", [CHEST]):
+		out.append(int(r["character_id"]))
+	return out
+
+
 ## Apaga do guarda-volumes o que passou do prazo. Devolve quantos apagou.
 func purge_expired_stash(now: int = -1) -> int:
 	if now < 0:

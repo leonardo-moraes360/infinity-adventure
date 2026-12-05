@@ -20,6 +20,7 @@ var craft_window: CraftWindow
 var pet_wheel: PetWheel
 var pet_panel: PetPanel
 var trade_window: TradeWindow
+var chest_window: ChestWindow
 var journal_window: JournalWindow
 var _had_pet: bool = true
 ## Alvo sob o cursor quando a roda do pet abriu (id de entidade).
@@ -99,6 +100,11 @@ func _ready() -> void:
 	hud.add_child(board_window)
 	pet_panel = PetPanel.new()  # painel do pet (pets §3.8, §3.9)
 	hud.add_child(pet_panel)
+	chest_window = ChestWindow.new()  # baú de acampamento (construcoes §3.6)
+	hud.add_child(chest_window)
+	chest_window.action_requested.connect(func(action: String, slot: int) -> void:
+		if _bound_player:
+			_bound_player.rpc_chest.rpc_id(1, action, slot))
 	trade_window = TradeWindow.new()  # troca entre jogadores (economia §3.8)
 	hud.add_child(trade_window)
 	trade_window.action_requested.connect(func(action: String, items: Array, gold: int) -> void:
@@ -358,6 +364,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if pet_panel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_panel.visible = false
 		return
+	if chest_window.visible and event.is_action_pressed(&"ui_cancel"):
+		chest_window.visible = false
+		return
 	if trade_window.visible and event.is_action_pressed(&"ui_cancel"):
 		_bound_player.rpc_trade.rpc_id(1, "cancelar", 0, [], 0)
 		return
@@ -487,6 +496,11 @@ func _interact() -> void:
 		Sfx.play(&"ui_abrir")
 		p.rpc_board.rpc_id(1, "ver", "")  # quadro de avisos (missoes §3.5)
 		return
+	var camp: Placed = world.placed_near(p.position, WorldLayout.INTERACT_RADIUS + 1.0) if world else null
+	if camp and camp.kind == "bau":  # baú de acampamento (construcoes §3.6); o servidor confere o dono
+		Sfx.play(&"ui_abrir")
+		p.rpc_chest.rpc_id(1, "ver", -1)
+		return
 	if p.position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS:
 		var villager: Villager = _near_villager(p)
 		if villager:  # o servidor decide balão ou caixa e escolhe a fala (npcs §3.3)
@@ -598,6 +612,7 @@ func _bind(player: Player) -> void:
 		return
 	player.notified.connect(hud.show_message)
 	player.trade_viewed.connect(trade_window.show_view)
+	player.chest_viewed.connect(chest_window.show_chest)
 	player.dreamed.connect(hud.show_dream)
 	player.master_dialog_opened.connect(hud.open_dialog)
 	player.npc_talked.connect(_on_npc_talked)
@@ -614,6 +629,7 @@ func _on_inventory_changed() -> void:
 	if _bound_player == null:
 		return
 	trade_window.set_inventory(_bound_player.inventory_view, _bound_player.gold)
+	chest_window.set_inventory(_bound_player.inventory_view)
 	hud.update_inventory(_bound_player.inventory_view)
 	InventoryWindow.viewer_has_grace = bool(_bound_player.state.get("graca", false))  # feitios inertes (itens §3.3)
 	inventory_window.update(_bound_player.inventory_view, _bound_player.carry, _bound_player.equipment_view,
