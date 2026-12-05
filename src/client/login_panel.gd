@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Painel de entrada ao conectar num servidor: nome e senha.
+## Painel de entrada ao conectar num servidor: nome e senha (kit V13 "Ofício de Guerra").
 ## Se a conta não existe, o servidor cria na primeira entrada.
 
 signal submitted(name: String, password: String)
@@ -14,26 +14,19 @@ func _ready() -> void:
 	layer = 50
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UiKit.apply_theme(center)
 	add_child(center)
+
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.07, 0.1, 0.92)
-	style.border_color = Color(0.72, 0.58, 0.32)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(18)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override(&"panel", UiKit.panel())
 	center.add_child(panel)
+
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	box.custom_minimum_size = Vector2(320, 0)
+	box.add_theme_constant_override(&"separation", 10)
+	box.custom_minimum_size = Vector2(340, 0)
 	panel.add_child(box)
 
-	var title := Label.new()
-	title.text = "Entrar em Pedravale"
-	title.add_theme_font_size_override("font_size", 22)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	box.add_child(UiKit.title_label("Entrar em Pedravale", UiKit.FS_TITULO))
 
 	_name = LineEdit.new()
 	_name.placeholder_text = "Nome"
@@ -48,10 +41,13 @@ func _ready() -> void:
 
 	_button = Button.new()
 	_button.text = "Entrar"
+	UiKit.style_button(_button, &"primary")
 	box.add_child(_button)
 
 	_status = Label.new()
 	_status.text = "Primeira vez? A conta é criada ao entrar."
+	_status.add_theme_font_size_override(&"font_size", UiKit.FS_LEGENDA)
+	_status.add_theme_color_override(&"font_color", UiKit.TEXTO_MUDO)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_status)
 
@@ -65,6 +61,7 @@ func _submit() -> void:
 	if _button.disabled:
 		return
 	_button.disabled = true
+	_status.add_theme_color_override(&"font_color", UiKit.TEXTO_MUDO)
 	_status.text = "Entrando..."
 	submitted.emit(_name.text.strip_edges(), _password.text)
 
@@ -75,5 +72,6 @@ func show_result(ok: bool, message: String) -> void:
 		return
 	_button.disabled = false
 	_password.text = ""
+	_status.add_theme_color_override(&"font_color", UiKit.CARIMBO)
 	_status.text = message
 	_password.grab_focus()

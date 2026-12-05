@@ -10,7 +10,7 @@ func test_icone_de_cada_estado() -> void:
 	for k: int in StatusEffects.Kind.values():
 		check(StatusView.ICONS.has(k) and StatusView.COLORS.has(k), "ícone de %s" % StatusEffects.Kind.keys()[k])
 		var tex: Texture2D = StatusView.icon(k)
-		eq(tex.get_size(), Vector2(9, 9), "9×9 com contorno")
+		eq(tex.get_size(), Vector2(16, 16), "16×16 em PNG (status_*.png)")
 
 
 func test_ordem_de_leitura_e_cor() -> void:

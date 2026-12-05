@@ -51,6 +51,7 @@ func _ready() -> void:
 func toggle() -> void:
 	visible = not visible
 	_last = ""
+	Sfx.play(&"ui_abrir" if visible else &"ui_fechar")
 
 
 ## state = Player.state do jogador local; near_mestre libera o botão de refazer.

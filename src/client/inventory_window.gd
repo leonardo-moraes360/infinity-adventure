@@ -17,9 +17,9 @@ const EQUIP: StringName = &"equip"
 
 const COLUMNS: int = 6
 const SLOT_SIZE: Vector2 = Vector2(52, 52)
-const COLOR_OK: Color = Color("#5cbc36")
-const COLOR_HEAVY: Color = Color("#e0a030")
-const COLOR_STUCK: Color = Color("#d8342c")
+const COLOR_OK: Color = UiKit.LATAO_500
+const COLOR_HEAVY: Color = Color("#c48438")
+const COLOR_STUCK: Color = UiKit.CARIMBO
 
 var _grid: GridContainer
 var _weight_bar: ProgressBar
@@ -39,8 +39,8 @@ func _ready() -> void:
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 	offset_right = -24
-	offset_top = -70  # sobe um pouco para não encostar na barra de baixo do HUD
-	offset_bottom = -70
+	offset_top = 40  # evita encostar no minimapa (topo direito) e no dock enxuto (base)
+	offset_bottom = 40
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
@@ -52,13 +52,13 @@ func _ready() -> void:
 	_weight_bar = ProgressBar.new()
 	_weight_bar.show_percentage = false
 	_weight_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var bar_art: Array = Hud._art_bar_styles("estamina")
+	var bar_art: Array = Hud._art_bar_styles("peso")
 	if not bar_art.is_empty():
 		_weight_bar.add_theme_stylebox_override(&"background", bar_art[1])
 	_weight_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	weight_box.add_child(_weight_bar)
 	_weight_label = Label.new()
-	_weight_label.add_theme_font_size_override(&"font_size", 12)
+	_weight_label.add_theme_font_size_override(&"font_size", UiKit.FS_LEGENDA)
 	_weight_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_weight_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_weight_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -73,8 +73,8 @@ func _ready() -> void:
 		col.add_theme_constant_override(&"separation", 2)
 		var caption := Label.new()
 		caption.text = Items.SLOT_NAMES[eq]
-		caption.add_theme_font_size_override(&"font_size", 11)
-		caption.add_theme_color_override(&"font_color", UiKit.TEXT_GOLD)
+		caption.add_theme_font_size_override(&"font_size", UiKit.FS_LEGENDA)
+		caption.add_theme_color_override(&"font_color", UiKit.LATAO_300)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(caption)
 		var slot := SlotView.new()
@@ -85,7 +85,7 @@ func _ready() -> void:
 		equip_row.add_child(col)
 		_equip_slots.append(slot)
 	_stats_label = Label.new()
-	_stats_label.add_theme_font_size_override(&"font_size", 12)
+	_stats_label.add_theme_font_size_override(&"font_size", UiKit.FS_LEGENDA)
 	_stats_label.size_flags_vertical = Control.SIZE_SHRINK_END
 	equip_row.add_child(_stats_label)
 
@@ -106,13 +106,14 @@ func _ready() -> void:
 	box.add_child(trash)
 	var help := Label.new()
 	help.text = "Arraste para mover (Shift: metade) · botão direito usa"
-	help.add_theme_font_size_override(&"font_size", 11)
-	help.modulate = Color(1, 1, 1, 0.7)
+	help.add_theme_font_size_override(&"font_size", UiKit.FS_LEGENDA)
+	help.add_theme_color_override(&"font_color", UiKit.TEXTO_MUDO)
 	box.add_child(help)
 
 
 func toggle() -> void:
 	visible = not visible
+	Sfx.play(&"ui_abrir" if visible else &"ui_fechar")
 
 
 ## view/equip_view = Inventory.to_view(); carry = (peso, máximo) em kg;
@@ -133,11 +134,11 @@ func update(view: Array, carry: Vector2, equip_view: Array = [], attack: int = 0
 		color = COLOR_STUCK
 	elif ratio > Inventory.LOAD_HEAVY:
 		color = COLOR_HEAVY
-	var kind: String = "estamina"
+	var kind: String = "peso"
 	if ratio > Inventory.LOAD_STUCK:
-		kind = "vida"
+		kind = "peso_travado"
 	elif ratio > Inventory.LOAD_HEAVY:
-		kind = "xp"
+		kind = "peso_pesado"
 	var art: Array = Hud._art_bar_styles(kind)
 	if art.is_empty():
 		var fill := StyleBoxFlat.new()
@@ -262,23 +263,34 @@ static func _raw_protection(inst: Dictionary, state: String) -> float:
 	return p
 
 
-## Tooltip montado (RichTextLabel com cor por linha e selo na Relíquia).
+## Tooltip montado em papel de ofício V13 (RichTextLabel com tinta escura, título Gupter e selo na Relíquia).
 static func make_tooltip(it: Array, has_grace: bool) -> Control:
 	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override(&"panel", UiKit.paper(10.0))
 	var rt := RichTextLabel.new()
 	rt.fit_content = true
 	rt.bbcode_enabled = false
 	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rt.custom_minimum_size = Vector2(280, 0)
+	rt.custom_minimum_size = Vector2(288, 0)
+	var fb: Font = UiKit.font_body()
+	var ft: Font = UiKit.font_title()
+	if fb:
+		rt.add_theme_font_override(&"normal_font", fb)
+	rt.add_theme_font_size_override(&"normal_font_size", UiKit.FS_CORPO)
+	rt.add_theme_color_override(&"default_color", UiKit.TINTA_900)
 	var data: Dictionary = it[2] if it.size() > 2 else {}
 	var lines: Array = describe_lines(it, has_grace)
 	for i: int in lines.size():
+		if i == 0 and ft:
+			rt.push_font(ft, UiKit.FS_DESTAQUE)
 		if i == 0 and String(data.get("rar", "")) == "reliquia":
-			rt.add_image(seal(), 14, 14)
+			rt.add_image(seal(), 15, 15)
 			rt.add_text(" ")
-		rt.push_color(lines[i][1])
+		rt.push_color(UiKit.paper_color(lines[i][1]))
 		rt.add_text(String(lines[i][0]))
 		rt.pop()
+		if i == 0 and ft:
+			rt.pop()
 		if i < lines.size() - 1:
 			rt.newline()
 	panel.add_child(rt)

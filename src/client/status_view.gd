@@ -49,10 +49,17 @@ var _mask: int = -1
 var _icons: Array[Sprite3D] = []
 
 
-## Textura 7×7 (com contorno, 9×9) do ícone do estado.
+## Textura 16×16 em PNG (assets/art/ui/status_*.png) com reserva procedural 9×9 se faltar arte.
 static func icon(kind: int) -> Texture2D:
 	if _cache.has(kind):
 		return _cache[kind]
+	var key_name: String = String(StatusEffects.Kind.keys()[kind]).to_lower()
+	var path: String = "res://assets/art/ui/status_%s.png" % key_name
+	if ResourceLoader.exists(path):
+		var loaded: Texture2D = load(path) as Texture2D
+		if loaded != null:
+			_cache[kind] = loaded
+			return loaded
 	var rows: Array = ICONS[kind]
 	var cols: Array = COLORS[kind]
 	var img := Image.create(9, 9, false, Image.FORMAT_RGBA8)
@@ -116,7 +123,8 @@ func show_mask(mask: int, height: float) -> void:
 		s.no_depth_test = true
 		s.render_priority = 10
 		var big: bool = i == 0  # o de maior prioridade maior, os outros pequenos ao lado
-		s.pixel_size = Iso.PIXEL_SIZE * (2.0 if big else 1.25)
+		var scale_fix: float = 9.0 / maxf(9.0, s.texture.get_width()) if s.texture else 1.0
+		s.pixel_size = Iso.PIXEL_SIZE * (2.0 if big else 1.25) * scale_fix
 		s.position = Vector3(0.0 if big else 0.16 * i - 0.04, height + (0.2 if big else 0.12), 0)
 		add_child(s)
 		_icons.append(s)
