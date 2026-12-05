@@ -659,12 +659,12 @@ func _publish_state() -> void:
 				var g: Dictionary = Quests.goal_of(stats.quests, id)
 				if g["type"] == "escolher" and not Quests.choices_of(stats.quests, id).is_empty():
 					givers.append(String(g["what"]))  # escolha no meio da cadeia (missoes §3.3)
-		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca"]:
+		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca", "bruxa"]:
 			if not Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace()).is_empty():
 				givers.append(kind)
 		d["missoes"] = lines
 		d["missao_npc"] = givers
-		d["marcas"] = Quests.visible_marks(stats.quests)  # pistas, rastro e alvos (missoes §3.3)
+		d["marcas"] = Quests.visible_marks(stats.quests) + _rite_marks()  # pistas, rastro e alvos (missoes §3.3)
 	d["canal"] = [_gather["label"], snappedf(1.0 - _gather["left"] / _gather["total"], 0.05)] if not _gather.is_empty() else []
 	var locks: Array = []
 	for craft: String in Crafts.PRODUCTION:  # trava do 50 no HUD (oficios §3.1)
@@ -1722,6 +1722,13 @@ func quest_mark_near() -> Dictionary:
 
 ## G numa marca: coleta a pista ou usa o item no alvo (tirado do inventário). "" ou o motivo.
 func server_quest_mark() -> String:
+	var world: World = World.find(self)
+	if world and world.area_events:  # o rito da Pedra vem antes das marcas de missão (historia §3.5)
+		var rite: String = world.area_events.rite_g(self, WorldClock.now())
+		if rite != "nada":
+			cue(&"ui_notificacao" if rite == "" else &"ui_erro")
+			_publish_state()
+			return rite
 	var mark: Dictionary = quest_mark_near()
 	if mark.is_empty():
 		return "nada"
@@ -3403,6 +3410,21 @@ func server_use_potion(kind: int, slot: int = -1) -> String:
 
 
 # --- Desfecho do Cinzento (historia-e-progressao §3.5) --------------------------------
+
+## Marcas do rito: as pedras de vigília durante o rito; antes, a Pedra para quem tem o amuleto
+## e ainda não tem desfecho.
+func _rite_marks() -> Array:
+	var world: World = World.find(self)
+	if world == null or world.area_events == null:
+		return []
+	var r: Rite = world.area_events.rite_of(peer_id)
+	if r != null:
+		return r.marks()
+	if inventory.count("amuleto_seiva") > 0 and Story.ending(stats.story).is_empty():
+		var at: Vector3 = Rite.pedra_point()
+		return [{"p": [at.x, at.z], "t": "usar_em", "g": true, "n": "Pedra do Uivo"}]
+	return []
+
 
 ## Entrega o Coração de Cinza ao Mestre (`coracao_mestre`) ou à bruxa (`coracao_raizes`).
 ## Devolve "" ou o motivo.
