@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/som.md
 > **Architecture Module**: `src/autoload/sfx.gd` (barramentos), novo tocador de música, `tools/audio/musica.py`, `src/client/client_main.gd` (troca de ambiência)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories musica-e-ambiencia`
+> **Stories**: 4 stories (ver tabela)
 
 ## Overview
 
@@ -40,3 +40,14 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status |
+|---|-------|------|--------|
+| 001 | Briefing ACE-Step e as 17 faixas | Config/Data | Ready |
+| 002 | Tocador de música: zona, período, silêncios e combate | Logic | Ready |
+| 003 | Ambiência em camadas por zona e período | Integration | Ready |
+| 004 | Clima no som: camadas, aviso e legibilidade | Integration | Ready |
+
+A ADR-P2 citada acima virou o ADR-0005 (aceito).
