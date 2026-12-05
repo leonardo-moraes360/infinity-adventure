@@ -1,0 +1,16 @@
+{
+  "fonte": "historia-e-progressao §3.5 (rota B, o rito da Pedra), §7 (knobs); investida de aviso: preparo e dano provisórios até o bestiário fixar",
+  "duracao_s": 90.0,
+  "pedra_s": 4.0,
+  "pedras": [[-4, -3], [4, -3], [0, 5]],
+  "investida_s": [6.0, 8.0],
+  "investida_preparo_s": 1.0,
+  "investida_tiles": 4.0,
+  "investida_dano": 12,
+  "espera_s": 180.0,
+  "raio_tiles": 6.0,
+  "grupo_tiles": 12.0,
+  "lobos": 2,
+  "raizes_min": 100,
+  "variante": "cinzento"
+}
