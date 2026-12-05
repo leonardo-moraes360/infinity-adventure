@@ -18,7 +18,7 @@ Fonte: os GDDs "aprovados em visão" de `design/gdd/` e `design/ux/interface-e-c
 | 10 | [missoes-cadeias-e-quadro](missoes-cadeias-e-quadro/EPIC.md) | Feature | 22 | missoes | 7 stories | Ready |
 | 11 | [oficios-coleta-e-producao](oficios-coleta-e-producao/EPIC.md) | Feature | 18, 19 | oficios-e-producao (+ bug player.gd:1136) | 7 stories | Ready |
 | 12 | [pets-com-humor](pets-com-humor/EPIC.md) | Feature | 21 | pets | 7 stories | Ready |
-| 13 | [bestiario-novas-familias](bestiario-novas-familias/EPIC.md) | Feature | 12 (famílias novas) | bestiario-e-ecologia §3.6–3.8, 3.10 | Not yet created | Ready |
+| 13 | [bestiario-novas-familias](bestiario-novas-familias/EPIC.md) | Feature | 12 (famílias novas) | bestiario-e-ecologia §3.6–3.8, 3.10 | 7 stories | Ready |
 | 14 | [arco-do-cinzento-e-progressao](arco-do-cinzento-e-progressao/EPIC.md) | Feature | 11, 25 | historia-e-progressao | Not yet created | Ready |
 | 15 | [acampamento](acampamento/EPIC.md) | Feature | 20 | construcoes (bloco B) | Not yet created | Ready (ADR-P4) |
 | 16 | [troca-entre-jogadores](troca-entre-jogadores/EPIC.md) | Feature | 33 | economia §3.8 | Not yet created | Ready |
