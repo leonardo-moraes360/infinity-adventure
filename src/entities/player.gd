@@ -2267,6 +2267,114 @@ func rpc_dismantle(slot: int, confirm: bool) -> void:
 		server_dismantle(slot, confirm)
 
 
+# --- Circuitos na forja (oficios §3.6, §4.7, §5) --------------------------------------
+
+## Desencaixa o circuito `id` na Oficina: serviço com taxa para todos, ou de graça para o
+## ferreiro de armas. Pode partir (4.7) e vira 1 sucata; o aviso sai antes, e só segue com
+## `confirm`. O slot da barra esvazia. "" ou o motivo.
+func server_unfit_circuit(id: String, confirm: bool = false) -> String:
+	var c: Dictionary = Recipes.circuit_cfg()
+	var smith: bool = Recipes.is_weaponsmith(stats.crafts)
+	var fee: int = 0 if smith else int(c.get("taxa_desencaixe", 30))
+	var p: float = Recipes.p_break(stats.crafts)
+	var reason: String = ""
+	if not Circuits.is_circuit(id) or int(stats.skills.get(id, 0)) <= 0:
+		reason = "Esse circuito não está encaixado."
+	elif Recipes.station_near(position) != String(c.get("estacao", "oficina")):
+		reason = "Desencaixe na Oficina de circuitos."
+	elif stats.gold < fee:
+		reason = "O desencaixe custa %d de ouro." % fee
+	elif inventory.room_for(id) <= 0:
+		reason = "Sem espaço."
+	elif not confirm:
+		reason = "Desencaixar %s: %d%% de partir%s. Confirme." % [Skills.display_name(id), roundi(p * 100.0),
+			", %d de ouro" % fee if fee > 0 else ""]
+	if reason != "":
+		notify(reason)
+		if confirm or not reason.ends_with("Confirme."):
+			cue(&"ui_erro")
+		return reason
+	var cq: Dictionary = stats.circuit_quality.get(id, {})
+	var broke: bool = _craft_rng.randf() < p
+	var snap: Array = inventory.snapshot()
+	var res: Dictionary = {}
+	if broke:
+		res = inventory.add(String(c.get("partido", "sucata_trincheira")), 1)
+	else:
+		var data: Dictionary = {}
+		if int(cq.get("q", -1)) >= 0:
+			data["q"] = int(cq["q"])
+		if bool(cq.get("iso", false)):
+			data["feitios"] = [{"id": "isolado", "v": 1}]
+		res = inventory.add(id, 1, data)
+	var keep_skill: int = int(stats.skills[id])
+	var bar_slot: int = stats.skill_bar.find(id)
+	stats.skills.erase(id)
+	stats.circuit_quality.erase(id)
+	if bar_slot >= 0:
+		stats.skill_bar[bar_slot] = ""
+	if not Session.commit_items(self, res["changed"], PackedInt32Array(), snap, [], true):
+		stats.skills[id] = keep_skill
+		if not cq.is_empty():
+			stats.circuit_quality[id] = cq
+		if bar_slot >= 0:
+			stats.skill_bar[bar_slot] = id
+		send_inventory()
+		return "erro"
+	if fee > 0:
+		stats.spend_gold(fee, "desencaixe")
+	notify("O circuito partiu: virou sucata." if broke else "%s desencaixado." % Skills.display_name(id))
+	cue(&"ui_erro" if broke else &"item_drop")
+	send_inventory()
+	_publish_state()
+	return ""
+
+
+## Ferreiro de armas estuda um circuito caído (consumido) e aprende o molde para sempre.
+func server_study_circuit(slot: int) -> String:
+	var it: Variant = inventory.slots[slot] if inventory.is_valid_slot(slot) else null
+	var reason: String = ""
+	if it == null or not Circuits.is_circuit(String(it["def"])):
+		reason = "Só circuito se estuda."
+	elif not Recipes.is_weaponsmith(stats.crafts):
+		reason = "Só o ferreiro de armas estuda circuitos."
+	elif Recipes.station_near(position) != String(Recipes.circuit_cfg().get("estacao", "oficina")):
+		reason = "Estude na Oficina de circuitos."
+	elif String(it["def"]) in Crafts.molds(stats.crafts):
+		reason = "Você já conhece esse molde."
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	var def: String = String(it["def"])
+	var snap: Array = inventory.snapshot()
+	var molds: Array = Crafts.molds(stats.crafts).duplicate()
+	molds.append(def)
+	stats.crafts[Crafts.MOLDS_KEY] = molds
+	if not Session.commit_items(self, inventory.remove_at(slot, 1), PackedInt32Array(), snap, [], true):
+		molds.erase(def)
+		stats.crafts[Crafts.MOLDS_KEY] = molds
+		send_inventory()
+		return "erro"
+	notify("Molde aprendido: %s." % Skills.display_name(def))
+	cue(&"level_up")
+	send_inventory()
+	_publish_state()
+	return ""
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_unfit_circuit(id: String, confirm: bool) -> void:
+	if _from_owner():
+		server_unfit_circuit(id, confirm)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_study_circuit(slot: int) -> void:
+	if _from_owner():
+		server_study_circuit(slot)
+
+
 ## Primeira Obra-prima de cada receita no servidor: o treinador comenta por 24 h (oficios §3.7).
 static var _masterworks: Dictionary = {}
 

@@ -150,6 +150,10 @@ static func check(id: String, station: String, crafts: Dictionary, have: Callabl
 	var why: String = Crafts.can_make(crafts, String(r["oficio"]), int(r["nivel"]))
 	if why != "":
 		return why
+	if r.has("ramo") and Crafts.branch_of(crafts, String(r["oficio"])) != String(r["ramo"]):
+		return "Só o %s faz isso." % String(r["ramo"]).replace("_", " ")
+	if bool(r.get("molde", false)) and not String(r["produto"]) in Crafts.molds(crafts):
+		return "Falta o molde: estude um circuito desse tipo."
 	var gap: Array = missing(id, have)
 	if not gap.is_empty():
 		return "Falta %d × %s." % [int(gap[0][1]), Items.display_name(String(gap[0][0]))]
@@ -213,3 +217,25 @@ static func dismantle_return(instance: Dictionary) -> Array:
 	for k: String in out:
 		rows.append([k, out[k]])
 	return rows
+
+
+# --- Circuitos na forja (oficios §3.6, §4.7) --------------------------------------------
+
+static func circuit_cfg() -> Dictionary:
+	return Catalog.load_json(RECIPES).get("circuitos", {})
+
+
+## É ferreiro de armas acima do 50 (desencaixa sem taxa, estuda e monta)?
+static func is_weaponsmith(crafts: Dictionary) -> bool:
+	return Crafts.branch_of(crafts, Crafts.FORJA) == String(circuit_cfg().get("ramo", "ferreiro_de_armas")) \
+		and Crafts.level_of(crafts, Crafts.FORJA) > Crafts.LOCK_LEVEL
+
+
+## Chance de o circuito partir ao desencaixar (4.7): 0,10 no serviço; o ferreiro de armas
+## tira 0,001 por nível acima do 50.
+static func p_break(crafts: Dictionary) -> float:
+	var c: Dictionary = circuit_cfg()
+	var p: float = float(c.get("p_quebra", 0.10))
+	if is_weaponsmith(crafts):
+		p -= float(c.get("p_quebra_por_nivel", 0.001)) * (Crafts.level_of(crafts, Crafts.FORJA) - Crafts.LOCK_LEVEL)
+	return p

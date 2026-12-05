@@ -303,6 +303,90 @@
       "t": 2,
       "xp": 4,
       "de_campo": true
+    },
+    "circuito_vaso": {
+      "produto": "circuito_vaso",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 52,
+      "estacoes": [
+        "oficina"
+      ],
+      "insumos": [
+        [
+          "cristal_corrente",
+          1
+        ],
+        [
+          "sucata_trincheira",
+          2
+        ],
+        [
+          "resina_pinheiro",
+          1
+        ]
+      ],
+      "t": 8,
+      "xp": 40,
+      "de_campo": false,
+      "ramo": "ferreiro_de_armas",
+      "molde": true
+    },
+    "circuito_lamina": {
+      "produto": "circuito_lamina",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 55,
+      "estacoes": [
+        "oficina"
+      ],
+      "insumos": [
+        [
+          "cristal_corrente",
+          1
+        ],
+        [
+          "sucata_trincheira",
+          2
+        ],
+        [
+          "resina_pinheiro",
+          1
+        ]
+      ],
+      "t": 8,
+      "xp": 40,
+      "de_campo": false,
+      "ramo": "ferreiro_de_armas",
+      "molde": true
+    },
+    "circuito_descarga": {
+      "produto": "circuito_descarga",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 60,
+      "estacoes": [
+        "oficina"
+      ],
+      "insumos": [
+        [
+          "cristal_corrente",
+          1
+        ],
+        [
+          "sucata_trincheira",
+          2
+        ],
+        [
+          "resina_pinheiro",
+          1
+        ]
+      ],
+      "t": 8,
+      "xp": 40,
+      "de_campo": false,
+      "ramo": "ferreiro_de_armas",
+      "molde": true
     }
   },
   "desmonte": {
@@ -326,5 +410,15 @@
       }
     },
     "reliquia_b_esp": 15
+  },
+  "circuitos": {
+    "fonte": "oficios §3.6 e §4.7 (D24); taxa do serviço: economia §3 (desencaixe de circuito 30)",
+    "estacao": "oficina",
+    "taxa_desencaixe": 30,
+    "p_quebra": 0.1,
+    "p_quebra_por_nivel": 0.001,
+    "ramo": "ferreiro_de_armas",
+    "partido": "sucata_trincheira",
+    "nota_xp_montar": "X_base 40 provisório (o GDD não fixa)"
   }
 }
