@@ -48,6 +48,12 @@ properties/13/replication_mode = 2
 properties/14/path = NodePath(".:bag_full")
 properties/14/spawn = true
 properties/14/replication_mode = 2
+properties/15/path = NodePath(".:react_kind")
+properties/15/spawn = true
+properties/15/replication_mode = 2
+properties/16/path = NodePath(".:resting")
+properties/16/spawn = true
+properties/16/replication_mode = 2
 
 [node name="Pet" type="Node3D"]
 script = ExtResource("1")

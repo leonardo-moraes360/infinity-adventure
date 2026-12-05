@@ -24,8 +24,12 @@ const LEGACY_ANIMS: Dictionary = {"andar": "walk", "atacar": "attack"}
 @export var attack_seq: int = 0
 ## Humor replicado (pets §3.2): "" = contente; "caido" no desmaio; "luto" com o dono caído.
 @export var mood: String = ""
-## Sobe a cada reação (saudação etc.): o cliente toca a animação.
+## Sobe a cada reação: o cliente toca a animação de `react_kind` (saudacao, luz, eriça,
+## fareja, sacode, espirra).
 @export var react_seq: int = 0
+@export var react_kind: String = ""
+## Deitado de descanso (contente parado 20 s, 10 s à noite; ou encostado no dono Queimado).
+@export var resting: bool = false
 
 ## Servidor: dono (Player).
 var master: Node3D
@@ -130,9 +134,11 @@ func _server_tick(delta: float) -> void:
 	if mode != "fica" and position.distance_to(master.position) > TELEPORT_DIST:
 		position = master.position + Vector3(0.6, 0, 0.6)
 		moving = false
+		greet()  # o dono voltou de longe
 		if not _carrying.is_empty():  # teleporte: entrega na hora, nunca perde (pets §5)
 			_deliver()
 		return
+	_tick_mood(delta, pet)
 	var def: Dictionary = Pets.DEFS[species]
 	var target: Node3D = null
 	if _conv_left <= 0.0:  # convalescendo não ataca
@@ -144,6 +150,8 @@ func _server_tick(delta: float) -> void:
 					and _last_attacker.position.distance_to(position) <= float(def["range"]) * 1.5 else null
 			_:
 				target = _pick_target()
+	if target != null and target.get("automato") == true and mode != "ataca":
+		target = null  # com medo: não ataca autômato sozinho (pets §3.3)
 	if target != null and not _carrying.is_empty():
 		drop_carried(position)  # o combate recomeçou: larga no lugar
 	var goal: Vector3 = _stay_at if mode == "fica" else master.position
@@ -156,6 +164,16 @@ func _server_tick(delta: float) -> void:
 	if target:
 		goal = target.position
 		stop = float(def["range"])
+	elif mode == "segue" and _carrying.is_empty():
+		if mood == "medo" and _fear_from != null:  # atrás do dono, do lado oposto ao autômato
+			var away: Vector3 = master.position - _fear_from.position
+			away.y = 0
+			goal = master.position + away.normalized() * 0.6
+			stop = 0.2
+		elif mood == "faminto":
+			stop = FOLLOW_DIST + Pets.HUNGRY_FOLLOW_EXTRA
+		elif not master.stats.has_grace() and float(master.stats.charge) >= Pets.CHARGE_UNEASY:
+			stop = FOLLOW_DIST + Pets.CHARGE_KEEP_AWAY  # Carga alta: fica um pouco mais longe
 	var to: Vector3 = Vector3(goal.x - position.x, 0, goal.z - position.z)
 	moving = to.length() > stop
 	if moving:
@@ -480,6 +498,14 @@ func _deliver() -> void:
 
 
 var _bag_full_def: String = ""
+## Humor (servidor): pulso de alegria, recarga da saudação, relógios de fareja/espirro e
+## tempo parado.
+var _happy_left: float = 0.0
+var _greet_cd: float = 0.0
+var _sniff_left: float = Pets.SNIFF_EVERY_S
+var _sneeze_left: float = Pets.SNEEZE_EVERY_S
+var _still_s: float = 0.0
+var _fear_from: Node3D
 
 
 ## Larga o item da boca em `at`, com a reserva que restava (nunca se perde).
@@ -499,9 +525,66 @@ func _exit_tree() -> void:
 		drop_carried(position)  # o dono saiu: o item volta ao chão
 
 
-## Reação de saudação (o cliente desenha; pets §3.2 na story 006).
+# --- Humor e reações (pets §3.2, §3.10, §3.11) ----------------------------------------------
+
+## Saudação: no máximo 1 a cada 60 s (entrar, voltar de longe, levantar da morte, comida).
 func greet() -> void:
+	if _greet_cd > 0.0:
+		return
+	_greet_cd = Pets.GREET_CD
+	_happy_left = Pets.HAPPY_S
+	react("saudacao")
+
+
+## Reação curta que o cliente desenha (e toca o som da espécie).
+func react(kind: String) -> void:
+	react_kind = kind
 	react_seq += 1
+
+
+## Atualiza o humor e as reações de leitura (servidor). Chamado com o pet de pé.
+func _tick_mood(delta: float, pet: Dictionary) -> void:
+	_greet_cd = maxf(0.0, _greet_cd - delta)
+	_happy_left = maxf(0.0, _happy_left - delta)
+	_fear_from = _nearest_flagged("automato", Pets.FEAR_RADIUS, true)
+	var sad: bool = _nearest_flagged("marcado", Pets.SAD_RADIUS, false) != null
+	mood = Pets.mood_of(pet, {"fear": _fear_from != null, "sad": sad, "happy": _happy_left > 0.0})
+	if mood == "com_fome":
+		_sniff_left -= delta
+		if _sniff_left <= 0.0:  # para e fareja a mochila do dono
+			_sniff_left = Pets.SNIFF_EVERY_S
+			facing = Dir8.from_world(master.position - position)
+			react("fareja")
+	var weather: StringName = Weather.state_at_pos(position, WorldClock.now())
+	if weather == &"cinza":
+		_sneeze_left -= delta
+		if _sneeze_left <= 0.0:
+			_sneeze_left = Pets.SNEEZE_EVERY_S
+			react("espirra")
+	var was_still: float = _still_s
+	_still_s = 0.0 if (moving or bool(master.get("moving"))) else _still_s + delta
+	if was_still <= 0.0 and _still_s > 0.0 and (weather == &"garoa" or weather == &"chuva"):
+		react("sacode")  # ao parar na chuva, se sacode
+	var night: bool = WorldClock.is_rule_night(WorldClock.day_phase())
+	var burned_still: bool = not master.stats.has_grace() and bool(master.stats.burned) and not bool(master.get("moving"))
+	resting = mood == "" and (burned_still or _still_s >= (Pets.REST_AFTER_NIGHT_S if night else Pets.REST_AFTER_S))
+
+
+## Dono usou Graça ou circuito (pets §3.10): só leitura, sem número.
+func on_owner_power(circuit: bool) -> void:
+	react("eriça" if circuit else "luz")
+
+
+## Alvo mais perto com a marca `flag` (autômato acordado, Marcado) a até `r` do pet.
+func _nearest_flagged(flag: String, r: float, awake: bool) -> Node3D:
+	for n: Node in get_tree().get_nodes_in_group("targets"):
+		var t: Node3D = n as Node3D
+		if t == null or t.is_dead() or t.get(flag) != true or t.position.distance_to(position) > r:
+			continue
+		if awake and t.get("_mood") is Dictionary and bool((t.get("_mood") as Dictionary).get("asleep", false)):
+			continue
+		return t
+	return null
 
 
 ## Alvo: o último que o dono acertou, senão quem está atacando o dono, perto dele.
@@ -571,6 +654,104 @@ func _show_faro() -> void:
 		_faro_marks[k] = mark
 
 
+## Cliente: gestos de motor do humor e das reações (pets §3.2; limites de squash/stretch de
+## personagens-e-animacao §3.1: sustentado 3%, ação 8%).
+const REACT_S: Dictionary = {"saudacao": 0.6, "sacode": 0.4, "espirra": 0.3, "luz": 0.5, "eriça": 0.5, "fareja": 1.0}
+const SOUNDS: Dictionary = {"saudacao": "saudacao", "eriça": "rosnado"}
+var _react_t: float = -1.0
+var _react_k: String = ""
+var _last_react_seq: int = 0
+var _sprite_base: Vector3 = Vector3.ZERO
+var _last_mood: String = ""
+var _whine_left: float = 0.0
+
+
+## Pose do gesto: [escala x, escala y, desvio x (m), desvio y (m)] para o humor, o descanso e
+## a reação `kind` no instante `t` (s; < 0 = sem reação). Pura, para testar os limites.
+static func pose_of(mood_now: String, rest: bool, kind: String, t: float) -> Array:
+	var sx: float = 1.0
+	var sy: float = 1.0
+	var ox: float = 0.0
+	var oy: float = 0.0
+	match mood_now:
+		"medo":
+			sy = 0.97  # encolhido
+			sx = 1.015
+		"triste", "com_fome":
+			sy = 0.98  # cabeça baixa
+		"caido", "luto":
+			sy = 0.97
+			sx = 1.02
+			oy = -0.06  # deitado (o quadro "tomba/caído" vem da arte, V27)
+	if rest and mood_now == "":
+		sy = 0.97
+		sx = 1.02
+		oy = -0.05
+	if t >= 0.0:
+		match kind:
+			"saudacao":
+				if t < 0.1:
+					sy = 0.92  # antecipação
+					sx = 1.04
+				elif t < 0.35:
+					var u: float = (t - 0.1) / 0.25
+					sy = 1.08 - 0.08 * u  # estica no salto
+					sx = 0.96 + 0.04 * u
+					oy = sin(u * PI) * 0.16
+				else:
+					var v: float = (t - 0.35) / 0.25  # assenta com um rebote
+					sy = 1.0 - 0.04 * sin(v * PI)
+					sx = 1.0 + 0.02 * sin(v * PI)
+			"sacode":
+				ox = sin(t * TAU * 12.0) * 2.0 / 32.0  # tremor de 2 px
+			"espirra":
+				sy = 1.0 - 0.06 * sin(t / 0.3 * PI)
+				sx = 1.0 + 0.03 * sin(t / 0.3 * PI)
+			"luz":
+				sy = 1.0 + 0.03 * sin(t / 0.5 * PI)  # cabeça para a luz, orelhas em pé
+			"eriça":
+				sx = 1.0 + 0.04 * sin(t / 0.5 * PI)  # pelo eriçado
+			"fareja":
+				sy = 0.97
+	return [sx, sy, ox, oy]
+
+
+func _pose(delta: float) -> void:
+	if _sprite_base == Vector3.ZERO:
+		_sprite_base = _sprite.position + Vector3(0, 0.0001, 0)
+	if react_seq != _last_react_seq:
+		_last_react_seq = react_seq
+		_react_k = react_kind
+		_react_t = 0.0
+		if SOUNDS.has(_react_k):
+			_play_species(String(SOUNDS[_react_k]))
+	if mood != _last_mood:
+		if mood == "medo":
+			_play_species("rosnado")
+		_last_mood = mood
+	if mood == "luto":
+		_whine_left -= delta
+		if _whine_left <= 0.0:
+			_whine_left = 6.0
+			_play_species("ganido")
+	if _react_t >= 0.0:
+		_react_t += delta
+		if _react_t > float(REACT_S.get(_react_k, 0.5)):
+			_react_t = -1.0
+	var p: Array = pose_of(mood, resting, _react_k, _react_t)
+	_sprite.scale = Vector3(float(p[0]), float(p[1]), 1.0)
+	_sprite.position = _sprite_base + Vector3(float(p[2]), float(p[3]), 0.0)
+
+
+## Som da espécie (`pet_<espécie>_<som>`, pedido ao manifesto de som); sem ele, o do lobo.
+func _play_species(what: String) -> void:
+	var id := StringName("pet_%s_%s" % [species, what])
+	if Sfx.has_sound(id):
+		Sfx.play(id, position)
+	elif what == "rosnado" and Sfx.has_sound(&"lobo_rosnado"):
+		Sfx.play(&"lobo_rosnado", position)
+
+
 var _carry_icon: Sprite3D
 var _carry_shown: String = ""
 
@@ -597,7 +778,8 @@ func _update_visuals() -> void:
 	_show_carry()
 	_label.text = Pets.label(pet_name if pet_name != "" else String(Pets.DEFS.get(species, {}).get("name", "Pet")), level) \
 		+ (" (caído)" if mood == "caido" else "") + (" · mochila cheia" if bag_full else "")
-	_sprite.modulate = Color(0.62, 0.62, 0.62) if mood == "caido" else Color.WHITE  # gesto completo na story 006
+	_sprite.modulate = Color(0.62, 0.62, 0.62) if mood == "caido" else Color.WHITE
+	_pose(get_physics_process_delta_time())
 	if attack_seq != _last_attack_seq:
 		_last_attack_seq = attack_seq
 		_attack_anim_left = 0.4
