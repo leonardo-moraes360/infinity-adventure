@@ -754,6 +754,164 @@ def ataque_contundente(rng):
     return fade(mix(w, mul(tail, 0.4), at=[0.0, 0.14]))
 
 
+# --- Graça × Carga (som.md §3.6, V3): a Graça soa limpa (sem distorção, ruído nem batimento,
+# cauda longa de sala de pedra) e a Carga soa suja (estalo, chiado, batimento).
+
+
+def sala_pedra(x: list[float], sec: float = 1.2, mix_k: float = 0.35) -> list[float]:
+    """Cauda limpa de sala de pedra: o próprio som continua, mais escuro, e cai devagar.
+    Sem ecos espaçados (dariam tremor) e sem ruído: a Graça não suja (som §3.6)."""
+    n = len(x) + n_of(sec)
+    dry = list(x) + [0.0] * n_of(sec)
+    dark = lowpass1(lowpass1(dry, 2500), 2500)
+    out = []
+    hold = 0.0
+    k = math.exp(-1.0 / (sec * SR / 4.0))
+    for i in range(n):
+        hold = hold * k + dark[i] * (1 - k) * 40.0  # acumula e solta devagar
+        out.append(dry[i] + hold * mix_k * 0.05)
+    return out
+
+
+def tom_limpo(freqs: list[float], sec: float, attack: float = 0.04, decay: float = 0.4) -> list[float]:
+    """Acorde de senos com ataque suave (escala maior), sem batimento: parciais afinadas."""
+    n = n_of(sec)
+    out = [0.0] * n
+    e = env_perc(n, attack, decay)
+    for k, f in enumerate(freqs):
+        s = osc(f, sec)
+        for i in range(n):
+            out[i] += s[i] * e[i] / (1 + k * 0.6)
+    return out
+
+
+def graca_centelha(rng):
+    base = rng.choice([523.25, 587.33])
+    return fade(trim_tail(sala_pedra(tom_limpo([base, base * 1.25, base * 1.5], 0.35, 0.01, 0.12))), fout=0.05)
+
+
+def graca_alento(rng):
+    base = rng.choice([392.0, 440.0])
+    return fade(trim_tail(sala_pedra(tom_limpo([base, base * 1.25, base * 1.5, base * 2], 0.9, 0.12, 0.5), 1.6)), fout=0.08)
+
+
+def graca_fogo(rng):
+    base = rng.choice([220.0, 246.94])
+    swell = tom_limpo([base, base * 1.5, base * 2, base * 2.5], 0.7, 0.08, 0.35)
+    return fade(trim_tail(sala_pedra(swell, 1.2)), fout=0.06)
+
+
+def graca_luz(rng):
+    out = silence(0.8)
+    for i, f in enumerate([659.25, 830.61, 987.77, 1318.5]):
+        place(out, tom_limpo([f * rng.uniform(0.999, 1.001)], 0.6, 0.01, 0.3), i * 0.06, 0.5)
+    return fade(trim_tail(sala_pedra(out, 1.4)), fout=0.06)
+
+
+def graca_sombra(rng):
+    base = rng.choice([146.83, 164.81])
+    low = tom_limpo([base, base * 1.5, base * 2], 0.9, 0.15, 0.45)
+    return fade(trim_tail(sala_pedra(low, 1.6, 0.45)), fout=0.08)
+
+
+def estalo(rng, sec=0.06, f=3000):
+    c = biquad(noise(rng, sec), "bandpass", f, 1.2)
+    return mul(c, env_perc(len(c), 0.0003, sec / 4))
+
+
+def grit(rng, sec: float, gain: float = 0.35) -> list[float]:
+    """Chiado de banda alta (a sujeira da Carga, som §3.6)."""
+    h = biquad(noise(rng, sec), "highpass", 6000)
+    return mul(mul(h, curve([(0, 0), (0.05, 1), (1, 0)], len(h))), gain)
+
+
+def carga_ganho(rng):
+    crack = mix(estalo(rng, 0.05, rng.uniform(2200, 3200)), mul(estalo(rng, 0.03, 7000), 0.8))
+    buzz = mul(osc(rng.uniform(110, 130), 0.09, "square"), env_perc(n_of(0.09), 0.001, 0.03))
+    return fade(softclip(mix(crack, mul(buzz, 0.4)), 2.4))
+
+
+def carga_pronta(rng):
+    clack = mix(estalo(rng, 0.04, 1800), mul(estalo(rng, 0.05, 900), 0.8), mul(estalo(rng, 0.03, 7000), 0.9), at=[0.0, 0.03, 0.01])
+    hum = mix(osc(118.0, 0.25, "saw"), osc(123.0, 0.25, "saw"))  # batimento de 5 Hz
+    hum = mul(lowpass1(hum, 900), env_perc(n_of(0.25), 0.005, 0.1))
+    return fade(softclip(mix(clack, mul(hum, 0.5), grit(rng, 0.2), at=[0.0, 0.02, 0.0]), 2.0))
+
+
+def circuito_encaixe(rng):
+    latch = mix(estalo(rng, 0.03, 2600), mul(estalo(rng, 0.06, 1200), 0.9), mul(estalo(rng, 0.02, 7500), 0.8), at=[0.0, 0.04, 0.0])
+    ring = mul(osc(rng.uniform(1900, 2100), 0.15), env_perc(n_of(0.15), 0.001, 0.04))
+    return fade(softclip(mix(latch, mul(ring, 0.25), grit(rng, 0.12)), 1.8))
+
+
+def arco_eletrico(rng, sec):
+    out = silence(sec)
+    t = 0.0
+    while t < sec - 0.01:
+        place(out, estalo(rng, rng.uniform(0.004, 0.012), rng.uniform(2000, 6000)), t, rng.uniform(0.4, 1.0))
+        t += rng.expovariate(220.0)
+    hum = mix(osc(98.0, sec, "saw"), osc(104.0, sec, "saw"))
+    return mix(out, mul(lowpass1(hum, 1200), 0.3))
+
+
+def circuito_lamina(rng):
+    arc = mul(arco_eletrico(rng, 0.3), curve([(0, 0), (0.2, 1), (1, 0)], n_of(0.3)))
+    swing = whoosh(rng, 0.26, 400, 2200, 1.2)
+    return fade(softclip(mix(arc, mul(swing, 0.6)), 2.2))
+
+
+def circuito_descarga(rng):
+    bang = mix(mul(osc(sweep(140, 45, 0.25), 0.25), env_perc(n_of(0.25), 0.001, 0.08)), estalo(rng, 0.08, 1500))
+    hiss = biquad(noise(rng, 0.6), "highpass", 3000)
+    hiss = mul(hiss, curve([(0, 0), (0.05, 1), (1, 0)], len(hiss)))
+    return fade(softclip(mix(bang, mul(hiss, 0.35), at=[0.0, 0.05]), 2.6))
+
+
+def circuito_vaso(rng):
+    steam = biquad(noise(rng, 0.5), "bandpass", sweep(1200, 3800, 0.5), 0.8)
+    steam = mul(steam, curve([(0, 0), (0.15, 1), (1, 0)], len(steam)))
+    breath = biquad(noise(rng, 0.35), "lowpass", 700)
+    breath = mul(breath, curve([(0, 0), (0.5, 1), (1, 0)], len(breath)))
+    return fade(softclip(mix(steam, mul(breath, 0.5), at=[0.0, 0.25]), 1.6))
+
+
+def cristal_absorver(rng):
+    crack = mix(*[estalo(rng, 0.02, rng.uniform(3000, 7000)) for _ in range(3)], at=[0.0, 0.03, 0.07])
+    hum = mix(osc(sweep(400, 160, 0.6), 0.6), osc(sweep(406, 163, 0.6), 0.6))  # zumbido que entra no corpo
+    hum = mul(hum, curve([(0, 0), (0.2, 1), (1, 0)], n_of(0.6)))
+    return fade(softclip(mix(crack, mul(hum, 0.5), at=[0.0, 0.08]), 1.8))
+
+
+def exposicao_pulso(rng):
+    hiss = biquad(noise(rng, 0.3), "bandpass", rng.uniform(6500, 7500), 3.0)
+    return fade(mul(hiss, curve([(0, 0), (0.1, 1), (1, 0)], len(hiss))))
+
+
+def exposicao_pulso_exposto(rng):
+    hiss = biquad(noise(rng, 0.6), "bandpass", rng.uniform(6500, 7500), 3.0)
+    hiss = mul(hiss, curve([(0, 0), (0.08, 1), (1, 0)], len(hiss)))
+    beat = mix(osc(2400.0, 0.6), osc(2407.0, 0.6))
+    return fade(tremolo(mix(hiss, mul(beat, 0.3)), 7.0, 0.6))
+
+
+def queima_zumbido(rng):
+    tone = mix(osc(4000.0, 1.5), osc(4006.0, 1.5))  # zumbido de ouvido com batimento
+    tone = mul(tone, curve([(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], n_of(1.5)))
+    hiss = mul(biquad(noise(rng, 1.5), "highpass", 5000), 0.12)
+    return fade(mix(tone, hiss))
+
+
+def exposicao_tratar(rng):
+    pano = biquad(noise(rng, 0.45), "bandpass", 900, 0.7)
+    pano = mul(pano, curve([(0, 0), (0.3, 1), (1, 0)], len(pano)))
+    drops = silence(0.5)
+    for _ in range(6):
+        place(drops, estalo(rng, 0.01, rng.uniform(1500, 2500)), rng.uniform(0.05, 0.45), 0.3)
+    sigh = biquad(noise(rng, 0.5), "lowpass", 600)
+    sigh = mul(sigh, curve([(0, 0), (0.4, 1), (1, 0)], len(sigh)))
+    return fade(mix(pano, drops, mul(sigh, 0.6), grit(rng, 0.45, 0.25), at=[0.0, 0.0, 0.45, 0.0]))
+
+
 # id: (categoria, receita, variações, volume_db, pitch_var, seed base[, extras])
 # extras (manifesto v2, som.md §3.4): prioridade 0–4, max_instancias, min_gap (s, por fonte),
 # vol_var (dB), sem_repetir. Sem extras: padrões do jogo (prioridade 2, 4 instâncias,
@@ -797,6 +955,23 @@ SFX = {
     "ui_fechar": ("ui", ui_fechar, 1, -10.0, 0.0, 520),
     "ui_erro": ("ui", ui_erro, 1, -10.0, 0.0, 530),
     "ui_notificacao": ("ui", ui_notificacao, 1, -10.0, 0.0, 540),
+    # Graça × Carga (som.md §3.6)
+    "graca_centelha": ("graca", graca_centelha, 2, -8.0, 0.03, 700, {"prioridade": 1}),
+    "graca_alento": ("graca", graca_alento, 2, -7.0, 0.02, 710, {"prioridade": 1}),
+    "graca_fogo": ("graca", graca_fogo, 2, -6.0, 0.03, 720, {"prioridade": 1}),
+    "graca_luz": ("graca", graca_luz, 2, -8.0, 0.02, 730, {"prioridade": 1}),
+    "graca_sombra": ("graca", graca_sombra, 2, -6.0, 0.03, 740, {"prioridade": 1}),
+    "carga_ganho": ("carga", carga_ganho, 4, -10.0, 0.02, 750, {"prioridade": 1, "min_gap": 0.05}),
+    "carga_pronta": ("carga", carga_pronta, 2, -8.0, 0.02, 760, {"prioridade": 1}),
+    "circuito_encaixe": ("carga", circuito_encaixe, 2, -8.0, 0.04, 770, {"prioridade": 1}),
+    "circuito_lamina": ("carga", circuito_lamina, 3, -5.0, 0.05, 780, {"prioridade": 1}),
+    "circuito_descarga": ("carga", circuito_descarga, 3, -4.0, 0.05, 790, {"prioridade": 1}),
+    "circuito_vaso": ("carga", circuito_vaso, 2, -7.0, 0.04, 800, {"prioridade": 1}),
+    "cristal_absorver": ("carga", cristal_absorver, 2, -7.0, 0.04, 810, {"prioridade": 1}),
+    "exposicao_pulso": ("carga", exposicao_pulso, 3, -14.0, 0.04, 820, {"prioridade": 1}),
+    "exposicao_pulso_exposto": ("carga", exposicao_pulso_exposto, 2, -12.0, 0.03, 830, {"prioridade": 1}),
+    "queima_zumbido": ("carga", queima_zumbido, 1, -12.0, 0.02, 840, {"prioridade": 0, "min_gap": 1.5}),
+    "exposicao_tratar": ("carga", exposicao_tratar, 2, -8.0, 0.03, 850, {"prioridade": 2}),
 }
 
 AMB = {

@@ -30,10 +30,10 @@ const ATTACK_SOUNDS: Dictionary = {
 	GameClasses.Id.VAGANTE: &"golpe_espada",
 	GameClasses.Id.GUERREIRO: &"golpe_espada",
 	GameClasses.Id.ARQUEIRO: &"disparo_flecha",
-	GameClasses.Id.MAGO: &"magia_fogo",
-	GameClasses.Id.CURADOR: &"magia_luz",
-	GameClasses.Id.INVOCADOR: &"magia_sombra",
-	GameClasses.Id.VAGANTE_GRACA: &"magia_luz",
+	GameClasses.Id.MAGO: &"graca_fogo",  # Graça soa limpa (som §3.6)
+	GameClasses.Id.CURADOR: &"graca_luz",
+	GameClasses.Id.INVOCADOR: &"graca_sombra",
+	GameClasses.Id.VAGANTE_GRACA: &"graca_centelha",
 }
 ## Família de som por tipo de arma (som §3.5): antecipa_<família> e ataque_<família>.
 const WEAPON_SOUND_FAMILY: Dictionary = {"porrete": "contundente"}
@@ -466,8 +466,10 @@ func rpc_inventory(view: Array, equip_view: Array, weight: float, max_weight: fl
 
 ## Som que só o dono do personagem ouve (ação recusada, ataque sem alvo...).
 @rpc("authority", "call_local", "reliable")
-func rpc_cue(id: StringName) -> void:
-	Sfx.play(id)
+func rpc_cue(id: StringName, pitch: float = 0.0) -> void:
+	Sfx.play(id, null, 0.0, {"pitch": pitch} if pitch != 0.0 else {})
+	if id == &"queima_zumbido":  # Queimado levando dano: o mundo abafa por um instante (som §3.6)
+		Sfx.muffle(1.5)
 	if id == &"ataque_erro" and _sprite:  # golpe sem alvo: "errou" só para o dono
 		FloatingText.pop(FloatingText.Kind.ERROU, 0, 0.0, self)
 	if id == &"ataque_erro" or id == &"ui_erro":
@@ -538,13 +540,30 @@ func notify(text: String) -> void:
 		rpc_notify.rpc_id(peer_id, text)
 
 
-func cue(id: StringName) -> void:
+func cue(id: StringName, pitch: float = 0.0) -> void:
 	if not multiplayer.is_server():
 		return
 	if peer_id == multiplayer.get_unique_id():
-		rpc_cue(id)
+		rpc_cue(id, pitch)
 	elif multiplayer.get_peers().has(peer_id):
-		rpc_cue.rpc_id(peer_id, id)
+		rpc_cue.rpc_id(peer_id, id, pitch)
+
+
+## Carga ganha (som §3.6, §4): estalo seco com a altura subindo com o nível; ao cruzar 20, 35
+## e 100 (custos de D24), o clique de acumulador.
+func _cue_charge(before: float) -> void:
+	var now_c: float = stats.charge
+	if now_c <= before:
+		return
+	cue(&"carga_ganho", 0.8 + 0.4 * clampf(now_c / 100.0, 0.0, 1.0) - 1.0)
+	for mark: float in CHARGE_MARKS:
+		if before < mark and now_c >= mark:
+			cue(&"carga_pronta")
+			break
+
+
+## Níveis de Carga que avisam com o clique de acumulador (custos dos circuitos, D24).
+const CHARGE_MARKS: Array[float] = [20.0, 35.0, 100.0]
 
 
 # --- Regras (servidor) --------------------------------------------------------
@@ -1179,7 +1198,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 					p.stats.heal(amount)
 				p._publish_state()
 			_show_fx(&"cura", position, float(def["radius"]))
-			cue(&"pocao_beber")
+			cue(&"graca_alento" if stats.has_grace() else &"pocao_beber")
 		"purificar":
 			_pay(def)
 			var amount: float = _sv(id, "amount", rank)
@@ -1294,6 +1313,9 @@ func _pay(def: Dictionary) -> void:
 	if def.get("circuit", false):
 		var before: float = stats.exposure
 		stats.spend_charge(float(def["carga"]), String(def.get("book", "")))
+		if String(def.get("book", "")).begins_with("circuito_"):  # o circuito e o pulso de Exposição (som §3.6)
+			cue(StringName(String(def["book"])))
+			cue(&"exposicao_pulso_exposto" if stats.exposure >= Exposure.WEAKENED_AT else &"exposicao_pulso")
 		_unguento_refund(before)
 		_circuit_seen_by_guard()
 		return
@@ -1429,7 +1451,10 @@ func server_dot_hit(target: Node3D, amount: int) -> void:
 ## Recompensa por abater um lobo ou animal (qualquer nó do grupo "targets").
 func server_on_kill(target: Node3D) -> void:
 	server_grant_xp(target.xp_reward)
+	var charge_before: float = stats.charge
 	stats.add_charge(Circuits.KILL_CHARGE + int(stats.gear_bonus.get("charge_per_kill", 0)))  # D24; Absorvente
+	if not stats.has_grace():
+		_cue_charge(charge_before)
 	var relic_stamina: float = Items.relic_trait(equipment.slots, "abate_estamina") if equipment else 0.0
 	if relic_stamina > 0.0 and stats.max_stamina() > 0:  # Baioneta do 3º Batalhão (itens §3.7)
 		stats.stamina = minf(stats.max_stamina(), stats.stamina + relic_stamina)
@@ -2074,7 +2099,7 @@ func server_treat_exposure() -> String:
 		return "sem ouro"
 	notify("Curandeira: Pronto, tirei %d de Exposição (%d de ouro). Restam %d." \
 		% [points, points * Exposure.TREAT_PRICE_PER_POINT, ceili(stats.exposure)])
-	cue(&"pocao_beber")
+	cue(&"exposicao_tratar")  # pano molhado e suspiro, nunca a poção (som §3.6)
 	_publish_state()
 	send_inventory()  # o ouro aparece no inventário
 	return ""
@@ -3641,10 +3666,12 @@ func server_use_crystal(slot: int) -> String:
 	if not Session.commit_inventory(self, inventory.remove_at(slot, 1), snap):
 		send_inventory()
 		return "erro"
+	var charge_before: float = stats.charge
 	var got: float = stats.add_charge(Circuits.CRYSTAL_CHARGE)
 	stats.progressed.emit()
 	notify("+%d de Carga." % roundi(got))
-	cue(&"pocao_beber")
+	cue(&"cristal_absorver")  # vidro trincando e zumbido que entra no corpo (som §3.6)
+	_cue_charge(charge_before)
 	_publish_state()
 	send_inventory()
 	return ""
@@ -3934,6 +3961,8 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 	if shielded and not status.has(StatusEffects.Kind.ESCUDO):
 		_shield_break()
 	var applied: int = hp_before - stats.hp
+	if applied > 0 and stats.burned:
+		cue(&"queima_zumbido")  # Queimado: zumbido de ouvido ao levar dano (som §3.6)
 	wear(Items.Slot.CABECA, 1)
 	wear(Items.Slot.CORPO, 1)
 	if stats.is_dead():
