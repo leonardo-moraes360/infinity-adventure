@@ -34,6 +34,9 @@ var quest_defenses: Dictionary = {}
 var area_events: AreaEvents
 var trade_desk: TradeDesk
 @onready var loot: Node3D = $Loot
+## Estruturas de acampamento (construcoes §3.6; ADR 0007).
+@onready var placed: Node3D = $Placed
+const PlacedScene: PackedScene = preload("res://scenes/entities/placed.tscn")
 ## Servidor: projéteis em voo (D7).
 var shots: ShotSystem
 
@@ -77,7 +80,7 @@ func _ready() -> void:
 		interest = Interest.new()
 		interest.name = "Interest"
 		add_child(interest)
-		interest.setup([players, monsters, villagers, loot] as Array[Node], players)
+		interest.setup([players, monsters, villagers, loot, placed] as Array[Node], players)
 		_spawn_wolves()
 		_spawn_villagers()
 		_spawn_animals()
@@ -438,4 +441,24 @@ func nearest_wolf(from: Vector3, max_range: float) -> Wolf:
 		if d <= best_d:
 			best_d = d
 			best = wolf
+	return best
+
+
+## Estruturas de acampamento no formato das regras ([{kind, origin, owner}]).
+func placed_rules_list() -> Array:
+	var out: Array = []
+	for p: Node in placed.get_children():
+		if p is Placed and not p.is_queued_for_deletion():
+			out.append((p as Placed).as_rule())
+	return out
+
+
+## Estrutura de acampamento a até `r` de `pos`, ou null.
+func placed_near(pos: Vector3, r: float) -> Placed:
+	var best: Placed = null
+	var best_d: float = r
+	for p: Node in placed.get_children():
+		if p is Placed and not p.is_queued_for_deletion() and (p as Placed).position.distance_to(pos) <= best_d:
+			best_d = (p as Placed).position.distance_to(pos)
+			best = p
 	return best
