@@ -338,6 +338,27 @@
         "raio": 4
       }
     },
+    "lobo_marcado": {
+      "de": "lobo",
+      "nome": "Lobo Marcado",
+      "nivel": [
+        10,
+        15
+      ],
+      "marcado": true,
+      "vida_k": 1.5,
+      "dano_k": 1.2,
+      "xp_k": 2.0,
+      "tom": "#a9e6ee",
+      "pausa_s": 0.6,
+      "prostrado_vida": 0.25,
+      "prostrado_s": 10.0,
+      "chance_zona": {
+        "4": 0.12
+      },
+      "cicatriz_min": 0.55,
+      "fonte": "bestiário §3.4 (V4), §3.5, §4: Marcado; tinta e brilho no MVP, arte própria depois"
+    },
     "lobo_chamuscado": {
       "de": "lobo",
       "nome": "Lobo chamuscado",
