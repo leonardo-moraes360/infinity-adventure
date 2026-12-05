@@ -97,10 +97,16 @@ def planejar(grupos):
 			for arma in g.split(":", 1)[1].split(","):
 				for sexo in ("m", "f"):
 					plano.append(_sheet(f"{arma}_{sexo}", f"personagens/arma/{arma}_{sexo}.png", P.tarefas("arma", arma, sexo), piv))
-	if "npcs" in grupos:
+	so_npc: set = set()
+	for g in grupos:  # "npc:aldeao_coveiro,aldeao_pescador" exporta só esses
+		if g.startswith("npc:"):
+			so_npc |= set(g.split(":", 1)[1].split(","))
+	if "npcs" in grupos or so_npc:
 		import manequim as P
 		piv = (P.W // 2, P.BASE_Y)
 		for npc in P.NPCS:
+			if so_npc and npc not in so_npc:
+				continue
 			item, specs = _sheet(npc, f"personagens/{npc}.png", P.tarefas("npc", npc), piv)
 			if npc == "mestre_de_classes":  # parado olhando para s
 				item.tags, specs = [], specs[:1]
@@ -132,11 +138,6 @@ def planejar(grupos):
 	if "props" in grupos:
 		for nome, (_, w, h, base, _) in C.PROPS.items():
 			item, specs = _sheet(nome, f"props/{nome}.png", [("", [("prop", nome)])], (w * C.K // 2, base * C.K + C.K - 1))
-			item.tags = []
-			plano.append((item, specs))
-		_, w, h, base = C.CASA
-		for d, phi in C.CASA_DIRS:
-			item, specs = _sheet(f"casa_{d}", f"props/casa_{d}.png", [("", [("casa", phi)])], (w * C.K // 2, base * C.K + C.K - 1))
 			item.tags = []
 			plano.append((item, specs))
 	return plano
