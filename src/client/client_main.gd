@@ -563,6 +563,7 @@ func _bind(player: Player) -> void:
 	if player == null:
 		return
 	player.notified.connect(hud.show_message)
+	player.dreamed.connect(hud.show_dream)
 	player.npc_talked.connect(_on_npc_talked)
 	player.board_viewed.connect(board_window.show_view)
 	player.station_viewed.connect(craft_window.show_view)

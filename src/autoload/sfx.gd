@@ -188,6 +188,25 @@ func def_of(id: StringName) -> Dictionary:
 	return _sfx.get(id, {})
 
 
+## Abafa música e ambiente por `seconds` (sonho vazado, historia §3.6).
+func muffle(seconds: float) -> void:
+	for bus: StringName in [&"Musica", &"Ambiente"]:
+		var idx: int = AudioServer.get_bus_index(bus)
+		if idx >= 0:
+			AudioServer.set_bus_volume_db(idx, MUFFLE_DB)
+	var t: Tween = create_tween()
+	t.tween_interval(seconds)
+	t.tween_callback(func() -> void:
+		for bus: StringName in [&"Musica", &"Ambiente"]:
+			var idx: int = AudioServer.get_bus_index(bus)
+			if idx >= 0:
+				AudioServer.set_bus_volume_db(idx, 0.0))
+
+
+## Quanto o sonho abafa (dB).
+const MUFFLE_DB: float = -14.0
+
+
 func _duck() -> void:
 	for bus: StringName in [&"Musica", &"SFX_Outros"]:
 		var idx: int = AudioServer.get_bus_index(bus)
