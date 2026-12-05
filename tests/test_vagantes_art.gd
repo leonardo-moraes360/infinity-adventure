@@ -345,8 +345,37 @@ func test_todos_npcs_de_data_tem_spritesheet_normal_e_json() -> void:
 		fname = dir.get_next()
 	dir.list_dir_end()
 	check(checked >= 13, "validou todos os NPCs declarados em data/npcs (%d)" % checked)
-	# Mestre de Classes é estático (1 quadro, 88×128, 72 ppu)
+	# Mestre de Classes é estático (1 quadro, 88×128, 72 ppu) com normal map volumétrico OpenGL (+Y up)
 	var mestre_png: String = "res://assets/art/personagens/mestre_de_classes.png"
-	check(SpriteSheet.exists(mestre_png) and SpriteSheet.exists(SpriteSheet.normal_map_path(mestre_png)), "mestre_de_classes tem PNG e _n.png")
+	var mestre_nrm: String = SpriteSheet.normal_map_path(mestre_png)
+	check(SpriteSheet.exists(mestre_png) and SpriteSheet.exists(mestre_nrm), "mestre_de_classes tem PNG e _n.png")
 	eq(SpriteSheet.frame_size(mestre_png), Vector2(88, 128), "mestre_de_classes 88x128")
 	eq((SpriteSheet.read_meta(mestre_png).get("frames", []) as Array).size(), 1, "mestre_de_classes estático tem 1 quadro")
+	# Verifica volumetria OpenGL (+Y up) e ligação real no SpriteSheet (`material_override` com `normal_tex`) nos 14 NPCs
+	var npc_pngs: Array[String] = [mestre_png]
+	for k: String in Villager.KINDS:
+		var sheet_name: String = str(Villager.KINDS[k][0])
+		var p: String = "res://assets/art/personagens/%s.png" % sheet_name
+		if p not in npc_pngs:
+			npc_pngs.append(p)
+	check(npc_pngs.size() >= 14, "valida volumetria e shader de luz nos 14 NPCs (%d)" % npc_pngs.size())
+	for np: String in npc_pngs:
+		var nn: String = SpriteSheet.normal_map_path(np)
+		var a_im: Image = (load(np) as Texture2D).get_image()
+		var n_im: Image = (load(nn) as Texture2D).get_image()
+		eq(n_im.get_size(), a_im.get_size(), "%s normal == albedo" % np.get_file())
+		var non_flat: int = 0
+		var valid_z: int = 0
+		for y: int in range(6, 122, 4):
+			for x: int in range(12, 76, 4):
+				if a_im.get_pixel(x, y).a > 0.5:
+					var nc: Color = n_im.get_pixel(x, y)
+					check(nc.a > 0.5 and nc.b > 0.6, "%s normal Z válido em (%d,%d)" % [np.get_file(), x, y])
+					if absf(nc.r - 0.5) > 0.04 or absf(nc.g - 0.5) > 0.04:
+						non_flat += 1
+					valid_z += 1
+		check(valid_z > 15 and non_flat > 10, "%s normal map volumétrico (%d/%d amostras não-chapadas)" % [np.get_file(), non_flat, valid_z])
+		var sp: SpriteBase3D = SpriteSheet.make_billboard(np) if np == mestre_png else SpriteSheet.make_animated(np)
+		var mat: ShaderMaterial = sp.material_override as ShaderMaterial
+		check(mat != null and mat.get_shader_parameter(&"normal_tex") != null, "%s ligado em runtime com sprite_lit.gdshader + normal_tex" % np.get_file())
+		sp.free()
