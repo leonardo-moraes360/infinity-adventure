@@ -4334,6 +4334,8 @@ func _update_sounds() -> void:
 	if hp < hp_before:
 		Sfx.play(&"morte_jogador" if hp <= 0 else &"dano_jogador", position, 0.0,
 			{"priority": 0 if is_local() else 3, "others": not is_local(), "source": self})
+		if hp <= 0 and is_local():
+			Musica.stinger("derrota")  # som §3.2
 	if not is_local():
 		return
 	# Daqui para baixo, só o próprio jogador ouve (progressão e inventário).
@@ -4341,6 +4343,7 @@ func _update_sounds() -> void:
 		Sfx.play(&"retorno_vila")
 	if int(state.get("class_id", 0)) != int(before.get("class_id", 0)):
 		Sfx.play(&"classe_escolhida")
+		Musica.stinger("evolucao")  # som §3.2
 	elif int(state.get("level", 1)) > int(before.get("level", 1)):
 		Sfx.play(&"level_up")
 	elif int(state.get("xp", 0)) > int(before.get("xp", 0)):
