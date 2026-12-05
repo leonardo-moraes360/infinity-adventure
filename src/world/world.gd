@@ -68,6 +68,7 @@ func _ready() -> void:
 		streamer = ChunkStreamer.new()
 		add_child(streamer)
 		_spawn_board()  # placa do quadro: só visual, em todo cliente
+		_spawn_flora_marks()  # nós de flora (bestiário §3.10): só visual
 	if multiplayer.is_server():
 		shots = ShotSystem.new()
 		shots.name = "Shots"
@@ -287,6 +288,21 @@ func _spawn_wolves() -> void:
 
 ## Quadro de avisos na Praça do Poço (missoes §3.5): placa com nome (o visual definitivo vem
 ## com a arquitetura da vila).
+## Nós de flora fora do mapa de caracteres: um tufo com o ícone do item em cada tile (até a
+## arte dos nós). A coleta é a mesma de qualquer fonte (Gathering.node_at).
+func _spawn_flora_marks() -> void:
+	for tile: Vector2i in Gathering.nodes():
+		var n: Dictionary = Gathering.nodes()[tile]
+		var s := Sprite3D.new()
+		s.texture = Items.icon(String(n["item"]))
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		s.pixel_size = 0.02
+		var at: Vector3 = WorldLayout.cell_center(tile.x, tile.y)
+		s.position = Vector3(at.x, WorldLayout.height_at(at) + 0.5, at.z)
+		add_child(s)
+
+
 func _spawn_board() -> void:
 	if not visuals_enabled():
 		return

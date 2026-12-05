@@ -357,7 +357,24 @@
         "4": 0.12
       },
       "cicatriz_min": 0.55,
+      "peregrino_noite": 0.3,
       "fonte": "bestiário §3.4 (V4), §3.5, §4: Marcado; tinta e brilho no MVP, arte própria depois"
+    },
+    "lobo_estilhacado": {
+      "de": "lobo",
+      "nome": "Lobo Estilhaçado",
+      "nivel": [
+        15,
+        18
+      ],
+      "estilhacado": true,
+      "tom": "#c6ecf5",
+      "estouro": {
+        "aviso_s": 0.8,
+        "raio": 1.5,
+        "dano": 18
+      },
+      "fonte": "bestiário §3.4 (Estilhaçado) e §4: estoura ao morrer com aviso de 0,8 s e área de 1,5 tiles; só a leste, perto do Campo de Cinzas"
     },
     "lobo_chamuscado": {
       "de": "lobo",
