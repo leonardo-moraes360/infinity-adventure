@@ -3051,15 +3051,16 @@ static func vagante_modular_layers(
 	var out: Array = [
 		base + "calcas_%s.png" % cal_set,
 		base + "sapatos_%s.png" % sap_set,
-		base + "torso_%s.png" % tor_set,
-		base + "cabeca_%s.png" % cab_set,
-		base + "bracos_%s.png" % bra_set,
 	]
 	if eff_wpn == "porrete":
 		out.append(base + "arma_porrete.png")
 	elif eff_wpn == "cajado":
 		out.append(base + "arma_cajado.png")
-	out.append(base + ("fx_com_graca.png" if is_grace else "fx_sem_graca.png"))
+	out.append(base + "torso_%s.png" % tor_set)
+	out.append(base + "cabeca_%s.png" % cab_set)
+	out.append(base + "bracos_%s.png" % bra_set)
+	if eff_wpn != "":
+		out.append(base + ("fx_com_graca.png" if is_grace else "fx_sem_graca.png"))
 	return out
 
 

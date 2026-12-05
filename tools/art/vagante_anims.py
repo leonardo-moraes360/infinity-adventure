@@ -713,8 +713,42 @@ def _build_godot_meta(img_name: str, anims: list[dict], ppu: int = 72) -> dict:
     }
 
 
+def _make_normal_strip(strip: Image.Image) -> Image.Image:
+    """Gera normal map cilíndrico suave (`_n.png`) no mesmo tamanho exato da spritesheet (4488×128).
+
+    Usa o mesmo padrão de iluminação frontal suave dos aldeões (`avg Z ~ 235`), garantindo
+    que Vagantes armados e desarmados recebam luz solar, lanternas noturnas e `buff_outline`
+    com zero descompasso entre camadas compostas e sheets inteiras.
+    """
+    w, h = strip.size
+    n_frames = w // R.W
+    spx = strip.load()
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    opx = out.load()
+    for fi in range(n_frames):
+        fx0 = fi * R.W
+        for y in range(h):
+            # Encontra limites horizontais opacos nesta linha do quadro para curvatura cilíndrica limpa
+            xs = [x for x in range(R.W) if spx[fx0 + x, y][3] > 0]
+            if not xs:
+                continue
+            xmin, xmax = xs[0], xs[-1]
+            span = max(2.0, float(xmax - xmin))
+            cx = (xmin + xmax) * 0.5
+            # Leve inclinação vertical superior (luz vem do alto)
+            ny = -0.18 + 0.30 * (y / float(h))
+            for x in xs:
+                nx = max(-0.55, min(0.55, ((x - cx) / (span * 0.5)) * 0.48))
+                nz = math.sqrt(max(0.25, 1.0 - nx * nx - ny * ny))
+                r = int(round((nx * 0.5 + 0.5) * 255))
+                g = int(round((ny * 0.5 + 0.5) * 255))
+                b = int(round((nz * 0.5 + 0.5) * 255))
+                opx[fx0 + x, y] = (r, g, b, 255)
+    return out
+
+
 def exportar_godot() -> int:
-    """Exporta as 4 sheets completas (51q, 10 animações) + camadas modulares para `assets/art/personagens/`.
+    """Exporta as 4 sheets completas (51q, 10 animações) + normal maps `_n.png` + camadas modulares para `assets/art/personagens/`.
 
     NUNCA exporta a camada-guia `bones` para o jogo (skill pixel-artist §5).
     """
@@ -722,12 +756,6 @@ def exportar_godot() -> int:
     mod_game_dir = ROOT / "assets" / "art" / "personagens" / "vagantes" / "modulares"
     corpo_dir.mkdir(parents=True, exist_ok=True)
     mod_game_dir.mkdir(parents=True, exist_ok=True)
-
-    # Remove normal maps antigos (128x224) que não correspondem às novas sheets 88x128
-    for old_n in ("vagante_m_n.png", "vagante_m_n.png.import", "vagante_f_n.png", "vagante_f_n.png.import"):
-        p_old = corpo_dir / old_n
-        if p_old.exists():
-            p_old.unlink()
 
     godot_map = [
         ("vagante_sem_graca_m", "vagante_m", False),
@@ -737,7 +765,7 @@ def exportar_godot() -> int:
     ]
 
     fails = 0
-    # 1) Exporta as 4 sheets compostas completas (51 quadros, 10 animações) em `assets/art/personagens/corpo/`
+    # 1) Exporta as 4 sheets compostas completas (51 quadros, 10 animações) + normal map exato 4488×128
     for vid, out_base, is_grace in godot_map:
         lo = R.default_loadout(vid)
         anims = build_animations(is_grace)
@@ -750,8 +778,10 @@ def exportar_godot() -> int:
                 strip.paste(comp, (fi * R.W, 0))
                 fi += 1
         png_path = corpo_dir / f"{out_base}.png"
+        nrm_path = corpo_dir / f"{out_base}_n.png"
         json_path = corpo_dir / f"{out_base}.json"
         strip.save(png_path, optimize=True)
+        _make_normal_strip(strip).save(nrm_path, optimize=True)
         meta = _build_godot_meta(png_path.name, anims, ppu=72)
         json_path.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -763,21 +793,29 @@ def exportar_godot() -> int:
             fails += 1
             print(f"[FAIL] {png_path.relative_to(ROOT)}: {chk.stdout.strip()[:240]}")
         else:
-            print(f"[OK]   {png_path.relative_to(ROOT)} ({strip.width}x{strip.height}, {total_f}q, 10 tags)")
+            print(f"[OK]   {png_path.relative_to(ROOT)} + _n.png ({strip.width}x{strip.height}, {total_f}q, 10 tags)")
 
-    # 2) Exporta as camadas modulares de 51 quadros por sexo (`m`, `f`) para substituição de armadura em runtime!
-    slot_sets = [
+    # 2) Exporta as camadas modulares de 51 quadros por sexo (`m`, `f`):
+    #    - Slots de corpo/armadura renderizados SEM arma (`arma="nenhuma"`) para NUNCA furar tronco/braço ao desequipar!
+    #    - Arma e FX exportados separadamente para composição limpa em qualquer combinação!
+    body_sets = [
         ("base", False, {"cabeca": "base", "torso": "base", "bracos": "base", "calcas": "base", "sapatos": "base", "arma": "nenhuma"},
          [("cabeca", "cabeca_base"), ("torso", "torso_base"), ("bracos", "bracos_base"), ("calcas", "calcas_base"), ("sapatos", "sapatos_base")]),
+        ("trincheira", False, {"cabeca": "trincheira", "torso": "trincheira", "bracos": "trincheira", "calcas": "trincheira", "sapatos": "trincheira", "arma": "nenhuma"},
+         [("cabeca", "cabeca_trincheira"), ("torso", "torso_trincheira"), ("bracos", "bracos_trincheira"), ("calcas", "calcas_trincheira"), ("sapatos", "sapatos_trincheira")]),
+        ("academia", True, {"cabeca": "academia", "torso": "academia", "bracos": "academia", "calcas": "academia", "sapatos": "academia", "arma": "nenhuma"},
+         [("cabeca", "cabeca_academia"), ("torso", "torso_academia"), ("bracos", "bracos_academia"), ("calcas", "calcas_academia"), ("sapatos", "sapatos_academia")]),
+    ]
+    wpn_sets = [
         ("trincheira", False, {"cabeca": "trincheira", "torso": "trincheira", "bracos": "trincheira", "calcas": "trincheira", "sapatos": "trincheira", "arma": "trincheira"},
-         [("cabeca", "cabeca_trincheira"), ("torso", "torso_trincheira"), ("bracos", "bracos_trincheira"), ("calcas", "calcas_trincheira"), ("sapatos", "sapatos_trincheira"), ("arma", "arma_porrete"), ("fx", "fx_sem_graca")]),
+         [("arma", "arma_porrete"), ("fx", "fx_sem_graca")]),
         ("academia", True, {"cabeca": "academia", "torso": "academia", "bracos": "academia", "calcas": "academia", "sapatos": "academia", "arma": "academia"},
-         [("cabeca", "cabeca_academia"), ("torso", "torso_academia"), ("bracos", "bracos_academia"), ("calcas", "calcas_academia"), ("sapatos", "sapatos_academia"), ("arma", "arma_cajado"), ("fx", "fx_com_graca")]),
+         [("arma", "arma_cajado"), ("fx", "fx_com_graca")]),
     ]
     for sex in ("m", "f"):
         sdir = mod_game_dir / sex
         sdir.mkdir(parents=True, exist_ok=True)
-        for _set_id, is_grace, base_lo, export_list in slot_sets:
+        for _set_id, is_grace, base_lo, export_list in (body_sets + wpn_sets):
             lo = dict(base_lo, sex=sex)
             anims = build_animations(is_grace)
             total_f = sum(len(a["poses"]) for a in anims)
@@ -791,11 +829,13 @@ def exportar_godot() -> int:
                     fi += 1
             for _sl, fname in export_list:
                 p_png = sdir / f"{fname}.png"
+                p_nrm = sdir / f"{fname}_n.png"
                 p_json = sdir / f"{fname}.json"
                 strips[fname].save(p_png, optimize=True)
+                _make_normal_strip(strips[fname]).save(p_nrm, optimize=True)
                 meta = _build_godot_meta(p_png.name, anims, ppu=72)
                 p_json.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"[OK]   camadas modulares 51q exportadas em {sdir.relative_to(ROOT)} ({sum(len(e[3]) for e in slot_sets)} slots)")
+        print(f"[OK]   camadas modulares 51q + _n.png exportadas em {sdir.relative_to(ROOT)} ({sum(len(e[3]) for e in body_sets + wpn_sets)} slots)")
 
     # 3) Copia metadados do rig (sem `bones.png`!) para consulta de juntas/pescoco_y em runtime
     rig_src = MOD_OUT / "rig_vagantes.json"

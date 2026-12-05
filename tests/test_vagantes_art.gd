@@ -51,10 +51,34 @@ func test_camadas_modulares_compoem_armadura_substituivel_nos_dois_sexos() -> vo
 		check(frames.has_animation(&"idle_1"), "composição %s tem idle_1" % sex)
 		check(frames.has_animation(&"ataque"), "composição %s tem ataque" % sex)
 		check(frames.has_animation(&"esquiva"), "composição %s tem esquiva" % sex)
-		# Sem arma (desarmado): não inclui arma_porrete nem arma_cajado
+		# Sem arma (desarmado): não inclui arma_* nem fx_* da arma, e mantém normal map compatível
 		var unarmed: Array = Player.vagante_modular_layers(GameClasses.Id.VAGANTE, sex, "", {})
 		for p: String in unarmed:
 			check(not p.contains("arma_"), "desarmado %s sem camada de arma: %s" % [sex, p])
+			check(not p.contains("fx_"), "desarmado %s sem fx de arma: %s" % [sex, p])
+		var comp_u: Dictionary = SpriteSheet.compose_layers(unarmed)
+		check(comp_u["normal"] != null, "desarmado %s tem normal map composto" % sex)
+		eq((comp_u["normal"] as Texture2D).get_size(), (comp_u["texture"] as Texture2D).get_size(), "desarmado %s normal == albedo" % sex)
+
+
+func test_normal_maps_dos_vagantes_batem_exatamente_com_albedo() -> void:
+	for base: String in ["vagante_m", "vagante_f", "vagante_graca_m", "vagante_graca_f"]:
+		var png: String = Player.LAYER_DIR + "corpo/%s.png" % base
+		var nrm: String = SpriteSheet.normal_map_path(png)
+		check(SpriteSheet.exists(nrm), "%s_n.png existe" % base)
+		var a_tex: Texture2D = load(png)
+		var n_tex: Texture2D = load(nrm)
+		eq(n_tex.get_size(), a_tex.get_size(), "%s normal tem mesmo tamanho que albedo" % base)
+		var a_img: Image = a_tex.get_image()
+		var n_img: Image = n_tex.get_image()
+		var checked: int = 0
+		for y: int in range(0, 128, 4):
+			for x: int in range(0, 88, 4):
+				if a_img.get_pixel(x, y).a > 0.5:
+					var nc: Color = n_img.get_pixel(x, y)
+					check(nc.a > 0.5 and nc.b > 0.6, "%s normal Z válido em (%d,%d): %s" % [base, x, y, str(nc)])
+					checked += 1
+		check(checked > 20, "%s verificou %d pixels de normal map" % [base, checked])
 
 
 func test_layers_for_usa_sheet_composta_no_kit_inicial() -> void:
