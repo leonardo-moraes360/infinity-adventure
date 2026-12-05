@@ -220,7 +220,7 @@ func _process(delta: float) -> void:
 	camera.position = camera.position.lerp(player.position + Iso.camera_offset(), minf(1.0, delta * 8.0))
 	Sfx.set_listener(player.position, camera.global_transform.basis)
 	var zone: int = WorldLayout.zone(floori(player.position.x), floori(player.position.z))
-	Sfx.set_ambience(&"amb_floresta" if zone >= 2 else &"amb_vila")  # pela zona do tile (cenario §3.1)
+	_update_ambience(player, zone, delta)  # cama, eventos soltos e guerra (som §3.3)
 	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
 	var villager: Villager = _near_villager(player) if not near_mestre else null
 	if repair_window.visible:  # afastou do ferreiro: fecha
@@ -902,3 +902,43 @@ func _update_music(p: Player, delta: float) -> void:
 	_music_hp = hp
 	Musica.update(delta, {"zone": z, "moved_m": p.position.distance_to(_music_zone_from),
 		"period": WorldClock.period(WorldClock.day_phase()), "aggro": aggro, "hurt": hurt, "boss": boss})
+
+
+# --- Ambiência (som §3.3) -----------------------------------------------------------------
+
+var _amb_zone: int = -1
+var _amb_cand: int = -1
+var _amb_cand_t: float = 0.0
+var _amb_period: StringName = &""
+var _amb_event_in: float = 3.0
+var _amb_last_event: StringName = &""
+var _amb_rng := RandomNumberGenerator.new()
+
+
+## Cama da zona e do período (histerese de 1,5 s na troca de zona; crossfade de 3 s na zona e
+## 20 s no período), eventos soltos a 8–20 m a cada U(6, 18) s e a camada de guerra.
+func _update_ambience(p: Player, zone: int, delta: float) -> void:
+	if zone != _amb_zone:
+		if zone != _amb_cand:
+			_amb_cand = zone
+			_amb_cand_t = 0.0
+		_amb_cand_t += delta
+		if _amb_zone < 0 or _amb_cand_t >= MusicDirector.ZONE_HOLD_S:
+			var first: bool = _amb_zone < 0
+			_amb_zone = zone
+			_amb_period = WorldClock.period(WorldClock.day_phase())
+			Sfx.set_ambience(Ambience.bed(_amb_zone, _amb_period), 0.5 if first else Ambience.FADE_ZONE_S)
+	else:
+		_amb_cand = -1
+		var per: StringName = WorldClock.period(WorldClock.day_phase())
+		if per != _amb_period:
+			_amb_period = per
+			Sfx.set_ambience(Ambience.bed(_amb_zone, per), Ambience.FADE_PERIOD_S)
+	_amb_event_in -= delta
+	if _amb_event_in <= 0.0:
+		_amb_event_in = Ambience.next_gap(_amb_rng)
+		_amb_last_event = Ambience.pick_event(_amb_zone, _amb_last_event, _amb_rng)
+		if _amb_last_event != &"":
+			Sfx.play(_amb_last_event, Ambience.event_position(p.position, _amb_rng), 0.0, {"priority": 4})
+	var scar: float = WorldLayout.data().scar_at(floori(p.position.x), floori(p.position.z))
+	Sfx.set_war_layer(Ambience.war_db(_amb_zone, scar))
