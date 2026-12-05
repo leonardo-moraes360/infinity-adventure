@@ -16,6 +16,9 @@ var repair_window: RepairWindow
 var shop_window: ShopWindow
 var npc_dialog: NpcDialog
 var board_window: BoardWindow
+var craft_window: CraftWindow
+var _last_canal: bool = false
+var _last_trava: Array = []
 var quest_marks: QuestMarks
 var creation_window: CreationWindow
 var skill_book: SkillBook
@@ -87,6 +90,14 @@ func _ready() -> void:
 	hud.add_child(npc_dialog)
 	board_window = BoardWindow.new()
 	hud.add_child(board_window)
+	craft_window = CraftWindow.new()  # janela de ofício (oficios §3.3)
+	hud.add_child(craft_window)
+	craft_window.craft_requested.connect(func(id: String, n: int, core: Array) -> void:
+		if _bound_player:
+			_bound_player.rpc_station.rpc_id(1, "fazer", id, n, core))
+	craft_window.dismantle_requested.connect(func(slot: int, confirm: bool) -> void:
+		if _bound_player:
+			_bound_player.rpc_station.rpc_id(1, "desmontar", str(slot), 1 if confirm else 0, []))
 	board_window.action_requested.connect(func(action: String, id: String) -> void:
 		if _bound_player:
 			_bound_player.rpc_board.rpc_id(1, action, id))
@@ -166,6 +177,16 @@ func _process(delta: float) -> void:
 			repair_window.visible = false
 	if board_window.visible and not player.near_board():  # afastou do quadro: fecha
 		board_window.visible = false
+	if craft_window.visible and Recipes.station_near(player.position) == "":  # afastou da estação: fecha
+		craft_window.visible = false
+	var canal: bool = not (player.state.get("canal", []) as Array).is_empty()
+	if craft_window.visible and _last_canal and not canal:  # unidade pronta: vista nova
+		player.rpc_station.rpc_id(1, "ver", "", 0, [])
+	_last_canal = canal
+	var trava: Array = player.state.get("trava", [])
+	if trava != _last_trava and not trava.is_empty():  # trava do 50 (oficios §3.1)
+		hud.show_message(String(trava[0]))
+	_last_trava = trava
 	if shop_window.visible:  # afastou do Otávio: fecha
 		var seller: Villager = world.nearest_villager(player.position, WorldLayout.INTERACT_RADIUS + 1.0)
 		if seller == null or seller.kind != "mercador":
@@ -183,6 +204,8 @@ func _process(delta: float) -> void:
 		hint = "G — falar com o Mestre de Classes"
 	elif player.near_board():
 		hint = "G — quadro de avisos"
+	elif villager == null and Recipes.station_near(player.position) != "":
+		hint = "G — %s" % String(Recipes.stations_cfg()["estacoes"][Recipes.station_near(player.position)]["nome"])
 	elif villager and villager.kind in player.state.get("missao_npc", []):
 		hint = "G — missão com %s" % villager.display_name()
 	elif villager and villager.kind == "ferreiro":
@@ -272,6 +295,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		npc_dialog.visible = false
 	if board_window.visible and event.is_action_pressed(&"ui_cancel"):
 		board_window.visible = false
+	if craft_window.visible and event.is_action_pressed(&"ui_cancel"):
+		craft_window.visible = false
 		return
 	if event.is_action_pressed(&"attack"):
 		# Clique: mira na direção do cursor (D7). Tecla: mira assistida no alvo mais próximo.
@@ -356,6 +381,9 @@ func _interact() -> void:
 		if villager:  # o servidor decide balão ou caixa e escolhe a fala (npcs §3.3)
 			Sfx.play(&"ui_notificacao")
 			p.rpc_talk_villager.rpc_id(1, String(villager.name))
+		elif Recipes.station_near(p.position) != "":  # estação de ofício (oficios §3.3)
+			Sfx.play(&"ui_abrir")
+			p.rpc_station.rpc_id(1, "ver", "", 0, [])
 		else:
 			p.rpc_gather.rpc_id(1)
 		return
@@ -376,6 +404,10 @@ func _on_npc_talked(villager_name: String, line: String, offers: Array) -> void:
 	var v: Node = world.villagers.get_node_or_null(villager_name) if world else null
 	if not v is Villager:
 		return
+	var station: String = Recipes.station_near(_bound_player.position) if _bound_player else ""
+	if station != "":  # treinador ao lado da estação: a caixa também abre a estação (oficios §3.3)
+		offers = offers.duplicate()
+		offers.append(["estacao", "Usar a %s" % String(Recipes.stations_cfg()["estacoes"][station]["nome"]), false])
 	if offers.is_empty():
 		(v as Villager).show_bark(line.substr(0, 120), 4.5)
 		return
@@ -405,6 +437,12 @@ func _on_npc_option(kind: String, option: String) -> void:
 	var p: Player = _bound_player
 	if p == null:
 		return
+	if option == "estacao":
+		p.rpc_station.rpc_id(1, "ver", "", 0, [])
+		return
+	if option.begins_with("ramo:"):  # escolha do ramo no 50 com o treinador (oficios §3.1)
+		p.rpc_choose_branch.rpc_id(1, option.get_slice(":", 1), option.get_slice(":", 2))
+		return
 	if kind.begins_with("rendido:"):
 		p.rpc_surrender_answer.rpc_id(1, _surrender_entity, option)
 		return
@@ -431,6 +469,7 @@ func _bind(player: Player) -> void:
 		_bound_player.notified.disconnect(hud.show_message)
 		_bound_player.npc_talked.disconnect(_on_npc_talked)
 		_bound_player.board_viewed.disconnect(board_window.show_view)
+		_bound_player.station_viewed.disconnect(craft_window.show_view)
 		_bound_player.quest_dialog.disconnect(_on_quest_dialog)
 		_bound_player.surrender_dialog.disconnect(_on_surrender_dialog)
 		_bound_player.inventory_changed.disconnect(_on_inventory_changed)
@@ -443,6 +482,7 @@ func _bind(player: Player) -> void:
 	player.notified.connect(hud.show_message)
 	player.npc_talked.connect(_on_npc_talked)
 	player.board_viewed.connect(board_window.show_view)
+	player.station_viewed.connect(craft_window.show_view)
 	player.quest_dialog.connect(_on_quest_dialog)
 	player.surrender_dialog.connect(_on_surrender_dialog)
 	player.inventory_changed.connect(_on_inventory_changed)

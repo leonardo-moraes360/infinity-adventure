@@ -133,7 +133,7 @@ func test_equipamento_feito_nasce_inteiro() -> void:
 	eq(player.inventory.count("elmo_ferro"), 1)
 	for it: Variant in player.inventory.slots:
 		if it != null and it["def"] == "elmo_ferro":
-			eq(int(it["data"].get("dur", -1)), Items.max_durability("elmo_ferro"), "durabilidade cheia")
+			eq(int(it["data"].get("dur", -1)), Items.max_durability_of(it), "durabilidade cheia do grau")
 
 
 func test_duas_pessoas_na_mesma_estacao() -> void:
