@@ -175,7 +175,8 @@ def _classify_pixel(x: int, y: int, set_name: str, sex: str, rgba: tuple[int, in
 
     # 4) Braço esquerdo na tela (ombro/ombreira + braço dobrado até a cintura)
     if is_cg and is_f:
-        arm_l_poly = [(22, 26), (36, 26), (35, 48), (35, 69), (26, 69), (24, 52), (20, 42)]
+        # Borda direita em x=37 na região da mão (y=55..69) evita vazar pixels de pele em coat_l/torso (Pins #19/#23)
+        arm_l_poly = [(22, 26), (36, 26), (35, 48), (37, 56), (37, 69), (26, 69), (24, 52), (20, 42)]
     elif is_cg:
         arm_l_poly = [(14, 24), (35, 24), (35, 37), (32, 45), (41, 47), (41, 57), (26, 56), (17, 48), (15, 37)]
     else:
@@ -215,9 +216,9 @@ def _classify_pixel(x: int, y: int, set_name: str, sex: str, rgba: tuple[int, in
             return "coat_l"
         if _pt_in_poly(x, y, coat_r_poly):
             return "coat_r"
-        # Em Academia, quaisquer pixels azul-ardósia ou debruado dourado do sobretudo fora da perna vão para coat_l/coat_r
-        # para NUNCA vazar sobretudo azul dentro do slot `calcas` ao misturar armaduras (Pins 1 e 2)!
-        if is_cg and ((b_c - r_c >= 10) or (r_c > 130 and g_c > 100 and b_c < 100)):
+        # Em Academia, pixels azul-ardósia/dourado do sobretudo fora do miolo das pernas vão para coat_l/coat_r
+        # (limitado a y<=92 e fora das botas/canelas para nunca arrancar pedaços soltos da perna — Pin #19!)
+        if is_cg and y <= 92 and (x <= 36 or x >= 50) and ((b_c - r_c >= 10) or (r_c > 130 and g_c > 100 and b_c < 100)):
             return "coat_l" if x < 44 else "coat_r"
 
     # 8) Calças / Pernas (divididas em coxa y=63..86 e canela y=87..105)
@@ -482,6 +483,60 @@ def _inpaint_staff_behind_hand(weapon: Image.Image, arm_r: Image.Image) -> None:
                 wpx[x, y] = col
 
 
+def _prune_small_components(im: Image.Image, min_pixels: int = 10) -> None:
+    """Remove ilhas desconectadas pequenas (< min_pixels) de uma subparte para evitar fragmentos soltos ao girar."""
+    bb = im.getbbox()
+    if not bb:
+        return
+    px = im.load()
+    vis = bytearray(W * H)
+    comps: list[list[tuple[int, int]]] = []
+    for y in range(bb[1], bb[3]):
+        for x in range(bb[0], bb[2]):
+            if px[x, y][3] > 0 and not vis[y * W + x]:
+                stack = [(x, y)]
+                vis[y * W + x] = 1
+                pts: list[tuple[int, int]] = []
+                while stack:
+                    cx, cy = stack.pop()
+                    pts.append((cx, cy))
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            nx, ny = cx + dx, cy + dy
+                            if 0 <= nx < W and 0 <= ny < H and not vis[ny * W + nx] and px[nx, ny][3] > 0:
+                                vis[ny * W + nx] = 1
+                                stack.append((nx, ny))
+                comps.append(pts)
+    if len(comps) <= 1:
+        return
+    largest = max(len(c) for c in comps)
+    for c in comps:
+        if len(c) < min_pixels and len(c) < largest:
+            for x, y in c:
+                px[x, y] = (0, 0, 0, 0)
+
+
+def _inpaint_coat_behind_arm_l(coat_l: Image.Image, arm_l: Image.Image, torso: Image.Image) -> None:
+    """Fecha a costura da aba esquerda do capote atrás de `arm_l` e sob o cinto (elimina fenda ao balançar — Pins #19/#23)."""
+    cpx = coat_l.load()
+    apx = arm_l.load()
+    tpx = torso.load()
+    # 1) Preenche atrás da mão/antebraço esquerdo usando tecido limpo da direita na mesma altura
+    for y in range(52, 74):
+        vis = [x for x in range(24, 46) if cpx[x, y][3] > 0]
+        if not vis:
+            continue
+        first_x = vis[0]
+        for x in range(first_x - 1, max(20, first_x - 10), -1):
+            if apx[x, y][3] > 0 and cpx[x, y][3] == 0:
+                cpx[x, y] = cpx[min(45, first_x + (first_x - x) % 2), y]
+    # 2) Sobrepõe 5 px acima da linha da cintura (escondido atrás de `torso` na pose neutra!) para nunca abrir fenda triangular
+    for y in range(62, 56, -1):
+        for x in range(20, 44):
+            if cpx[x, y][3] == 0 and (tpx[x, y][3] > 0 or apx[x, y][3] > 0) and cpx[x, y + 1][3] > 0:
+                cpx[x, y] = cpx[x, y + 1]
+
+
 def get_concept_parts(set_name: str, sex: str) -> dict[str, Image.Image]:
     """Recorta e cacheia as 13 subpartes pixel-art diretamente do PNG de conceito aprovado."""
     key = f"{set_name}_{sex}"
@@ -502,9 +557,10 @@ def get_concept_parts(set_name: str, sex: str) -> dict[str, Image.Image]:
 
     # Costuras internas SOMENTE atrás de peças sobrepostas (0 alteração na pose de repouso!)
     _fill_behind_arm(parts["torso"], parts["cabeca"], 0, 1, 34, 22, 51, 28)
-    _fill_behind_arm(parts["coat_l"], parts["torso"], 0, 1, 22, 57, 44, 65)
-    _fill_behind_arm(parts["coat_l"], parts["torso"], 0, 1, 22, 57, 44, 65)
-    _fill_behind_arm(parts["coat_r"], parts["torso"], 0, 1, 48, 57, 62, 65)
+    for _ in range(4):
+        _fill_behind_arm(parts["coat_l"], parts["torso"], 0, 1, 20, 56, 44, 65)
+        _fill_behind_arm(parts["coat_r"], parts["torso"], 0, 1, 48, 56, 64, 65)
+    _inpaint_coat_behind_arm_l(parts["coat_l"], parts["arm_l"], parts["torso"])
     _fill_behind_arm(parts["leg_l_up"], parts["torso"], 0, 1, 26, 58, 43, 64)
     _fill_behind_arm(parts["leg_r_up"], parts["torso"], 0, 1, 41, 58, 56, 64)
     _fill_behind_arm(parts["leg_l_up"], parts["leg_l_lo"], 0, -1, 22, 86, 43, 91)
@@ -518,6 +574,8 @@ def get_concept_parts(set_name: str, sex: str) -> dict[str, Image.Image]:
         _inpaint_leg_behind_coat(parts["leg_r_up"], parts["leg_r_lo"], parts["coat_r"], sex, set_name == "academia")
     if set_name == "academia":
         _inpaint_staff_behind_hand(parts["weapon"], parts["arm_r"])
+    for k in ("coat_l", "coat_r", "arm_l", "arm_r", "weapon"):
+        _prune_small_components(parts[k], min_pixels=10)
 
     _PARTS_CACHE[key] = parts
     return parts
@@ -837,6 +895,42 @@ def _post_clean(
                     lnpx[sl][x, y] = ncol
 
 
+    # 2) Remove ilhas de ruído desconectadas da silhueta principal (< 12 px, exceto pixels de FX intencionais!)
+    vis = bytearray(W * H)
+    comps: list[list[tuple[int, int]]] = []
+    for y in range(H):
+        for x in range(W):
+            if cpx[x, y][3] > 0 and not vis[y * W + x]:
+                stack = [(x, y)]
+                vis[y * W + x] = 1
+                pts: list[tuple[int, int]] = []
+                while stack:
+                    cx, cy = stack.pop()
+                    pts.append((cx, cy))
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            nx, ny = cx + dx, cy + dy
+                            if 0 <= nx < W and 0 <= ny < H and not vis[ny * W + nx] and cpx[nx, ny][3] > 0:
+                                vis[ny * W + nx] = 1
+                                stack.append((nx, ny))
+                comps.append(pts)
+    if len(comps) > 1:
+        main_size = max(len(c) for c in comps)
+        for c in comps:
+            if len(c) < 12 and len(c) < main_size:
+                if all(slot_map[y * W + x] != "fx" for x, y in c):
+                    for x, y in c:
+                        sl = slot_map[y * W + x]
+                        cpx[x, y] = (0, 0, 0, 0)
+                        slot_map[y * W + x] = ""
+                        if sl:
+                            lpx[sl][x, y] = (0, 0, 0, 0)
+                        if cnpx is not None:
+                            cnpx[x, y] = (0, 0, 0, 0)
+                        if lnpx is not None and sl:
+                            lnpx[sl][x, y] = (0, 0, 0, 0)
+
+
 @dataclass
 class PuppetPose:
     """Pose articulada por Cinemática Direta (FK) sobre as 15 juntas do conceito aprovado.
@@ -1103,19 +1197,66 @@ def render_pose_full(
                         sh_d_m[1] - sh_d[1] + pose.arm_r_dy,
                         pose.torso_ang + pose.arm_r_ang)
 
-    # Arma ancorada no pulso direito movido pelo braço direito (funciona até em mix-and-match!)
+    # Arma ancorada no centro real do punho direito movido pelo braço direito (corrige Pins #20 e #21!)
+    wpn_extra_dx = 0.0
+    wpn_extra_dy = 0.0
+    wpn_extra_ang = 0.0
     if is_grace_wpn:
-        # Quando segurado por braço abaixado (base/trincheira), pega mais baixo na haste (y=58)
-        # para manter a base do cajado dentro do quadro [0..128] e colada na mão!
-        wr_wpn_src = (65.0, 44.5) if is_grace_arm else (_staff_cx(58), 58.0)
+        if is_grace_arm:
+            wr_wpn_src = (65.0, 44.5)
+        else:
+            # Empunhadura baixa (cajado na mão trincheira/base): centra a haste no meio exato da mão!
+            wr_wpn_src = (_staff_cx(60), 60.0)
+            wpn_extra_dx = -2.0 if sex == "m" else 1.5
+            wpn_extra_dy = 2.5 if sex == "m" else 3.5
     else:
-        wr_wpn_src = r["pulso_d"]
+        if is_grace_arm:
+            # Empunhadura alta (porrete na mão academia): cabo atravessa firmemente o punho fechado (Pin #20)
+            # e ângulo +18° mantém a cabeça do porrete dentro da margem 88×128 sem corte na borda direita.
+            wr_wpn_src = (60.5, 67.5)
+            wpn_extra_dx = 0.5 if sex == "m" else -0.5
+            wpn_extra_dy = 0.0
+            wpn_extra_ang = 18.0
+        else:
+            wr_wpn_src = r["pulso_d"]
     wr_d_m = sk["pulso_d"]
     if p_arm is not None:
-        wpn = _xform_part(p_arm["weapon"], wr_wpn_src,
-                          wr_d_m[0] - wr_wpn_src[0] + pose.wpn_dx,
-                          wr_d_m[1] - wr_wpn_src[1] + pose.wpn_dy,
-                          pose.torso_ang + pose.arm_r_ang + pose.wpn_ang)
+        base_wpn_dx = wr_d_m[0] - wr_wpn_src[0] + pose.wpn_dx + wpn_extra_dx
+        base_wpn_dy = wr_d_m[1] - wr_wpn_src[1] + pose.wpn_dy + wpn_extra_dy
+        base_wpn_ang = pose.torso_ang + pose.arm_r_ang + pose.wpn_ang + wpn_extra_ang
+        wpn = _xform_part(p_arm["weapon"], wr_wpn_src, base_wpn_dx, base_wpn_dy, base_wpn_ang)
+        # Em empunhaduras cruzadas (porrete alto / cajado baixo), ajusta levemente o giro no pivô da mão
+        # caso algum quadro extremo encoste na borda 88×128 (mantém a empunhadura travada no punho).
+        if is_grace_wpn != is_grace_arm:
+            bb = wpn.getbbox()
+            if bb and (bb[0] <= 0 or bb[1] <= 0 or bb[2] >= W or bb[3] >= H):
+                fitted = False
+                for mag in range(6, 126, 6):
+                    for sign in (1.0, -1.0):
+                        cand = _xform_part(p_arm["weapon"], wr_wpn_src, base_wpn_dx, base_wpn_dy, base_wpn_ang + sign * mag)
+                        cbb = cand.getbbox()
+                        if cbb and cbb[0] >= 1 and cbb[1] >= 1 and cbb[2] <= W - 1 and cbb[3] <= H - 1:
+                            wpn = cand
+                            fitted = True
+                            break
+                    if fitted:
+                        break
+                if not fitted:
+                    # Fallback suave para armas longas (ex.: cajado 109 px em windup extremo):
+                    # aproxima levemente a haste para dentro do quadro 88×128 preservando o gesto vertical.
+                    for dx_s in (0.0, -6.0, -12.0, -18.0, 6.0):
+                        for dy_s in (0.0, 12.0, 24.0, 36.0, -12.0):
+                            for ang_t in (0.0, -20.0, 20.0, -35.0, 35.0):
+                                cand = _xform_part(p_arm["weapon"], wr_wpn_src, base_wpn_dx + dx_s, base_wpn_dy + dy_s, ang_t)
+                                cbb = cand.getbbox()
+                                if cbb and cbb[0] >= 1 and cbb[1] >= 1 and cbb[2] <= W - 1 and cbb[3] <= H - 1:
+                                    wpn = cand
+                                    fitted = True
+                                    break
+                            if fitted:
+                                break
+                        if fitted:
+                            break
     else:
         wpn = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     wpn_n = _subpart_normal(wpn, "weapon")

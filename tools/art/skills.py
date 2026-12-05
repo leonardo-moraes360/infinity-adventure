@@ -29,12 +29,14 @@ FUNDOS = {
 	"mago": ["#4a6ac0", "#34509a", "#22346a"],
 	"curador": ["#c8a050", "#a07c34", "#6e5422"],
 	"invocador": ["#7a4aa8", "#58328a", "#3a2060"],
+	"graca": ["#5e6a7e", "#444e60", "#2f3746"],
 	"especial": ["#8a5a3a", "#684228", "#46301c"],
 }
 I.EXTRA.update({f"fundo_{k}": v for k, v in FUNDOS.items()})
 I.EXTRA.update({
 	"fogo": ["#fff0a0", "#ffb040", "#e05a20"],
 	"gelo": ["#f0fcff", "#a8e0f4", "#5aa8d0"],
+	"graca_ciano": ["#e6fff8", "#7ef0e0", "#2fb8b4"],
 	"cura": ["#d8ffb0", "#7ad84a", "#3e9a2e"],
 	"luz": ["#fffbe0", "#ffe070", "#d8a030"],
 	"sombra": ["#c8a0f0", "#8a50c0", "#4a2a7a"],
@@ -293,6 +295,34 @@ def pacto():
 	return i, "invocador"
 
 
+# --- Vagante com Graça --------------------------------------------------------------
+
+def centelha():
+	"""Projétil rápido de Graça: faísca ciano-clara com rastro diagonal."""
+	i = _base("graca")
+	i.linha(5, 25, 19, 13, "graca_ciano", 2.2)
+	i.linha(8, 26, 21, 15, "gelo", 1.4)
+	_estrela(i, 21, 11, 7.5, "graca_ciano")
+	i.disco(21, 11, 2.8, "brilho")
+	for (x, y) in ((8, 12), (26, 22), (12, 24)):
+		i.ponto(x, y, "brilho")
+	return i, "graca"
+
+
+def alento():
+	"""Cura leve de Graça: aura ascendente ciano-dourada envolvendo o núcleo."""
+	i = _base("graca")
+	for r, mat in ((10.5, "graca_ciano"), (7.0, "cura")):
+		pts = [(16 + np.cos(a) * r, 17 + np.sin(a) * r * 0.85) for a in np.linspace(0.3, 5.9, 14)]
+		for a, b in zip(pts, pts[1:]):
+			i.linha(*a, *b, mat, 1.8)
+	i.poli([(14, 9), (18, 9), (18, 14), (23, 14), (23, 18), (18, 18), (18, 23), (14, 23), (14, 18), (9, 18), (9, 14), (14, 14)], "cura")
+	i.disco(16, 16, 2.0, "brilho")
+	for (x, y) in ((16, 5), (9, 8), (23, 8)):
+		i.ponto(x, y, "brilho")
+	return i, "graca"
+
+
 # --- Especial -----------------------------------------------------------------------
 
 def furia_do_urso():
@@ -305,6 +335,7 @@ def furia_do_urso():
 
 SKILLS = {
 	"golpe_firme": golpe_firme, "rolamento": rolamento, "folego": folego,
+	"centelha": centelha, "alento": alento,
 	"investida": investida, "giro": giro, "grito_de_guerra": grito_de_guerra, "golpe_esmagador": golpe_esmagador,
 	"tiro_perfurante": tiro_perfurante, "chuva_de_flechas": chuva_de_flechas, "armadilha": armadilha, "recuo": recuo,
 	"bola_de_fogo": bola_de_fogo, "raio_gelido": raio_gelido, "teleporte": teleporte, "escudo_arcano": escudo_arcano,
@@ -336,9 +367,11 @@ def main():
 		(OUT / f"{id_}.json").write_text(json.dumps(meta(id_, N), indent="\t", ensure_ascii=False) + "\n")
 		print(f"skills/{id_}.png")
 	livro = ROOT / "assets" / "art" / "itens" / "livro_furia_do_urso"
-	Image.fromarray(livro_furia_do_urso().rgba(), "RGBA").save(livro.with_suffix(".png"))
-	livro.with_suffix(".json").write_text(json.dumps(meta("livro_furia_do_urso", 16), indent="\t", ensure_ascii=False) + "\n")
-	print("itens/livro_furia_do_urso.png")
+	# Não sobrescrever a arte definitiva 40×40 (Síntese 5) se já existir
+	if not livro.with_suffix(".png").exists():
+		Image.fromarray(livro_furia_do_urso().rgba(), "RGBA").save(livro.with_suffix(".png"))
+		livro.with_suffix(".json").write_text(json.dumps(meta("livro_furia_do_urso", 16), indent="\t", ensure_ascii=False) + "\n")
+		print("itens/livro_furia_do_urso.png")
 
 
 if __name__ == "__main__":

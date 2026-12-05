@@ -9,6 +9,7 @@ assets/art/props/marca_<tipo>.png + .json (pivô nos pés).
 """
 
 import json
+import math
 import random
 from pathlib import Path
 
@@ -25,9 +26,45 @@ TRAPO = (150, 52, 44, 255)
 ESPINHO = (70, 58, 44, 255)
 
 
-def save(name, img, pivot_y):
+def _volumetric_normal(img: Image.Image, concave: bool = False) -> Image.Image:
+    """Normal map volumétrico OpenGL (+X direita, +Y para cima, +Z câmera)."""
+    w, h = img.size
+    spx = img.load()
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    opx = out.load()
+    bb = img.getbbox()
+    if not bb:
+        return out
+    y0, y1 = bb[1], bb[3]
+    bh = max(2.0, float(y1 - y0))
+    sign = -1.0 if concave else 1.0
+    for y in range(y0, y1):
+        xs = [x for x in range(w) if spx[x, y][3] > 0]
+        if not xs:
+            continue
+        xmin, xmax = xs[0], xs[-1]
+        span = max(2.0, float(xmax - xmin))
+        cx = (xmin + xmax) * 0.5
+        # OpenGL +Y up: topo da silhueta aponta para cima (ny > 0), base levemente para frente/baixo
+        v_norm = ((y0 + bh * 0.5) - y) / (bh * 0.5)
+        ny = max(-0.55, min(0.55, sign * v_norm * 0.38 + 0.12))
+        for x in xs:
+            nx = max(-0.72, min(0.72, sign * ((x - cx) / (span * 0.5)) * 0.62))
+            nz = math.sqrt(max(0.20, 1.0 - nx * nx - ny * ny))
+            opx[x, y] = (
+                int(round((nx * 0.5 + 0.5) * 255)),
+                int(round((ny * 0.5 + 0.5) * 255)),
+                int(round((nz * 0.5 + 0.5) * 255)),
+                255,
+            )
+    return out
+
+
+def save(name, img, pivot_y, normal_img=None, concave=False):
     w, h = img.size
     img.save(OUT / f"marca_{name}.png")
+    nrm = normal_img if normal_img is not None else _volumetric_normal(img, concave=concave)
+    nrm.save(OUT / f"marca_{name}_n.png")
     meta = {"frameSize": {"w": w, "h": h}, "frames": [{"frame": 0, "x": 0, "y": 0, "w": w, "h": h, "duration": 140}],
             "image": f"marca_{name}.png", "scale": 1, "size": {"w": w, "h": h}, "tags": [],
             "pivot": {"x": w // 2, "y": pivot_y}, "pixelsPerUnit": 64}
@@ -96,8 +133,10 @@ def torre_vigia():
 def pinheiro_gigante():
     src = Image.open(OUT / "arvore_pinheiro.png").convert("RGBA")
     img = src.resize((src.width * 2, src.height * 2), Image.NEAREST)
+    src_n = OUT / "arvore_pinheiro_n.png"
+    nrm = Image.open(src_n).convert("RGBA").resize((src.width * 2, src.height * 2), Image.NEAREST) if src_n.exists() else None
     base = json.loads((OUT / "arvore_pinheiro.json").read_text()) if (OUT / "arvore_pinheiro.json").exists() else {"pivot": {"y": src.height - 4}}
-    save("pinheiro_gigante", img, int(base["pivot"]["y"]) * 2)
+    save("pinheiro_gigante", img, int(base["pivot"]["y"]) * 2, normal_img=nrm)
 
 
 def cratera():
@@ -106,7 +145,7 @@ def cratera():
     d.ellipse([(4, 8), (92, 36)], fill=(58, 50, 42, 255))
     d.ellipse([(16, 14), (80, 32)], fill=(40, 34, 30, 255))
     d.arc([(4, 8), (92, 36)], 180, 360, fill=(96, 84, 66, 255), width=2)
-    save("cratera", img, 30)
+    save("cratera", img, 30, concave=True)
 
 
 if __name__ == "__main__":

@@ -408,6 +408,169 @@ def gerar_modulares() -> Path:
     return out_p
 
 
+def _relight_preview(
+    albedo: Image.Image,
+    normal: Image.Image,
+    light_dir: tuple[float, float, float] = (-0.55, 0.55, 0.63),
+    tint: tuple[int, int, int] = (255, 240, 210),
+    ambient: float = 0.42,
+) -> Image.Image:
+    """Simula iluminação 2.5D OpenGL (+Y up) usando o normal map volumétrico sobre o albedo."""
+    lx, ly, lz = light_dir
+    ln = math.sqrt(lx * lx + ly * ly + lz * lz)
+    lx, ly, lz = lx / ln, ly / ln, lz / ln
+    w, h = albedo.size
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    apx = albedo.load()
+    npx = normal.load()
+    opx = out.load()
+    tr, tg, tb = tint[0] / 255.0, tint[1] / 255.0, tint[2] / 255.0
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = apx[x, y]
+            if a == 0:
+                continue
+            nr, ng, nb, na = npx[x, y]
+            if na == 0:
+                opx[x, y] = (r, g, b, 255)
+                continue
+            nx = (nr / 255.0) * 2.0 - 1.0
+            ny = (ng / 255.0) * 2.0 - 1.0
+            nz = (nb / 255.0) * 2.0 - 1.0
+            ndotl = max(0.0, nx * lx + ny * ly + nz * lz)
+            rim = max(0.0, nx * 0.75 + ny * 0.20 + nz * 0.63) ** 2 * 0.22
+            rr = min(255, int(round(r * (ambient + 0.85 * ndotl * tr) + rim * 90)))
+            gg = min(255, int(round(g * (ambient + 0.85 * ndotl * tg) + rim * 190)))
+            bb = min(255, int(round(b * (ambient + 0.85 * ndotl * tb) + rim * 200)))
+            opx[x, y] = (rr, gg, bb, 255)
+    return out
+
+
+def _compose_exported_slots(sex: str, slots: list[str], frame_idx: int = 0) -> tuple[Image.Image, Image.Image]:
+    """Compõe camadas exportadas em `assets/art/personagens/vagantes/modulares/<sex>/` (albedo + `_n`)."""
+    base = ROOT / "assets" / "art" / "personagens" / "vagantes" / "modulares" / sex
+    comp = Image.new("RGBA", (R.W, R.H), (0, 0, 0, 0))
+    comp_n = Image.new("RGBA", (R.W, R.H), (0, 0, 0, 0))
+    cpx = comp.load()
+    cnpx = comp_n.load()
+    x0 = frame_idx * R.W
+    for name in slots:
+        im = Image.open(base / f"{name}.png").convert("RGBA").crop((x0, 0, x0 + R.W, R.H))
+        nim = Image.open(base / f"{name}_n.png").convert("RGBA").crop((x0, 0, x0 + R.W, R.H))
+        ipx = im.load()
+        npx = nim.load()
+        for y in range(R.H):
+            for x in range(R.W):
+                if ipx[x, y][3] > 0:
+                    cpx[x, y] = ipx[x, y]
+                    cnpx[x, y] = npx[x, y]
+    return comp, comp_n
+
+
+def gerar_prancha_normal_maps() -> Path:
+    """Gera a prancha de Normal Maps Volumétricos por Membro (OpenGL +Y up) & Empunhaduras Modulares."""
+    MOD_OUT.mkdir(parents=True, exist_ok=True)
+    sc = 2
+    cw, ch = R.W * sc, R.H * sc
+    pad = 12
+    cols = 8
+    bw = cols * cw + (cols + 1) * pad
+    bh = 36 + 3 * (22 + ch + 18) + 20
+    board = Image.new("RGBA", (bw, bh), (28, 22, 19, 255))
+    d = ImageDraw.Draw(board)
+    d.text(
+        (pad, 10),
+        "NORMAL MAPS VOLUMETRICOS POR MEMBRO (OPENGL +Y UP) & CAMADAS MODULARES SINCRONIZADAS (DESARMADO + EMPUNHADURA BAIXA/ALTA)",
+        fill=(126, 240, 224, 255),
+    )
+
+    def draw_row(y0: int, title: str, items: list[tuple[str, Image.Image]], accent=(216, 188, 124, 255)) -> None:
+        d.text((pad, y0), title, fill=accent)
+        yy = y0 + 18
+        for i, (lbl, im) in enumerate(items):
+            x0 = pad + i * (cw + pad)
+            d.rectangle([x0, yy, x0 + cw - 1, yy + ch - 1], fill=(38, 32, 28, 255), outline=(90, 64, 46, 255))
+            board.alpha_composite(im.resize((cw, ch), Image.Resampling.NEAREST), (x0, yy))
+            d.text((x0 + 4, yy + ch + 3), lbl, fill=(233, 223, 198, 255))
+
+    row1: list[tuple[str, Image.Image]] = []
+    for vid, short_lbl in [
+        ("vagante_sem_graca_m", "SG M"),
+        ("vagante_sem_graca_f", "SG F"),
+        ("vagante_com_graca_m", "CG M"),
+        ("vagante_com_graca_f", "CG F"),
+    ]:
+        comp, comp_n, *_ = R.render_pose_full(R.default_loadout(vid), R.PuppetPose())
+        row1.append((f"{short_lbl} · Normal (_n)", comp_n))
+        row1.append((f"{short_lbl} · Luz 2.5D", _relight_preview(comp, comp_n)))
+    draw_row(
+        38,
+        "1. NORMAL MAPS VOLUMETRICOS POR SUBPARTE (cabeca esferica, torso/membros cilindricos, dobras de capote · OpenGL +Y up)",
+        row1,
+    )
+
+    anims_sg = build_animations(False)
+    anims_cg = build_animations(True)
+    sg_walk_p = [a for a in anims_sg if a["id"] == "caminhada"][0]["poses"][0]
+    sg_atk_p = [a for a in anims_sg if a["id"] == "ataque"][0]["poses"][1]
+    cg_walk_p = [a for a in anims_cg if a["id"] == "caminhada"][0]["poses"][0]
+    cg_atk_p = [a for a in anims_cg if a["id"] == "ataque"][0]["poses"][1]
+
+    row2: list[tuple[str, Image.Image]] = []
+    for lbl, vid, pose in [
+        ("SG M Caminhada q0", "vagante_sem_graca_m", sg_walk_p),
+        ("SG M Ataque q1", "vagante_sem_graca_m", sg_atk_p),
+        ("CG F Caminhada q0", "vagante_com_graca_f", cg_walk_p),
+        ("CG F Ataque q1", "vagante_com_graca_f", cg_atk_p),
+    ]:
+        c, cn, *_ = R.render_pose_full(R.default_loadout(vid), pose)
+        row2.append((lbl, c))
+        row2.append((f"{lbl} (_n)", cn))
+    draw_row(
+        38 + (22 + ch + 18),
+        "2. POSES ATIVAS SINCRONIZADAS (0 cortes na borda 88x128, smear/poeira dentro da margem, normal map por membro em movimento)",
+        row2,
+    )
+
+    c1, n1 = _compose_exported_slots(
+        "m", ["calcas_trincheira", "sapatos_trincheira", "torso_trincheira", "cabeca_trincheira", "bracos_trincheira"], 0
+    )
+    c2, n2 = _compose_exported_slots(
+        "f", ["calcas_academia", "sapatos_academia", "torso_academia", "cabeca_academia", "bracos_academia"], 0
+    )
+    c3, n3 = _compose_exported_slots(
+        "m",
+        ["calcas_trincheira", "sapatos_trincheira", "arma_cajado_baixo", "torso_trincheira", "cabeca_trincheira", "bracos_trincheira"],
+        0,
+    )
+    c4, n4 = _compose_exported_slots(
+        "f",
+        ["calcas_academia", "sapatos_academia", "arma_porrete_alto", "torso_academia", "cabeca_academia", "bracos_academia"],
+        0,
+    )
+    row3 = [
+        ("M Desarmado (sem furo)", c1),
+        ("M Desarmado (_n)", n1),
+        ("F Desarmado (sem furo)", c2),
+        ("F Desarmado (_n)", n2),
+        ("M Trinch. + Cajado Baixo", c3),
+        ("M Cajado Baixo (_n)", n3),
+        ("F Acad. + Porrete Alto", c4),
+        ("F Porrete Alto (_n)", n4),
+    ]
+    draw_row(
+        38 + 2 * (22 + ch + 18),
+        "3. CAMADAS EXPORTADAS EM RUNTIME (desarmado intacto + empunhadura baixa/alta arma_cajado_baixo & arma_porrete_alto + _n)",
+        row3,
+        accent=(126, 240, 224, 255),
+    )
+
+    out_p = MOD_OUT / "prancha_normal_maps.png"
+    board.save(out_p)
+    print(f"prancha normal maps: {out_p.relative_to(ROOT)} ({bw}x{bh})")
+    return out_p
+
+
 def gerar_animacoes() -> dict[str, Path]:
     """Gera todas as 10 animações para os 4 Vagantes: sheets PNG + JSON + GIFs 3x + pranchas."""
     ANIM_OUT.mkdir(parents=True, exist_ok=True)
@@ -533,12 +696,12 @@ def paprika_push() -> None:
         to_del = [
             n["id"] for n in kinfo
             if any(n.get("name", "").startswith(pref) for pref in ("sec_ref_", "sec4_", "sec5_", "sec6_", "sec7_", "RefTurnaround", "RigAnim ·", "PranchaAnim ·"))
-            or (n.get("type") == "image" and n.get("y", 0) >= 2030)
+            or (n.get("type") == "image" and 2030 <= n.get("y", 0) < 10130 and not n.get("name", "").startswith("Walk8"))
         ]
         if to_del:
             p.call("delete_nodes", {"workspaceId": WS_ID, "ids": to_del, "batch": "vagantes-rig-reset"})
 
-    batch = "vagantes-rig-anims-v2"
+    batch = "vagantes-rig-anims-v4"
     y_ref = 2040  # logo abaixo da Seção 3 (que termina em ~1996)
 
     # --- SEÇÃO 4: FOLHA DE REFERÊNCIA DE PERSONAGENS (T-POSE + MÚLTIPLAS PERSPECTIVAS) ---
@@ -554,7 +717,7 @@ def paprika_push() -> None:
                 "layout": {"mode": "column", "gap": 6, "padding": [14, 24]},
                 "children": [
                     {"type": "text", "name": "t", "text": "4 · FOLHA DE REFERÊNCIA DE PERSONAGENS — T-POSE FRONTAL + MÚLTIPLAS PERSPECTIVAS (CONSULTA PERMANENTE)", "fontSize": 20, "fontWeight": 700, "color": "#f4ecdc"},
-                    {"type": "text", "name": "s", "text": "T-Pose (Frente desobstruída) · 3/4 Frente (Conceito Síntese 5) · Perfil (Lado) · Costas (Trás). 12/12 vistas auditadas no pixely (100% paleta mestre, altura 110px) para consultar ombros, braços, costas e proporções em qualquer ângulo.", "fontSize": 12, "color": "#d8bc7c"},
+                    {"type": "text", "name": "s", "width": 1472, "text": "T-Pose (Frente desobstruída) · 3/4 Frente (Conceito Síntese 5) · Perfil (Lado) · Costas (Trás). 12/12 vistas auditadas no pixely (100% paleta mestre, altura 110px) para consultar ombros, braços, costas e proporções em qualquer ângulo.", "fontSize": 12, "color": "#d8bc7c"},
                 ],
             },
         ],
@@ -579,8 +742,8 @@ def paprika_push() -> None:
                 "fill": "#281d17", "radius": 10, "stroke": {"color": "#2fb8b4", "width": 2},
                 "layout": {"mode": "column", "gap": 6, "padding": [14, 24]},
                 "children": [
-                    {"type": "text", "name": "t", "text": "5 · RIGGING ESQUELÉTICO (15 JUNTAS) & ARMADURA MODULAR SUBSTITUÍVEL (M / F)", "fontSize": 20, "fontWeight": 700, "color": "#7ef0e0"},
-                    {"type": "text", "name": "s", "text": "Camadas separadas por slot sem sobreposição (corpo_base · cabeca · torso · bracos · calcas · sapatos · arma + bones). Braços ocultos e empunhaduras completos pela referência T-Pose/Perfil + RotSprite Scale3x.", "fontSize": 12, "color": "#e9dfc6"},
+                    {"type": "text", "name": "t", "text": "5 · RIGGING ESQUELÉTICO (15 JUNTAS) & ARMADURA MODULAR SUBSTITUÍVEL (M / F · SINCRONIZADA)", "fontSize": 20, "fontWeight": 700, "color": "#7ef0e0"},
+                    {"type": "text", "name": "s", "width": 1472, "text": "Camadas separadas por slot sem sobreposição (corpo_base · cabeca · torso · bracos · calcas · sapatos · arma + bones). Slots renderizados sem arma (desarmado intacto), empunhaduras baixa/alta (arma_porrete_alto / arma_cajado_baixo) e trajetórias 100% sincronizadas.", "fontSize": 12, "color": "#e9dfc6"},
                 ],
             },
         ],
@@ -603,7 +766,7 @@ def paprika_push() -> None:
         "nodes": [{
             "type": "text", "name": "sec5_lbl",
             "x": 40, "y": y5,
-            "text": "6 · ANIMAÇÕES JOGÁVEIS AO VIVO NO PAPRIKA (10 animações × 4 Vagantes = 40 sprites multi-frame · RotSprite Scale3x · clique e aperte Play)",
+            "text": "6 · ANIMAÇÕES JOGÁVEIS AO VIVO NO PAPRIKA (10 animações × 4 Vagantes = 40 sprites multi-frame · trajetórias sincronizadas · 0 cortes de borda 88×128)",
             "fontSize": 17, "fontWeight": 700, "color": "#d8bc7c",
         }],
     })
@@ -621,7 +784,7 @@ def paprika_push() -> None:
             "nodes": [{
                 "type": "text", "name": f"sec5_row_{vid}",
                 "x": 40, "y": y_row,
-                "text": f"▶ {vlbl} ({vid}) — 51 quadros · durações assimétricas · 10/10 pixely OK",
+                "text": f"▶ {vlbl} ({vid}) — 51 quadros · durações assimétricas · 0 cortes de borda · 10/10 pixely OK",
                 "fontSize": 14, "fontWeight": 700, "color": accent,
             }],
         })
@@ -666,11 +829,12 @@ def paprika_push() -> None:
         "nodes": [{
             "type": "text", "name": "sec6_lbl",
             "x": 40, "y": y6,
-            "text": "7 · FOLHAS QUADRO-A-QUADRO & OVERLAY DE OSSOS (`bones` na coluna final de cada animação)",
+            "text": "7 · FOLHAS QUADRO-A-QUADRO & OVERLAY DE OSSOS (`bones` na coluna final de cada animação · 0 cortes na borda)",
             "fontSize": 17, "fontWeight": 700, "color": "#d8bc7c",
         }],
     })
     yb = y6 + 30
+    y7_bottom = yb
     for idx, (vid, vlbl, _g) in enumerate(VARIANTS):
         pb = ANIM_OUT / f"prancha_{vid}.png"
         bim = Image.open(pb)
@@ -678,6 +842,7 @@ def paprika_push() -> None:
         row = idx // 2
         px = 40 + col * (bim.width + 28)
         py = yb + row * (bim.height + 28)
+        y7_bottom = max(y7_bottom, py + bim.height)
         p.call("import_image", {
             "workspaceId": WS_ID, "parentId": page_id,
             "src": _png_data_url(pb),
@@ -687,8 +852,38 @@ def paprika_push() -> None:
             "batch": batch,
         })
 
+    # --- SEÇÃO 8: Normal Maps Volumétricos por Membro (OpenGL +Y up) & Empunhaduras Modulares ---
+    p_nrm = MOD_OUT / "prancha_normal_maps.png"
+    if not p_nrm.exists():
+        gerar_prancha_normal_maps()
+    nim = Image.open(p_nrm)
+    y8 = y7_bottom + 44
+    p.call("create_nodes", {
+        "workspaceId": WS_ID, "parentId": page_id, "batch": batch,
+        "nodes": [
+            {
+                "type": "frame", "name": "sec7_header",
+                "x": 40, "y": y8, "width": 1520, "height": 94,
+                "fill": "#281d17", "radius": 10, "stroke": {"color": "#7ef0e0", "width": 2},
+                "layout": {"mode": "column", "gap": 6, "padding": [14, 24]},
+                "children": [
+                    {"type": "text", "name": "t", "text": "8 · NORMAL MAPS VOLUMÉTRICOS POR MEMBRO (`_n.png` · OPENGL +Y UP) & CAMADAS MODULARES EM RUNTIME", "fontSize": 20, "fontWeight": 700, "color": "#7ef0e0"},
+                    {"type": "text", "name": "s", "width": 1472, "text": "Normal map 4488×128 por subparte (domo esférico na cabeça, torso/membros cilíndricos, dobras de capote) + simulação de luz 2.5D + prova real das camadas exportadas (desarmado sem furos, arma_cajado_baixo e arma_porrete_alto).", "fontSize": 12, "color": "#e9dfc6"},
+                ],
+            },
+        ],
+    })
+    p.call("import_image", {
+        "workspaceId": WS_ID, "parentId": page_id,
+        "src": _png_data_url(p_nrm),
+        "x": 40, "y": y8 + 112, "width": nim.width,
+        "rendering": "pixelated", "place": "none",
+        "label": "RigAnim · Prancha Normal Maps & Empunhaduras",
+        "batch": batch,
+    })
+
     p.call("release_nodes", {})
-    print(f"Seções 4, 5 e 6 publicadas na página '{PAGE_NAME}' ({page_id}) do workspace {WS_ID}!")
+    print(f"Seções 4, 5, 6, 7 e 8 publicadas na página '{PAGE_NAME}' ({page_id}) do workspace {WS_ID}!")
 
 
 def _build_godot_meta(img_name: str, anims: list[dict], ppu: int = 72) -> dict:
@@ -872,12 +1067,14 @@ def main() -> int:
     cmd = sys.argv[1] if len(sys.argv) > 1 else "tudo"
     if cmd == "gerar":
         gerar_modulares()
+        gerar_prancha_normal_maps()
         gerar_animacoes()
         return 0
     if cmd == "auditar":
         return auditar()
     if cmd == "tudo":
         gerar_modulares()
+        gerar_prancha_normal_maps()
         gerar_animacoes()
         return auditar()
     if cmd == "paprika-push":
