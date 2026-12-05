@@ -57,11 +57,13 @@ const TREE_SPECIES_SPRITES: Dictionary = {
 ## Espécies de bioma que substituem árvores de madeira ("O"/"T") dentro do mapa.
 const BIOME_TIMBER_SPECIES: Array[String] = ["seca", "queimada", "salgueiro"]
 
-## Sprite de cada marca de marcas.png (ADR-0003 adendo A); provisórios de tools/art/marcas.py.
+## Sprite de cada marca de marcas.png (ADR-0003 adendo A · Síntese 5 72 ppu em tools/art/cenario_sec2.py).
 const MARK_SPRITES: Dictionary = {
 	"estaca": "props/marca_estaca.png", "carroca": "props/marca_carroca.png",
+	"carroca_garras": "props/marca_carroca_garras.png",
 	"cerca_espinho": "props/marca_cerca_espinho.png", "cratera": "props/marca_cratera.png",
 	"estandarte": "props/marca_estandarte.png", "torre_vigia": "props/marca_torre_vigia.png",
+	"amuleto": "props/marca_amuleto_galho.png",
 	"pinheiro_gigante": "props/marca_pinheiro_gigante.png",
 }
 
@@ -326,6 +328,12 @@ static func _build_props(world: Node3D, tiles: Rect2i) -> void:
 				props.add_child(house)
 				_decorate_house(props, house, absi(hash(Vector2i(x, z))))
 				_lantern(props, house.position + house.basis * House3D.LANTERN_LOCAL)
+			elif ch == "P":
+				var well: Node3D = Props3D.well()
+				well.position = at
+				props.add_child(well)
+				_lantern(props, at + Vector3(0, 0.85, 0.72))
+				Sfx.attach_loop(props, &"poco_agua", at)
 			elif WorldLayout.data().mark_at(x, z) != "" and MARK_SPRITES.has(WorldLayout.data().mark_at(x, z)):
 				var mpng: String = ART + MARK_SPRITES[WorldLayout.data().mark_at(x, z)]
 				if SpriteSheet.exists(mpng):
@@ -342,10 +350,7 @@ static func _build_props(world: Node3D, tiles: Rect2i) -> void:
 				if png.is_empty():
 					continue  # arte ainda não existe: não desenha nada
 				_sprite(props, variant(png, x, z), at)
-				if ch == "P":
-					_lantern(props, at + Vector3(0, 0.8, 0.6))
-					Sfx.attach_loop(props, &"poco_agua", at)
-				elif ch == "M":
+				if ch == "M":
 					props.add_child(name_label("Mestre de Classes", at, SpriteSheet.frame_size(png).y))
 	_build_border_trees(props, tiles)
 	_scatter_small_props(props, in_map_tiles)

@@ -1,28 +1,28 @@
 {
 	"frameSize": {
-		"w": 72,
-		"h": 44
+		"w": 92,
+		"h": 60
 	},
 	"frames": [
 		{
 			"frame": 0,
 			"x": 0,
 			"y": 0,
-			"w": 72,
-			"h": 44,
+			"w": 92,
+			"h": 60,
 			"duration": 140
 		}
 	],
 	"image": "marca_cerca_espinho.png",
 	"scale": 1,
 	"size": {
-		"w": 72,
-		"h": 44
+		"w": 92,
+		"h": 60
 	},
 	"tags": [],
 	"pivot": {
-		"x": 36,
-		"y": 41
+		"x": 46,
+		"y": 52
 	},
-	"pixelsPerUnit": 64
+	"pixelsPerUnit": 72
 }
