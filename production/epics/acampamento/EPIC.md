@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/construcoes.md (bloco B)
 > **Architecture Module**: novo `src/entities/` (estrutura) + `src/server/` (validação), `src/server/interest.gd`, `src/server/persistence/store.gd`
 > **Status**: Ready (bloqueado até ADR-P4)
-> **Stories**: Not yet created — run `/create-stories acampamento`
+> **Stories**: 5 stories (ver tabela)
 
 ## Overview
 
@@ -46,3 +46,15 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Regras de local e limites | Logic | Ready | ADR-0007 |
+| 002 | Montar, desmontar e bloquear o caminho | Integration | Ready | ADR-0007 |
+| 003 | Desgaste no clima, fogueira, lona e bancada | Integration | Ready | ADR-0007 |
+| 004 | Baú de acampamento e guarda-volumes | Integration | Ready | ADR-0007 |
+| 005 | Menu de construção e visual das estruturas | UI | Ready | ADR-0007 |
+
+Custos: os de `construcoes.md` §4.4 (madeira, couro, pele de urso). A troca por tábua (proposta de `oficios-e-producao.md` §3.4) segue pendente e é só dado.
