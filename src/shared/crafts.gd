@@ -25,6 +25,8 @@ const BRANCHES: Dictionary = {
 }
 ## Chave do estado com o ramo escolhido por ofício ("" = nenhum).
 const BRANCH_KEY: String = "ramo"
+## Moldes de circuito aprendidos pelo ferreiro de armas (oficios §3.6): lista de ids.
+const MOLDS_KEY: String = "moldes"
 const MAX_LEVEL: int = 100
 ## Nível da trava e quantos ofícios de produção podem passar dele (D10).
 const LOCK_LEVEL: int = 50
@@ -109,6 +111,11 @@ static func choose_branch(state: Dictionary, id: String, branch: String) -> Stri
 	return ""
 
 
+## Moldes aprendidos (oficios §3.6).
+static func molds(state: Dictionary) -> Array:
+	return state.get(MOLDS_KEY, [])
+
+
 static func level_of(state: Dictionary, id: String) -> int:
 	return int(state.get(id, [1, 0])[0])
 
@@ -154,6 +161,13 @@ static func sanitize(raw: Variant) -> Dictionary:
 			var level: int = clampi(int(e[0]), 1, MAX_LEVEL)
 			var xp: int = 0 if level >= MAX_LEVEL else clampi(int(e[1]), 0, xp_to_next(level) - 1)
 			out[id] = [level, xp]
+	var molds: Variant = raw.get(MOLDS_KEY, [])
+	if molds is Array and not (molds as Array).is_empty():
+		var ok: Array = []
+		for m: Variant in molds:
+			if Circuits.is_circuit(String(m)) and not String(m) in ok:
+				ok.append(String(m))
+		out[MOLDS_KEY] = ok
 	var branch: Variant = raw.get(BRANCH_KEY, {})
 	if branch is Dictionary:
 		for id: String in PRODUCTION:
