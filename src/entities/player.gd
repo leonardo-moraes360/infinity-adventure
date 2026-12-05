@@ -603,6 +603,11 @@ func _publish_state() -> void:
 	if not stats.pet.is_empty():  # modo e loot do pet para a roda (pets §3.3)
 		d["pet_modo"] = String(stats.pet.get("mode", "segue"))
 		d["pet_loot"] = bool(stats.pet.get("loot_on", true))
+		var sp: String = String(stats.pet["species"])  # painel do pet (pets §3.1, §3.8)
+		d["pet_painel"] = {"nome": Pets.display_name(stats.pet), "especie": String(Pets.DEFS[sp]["name"]), "nivel": int(stats.pet["level"]),
+			"vida": int(stats.pet.get("hp", 0)), "vida_max": Pets.max_hp(sp, int(stats.pet["level"])),
+			"fome": roundi(float(stats.pet["hunger"])), "vinculo": Pets.bond_band(int(stats.pet.get("bond", 0))),
+			"dieta": Pets.diet_name(sp)}
 	if inventory:
 		var have: Callable = inventory.count
 		var lines: Array = []
@@ -2958,7 +2963,10 @@ func server_use_food(slot: int) -> String:
 			why = "Seu %s não está com fome." % Pets.display_name(stats.pet).to_lower()
 	else:
 		tame = _tame_candidate(def)
-		if tame == null:
+		var wait: String = Pets.tame_wait(Pets.species_of(tame), stats.story.get("pet_solto", {}), WorldClock.now()) if tame else ""
+		if wait != "":
+			why = wait
+		elif tame == null:
 			why = "Para domar, enfraqueça (vida até %d%%) um animal que coma %s: lobo come carne e peixe, veado come plantas, javali come de tudo." \
 				% [roundi(Pets.TAME_HP_RATIO * 100), Items.display_name(def).to_lower()]
 	if why != "":
@@ -3142,6 +3150,31 @@ func _pet_food() -> String:
 func rpc_rescue_pet() -> void:
 	if _from_owner():
 		server_rescue_pet()
+
+
+## Solta o pet (pets §3.9): ele anda para longe, olha para trás e some; o estado é apagado e a
+## mesma espécie só se doma de novo em 5 min. O "segurar 1,5 s" é do botão no painel.
+func server_release_pet() -> String:
+	if stats.pet.is_empty():
+		notify("Você não tem pet.")
+		return "sem pet"
+	var name: String = Pets.display_name(stats.pet)
+	stats.story["pet_solto"] = {"species": String(stats.pet["species"]), "at": WorldClock.now()}
+	stats.pet = {}
+	if pet_node and is_instance_valid(pet_node):
+		pet_node.release()
+	pet_node = null
+	stats.progressed.emit()
+	notify("%s foi embora para a mata." % name)
+	send_inventory()  # a carga máxima cai
+	_publish_state()
+	return ""
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_release_pet() -> void:
+	if _from_owner():
+		server_release_pet()
 
 
 ## Dá nome ao pet (pets §3.1): até 14 caracteres, mesmo filtro do nome. "" ou o motivo.

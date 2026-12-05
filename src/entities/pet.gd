@@ -88,6 +88,9 @@ static func _now() -> float:
 
 
 func _server_tick(delta: float) -> void:
+	if _release_left >= 0.0:
+		_tick_release(delta)
+		return
 	if master == null or not is_instance_valid(master):
 		return
 	_attack_cd = maxf(0.0, _attack_cd - delta)
@@ -527,6 +530,38 @@ func _exit_tree() -> void:
 
 # --- Humor e reações (pets §3.2, §3.10, §3.11) ----------------------------------------------
 
+# --- Soltar (pets §3.9) --------------------------------------------------------------------
+
+var _release_left: float = -1.0
+var _release_to: Vector3
+
+
+## Solto pelo dono: anda 6 m para longe, para, olha para trás 1 s e some. Não vira bicho selvagem.
+func release() -> void:
+	drop_carried(position)
+	var away: Vector3 = position - master.position
+	away.y = 0
+	if away.length() < 0.1:
+		away = Vector3(1, 0, 0)
+	_release_to = position + away.normalized() * Pets.RELEASE_WALK
+	_release_left = Pets.RELEASE_WALK / float(Pets.DEFS[species]["speed"]) + Pets.RELEASE_LOOK_S
+	master = null
+
+
+func _tick_release(delta: float) -> void:
+	_release_left -= delta
+	var to: Vector3 = _release_to - position
+	to.y = 0
+	moving = to.length() > 0.2
+	if moving:
+		position = WorldLayout.slide(position, to.normalized() * float(Pets.DEFS[species]["speed"]) * delta, RADIUS)
+		facing = Dir8.from_world(to)
+	else:
+		facing = Dir8.from_world(-to if to.length() > 0.01 else Vector3(-1, 0, 0))  # olha para trás
+	if _release_left <= 0.0:
+		queue_free()
+
+
 ## Saudação: no máximo 1 a cada 60 s (entrar, voltar de longe, levantar da morte, comida).
 func greet() -> void:
 	if _greet_cd > 0.0:
@@ -777,7 +812,7 @@ func _update_visuals() -> void:
 	_show_faro()
 	_show_carry()
 	_label.text = Pets.label(pet_name if pet_name != "" else String(Pets.DEFS.get(species, {}).get("name", "Pet")), level) \
-		+ (" (caído)" if mood == "caido" else "") + (" · mochila cheia" if bag_full else "")
+		+ (" (caído)" if mood == "caido" else "") + (" · mochila cheia" if bag_full else "") + (" · com medo" if mood == "medo" else "")
 	_sprite.modulate = Color(0.62, 0.62, 0.62) if mood == "caido" else Color.WHITE
 	_pose(get_physics_process_delta_time())
 	if attack_seq != _last_attack_seq:

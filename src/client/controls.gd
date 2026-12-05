@@ -19,6 +19,7 @@ const BINDINGS: Dictionary = {
 	&"potion_estamina": [KEY_3],
 	&"inventory": [KEY_I],
 	&"pet_wheel": [KEY_T],  # roda de comandos do pet (pets §3.3)
+	&"pet_panel": [KEY_P],  # painel do pet (pets §3.8, §3.9)
 	&"debug_xp": [KEY_F9],
 }
 

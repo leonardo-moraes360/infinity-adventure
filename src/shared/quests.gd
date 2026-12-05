@@ -554,6 +554,9 @@ static func sanitize_state(raw: Variant) -> Dictionary:
 		story["contratos"] = {"dia": str(ct.get("dia", "")), "oferta": _strings(ct["oferta"]),
 			"ativos": (ct["ativos"] as Dictionary).duplicate(), "feitos": _strings(ct.get("feitos", [])),
 			"entregas": maxi(0, int(ct.get("entregas", 0))), "trocas": maxi(0, int(ct.get("trocas", 0)))}
+	var solto: Variant = raw.get("pet_solto", {})  # último pet solto (pets §3.9): espera da mesma espécie
+	if solto is Dictionary and (solto as Dictionary).has("species"):
+		story["pet_solto"] = {"species": str(solto["species"]), "at": float(solto.get("at", 0.0))}
 	var tools: Variant = raw.get("ferramentas", [])  # 1ª ferramenta de cada tipo já dada (economia §3.3)
 	if tools is Array and not (tools as Array).is_empty():
 		story["ferramentas"] = _strings(tools)
