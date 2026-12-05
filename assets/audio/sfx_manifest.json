@@ -346,6 +346,20 @@
       "max_instancias": 4,
       "min_gap": 0.04
     },
+    "vida_baixa_pulso": {
+      "categoria": "jogador",
+      "arquivos": [
+        "res://assets/audio/sfx/jogador/vida_baixa_pulso_01.wav",
+        "res://assets/audio/sfx/jogador/vida_baixa_pulso_02.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.02,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 0,
+      "max_instancias": 4,
+      "min_gap": 0.5
+    },
     "lobo_uivo": {
       "categoria": "lobo",
       "arquivos": [

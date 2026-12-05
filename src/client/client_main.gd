@@ -197,6 +197,8 @@ func _process(delta: float) -> void:
 		return
 	hud.update_state(player.state)
 	_update_build_ghost(player)
+	if player.state.has("max_hp"):  # vida baixa no som (som §3.8)
+		Sfx.update_low_health(float(player.state.get("hp", 0)) / maxf(1.0, float(player.state["max_hp"])), delta)
 	var has_pet: bool = player.state.has("pet_painel")
 	if has_pet and not _had_pet:  # acabou de domar: caixa de nome com o sugerido (pets §3.1)
 		pet_panel.show_pet(player.state["pet_painel"], true)
