@@ -159,6 +159,24 @@ static func mood_of(pet: Dictionary, ctx: Dictionary) -> String:
 	return ""
 
 
+## Soltar (pets §3.9): segurar o botão; o pet anda RELEASE_WALK m, olha para trás e some; a mesma
+## espécie só se doma de novo depois de SAME_SPECIES_WAIT_S.
+const RELEASE_HOLD_S: float = 1.5
+const RELEASE_WALK: float = 6.0
+const RELEASE_LOOK_S: float = 1.0
+const SAME_SPECIES_WAIT_S: float = 300.0
+
+
+## Pode domar `species` agora? `released` = {species, at} gravado ao soltar. "" ou o motivo.
+static func tame_wait(species: String, released: Dictionary, now_unix: float) -> String:
+	if String(released.get("species", "")) != species:
+		return ""
+	var left: float = float(released.get("at", 0.0)) + SAME_SPECIES_WAIT_S - now_unix
+	if left <= 0.0:
+		return ""
+	return "Você soltou um %s há pouco. Outro só daqui a %d min." % [String(DEFS[species]["name"]).to_lower(), ceili(left / 60.0)]
+
+
 ## Comandos (pets §3.3): um por COMMAND_CD s; Arisco hesita HESITATE_S; Ataca até ATTACK_RANGE
 ## m do dono; Fica não teleporta até STAY_MAX m; contra autômato, Ataca pede vínculo ≥ 50.
 const COMMANDS: Array[String] = ["segue", "ataca", "fica", "recolhe"]

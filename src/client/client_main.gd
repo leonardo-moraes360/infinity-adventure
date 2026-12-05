@@ -18,6 +18,8 @@ var npc_dialog: NpcDialog
 var board_window: BoardWindow
 var craft_window: CraftWindow
 var pet_wheel: PetWheel
+var pet_panel: PetPanel
+var _had_pet: bool = true
 ## Alvo sob o cursor quando a roda do pet abriu (id de entidade).
 var _wheel_target: Dictionary = {}
 var _last_canal: bool = false
@@ -93,6 +95,14 @@ func _ready() -> void:
 	hud.add_child(npc_dialog)
 	board_window = BoardWindow.new()
 	hud.add_child(board_window)
+	pet_panel = PetPanel.new()  # painel do pet (pets §3.8, §3.9)
+	hud.add_child(pet_panel)
+	pet_panel.rename_requested.connect(func(n: String) -> void:
+		if _bound_player:
+			_bound_player.rpc_rename_pet.rpc_id(1, n))
+	pet_panel.release_requested.connect(func() -> void:
+		if _bound_player:
+			_bound_player.rpc_release_pet.rpc_id(1))
 	pet_wheel = PetWheel.new()  # roda de comandos do pet (pets §3.3)
 	hud.add_child(pet_wheel)
 	pet_wheel.command_chosen.connect(func(cmd: String) -> void:
@@ -162,6 +172,12 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.update_state(player.state)
+	var has_pet: bool = player.state.has("pet_painel")
+	if has_pet and not _had_pet:  # acabou de domar: caixa de nome com o sugerido (pets §3.1)
+		pet_panel.show_pet(player.state["pet_painel"], true)
+	elif pet_panel.visible:
+		pet_panel.show_pet(player.state.get("pet_painel", {}))
+	_had_pet = has_pet or player.state.is_empty()
 	_update_quest_marks(player)
 	hud.set_weather(Weather.hud_line(player.position))
 	skill_bar_view.update(player.state, Input.is_key_pressed(KEY_SHIFT))
@@ -317,6 +333,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if craft_window.visible and event.is_action_pressed(&"ui_cancel"):
 		craft_window.visible = false
 		return
+	if pet_panel.visible and event.is_action_pressed(&"ui_cancel"):
+		pet_panel.visible = false
+		return
 	if pet_wheel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_wheel.visible = false
 		return
@@ -330,6 +349,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_bound_player.rpc_pick_up.rpc_id(1)
 		else:
 			_interact()
+	elif event.is_action_pressed(&"pet_panel") and _bound_player.state.has("pet_painel"):
+		if pet_panel.visible:
+			pet_panel.visible = false
+		else:
+			pet_panel.show_pet(_bound_player.state["pet_painel"])
 	elif event.is_action_pressed(&"pet_wheel") and _bound_player.state.has("pet_modo"):
 		if pet_wheel.visible:
 			pet_wheel.visible = false
