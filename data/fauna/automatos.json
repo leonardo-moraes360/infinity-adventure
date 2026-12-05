@@ -1,0 +1,27 @@
+{
+  "fonte": "bestiário §3.6 (V6) e §4 (percepção, ordem de cálculo, clima); números de combate provisórios",
+  "regras": {
+    "nucleo_quente_s": 5.0,
+    "nucleo_bonus": 3.0,
+    "sem_graca_k": 0.7,
+    "lembra_dano_s": 4.0,
+    "teto_controle": 2,
+    "runas_s": 0.8,
+    "preparo_clima": {"garoa": 0.1, "chuva": 0.2}
+  },
+  "sentinela": {
+    "nome": "Sentinela de trincheira",
+    "papel": "controle",
+    "fixa": true,
+    "nivel": [12, 15],
+    "hp": 60,
+    "damage": 10,
+    "xp": 50,
+    "aggro_base": 7.0,
+    "alcance": 7.0,
+    "preparo": 1.0,
+    "recarga": 2.5,
+    "costas_mult": 1.5,
+    "dormir_s": 6.0
+  }
+}

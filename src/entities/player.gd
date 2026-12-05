@@ -495,6 +495,8 @@ var _push_resist_left: float = 0.0
 var last_hit_target: Node3D
 ## Servidor: o pet em campo (D17), ou null.
 var pet_node: Pet
+## Última vez (s, _now) que usou uma habilidade de Graça: "núcleo quente" para os autômatos (V6).
+var last_grace_at: float = -1000.0
 ## Servidor: coleta em andamento {tile, left, total, src}; vazio = nenhuma (D11).
 var _gather: Dictionary = {}
 
@@ -1204,6 +1206,8 @@ func _pay(def: Dictionary) -> void:
 		return
 	if pet_node and is_instance_valid(pet_node) and (def.get("circuit", false) or stats.has_grace()):
 		pet_node.on_owner_power(def.get("circuit", false))  # o pet sente o nascimento (pets §3.10)
+	if stats.has_grace() and not def.get("circuit", false):
+		last_grace_at = _now()  # núcleo quente por 5 s (bestiário §3.6)
 	if def.get("circuit", false):
 		var before: float = stats.exposure
 		stats.spend_charge(float(def["carga"]), String(def.get("book", "")))
