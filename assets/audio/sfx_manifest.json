@@ -918,6 +918,552 @@
       "prioridade": 2,
       "max_instancias": 4,
       "min_gap": 0.04
+    },
+    "esquilo_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/esquilo_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/esquilo_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "esquilo_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/esquilo_dano_01.wav",
+        "res://assets/audio/sfx/fauna/esquilo_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "esquilo_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/esquilo_morte_01.wav",
+        "res://assets/audio/sfx/fauna/esquilo_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "coelho_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/coelho_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/coelho_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "coelho_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/coelho_dano_01.wav",
+        "res://assets/audio/sfx/fauna/coelho_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "coelho_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/coelho_morte_01.wav",
+        "res://assets/audio/sfx/fauna/coelho_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "passaro_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/passaro_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/passaro_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "passaro_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/passaro_dano_01.wav",
+        "res://assets/audio/sfx/fauna/passaro_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "passaro_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/passaro_morte_01.wav",
+        "res://assets/audio/sfx/fauna/passaro_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "veado_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/veado_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/veado_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "veado_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/veado_dano_01.wav",
+        "res://assets/audio/sfx/fauna/veado_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "veado_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/veado_morte_01.wav",
+        "res://assets/audio/sfx/fauna/veado_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "cobra_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/cobra_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/cobra_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "cobra_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/cobra_dano_01.wav",
+        "res://assets/audio/sfx/fauna/cobra_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "cobra_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/cobra_morte_01.wav",
+        "res://assets/audio/sfx/fauna/cobra_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "javali_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/javali_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/javali_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "javali_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/javali_dano_01.wav",
+        "res://assets/audio/sfx/fauna/javali_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "javali_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/javali_morte_01.wav",
+        "res://assets/audio/sfx/fauna/javali_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "urso_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/urso_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/urso_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "urso_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/urso_dano_01.wav",
+        "res://assets/audio/sfx/fauna/urso_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "urso_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/urso_morte_01.wav",
+        "res://assets/audio/sfx/fauna/urso_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "corvo_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/corvo_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/corvo_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "corvo_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/corvo_dano_01.wav",
+        "res://assets/audio/sfx/fauna/corvo_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "corvo_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/corvo_morte_01.wav",
+        "res://assets/audio/sfx/fauna/corvo_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "coruja_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/coruja_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/coruja_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "coruja_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/coruja_dano_01.wav",
+        "res://assets/audio/sfx/fauna/coruja_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "coruja_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/coruja_morte_01.wav",
+        "res://assets/audio/sfx/fauna/coruja_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "raposa_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/raposa_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/raposa_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "raposa_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/raposa_dano_01.wav",
+        "res://assets/audio/sfx/fauna/raposa_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "raposa_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/raposa_morte_01.wav",
+        "res://assets/audio/sfx/fauna/raposa_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "pet_lobo_alegre": {
+      "categoria": "pets",
+      "arquivos": [
+        "res://assets/audio/sfx/pets/pet_lobo_alegre_01.wav",
+        "res://assets/audio/sfx/pets/pet_lobo_alegre_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.4
+    },
+    "pet_lobo_alerta": {
+      "categoria": "pets",
+      "arquivos": [
+        "res://assets/audio/sfx/pets/pet_lobo_alerta_01.wav",
+        "res://assets/audio/sfx/pets/pet_lobo_alerta_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.4
+    },
+    "pet_lobo_dor": {
+      "categoria": "pets",
+      "arquivos": [
+        "res://assets/audio/sfx/pets/pet_lobo_dor_01.wav",
+        "res://assets/audio/sfx/pets/pet_lobo_dor_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.4
+    },
+    "pet_javali_alegre": {
+      "categoria": "pets",
+      "arquivos": [
+        "res://assets/audio/sfx/pets/pet_javali_alegre_01.wav",
+        "res://assets/audio/sfx/pets/pet_javali_alegre_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.4
+    },
+    "pet_javali_alerta": {
+      "categoria": "pets",
+      "arquivos": [
+        "res://assets/audio/sfx/pets/pet_javali_alerta_01.wav",
+        "res://assets/audio/sfx/pets/pet_javali_alerta_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.4
+    },
+    "pet_javali_dor": {
+      "categoria": "pets",
+      "arquivos": [
+        "res://assets/audio/sfx/pets/pet_javali_dor_01.wav",
+        "res://assets/audio/sfx/pets/pet_javali_dor_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.4
+    },
+    "pet_veado_alegre": {
+      "categoria": "pets",
+      "arquivos": [
+        "res://assets/audio/sfx/pets/pet_veado_alegre_01.wav",
+        "res://assets/audio/sfx/pets/pet_veado_alegre_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.4
+    },
+    "pet_veado_alerta": {
+      "categoria": "pets",
+      "arquivos": [
+        "res://assets/audio/sfx/pets/pet_veado_alerta_01.wav",
+        "res://assets/audio/sfx/pets/pet_veado_alerta_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.4
+    },
+    "pet_veado_dor": {
+      "categoria": "pets",
+      "arquivos": [
+        "res://assets/audio/sfx/pets/pet_veado_dor_01.wav",
+        "res://assets/audio/sfx/pets/pet_veado_dor_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.4
     }
   },
   "amb": {
