@@ -17,7 +17,8 @@ const DEFS: Dictionary = {
 	"lobo": {"name": "Lobo", "art": "res://assets/art/monstros/lobo.png", "diet": Diet.CARNIVORO,
 		"hp": 40, "hp_k": 1.0, "damage": 5, "damage_per_level": 1, "speed": 4.4, "range": 1.2, "cooldown": 1.2},
 	"javali": {"name": "Javali", "art": "res://assets/art/animais/javali.png", "diet": Diet.ONIVORO,
-		"hp": 40, "hp_k": 1.4, "damage": 6, "damage_per_level": 1, "speed": 4.0, "range": 1.1, "cooldown": 1.5},
+		"hp": 40, "hp_k": 1.4, "damage": 6, "damage_per_level": 1, "speed": 4.0, "range": 1.1, "cooldown": 1.5,
+		"dmg_taken": 0.8},
 	"veado": {"name": "Veado", "art": "res://assets/art/animais/veado.png", "diet": Diet.HERBIVORO,
 		"hp": 30, "hp_k": 1.0, "damage": 4, "damage_per_level": 1, "speed": 4.8, "range": 1.2, "cooldown": 1.1},
 }
@@ -67,6 +68,33 @@ const NAME_MAX: int = 14
 const HP_PER_LEVEL: float = 0.10
 ## Nomes sugeridos por espécie (pets §3.1).
 const NAMES_DATA: String = "res://data/pets/nomes.json"
+## Vida, dano e desmaio (pets §3.5, F3, F4, F6).
+## Um inimigo mira o pet se o pet o mordeu há até AGGRO_S e está mais perto que o dono.
+const AGGRO_S: float = 4.0
+## Regenera REGEN_FRAC da vida máxima por segundo depois de REGEN_AFTER_S sem dano.
+const REGEN_FRAC: float = 0.02
+const REGEN_AFTER_S: float = 8.0
+## Desmaio: fome gasta, tempo caído, vida ao levantar, convalescença e velocidade mancando.
+const FAINT_HUNGER: float = 10.0
+const FAINT_S: float = 6.0
+const FAINT_RISE_HP: float = 0.25
+const CONVALESCENCE_S: float = 45.0
+const LIMP_SPEED: float = 0.7
+## Socorro: segurar E perto, com comida da dieta; levanta com 50% (75% Companheiro).
+const RESCUE_S: float = 1.5
+const RESCUE_RANGE: float = 1.5
+const RESCUE_HP: float = 0.5
+const RESCUE_HP_COMPANION: float = 0.75
+const COMPANION_BOND: int = 75
+## Dono caído: com vínculo de Companheiro, defende o corpo por tanto tempo antes do luto.
+const GUARD_BODY_S: float = 10.0
+
+
+## Dano que o pet recebe (F3): max(1, round(dano · r)); r = 0,8 no javali (Couro grosso).
+static func damage_taken(species: String, amount: float) -> int:
+	return maxi(1, roundi(amount * float(DEFS.get(species, {}).get("dmg_taken", 1.0))))
+
+
 ## Faixas do vínculo (pets §3.8): [mínimo, nome]. Só comportamento, nunca dano nem vida.
 const BOND_BANDS: Array = [[0, "Arisco"], [25, "Manso"], [50, "Leal"], [75, "Companheiro"]]
 ## Vínculo (F5): a cada BOND_TICK_S online, +1 com fome ≥ 30 ou −1 com fome 0; +2 por comida

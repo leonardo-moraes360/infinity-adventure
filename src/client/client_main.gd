@@ -196,7 +196,9 @@ func _process(delta: float) -> void:
 	var hint: String = ""
 	var ground: GroundItem = world.nearest_ground_item(player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id())
 	var mark: Dictionary = _mark_near(player)
-	if ground:  # pegar tem prioridade sobre conversar
+	if _pet_down_near(player):
+		hint = "G — socorrer o pet (comida da dieta)"
+	elif ground:  # pegar tem prioridade sobre conversar
 		hint = "G — pegar %s" % Items.display_name(ground.def)
 	elif not mark.is_empty():
 		hint = "G — %s" % String(mark["n"]).to_lower()
@@ -235,6 +237,15 @@ func _update_quest_marks(player: Player) -> void:
 		quest_marks.name = "QuestMarks"
 		w.add_child(quest_marks)
 	quest_marks.show_marks(player.state.get("marcas", []))
+
+
+## O pet deste jogador está caído ao alcance do socorro?
+func _pet_down_near(player: Player) -> bool:
+	for pet: Node in get_tree().get_nodes_in_group("pets"):
+		if pet is Pet and (pet as Pet).owner_peer == player.peer_id and (pet as Pet).is_down() \
+				and (pet as Pet).position.distance_to(player.position) <= Pets.RESCUE_RANGE:
+			return true
+	return false
 
 
 ## Marca que pede G ao alcance (pista ou alvo de "usar_em"), ou {}.
@@ -367,6 +378,10 @@ func _interact() -> void:
 	var p: Player = _bound_player
 	if not (p.state.get("canal", []) as Array).is_empty():  # pescando: G é a fisgada (oficios §3.2)
 		p.rpc_gather.rpc_id(1)
+		return
+	if _pet_down_near(p):  # pet caído ao lado: socorro (pets §3.5)
+		Sfx.play(&"ui_notificacao")
+		p.rpc_rescue_pet.rpc_id(1)
 		return
 	if not _mark_near(p).is_empty():  # pista ou alvo de missão (missoes §3.3)
 		Sfx.play(&"ui_notificacao")
