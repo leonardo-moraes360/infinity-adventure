@@ -197,6 +197,7 @@ func _process(delta: float) -> void:
 		return
 	hud.update_state(player.state)
 	_update_build_ghost(player)
+	_update_music(player, delta)
 	if player.state.has("max_hp"):  # vida baixa no som (som §3.8)
 		Sfx.update_low_health(float(player.state.get("hp", 0)) / maxf(1.0, float(player.state["max_hp"])), delta)
 	var has_pet: bool = player.state.has("pet_painel")
@@ -870,3 +871,34 @@ func _update_build_ghost(p: Player) -> void:
 	_build_ok = ok
 	_build_ghost.position = Vector3(o.x, WorldLayout.height_at(Vector3(o.x + 0.5, 0, o.y + 0.5)), o.y)
 	hud.set_hint("G — montar %s aqui" % String(PlacedRules.def_of(_build_kind).get("nome", "")) if ok else "Aqui não dá para montar")
+
+
+# --- Música (som §3.2) ------------------------------------------------------------------
+
+var _music_hp: int = -1
+var _music_zone: int = -1
+var _music_zone_from: Vector3 = Vector3.ZERO
+
+
+## Entradas do diretor de música: zona (com o quanto andou desde que mudou), período, algum
+## inimigo em aggro por perto, dano recebido e o Cinzento por perto.
+func _update_music(p: Player, delta: float) -> void:
+	var z: int = WorldLayout.zone(floori(p.position.x), floori(p.position.z))
+	if z != _music_zone:
+		_music_zone = z
+		_music_zone_from = p.position
+	var aggro: bool = false
+	var boss: bool = false
+	for n: Node in get_tree().get_nodes_in_group("targets"):
+		var n3: Node3D = n as Node3D
+		if n3 == null or n3.position.distance_to(p.position) > 14.0:
+			continue
+		if bool(n3.get("aggro")) or bool(n3.get("warning")):
+			aggro = true
+		if n3 is Wolf and (n3 as Wolf).variant == "cinzento" and not (n3 as Wolf).is_dead():
+			boss = true
+	var hp: int = int(p.state.get("hp", 0))
+	var hurt: bool = _music_hp >= 0 and hp < _music_hp
+	_music_hp = hp
+	Musica.update(delta, {"zone": z, "moved_m": p.position.distance_to(_music_zone_from),
+		"period": WorldClock.period(WorldClock.day_phase()), "aggro": aggro, "hurt": hurt, "boss": boss})
