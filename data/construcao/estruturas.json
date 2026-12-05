@@ -1,0 +1,21 @@
+{
+  "fonte": "construcoes §3.6 (tipos, pegada, nível, duração), §4.3 (XP_BASE), §4.4 (custos provisórios), §7 (knobs)",
+  "dist_vila": 12,
+  "dist_spawn": 6,
+  "dist_coleta": 3,
+  "max_por_jogador": 4,
+  "max_por_area": 6,
+  "area_tiles": 16,
+  "alcance_tiles": 2,
+  "combate_s": 5.0,
+  "repetir_s": 300.0,
+  "devolve": 0.5,
+  "tipos": {
+    "fogueira": {"nome": "Fogueira", "pegada": [1, 1], "nivel": 1, "duracao_s": 1200, "montar_s": 3.0, "xp": 8, "bloqueia": "tudo", "custo": [["madeira", 6]]},
+    "lona": {"nome": "Lona-abrigo", "pegada": [2, 2], "nivel": 5, "duracao_s": 2400, "montar_s": 5.0, "xp": 15, "bloqueia": "postes", "custo": [["couro", 3], ["madeira", 4]]},
+    "bancada": {"nome": "Bancada de campanha", "pegada": [2, 1], "nivel": 10, "duracao_s": 1800, "montar_s": 5.0, "xp": 20, "bloqueia": "postes", "custo": [["madeira", 8], ["couro", 2]]},
+    "bau": {"nome": "Baú de acampamento", "pegada": [1, 1], "nivel": 15, "duracao_s": 3600, "montar_s": 5.0, "xp": 25, "bloqueia": "tudo", "custo": [["madeira", 10], ["pele_urso", 1]]},
+    "braseiro": {"nome": "Braseiro de circuito", "pegada": [1, 1], "nivel": 55, "duracao_s": 2400, "montar_s": 3.0, "xp": 40, "bloqueia": "tudo", "custo": [["madeira", 6], ["cristal_corrente", 1]]},
+    "lona_grupo": {"nome": "Lona de grupo", "pegada": [3, 3], "nivel": 60, "duracao_s": 3600, "montar_s": 5.0, "xp": 50, "bloqueia": "postes", "custo": [["pele_urso", 2], ["madeira", 8]]}
+  }
+}
