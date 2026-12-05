@@ -2023,6 +2023,9 @@ func _tick_gather(delta: float) -> void:
 	if _gather.get("kind", "") == "craft":
 		_tick_craft(delta)
 		return
+	if _gather.get("kind", "") == "desmonte":
+		_tick_dismantle(delta)
+		return
 	_gather["left"] -= delta
 	if _gather["left"] > 0.0:
 		return
@@ -2171,11 +2174,97 @@ func craft_data(id: String, core: Array = []) -> Dictionary:
 	if int(Items.DEFS.get(prod, {}).get("kind", -1)) == Items.Kind.MATERIAL:
 		return data
 	var l_of: int = Crafts.level_of(stats.crafts, String(r["oficio"]))
-	data["q"] = Items.quality_q(l_of, int(r["nivel"]), Recipes.b_mat(id, core), _craft_rng.randi_range(-15, 15))
+	var bm: int = Recipes.b_mat(id, core)
+	if _relic_bonus and Items.is_gear(prod):  # peça de Relíquia desmontada vale como material especial
+		bm = mini(bm + int(Recipes.dismantle_cfg().get("reliquia_b_esp", 15)), 15)
+		_relic_bonus = false
+	data["q"] = Items.quality_q(l_of, int(r["nivel"]), bm, _craft_rng.randi_range(-15, 15))
 	data["crafter"] = Session.account_name(peer_id).substr(0, Items.CRAFTER_MAX)
 	if Items.is_gear(prod):
 		data["dur"] = Items.max_durability_of({"def": prod, "data": data})
 	return data
+
+
+# --- Desmonte (oficios §3.4, §4.8, §5) ---------------------------------------------------
+
+## Próximo equipamento feito ganha o b_esp de Relíquia (oficios §5).
+var _relic_bonus: bool = false
+
+
+## Desmonta o equipamento do slot na forja: canaliza 3 s; a peça sai e os materiais entram
+## só ao concluir; feitio se perde; Relíquia pede confirmação. "" ou o motivo.
+func server_dismantle(slot: int, confirm: bool = false) -> String:
+	var c: Dictionary = Recipes.dismantle_cfg()
+	var it: Variant = inventory.slots[slot] if inventory.is_valid_slot(slot) else null
+	var station: String = Recipes.station_near(position)
+	var reason: String = ""
+	if stats.is_dead():
+		reason = "Você está caído."
+	elif not _gather.is_empty():
+		reason = "Você já está ocupado."
+	elif not station in c.get("estacoes", ["forja"]):
+		reason = "Desmonte na forja."
+	elif it == null or not Items.is_gear(String(it["def"])):
+		reason = "Só equipamento se desmonta."
+	elif Recipes.is_village(station) and stats.gold < Recipes.village_fee():
+		reason = "A estação cobra %d de ouro." % Recipes.village_fee()
+	elif String(it.get("data", {}).get("reliquia", "")) != "" and not confirm:
+		reason = "Relíquia: confirme de novo para desmontar (a peça some)."
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	var t: float = float(c.get("t", 3))
+	_gather = {"kind": "desmonte", "slot": slot, "def": String(it["def"]), "station": station, "left": t, "total": t,
+		"label": "Desmontando: %s" % Items.instance_name(String(it["def"]), it.get("data", {}))}
+	_publish_state()
+	return ""
+
+
+func _tick_dismantle(delta: float) -> void:
+	_gather["left"] -= delta
+	if _gather["left"] > 0.0:
+		return
+	var slot: int = _gather["slot"]
+	var station: String = _gather["station"]
+	var def: String = _gather["def"]
+	_gather = {}
+	var it: Variant = inventory.slots[slot] if inventory.is_valid_slot(slot) else null
+	if it == null or String(it["def"]) != def:  # a peça saiu do lugar: nada acontece
+		notify("A peça não está mais aí.")
+		_publish_state()
+		return
+	var back: Array = Recipes.dismantle_return(it)
+	var relic: bool = String(it.get("data", {}).get("reliquia", "")) != ""
+	var snap: Array = inventory.snapshot()
+	if not Session.commit_inventory(self, inventory.remove_at(slot, 1), snap):
+		send_inventory()
+		_publish_state()
+		return
+	if Recipes.is_village(station):
+		stats.spend_gold(Recipes.village_fee(), "estacao")
+	var parts: PackedStringArray = []
+	for pair: Array in back:
+		var got: int = server_give_item(String(pair[0]), mini(int(pair[1]), inventory.room_for(String(pair[0]))))
+		if got < int(pair[1]):
+			World.find(self).drop_item(Items.new_instance(String(pair[0]), int(pair[1]) - got), position, PackedInt32Array([peer_id]))
+		parts.append("%d × %s" % [int(pair[1]), Items.display_name(String(pair[0]))])
+	if relic:
+		_relic_bonus = true
+	var c: Dictionary = Recipes.dismantle_cfg()
+	var craft: String = String(c.get("oficio", "forja"))
+	var xp: int = Crafts.production_xp(int(c.get("xp", 5)), int(c.get("nivel", 1)), Crafts.level_of(stats.crafts, craft))
+	craft_xp(craft, xp)
+	notify("Desmontado: %s (+%d XP de %s)." % [", ".join(parts), xp, Crafts.NAMES[craft]])
+	cue(&"item_drop")
+	send_inventory()
+	_publish_state()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_dismantle(slot: int, confirm: bool) -> void:
+	if _from_owner():
+		server_dismantle(slot, confirm)
 
 
 ## Primeira Obra-prima de cada receita no servidor: o treinador comenta por 24 h (oficios §3.7).

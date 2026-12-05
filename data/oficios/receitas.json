@@ -1,5 +1,5 @@
 {
-  "fonte": "oficios-e-producao §3.4 (números provisórios do GDD). Fora por enquanto: poção de estamina (raiz-de-bruxa), penacho de rastreio, poção de mana (flor-da-lua), couraça de pele (tier 2 sem item ainda), desmontar (story 005), estruturas de acampamento (construcoes.md). Alquimia: 'nucleo' = qualquer planta da qualidade (§3.5; plantas.json).",
+  "fonte": "oficios-e-producao §3.4 (números provisórios do GDD). Fora por enquanto: poção de estamina (raiz-de-bruxa), penacho de rastreio, poção de mana (flor-da-lua), couraça de pele (tier 2 sem item ainda), estruturas de acampamento (construcoes.md). Alquimia: 'nucleo' = qualquer planta da qualidade (§3.5; plantas.json).",
   "receitas": {
     "barra_ferro": {
       "produto": "barra_ferro",
@@ -304,5 +304,27 @@
       "xp": 4,
       "de_campo": true
     }
+  },
+  "desmonte": {
+    "fonte": "oficios §3.4 (desmontar: forja 1, 3 s, X_base 5) e §4.8 (retorno)",
+    "oficio": "forja",
+    "nivel": 1,
+    "estacoes": [
+      "forja"
+    ],
+    "t": 3,
+    "xp": 5,
+    "r_bom": 0.5,
+    "r_ruim": 0.25,
+    "dur_corte": 0.4,
+    "sem_receita": {
+      "material": "sucata_trincheira",
+      "por_slot": {
+        "arma": 3,
+        "cabeca": 2,
+        "corpo": 2
+      }
+    },
+    "reliquia_b_esp": 15
   }
 }
