@@ -112,8 +112,12 @@ func _ready() -> void:
 
 
 func toggle() -> void:
-	visible = not visible
-	Sfx.play(&"ui_abrir" if visible else &"ui_fechar")
+	if visible:
+		Sfx.play(&"ui_fechar")
+		UiAnim.fechar(self)
+	else:
+		Sfx.play(&"ui_abrir")
+		UiAnim.abrir(self)
 
 
 ## view/equip_view = Inventory.to_view(); carry = (peso, máximo) em kg;
