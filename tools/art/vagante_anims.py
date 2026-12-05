@@ -980,10 +980,10 @@ def exportar_vagante_composto(
             frames_normal.append(comp_n)
         anims_meta.append({"id": anim["id"], "durs": list(anim["durs"]), "loop": bool(anim["loop"])})
 
-    if vid == "vagante_sem_graca_m":
-        import vagante_walk8 as W8
+    import vagante_walk8 as W8
+    if vid in W8.VARIANTS_CFG:
         for d_id in W8.COMPASS_ORDER:
-            dir_frames = W8.render_direction(d_id)
+            dir_frames = W8.render_direction(d_id, vid)
             for comp, comp_n, _bones in dir_frames:
                 frames_albedo.append(comp)
                 frames_normal.append(comp_n)
@@ -1005,7 +1005,13 @@ def exportar_vagante_composto(
     json_path.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
     chk = subprocess.run(
-        ["pixely", "checar", str(png_path), "--paleta", str(L.PALETTE_GPL), "--sheet", f"{R.W}x{R.H}"],
+        [
+            "pixely", "checar", str(png_path),
+            "--realismo", "realista",
+            "--paleta", str(L.PALETTE_GPL),
+            "--sheet", f"{R.W}x{R.H}",
+            "--normal-map", str(nrm_path),
+        ],
         capture_output=True, text=True, check=False,
     )
     if chk.returncode != 0:
