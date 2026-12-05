@@ -223,6 +223,8 @@ func _process(delta: float) -> void:
 	var hint: String = ""
 	var ground: GroundItem = world.nearest_ground_item(player.position, GroundItem.PICKUP_RADIUS, multiplayer.get_unique_id())
 	var mark: Dictionary = _mark_near(player)
+	if _kneeler_near(player):
+		mark = {"n": "Decidir: Vá embora. / Não."}
 	if _pet_down_near(player):
 		hint = "G — socorrer o pet (comida da dieta)"
 	elif ground:  # pegar tem prioridade sobre conversar
@@ -273,6 +275,14 @@ func _pet_down_near(player: Player) -> bool:
 				and (pet as Pet).position.distance_to(player.position) <= Pets.RESCUE_RANGE:
 			return true
 	return false
+
+
+## Rendido de um povo ao alcance do G, ou null.
+func _kneeler_near(player: Player) -> Node3D:
+	for f: Node in get_tree().get_nodes_in_group("folk"):
+		if bool(f.get("kneeling")) and (f as Node3D).position.distance_to(player.position) <= 2.5:
+			return f
+	return null
 
 
 ## Marca que pede G ao alcance (pista ou alvo de "usar_em"), ou {}.
@@ -446,6 +456,11 @@ func _interact() -> void:
 	if _pet_down_near(p):  # pet caído ao lado: socorro (pets §3.5)
 		Sfx.play(&"ui_notificacao")
 		p.rpc_rescue_pet.rpc_id(1)
+		return
+	var kneeler: Node3D = _kneeler_near(p)
+	if kneeler:  # rendido de um povo: caixa Poupar/Executar (bestiário §3.8)
+		Sfx.play(&"ui_abrir")
+		p.rpc_surrender_view.rpc_id(1, world.entity_id(kneeler))
 		return
 	if not _mark_near(p).is_empty():  # pista ou alvo de missão (missoes §3.3)
 		Sfx.play(&"ui_notificacao")

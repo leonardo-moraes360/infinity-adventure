@@ -67,9 +67,11 @@ static func spare(story: Dictionary, povo: String, day: String) -> int:
 
 
 ## Executar (§4): povo −e sem teto; Vila +v até teto_v por dia.
-static func execute(story: Dictionary, povo: String, day: String) -> int:
+static func execute(story: Dictionary, povo: String, day: String, witness: bool = true) -> int:
 	var r: Dictionary = cfg()["rendicao"]
 	_add(story, povo, -int(r["e"]))
+	if not witness:
+		return 0  # sem NPC da vila a 15 tiles, a vila não fica sabendo (V23)
 	var v: int = clampi(int(r["v"]), 0, int(r["teto_v"]) - _daily(story, day, "vila"))
 	_add(story, "vila", v)
 	_use_daily(story, day, "vila", v)
