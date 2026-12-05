@@ -125,6 +125,11 @@ const BASE_DEFS: Dictionary = {
 		"icon": "res://assets/art/itens/presa_javali.png"},
 	"bolota": {"name": "Bolota", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 50,
 		"icon": "res://assets/art/itens/bolota.png"},
+	# Secundário e achado da coleta (oficios §3.2; itens §3.8: V 8 e 4).
+	"resina_pinheiro": {"name": "Resina de pinheiro", "kind": Kind.MATERIAL, "weight": 0.2, "stack": 30,
+		"icon": "res://assets/art/itens/resina_pinheiro.png"},
+	"sucata_trincheira": {"name": "Sucata de trincheira", "kind": Kind.MATERIAL, "weight": 0.5, "stack": 30,
+		"icon": "res://assets/art/itens/sucata_trincheira.png"},
 	# Coleta e pesca (D23): materiais e ferramentas (basta carregar a ferramenta).
 	"madeira": {"name": "Madeira", "kind": Kind.MATERIAL, "weight": 1.0, "stack": 20,
 		"icon": "res://assets/art/itens/madeira.png"},

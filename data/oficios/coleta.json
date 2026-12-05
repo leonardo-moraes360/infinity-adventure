@@ -1,0 +1,25 @@
+{
+  "fonte": "oficios-e-producao §3.2, §4.2–4.5 (números provisórios do GDD); secundários do bestiário §3.10",
+  "tempo_queda_nivel": 0.3,
+  "rendimento_div": 200,
+  "secundarios": {
+    "carvalho": {"item": "bolota", "chance": 0.3},
+    "pinheiro": {"item": "resina_pinheiro", "chance": 0.3, "zona_min": 4}
+  },
+  "achado": {
+    "base": 0.02,
+    "por_nivel": 0.0003,
+    "planta": {"item": "pena", "qtd": 1, "texto": "Um ninho caído."},
+    "zona4": {"item": "sucata_trincheira", "qtd": 1, "zona_min": 4, "texto": "Um estilhaço preso na casca."},
+    "agua": {"qtd_mult": 2, "xp_mult": 2, "texto": "Um peixe graúdo!"}
+  },
+  "fisgada": {
+    "min_s": 1.5,
+    "max_s": 3.5,
+    "janela_s": 0.6,
+    "tolerancia_max_s": 0.25,
+    "xp_mult": 1.5,
+    "graudo_mult": 3
+  },
+  "ferramenta_grau": {"Comum": 0.0, "Bom": 0.05, "Fino": 0.10, "Obra-prima": 0.15}
+}

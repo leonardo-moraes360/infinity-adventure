@@ -31,6 +31,73 @@ const FISH_DEFAULT: String = "peixe_lambari"
 ## Ferramentas de coleta (itens de inventário; basta carregar).
 const TOOLS: Array[String] = ["machado_lenhador", "foice", "vara_pesca"]
 
+## Variação leve da coleta e da pesca (oficios §3.2, §4.2–4.5) em data/oficios/coleta.json.
+const DATA: String = "res://data/oficios/coleta.json"
+
+
+static func cfg() -> Dictionary:
+	return Catalog.load_json(DATA)
+
+
+## Duração da ação (4.2): t_base × (1 − 0,3 · L/100) × (1 − r_ferr).
+static func duration(t_base: float, level: int, tool_grade: String = "Comum") -> float:
+	var c: Dictionary = cfg()
+	var r: float = float(c.get("ferramenta_grau", {}).get(tool_grade, 0.0))
+	return t_base * (1.0 - float(c.get("tempo_queda_nivel", 0.3)) * clampi(level, 1, 100) / 100.0) * (1.0 - r)
+
+
+## Itens por carga (4.3): 1 + Bernoulli(L / 200).
+static func roll_yield(level: int, rng: RandomNumberGenerator) -> int:
+	return 1 + int(rng.randf() < float(level) / float(cfg().get("rendimento_div", 200)))
+
+
+## Secundário da fonte (bolota do carvalho, resina do pinheiro da zona 4), ou "".
+static func roll_secondary(src: Dictionary, zone: int, rng: RandomNumberGenerator) -> String:
+	var s: Dictionary = cfg().get("secundarios", {}).get(String(src.get("name", "")), {})
+	if s.is_empty() or zone < int(s.get("zona_min", 0)):
+		return ""
+	return String(s["item"]) if rng.randf() < float(s["chance"]) else ""
+
+
+## Chance de achado (4.4): 0,02 + 0,0003 · L.
+static func find_chance(level: int) -> float:
+	var a: Dictionary = cfg().get("achado", {})
+	return float(a.get("base", 0.02)) + float(a.get("por_nivel", 0.0003)) * level
+
+
+## Achado ao fim da ação (4.4), ou {}: {item, qtd, texto} (pena, sucata) ou, na água, peixe
+## graúdo {graudo: true, qtd_mult, xp_mult, texto}. A fisgada certa triplica o graúdo.
+static func roll_find(src: Dictionary, zone: int, level: int, hooked: bool, rng: RandomNumberGenerator) -> Dictionary:
+	var a: Dictionary = cfg().get("achado", {})
+	var p: float = find_chance(level)
+	if src.get("craft") == Crafts.PESCA:
+		if hooked:
+			p *= float(cfg().get("fisgada", {}).get("graudo_mult", 3))
+		if rng.randf() >= p:
+			return {}
+		var w: Dictionary = a.get("agua", {})
+		return {"graudo": true, "qtd_mult": int(w.get("qtd_mult", 2)), "xp_mult": float(w.get("xp_mult", 2)), "texto": String(w.get("texto", ""))}
+	if rng.randf() >= p:
+		return {}
+	var z4: Dictionary = a.get("zona4", {})
+	var tree: bool = String(src.get("tool", "")) == "machado_lenhador"
+	var f: Dictionary = z4 if tree and zone >= int(z4.get("zona_min", 4)) else a.get("planta", {})
+	return {"item": String(f["item"]), "qtd": int(f.get("qtd", 1)), "texto": String(f.get("texto", ""))}
+
+
+## Instante da fisgada (4.5), sorteado no servidor entre min_s e max_s depois do lançamento.
+static func roll_bite(rng: RandomNumberGenerator) -> float:
+	var f: Dictionary = cfg().get("fisgada", {})
+	return rng.randf_range(float(f.get("min_s", 1.5)), float(f.get("max_s", 3.5)))
+
+
+## A fisgada vale (4.5): t_f ≤ t_g ≤ t_f + J + min(RTT/2, 0,25).
+static func hook_ok(t_f: float, t_g: float, rtt_ms: float) -> bool:
+	var f: Dictionary = cfg().get("fisgada", {})
+	var tol: float = minf(maxf(rtt_ms, 0.0) / 2000.0, float(f.get("tolerancia_max_s", 0.25)))
+	return t_g >= t_f and t_g <= t_f + float(f.get("janela_s", 0.6)) + tol + 0.000001
+
+
 ## Tile -> [cargas restantes, instante em que enche de novo]. Só tiles já usados.
 var _used: Dictionary = {}
 

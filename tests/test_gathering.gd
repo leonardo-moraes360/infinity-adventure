@@ -16,6 +16,7 @@ func before_each() -> void:
 	tree.root.add_child(world)
 	await frames(2)
 	player = world.get_player(1)
+	player._gather_rng.seed = 4  # sem rendimento extra nem achado nas contagens exatas
 
 
 func after_each() -> void:
