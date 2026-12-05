@@ -126,6 +126,12 @@ const BASE_DEFS: Dictionary = {
 	"bolota": {"name": "Bolota", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 50,
 		"icon": "res://assets/art/itens/bolota.png"},
 	# Secundário e achado da coleta (oficios §3.2; itens §3.8: V 8 e 4).
+	"raiz_de_bruxa": {"name": "Raiz-de-bruxa", "kind": Kind.MATERIAL, "weight": 0.1, "stack": 50,
+		"icon": "res://assets/art/itens/raiz_de_bruxa.png"},
+	"flor_da_lua": {"name": "Flor-da-lua", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 50,
+		"icon": "res://assets/art/itens/flor_da_lua.png"},
+	"musgo_de_veio": {"name": "Musgo-de-veio", "kind": Kind.MATERIAL, "weight": 0.1, "stack": 50,
+		"icon": "res://assets/art/itens/musgo_de_veio.png"},
 	"resina_pinheiro": {"name": "Resina de pinheiro", "kind": Kind.MATERIAL, "weight": 0.2, "stack": 30,
 		"icon": "res://assets/art/itens/resina_pinheiro.png"},
 	"sucata_trincheira": {"name": "Sucata de trincheira", "kind": Kind.MATERIAL, "weight": 0.5, "stack": 30,

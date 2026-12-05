@@ -34,6 +34,8 @@ const HUNGER_PER_SECOND: float = HUNGER_MAX / 1800.0
 const HUNGRY_BELOW: float = 30.0
 ## Toda comida conhecida (carne, peixe e plantas).
 static var FOOD: Dictionary = MEAT.merged(PLANTS)
+## Só o onívoro come (bestiário §3.10): bolota +15, isca de javali.
+const NUTS: Dictionary = {"bolota": 15.0}
 ## Peso máximo a mais com um pet (D17: utilidade).
 const CARRY_BONUS: float = 5.0
 
@@ -47,7 +49,7 @@ static func eats(species: String, item: String) -> bool:
 			return MEAT.has(item)
 		Diet.HERBIVORO:
 			return PLANTS.has(item)
-	return FOOD.has(item)
+	return FOOD.has(item) or NUTS.has(item)
 
 
 static func diet_name(species: String) -> String:
