@@ -1,0 +1,11 @@
+{
+  "fonte": "economia §3.8 (V32; regras contra abuso do systems-designer, 2026-12-03), itens §5",
+  "zona_segura": 1,
+  "pedir_m": 5.0,
+  "cancela_m": 8.0,
+  "pedido_s": 30.0,
+  "combate_s": 5.0,
+  "pilhas": 6,
+  "alerta_ouro": 300,
+  "itens_de_missao": ["pelo_chamuscado", "amuleto_seiva", "coracao_cinza", "coracao_apagado"]
+}
