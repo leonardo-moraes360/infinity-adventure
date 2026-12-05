@@ -221,6 +221,7 @@ func _process(delta: float) -> void:
 	Sfx.set_listener(player.position, camera.global_transform.basis)
 	var zone: int = WorldLayout.zone(floori(player.position.x), floori(player.position.z))
 	_update_ambience(player, zone, delta)  # cama, eventos soltos e guerra (som §3.3)
+	_update_weather_sound(player, zone, delta)  # camada, aviso e legibilidade do clima (som §3.11)
 	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
 	var villager: Villager = _near_villager(player) if not near_mestre else null
 	if repair_window.visible:  # afastou do ferreiro: fecha
@@ -942,3 +943,17 @@ func _update_ambience(p: Player, zone: int, delta: float) -> void:
 			Sfx.play(_amb_last_event, Ambience.event_position(p.position, _amb_rng), 0.0, {"priority": 4})
 	var scar: float = WorldLayout.data().scar_at(floori(p.position.x), floori(p.position.z))
 	Sfx.set_war_layer(Ambience.war_db(_amb_zone, scar))
+
+
+# --- Clima no som (som §3.11) -------------------------------------------------------------
+
+var _weather_warned: int = -1
+
+
+func _update_weather_sound(p: Player, zone: int, delta: float) -> void:
+	var now: float = WorldClock.now()
+	Sfx.update_weather(Weather.felt_state(p.position, now), p.position, delta)
+	var w: StringName = WeatherSound.warning(zone, now, _weather_warned)
+	if w != &"":
+		_weather_warned = Weather.window_of(Weather.next_change(now) + 1.0)
+		Sfx.play(w, p.position + Vector3(25, 0, -25), 0.0, {"priority": 2})  # distante, diegético

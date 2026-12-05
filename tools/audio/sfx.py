@@ -950,6 +950,76 @@ def evt_bandeira(rng):
     return fade(trim_tail(out))
 
 
+# --- Clima no som (som.md §3.11, V12): camadas por estado e avisos diegéticos. --------
+
+
+def chuva_cama(rng, sec, forte=False):
+    base = biquad(noise(rng, sec), "bandpass", 3200 if forte else 4500, 0.4)
+    out = mul(normalize(base), 0.35 if forte else 0.18)
+    gotas = silence(sec)
+    t = 0.0
+    while t < sec - 0.05:
+        place(gotas, toc(rng, rng.uniform(2500, 6000), 0.01, 3.0), t, rng.uniform(0.1, 0.4))
+        t += rng.expovariate(60.0 if forte else 25.0)
+    if forte:
+        calha = mul(normalize(biquad(noise(rng, sec), "lowpass", 700)), 0.12)
+        out = mix(out, calha)
+    return mix(out, mul(gotas, 0.5))
+
+
+def amb_clima_garoa(rng):
+    return seamless(chuva_cama(rng, 22.0), 2.0)
+
+
+def amb_clima_chuva(rng):
+    return seamless(chuva_cama(rng, 22.0, True), 2.0)
+
+
+def amb_clima_vento(rng):
+    out = normalize(vento(rng, 22.0, 900, 0.9), 0.35)
+    assobio = mul(osc(sweep(900, 1300, 22.0), 22.0), curve([(i / 6, rng.uniform(0.0, 1.0)) for i in range(7)], n_of(22.0)))
+    return seamless(mix(out, mul(lowpass1(assobio, 1500), 0.04)), 2.0)
+
+
+def amb_clima_neblina(rng):
+    abafado = normalize(lowpass1(brown(rng, 22.0), 300), 0.2)
+    return seamless(_pontuar(rng, abafado, lambda r: toc(r, r.uniform(1500, 2500), 0.02, 4.0), 0.25, 1.5), 2.0)
+
+
+def amb_clima_cinza(rng):
+    chiado = mul(normalize(biquad(noise(rng, 22.0), "highpass", 5000)), 0.08)
+    return seamless(mix(chiado, normalize(vento(rng, 22.0, 300, 0.5), 0.15)), 2.0)
+
+
+def trovao(rng):
+    sec = rng.uniform(2.5, 3.5)
+    r = normalize(lowpass1(brown(rng, sec), rng.uniform(140, 220)))
+    crack = mul(biquad(noise(rng, 0.3), "lowpass", 1500), env_perc(n_of(0.3), 0.005, 0.1))
+    env = curve([(0, 0), (0.05, 1), (0.3, 0.6), (1, 0)], len(r))
+    return fade(mix(mul(r, env), mul(crack, 0.4)))
+
+
+def clima_aviso_chuva(rng):
+    return fade(lowpass1(trovao(rng), 400), fin=0.3)
+
+
+def clima_aviso_neblina(rng):
+    v = normalize(vento(rng, 2.0, 500, 0.3), 0.6)
+    v = mul(v, curve([(0, 1), (0.8, 0.2), (1, 0)], len(v)))  # o vento cessa
+    gota = mul(osc(sweep(900, 1500, 0.05), 0.05), curve([(0, 0), (0.2, 1), (1, 0)], n_of(0.05)))
+    return fade(mix(v, gota, at=[0.0, 1.8]))
+
+
+def clima_aviso_vento(rng):
+    raj = normalize(vento(rng, 2.2, 1400, 0.95), 0.8)
+    ass = mul(osc(sweep(1100, 1600, 2.2), 2.2), curve([(0, 0), (0.4, 1), (1, 0)], n_of(2.2)))
+    return fade(mix(raj, mul(ass, 0.15)), fin=0.3, fout=0.4)
+
+
+def clima_aviso_cinza(rng):
+    return fade(lowpass1(evt_estrondo(rng), 250), fin=0.2)
+
+
 # ---------------------------------------------------------------------------
 # Catálogo
 #
@@ -1327,8 +1397,17 @@ for _k, (_id, _vol) in enumerate((("evt_poco_manivela", -16.0), ("evt_martelo", 
         ("evt_cascalho", -15.0), ("evt_bandeira", -15.0))):
     SFX[_id] = ("ambiente", globals()[_id], 2, _vol, 0.06, 1400 + _k, {"prioridade": 4, "max_instancias": 2})
 
+for _k, (_id, _vol) in enumerate((("trovao", -10.0), ("clima_aviso_chuva", -8.0), ("clima_aviso_neblina", -10.0),
+        ("clima_aviso_vento", -9.0), ("clima_aviso_cinza", -8.0))):
+    SFX[_id] = ("clima", globals()[_id], 2, _vol, 0.04, 1500 + _k, {"prioridade": 4 if _id == "trovao" else 2, "max_instancias": 1})
+
 AMB = {
     "amb_vila": (amb_vila, -14.0, 600),
+    "amb_clima_garoa": (amb_clima_garoa, -18.0, 660),
+    "amb_clima_chuva": (amb_clima_chuva, -14.0, 661),
+    "amb_clima_vento": (amb_clima_vento, -16.0, 662),
+    "amb_clima_neblina": (amb_clima_neblina, -18.0, 663),
+    "amb_clima_cinza": (amb_clima_cinza, -18.0, 664),
     "amb_floresta": (amb_floresta, -12.0, 610),
     "amb_vila_noite": (amb_vila_noite, -15.0, 640),
     "amb_campos_dia": (amb_campos_dia, -14.0, 641),
