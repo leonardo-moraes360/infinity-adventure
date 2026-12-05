@@ -2963,6 +2963,8 @@ func server_use_food(slot: int) -> String:
 		return "erro"
 	send_inventory()
 	if tame == null:
+		if float(stats.pet["hunger"]) < Pets.BOND_FOOD_BELOW:
+			Pets.add_bond(stats.pet, Pets.BOND_FOOD)  # comida com fome < 50 (pets F5)
 		stats.pet["hunger"] = minf(Pets.HUNGER_MAX, float(stats.pet["hunger"]) + float(Pets.FOOD[def]))
 		stats.progressed.emit()
 		notify("Seu %s comeu. Fome %d/100." % [Pets.display_name(stats.pet).to_lower(), int(stats.pet["hunger"])])
@@ -2976,9 +2978,12 @@ func server_use_food(slot: int) -> String:
 	var species: String = Pets.species_of(tame)
 	tame.server_take_damage(int(tame.get("hp")), null)  # sai do mundo (renasce se for de ninho), sem XP
 	stats.pet = Pets.new_pet(species)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	stats.pet["name"] = Pets.pick_name(species, rng)  # nome sugerido; o dono troca no painel (pets §3.1)
 	stats.progressed.emit()
 	server_spawn_pet()
-	notify("Você domou um %s! Ele vai segui-lo e lutar ao seu lado." % Pets.display_name(stats.pet).to_lower())
+	notify("Você domou um %s! %s vai segui-lo e lutar ao seu lado." % [String(Pets.DEFS[species]["name"]).to_lower(), Pets.display_name(stats.pet)])
 	cue(&"level_up")
 	send_inventory()  # a carga máxima cresce com o pet
 	_publish_state()
@@ -2997,6 +3002,31 @@ func _check_pet_hunger() -> void:
 		notify("Seu %s está com fome e bate menos. Dê comida da dieta dele (%s) pelo inventário." \
 			% [Pets.display_name(stats.pet).to_lower(), Pets.diet_name(stats.pet["species"])])
 	_pet_hunger_warned = hungry
+
+
+## Dá nome ao pet (pets §3.1): até 14 caracteres, mesmo filtro do nome. "" ou o motivo.
+func server_rename_pet(new_name: String) -> String:
+	var reason: String = ""
+	if stats.pet.is_empty():
+		reason = "Você não tem pet."
+	elif not Pets.valid_name(new_name):
+		reason = "Nome de %d a %d letras ou números, sem espaço." % [Pets.NAME_MIN, Pets.NAME_MAX]
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	stats.pet["name"] = new_name
+	stats.progressed.emit()
+	if pet_node and is_instance_valid(pet_node):
+		pet_node.pet_name = new_name
+	_publish_state()
+	return ""
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_rename_pet(new_name: String) -> void:
+	if _from_owner():
+		server_rename_pet(new_name)
 
 
 ## Animal domável enfraquecido ao alcance que come `bait`, ou null.
@@ -3023,6 +3053,7 @@ func server_spawn_pet() -> void:
 	pet_node.species = stats.pet["species"]
 	pet_node.owner_peer = peer_id
 	pet_node.level = int(stats.pet["level"])
+	pet_node.pet_name = Pets.display_name(stats.pet)
 	pet_node.master = self
 	pet_node.position = position + Vector3(0.6, 0, 0.6)
 	world.monsters.add_child(pet_node, true)

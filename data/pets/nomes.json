@@ -1,0 +1,6 @@
+{
+  "fonte": "pets §3.1: nome pré-preenchido ao domar, sorteado por espécie (o jogador edita). Só letras sem acento, números e _ (filtro do nome).",
+  "lobo": ["Cinza", "Faro", "Trinca", "Uivo", "Brasa", "Sombra", "Ferro", "Rastro"],
+  "javali": ["Bolota", "Torresmo", "Lama", "Casco", "Tronco", "Ronco", "Pedregulho"],
+  "veado": ["Galho", "Orvalho", "Ligeiro", "Musgo", "Clareira", "Brisa", "Avelino"]
+}

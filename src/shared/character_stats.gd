@@ -109,6 +109,9 @@ func in_calm(extra_delay: float = 0.0) -> bool:
 
 ## `regen_stamina` = false com carga pesada (D9). `climate`: multiplicadores do clima no
 ## recurso (habilidades §3.8): {estamina, mana_calma, calm_delay}.
+var _bond_acc: Dictionary = {}
+
+
 func tick(delta: float, regen_stamina: bool = true, climate: Dictionary = {}) -> void:
 	potion_cooldown = maxf(0.0, potion_cooldown - delta)
 	for id: String in skill_cooldowns.keys():
@@ -118,6 +121,8 @@ func tick(delta: float, regen_stamina: bool = true, climate: Dictionary = {}) ->
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if not pet.is_empty():
 		pet["hunger"] = maxf(0.0, float(pet["hunger"]) - Pets.HUNGER_PER_SECOND * delta)
+		if Pets.tick_bond(pet, _bond_acc, delta) != 0:  # vínculo com o dono online (pets F5)
+			progressed.emit()
 	if is_dead():
 		return
 	if exposure > 0.0:
