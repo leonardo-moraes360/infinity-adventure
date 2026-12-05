@@ -141,7 +141,12 @@ static func configure(sprite: SpriteBase3D, png_path: String) -> void:
 	sprite.offset = pivot_offset(png_path)
 	var normal_path: String = normal_map_path(png_path)
 	if exists(normal_path):
-		sprite.material_override = lit_material(png_path, normal_path)
+		var albedo_tex: Texture2D = load(png_path)
+		var norm_tex: Texture2D = load(normal_path)
+		if albedo_tex and norm_tex and albedo_tex.get_size() == norm_tex.get_size():
+			sprite.material_override = lit_material_from(albedo_tex, norm_tex)
+		else:
+			sprite.material_override = null
 	else:
 		sprite.material_override = null
 
@@ -168,7 +173,10 @@ static func compose_layers(paths: Array, recolor: Dictionary = {}, recolor_key: 
 		var n_path: String = normal_map_path(p)
 		var n_img: Image = (load(n_path) as Texture2D).get_image() if exists(n_path) else null
 		if n_img:
-			n_img.convert(Image.FORMAT_RGBA8)
+			if n_img.get_size() != img.get_size():
+				n_img = null
+			else:
+				n_img.convert(Image.FORMAT_RGBA8)
 		if color == null:
 			color = img
 			normal = n_img
