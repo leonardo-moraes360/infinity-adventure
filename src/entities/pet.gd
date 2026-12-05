@@ -54,6 +54,12 @@ var _scan_left: float = 0.0
 @export var faro: PackedStringArray = []
 @export var alert_dir: Vector2 = Vector2.ZERO
 @export var alert_seq: int = 0
+## Item na boca (pets §3.7): replicado como ícone; e o aviso de mochila cheia.
+@export var carry_def: String = ""
+@export var bag_full: bool = false
+## Servidor: o que carrega ({item, owners, reserve_left}) e o item do chão que foi buscar.
+var _carrying: Dictionary = {}
+var _loot_goal: GroundItem
 var _sprite: AnimatedSprite3D
 var _label: Label3D
 var _last_attack_seq: int = 0
@@ -124,6 +130,8 @@ func _server_tick(delta: float) -> void:
 	if mode != "fica" and position.distance_to(master.position) > TELEPORT_DIST:
 		position = master.position + Vector3(0.6, 0, 0.6)
 		moving = false
+		if not _carrying.is_empty():  # teleporte: entrega na hora, nunca perde (pets §5)
+			_deliver()
 		return
 	var def: Dictionary = Pets.DEFS[species]
 	var target: Node3D = null
@@ -136,15 +144,22 @@ func _server_tick(delta: float) -> void:
 					and _last_attacker.position.distance_to(position) <= float(def["range"]) * 1.5 else null
 			_:
 				target = _pick_target()
+	if target != null and not _carrying.is_empty():
+		drop_carried(position)  # o combate recomeçou: larga no lugar
 	var goal: Vector3 = _stay_at if mode == "fica" else master.position
 	var stop: float = 0.2 if mode == "fica" else FOLLOW_DIST
+	var loot_speed: float = 1.0
+	if target == null and mode == "segue" and _tick_loot(pet):
+		goal = _loot_goal.position if _carrying.is_empty() and _loot_goal != null else master.position
+		stop = Pets.LOOT_BITE if _carrying.is_empty() else Pets.LOOT_DELIVER
+		loot_speed = Pets.LOOT_HUNGRY_SPEED if float(pet["hunger"]) < Pets.HUNGRY_BELOW else 1.0
 	if target:
 		goal = target.position
 		stop = float(def["range"])
 	var to: Vector3 = Vector3(goal.x - position.x, 0, goal.z - position.z)
 	moving = to.length() > stop
 	if moving:
-		var speed: float = float(def["speed"]) * (Pets.LIMP_SPEED if _conv_left > 0.0 else 1.0)
+		var speed: float = float(def["speed"]) * (Pets.LIMP_SPEED if _conv_left > 0.0 else 1.0) * loot_speed
 		var step: Vector3 = to.normalized() * speed * delta
 		position = WorldLayout.slide(position, step, RADIUS)
 		facing = Dir8.from_world(to)
@@ -267,6 +282,7 @@ func _faint(pet: Dictionary) -> void:
 	moving = false
 	_down_left = Pets.FAINT_S
 	pet["hunger"] = maxf(0.0, float(pet["hunger"]) - Pets.FAINT_HUNGER)
+	drop_carried(position)  # desmaiou: larga o item com a reserva restante (pets §3.7)
 	if master.has_method("on_pet_fainted"):
 		master.on_pet_fainted()  # solta o que carregava, avisa (pets §3.7)
 	master.stats.progressed.emit()
@@ -394,6 +410,95 @@ func _apply_command(cmd: String, target: Variant) -> void:
 	master.stats.progressed.emit()
 
 
+# --- Recolher loot (pets §3.7, F7) ---------------------------------------------------------
+
+## Uma passada do recolher. Devolve true se o pet está numa viagem (indo buscar ou entregar).
+func _tick_loot(pet: Dictionary) -> bool:
+	if not _carrying.is_empty():
+		if position.distance_to(master.position) <= Pets.LOOT_DELIVER:
+			_deliver()
+			return false
+		return true
+	if not bool(pet.get("loot_on", true)) or float(pet["hunger"]) <= 0.0 or int(pet.get("bond", 0)) < Pets.SHY_BOND:
+		return false
+	if master._now() - float(master.get("_last_combat")) < Pets.LOOT_CALM_S:
+		return false  # o dono bateu ou apanhou há pouco
+	if bag_full:
+		if master.inventory.room_for(_bag_full_def) <= 0:
+			return false  # espera o dono abrir espaço
+		bag_full = false
+	if _loot_goal == null or not is_instance_valid(_loot_goal) or not _loot_goal.can_take(owner_peer) \
+			or not _loot_goal.reserved:
+		_loot_goal = _find_loot()
+	if _loot_goal == null:
+		return false
+	if position.distance_to(_loot_goal.position) <= Pets.LOOT_BITE:
+		_bite_loot(_loot_goal)
+		_loot_goal = null
+	return true
+
+
+## Item reservado ao dono mais perto dele, a até 6 m. Livres e de outros jogadores ficam.
+func _find_loot() -> GroundItem:
+	var best: GroundItem = null
+	var best_d: float = Pets.LOOT_RADIUS
+	for n: Node in get_tree().get_nodes_in_group("ground_items"):
+		var g: GroundItem = n as GroundItem
+		if g == null or g.taken or not g.reserved or not owner_peer in g.owners:
+			continue
+		var d: float = g.position.distance_to(master.position)
+		if d <= best_d:
+			best_d = d
+			best = g
+	return best
+
+
+## Morde: a posse se valida agora, com a mesma remoção atômica do pegar (D3).
+func _bite_loot(g: GroundItem) -> void:
+	if g.taken or not g.can_take(owner_peer):
+		return  # outro chegou antes
+	g.taken = true
+	_carrying = {"item": g.item.duplicate(true), "owners": g.owners, "reserve_left": maxf(0.0, GroundItem.RESERVE_TIME - g._age)}
+	carry_def = String(g.def)
+	g.queue_free()
+
+
+## Entrega ao dono: no inventário se couber; senão larga aos pés com a reserva restante e
+## para de recolher até abrir espaço.
+func _deliver() -> void:
+	var item: Dictionary = _carrying["item"]
+	var left: int = master.pet_deliver(item)
+	if left > 0:
+		var rest: Dictionary = item.duplicate(true)
+		rest["qty"] = left
+		_carrying["item"] = rest
+		drop_carried(master.position)
+		bag_full = true
+		_bag_full_def = String(item["def"])
+	_carrying = {}
+	carry_def = ""
+
+
+var _bag_full_def: String = ""
+
+
+## Larga o item da boca em `at`, com a reserva que restava (nunca se perde).
+func drop_carried(at: Vector3) -> void:
+	if _carrying.is_empty():
+		return
+	var world: World = World.find(self)
+	if world:
+		var g: GroundItem = world.drop_item(_carrying["item"], at, _carrying["owners"])
+		g._age = GroundItem.RESERVE_TIME - float(_carrying["reserve_left"])
+	_carrying = {}
+	carry_def = ""
+
+
+func _exit_tree() -> void:
+	if multiplayer.is_server():
+		drop_carried(position)  # o dono saiu: o item volta ao chão
+
+
 ## Reação de saudação (o cliente desenha; pets §3.2 na story 006).
 func greet() -> void:
 	react_seq += 1
@@ -466,10 +571,32 @@ func _show_faro() -> void:
 		_faro_marks[k] = mark
 
 
+var _carry_icon: Sprite3D
+var _carry_shown: String = ""
+
+
+## Cliente: o item na boca vira um ícone sobre o pet (pets §3.7).
+func _show_carry() -> void:
+	if carry_def == _carry_shown:
+		return
+	_carry_shown = carry_def
+	if _carry_icon == null:
+		_carry_icon = Sprite3D.new()
+		_carry_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_carry_icon.pixel_size = 0.012
+		_carry_icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_carry_icon.no_depth_test = true
+		_carry_icon.position = Vector3(0, 0.9, 0)
+		add_child(_carry_icon)
+	_carry_icon.texture = Items.icon(carry_def) if carry_def != "" else null
+	_carry_icon.visible = carry_def != ""
+
+
 func _update_visuals() -> void:
 	_show_faro()
+	_show_carry()
 	_label.text = Pets.label(pet_name if pet_name != "" else String(Pets.DEFS.get(species, {}).get("name", "Pet")), level) \
-		+ (" (caído)" if mood == "caido" else "")
+		+ (" (caído)" if mood == "caido" else "") + (" · mochila cheia" if bag_full else "")
 	_sprite.modulate = Color(0.62, 0.62, 0.62) if mood == "caido" else Color.WHITE  # gesto completo na story 006
 	if attack_seq != _last_attack_seq:
 		_last_attack_seq = attack_seq

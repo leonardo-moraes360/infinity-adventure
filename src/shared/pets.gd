@@ -115,6 +115,15 @@ static func carry_bonus(pet: Dictionary) -> float:
 	return CARRY_BONUS + float(ability(String(pet["species"])).get("passiva", {}).get("carga_extra", 0.0))
 
 
+## Recolher loot (pets §3.7, F7): item reservado ao dono a até LOOT_RADIUS m dele, fora de
+## combate há LOOT_CALM_S s; entrega a até LOOT_DELIVER m; mordida a LOOT_BITE m; ×0,5 com fome.
+const LOOT_RADIUS: float = 6.0
+const LOOT_CALM_S: float = 3.0
+const LOOT_DELIVER: float = 1.5
+const LOOT_BITE: float = 0.6
+const LOOT_HUNGRY_SPEED: float = 0.5
+
+
 ## Comandos (pets §3.3): um por COMMAND_CD s; Arisco hesita HESITATE_S; Ataca até ATTACK_RANGE
 ## m do dono; Fica não teleporta até STAY_MAX m; contra autômato, Ataca pede vínculo ≥ 50.
 const COMMANDS: Array[String] = ["segue", "ataca", "fica", "recolhe"]

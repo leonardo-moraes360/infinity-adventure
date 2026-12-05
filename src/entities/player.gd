@@ -3048,6 +3048,33 @@ func on_pet_alert(dir: Vector2) -> void:
 
 # --- Socorro do pet (pets §3.5) ---------------------------------------------------------
 
+## O pet entrega um item (pets §3.7): ouro vira ouro; o resto entra no inventário se couber
+## em espaço e peso. Devolve quanto sobrou.
+func pet_deliver(item: Dictionary) -> int:
+	var def: String = String(item["def"])
+	var qty: int = int(item["qty"])
+	if def == Items.GOLD:
+		var room: int = maxi(0, CharacterStats.max_gold() - stats.gold)
+		stats.add_gold(mini(qty, room), "abate")
+		send_inventory()
+		return qty - mini(qty, room)
+	var fit: int = mini(qty, inventory.room_for(def))
+	while fit > 0 and (inventory.weight() + equipment.weight() + Items.weight(def) * fit) / max_carry() > Inventory.LOAD_STUCK:
+		fit -= 1
+	if fit <= 0:
+		notify("%s largou %s aos seus pés: mochila cheia." % [Pets.display_name(stats.pet), Items.display_name(def)])
+		return qty
+	var snap: Array = inventory.snapshot()
+	var res: Dictionary = inventory.add(def, fit, item.get("data", {}))
+	if not Session.commit_inventory(self, res["changed"], snap):
+		send_inventory()
+		return qty
+	notify("%s trouxe %s%s." % [Pets.display_name(stats.pet), Items.display_name(def), " ×%d" % int(res["added"]) if int(res["added"]) > 1 else ""])
+	cue(&"item_drop")
+	send_inventory()
+	return qty - int(res["added"])
+
+
 ## O pet desmaiou: avisa (o item na boca cai com a story de loot).
 func on_pet_fainted() -> void:
 	notify("%s caiu! Socorra com comida da dieta (G perto dele) ou espere ele levantar." % Pets.display_name(stats.pet))
