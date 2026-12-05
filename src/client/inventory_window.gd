@@ -327,7 +327,7 @@ static func describe(it: Array) -> String:
 	return "\n".join(lines)
 
 
-## Uma célula da grade.
+## Uma célula da grade (V13/V17: selo de Relíquia, ícone quebrado, hover e destino de arrasto).
 class SlotView extends PanelContainer:
 	var index: int = 0
 	var container: StringName = InventoryWindow.INV
@@ -335,10 +335,22 @@ class SlotView extends PanelContainer:
 	var _icon: TextureRect
 	var _fallback: Label
 	var _count: Label
+	var _broken_ic: TextureRect
+	var _seal_ic: TextureRect
+	var _drop_badge: Label
+	var _item: Variant = null
+	var _hovered: bool = false
+	var _drag_state: int = 0  ## 0=normal, 1=origem, 2=válido (corrente), -1=inválido (carimbo)
 
 	func _ready() -> void:
 		custom_minimum_size = InventoryWindow.SLOT_SIZE
-		add_theme_stylebox_override(&"panel", UiKit.slot(container == InventoryWindow.EQUIP))
+		_apply_frame()
+		mouse_entered.connect(func() -> void:
+			_hovered = true
+			_apply_frame())
+		mouse_exited.connect(func() -> void:
+			_hovered = false
+			_apply_frame())
 		_icon = TextureRect.new()
 		_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -348,26 +360,95 @@ class SlotView extends PanelContainer:
 		_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_icon)
-		_fallback = Label.new()  # sem arte ainda: iniciais do nome
+		_fallback = Label.new()
 		_fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_fallback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_fallback.add_theme_font_size_override(&"font_size", 16)
+		_fallback.add_theme_font_size_override(&"font_size", UiKit.FS_CORPO)
 		_fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_fallback)
+		_seal_ic = TextureRect.new()
+		_seal_ic.texture = InventoryWindow.seal()
+		_seal_ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_seal_ic.custom_minimum_size = Vector2(12, 12)
+		_seal_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_seal_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_seal_ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_seal_ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_seal_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_seal_ic.visible = false
+		add_child(_seal_ic)
+		_broken_ic = UiKit.ui_icon("quebrado", 16)
+		_broken_ic.size_flags_horizontal = Control.SIZE_SHRINK_END
+		_broken_ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_broken_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_broken_ic.visible = false
+		add_child(_broken_ic)
 		_count = Label.new()
-		_count.add_theme_font_size_override(&"font_size", 12)
+		_count.add_theme_font_size_override(&"font_size", UiKit.FS_LEGENDA)
 		_count.size_flags_horizontal = Control.SIZE_SHRINK_END
 		_count.size_flags_vertical = Control.SIZE_SHRINK_END
 		_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_count)
+		_drop_badge = Label.new()
+		_drop_badge.text = "⊘"
+		_drop_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_drop_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_drop_badge.add_theme_font_size_override(&"font_size", 20)
+		_drop_badge.add_theme_color_override(&"font_color", UiKit.CARIMBO)
+		_drop_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_drop_badge.visible = false
+		add_child(_drop_badge)
+
+	func _apply_frame() -> void:
+		if _drag_state == 2:
+			add_theme_stylebox_override(&"panel", UiKit._flat(UiKit.COURO_700, UiKit.CORRENTE, 2, 4.0, 3))
+		elif _drag_state == -1:
+			add_theme_stylebox_override(&"panel", UiKit._flat(Color("#38201c"), UiKit.CARIMBO, 2, 4.0, 3))
+		elif _hovered:
+			add_theme_stylebox_override(&"panel", UiKit._flat(UiKit.COURO_700, UiKit.LATAO_300, 2, 4.0, 3))
+		else:
+			var rar: String = ""
+			if _item != null and (_item as Array).size() > 2 and (_item as Array)[2] is Dictionary:
+				rar = String((_item as Array)[2].get("rar", ""))
+			if rar == "reliquia":
+				add_theme_stylebox_override(&"panel", UiKit._flat(UiKit.COURO_900, UiKit.RAR_ARO_RELIQUIA, 2, 4.0, 3))
+			elif rar == "raro":
+				add_theme_stylebox_override(&"panel", UiKit._flat(UiKit.COURO_900, UiKit.RAR_ARO_RARO, 2, 4.0, 3))
+			elif rar == "notavel":
+				add_theme_stylebox_override(&"panel", UiKit._flat(UiKit.COURO_900, UiKit.RAR_ARO_NOTAVEL, 2, 4.0, 3))
+			else:
+				add_theme_stylebox_override(&"panel", UiKit.slot(container == InventoryWindow.EQUIP))
+		if _drop_badge:
+			_drop_badge.visible = _drag_state == -1
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_DRAG_BEGIN:
+			var d: Variant = get_viewport().gui_get_drag_data()
+			if d is Dictionary and (d.has("inv_slot") or d.has("equip_slot")):
+				var is_src: bool = (container == InventoryWindow.INV and d.has("inv_slot") and int(d["inv_slot"]) == index) \
+					or (container == InventoryWindow.EQUIP and d.has("equip_slot") and int(d["equip_slot"]) == index)
+				if is_src:
+					_drag_state = 1
+					modulate.a = 0.4
+				else:
+					_drag_state = 2 if _can_drop_data(Vector2.ZERO, d) else -1
+				_apply_frame()
+		elif what == NOTIFICATION_DRAG_END:
+			_drag_state = 0
+			modulate.a = 1.0
+			_apply_frame()
 
 	func show_item(it: Variant) -> void:
 		if it == null:
 			_icon.texture = null
 			_fallback.text = ""
 			_count.text = ""
+			_broken_ic.visible = false
+			_seal_ic.visible = false
 			tooltip_text = ""
 			_item = null
+			modulate = Color.WHITE
+			_apply_frame()
 			return
 		var def: String = it[0]
 		var qty: int = int(it[1])
@@ -377,10 +458,11 @@ class SlotView extends PanelContainer:
 		_count.text = str(qty) if qty > 1 else ""
 		tooltip_text = InventoryWindow.describe(it)
 		_item = it
-		# Equipamento quebrado aparece apagado.
-		modulate = Color(1, 0.55, 0.55) if Items.is_gear(def) and int(data.get("dur", 1)) <= 0 else Color.WHITE
-
-	var _item: Variant = null
+		var broken: bool = Items.is_gear(def) and int(data.get("dur", 1)) <= 0
+		_broken_ic.visible = broken
+		_seal_ic.visible = String(data.get("rar", "")) == "reliquia"
+		modulate = Color(1.0, 0.72, 0.68) if broken else Color.WHITE
+		_apply_frame()
 
 	func _make_custom_tooltip(_for_text: String) -> Object:
 		if _item == null:
@@ -463,23 +545,39 @@ class SlotView extends PanelContainer:
 		window.move_requested.emit(int(data["inv_slot"]), index, qty)
 
 
-## Área para soltar e descartar.
+## Área para soltar e descartar (GDD §3.3: discreta em repouso, acende ao arrastar).
 class TrashView extends PanelContainer:
 	var window: InventoryWindow
+	var _label: Label
 
 	func _ready() -> void:
 		custom_minimum_size = Vector2(0, 34)
-		add_theme_stylebox_override(&"panel", UiKit.button())
-		self_modulate = Color(1.0, 0.62, 0.55)  # madeira avermelhada: área de largar
-		var label := Label.new()
-		label.text = "Solte aqui para largar no chão"
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override(&"font_size", 12)
-		add_child(label)
+		_label = Label.new()
+		_label.text = "Solte aqui para largar no chão"
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_label.add_theme_font_size_override(&"font_size", UiKit.FS_LEGENDA)
+		add_child(_label)
+		_set_active(false)
+
+	func _set_active(active: bool) -> void:
+		if active:
+			add_theme_stylebox_override(&"panel", UiKit._flat(Color("#38201c"), UiKit.CARIMBO, 2, 4.0, 3))
+			_label.add_theme_color_override(&"font_color", UiKit.TEXT_LIGHT)
+		else:
+			add_theme_stylebox_override(&"panel", UiKit.slot(false))
+			_label.add_theme_color_override(&"font_color", UiKit.TEXTO_MUDO)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_DRAG_BEGIN:
+			var d: Variant = get_viewport().gui_get_drag_data()
+			_set_active(_can_drop_data(Vector2.ZERO, d))
+		elif what == NOTIFICATION_DRAG_END:
+			_set_active(false)
 
 	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 		return data is Dictionary and data.has("inv_slot")
 
 	func _drop_data(_at: Vector2, data: Variant) -> void:
+		_set_active(false)
 		window.discard_requested.emit(int(data["inv_slot"]))
