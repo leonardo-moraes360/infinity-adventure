@@ -53,6 +53,10 @@
     "lobo_estilhacado": [
       3,
       8
+    ],
+    "goblin": [
+      3,
+      8
     ]
   },
   "drops": {
@@ -345,6 +349,18 @@
         "cristal_corrente",
         1,
         0.5
+      ]
+    ],
+    "goblin": [
+      [
+        "couro",
+        1,
+        0.5
+      ],
+      [
+        "carne",
+        1,
+        0.3
       ]
     ]
   }

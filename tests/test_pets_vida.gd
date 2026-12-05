@@ -9,6 +9,7 @@ var pet: Pet
 
 
 func before_each() -> void:
+	Weather.forced = &"limpo"  # chuva ou cinza do tempo real fazem o pet sacudir ou espirrar (teste instável)
 	Session.start_server(":memory:")
 	world = WorldScene.instantiate()
 	world.name = "World"
@@ -27,6 +28,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Weather.forced = &""
 	world.queue_free()
 	await frames(1)
 	Session.stop_server()
