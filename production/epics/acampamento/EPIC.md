@@ -3,7 +3,7 @@
 > **Layer**: Feature
 > **GDD**: design/gdd/construcoes.md (bloco B)
 > **Architecture Module**: novo `src/entities/` (estrutura) + `src/server/` (validação), `src/server/interest.gd`, `src/server/persistence/store.gd`
-> **Status**: Ready (bloqueado até ADR-P4)
+> **Status**: Ready (ADR-0007 aceito)
 > **Stories**: Not yet created — run `/create-stories acampamento`
 
 ## Overview

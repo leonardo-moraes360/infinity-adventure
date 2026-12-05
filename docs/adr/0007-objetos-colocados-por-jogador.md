@@ -1,6 +1,6 @@
 # ADR 0007 — Objetos colocados por jogador (ADR-P4)
 
-- **Status:** proposto (aguarda o Leonardo)
+- **Status:** aceito (Leonardo, 2026-12-05, "Aceito"; aceito como está)
 - **Data:** 2026-12-05
 - **Decisores:** Leonardo (dono); technical-director (redação)
 - **Relacionado:** ADR 0001 (servidor autoritativo ENet), ADR 0002 (persistência; guarda-volumes,
