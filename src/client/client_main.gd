@@ -17,6 +17,9 @@ var shop_window: ShopWindow
 var npc_dialog: NpcDialog
 var board_window: BoardWindow
 var craft_window: CraftWindow
+var pet_wheel: PetWheel
+## Alvo sob o cursor quando a roda do pet abriu (id de entidade).
+var _wheel_target: Dictionary = {}
 var _last_canal: bool = false
 var _last_trava: Array = []
 var quest_marks: QuestMarks
@@ -90,6 +93,11 @@ func _ready() -> void:
 	hud.add_child(npc_dialog)
 	board_window = BoardWindow.new()
 	hud.add_child(board_window)
+	pet_wheel = PetWheel.new()  # roda de comandos do pet (pets §3.3)
+	hud.add_child(pet_wheel)
+	pet_wheel.command_chosen.connect(func(cmd: String) -> void:
+		if _bound_player:
+			_bound_player.rpc_pet_command.rpc_id(1, cmd, _wheel_target if cmd == "ataca" else {}))
 	craft_window = CraftWindow.new()  # janela de ofício (oficios §3.3)
 	hud.add_child(craft_window)
 	craft_window.craft_requested.connect(func(id: String, n: int, core: Array) -> void:
@@ -309,6 +317,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if craft_window.visible and event.is_action_pressed(&"ui_cancel"):
 		craft_window.visible = false
 		return
+	if pet_wheel.visible and event.is_action_pressed(&"ui_cancel"):
+		pet_wheel.visible = false
+		return
 	if event.is_action_pressed(&"attack"):
 		# Clique: mira na direção do cursor (D7). Tecla: mira assistida no alvo mais próximo.
 		var aim: Vector2 = _cursor_dir() if event is InputEventMouseButton else Vector2.ZERO
@@ -319,6 +330,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_bound_player.rpc_pick_up.rpc_id(1)
 		else:
 			_interact()
+	elif event.is_action_pressed(&"pet_wheel") and _bound_player.state.has("pet_modo"):
+		if pet_wheel.visible:
+			pet_wheel.visible = false
+		else:
+			_wheel_target = _target_under_cursor()
+			pet_wheel.open(String(_bound_player.state["pet_modo"]), bool(_bound_player.state.get("pet_loot", true)))
+	elif pet_wheel.visible and event is InputEventKey and event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_4:
+		pet_wheel.pick(event.keycode - KEY_1)
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"inventory"):
 		inventory_window.toggle()
 	elif event.is_action_pressed(&"skill_book"):
@@ -362,6 +382,15 @@ func _cursor_dir() -> Vector2:
 		return Vector2.ZERO
 	var d: Vector3 = (hit as Vector3) - _bound_player.position
 	return Vector2(d.x, d.z)
+
+
+## Alvo vivo mais perto do ponto do chão sob o cursor (até 1,5 m), como id de entidade.
+func _target_under_cursor() -> Dictionary:
+	if world == null or _bound_player == null:
+		return {}
+	var d: Vector2 = _cursor_dir()
+	var t: Node3D = world.nearest_target(_bound_player.position + Vector3(d.x, 0, d.y), 1.5)
+	return world.entity_id(t) if t else {}
 
 
 func _use_potion(kind: int) -> void:
