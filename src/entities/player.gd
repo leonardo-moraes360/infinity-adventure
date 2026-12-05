@@ -369,6 +369,42 @@ func rpc_debug_xp() -> void:
 		server_grant_xp(500)
 
 
+# --- Sonhos vazados (historia-e-progressao §3.6) ----------------------------------
+
+signal dreamed(text: String, seconds: float)
+var _dream_check_left: float = 0.0
+var _last_dream_at: float = -100000.0
+
+
+## Servidor: a cada `checa_s`, vê se um fragmento novo cabe e manda ao dono.
+func _tick_dreams(delta: float) -> void:
+	_dream_check_left -= delta
+	if _dream_check_left > 0.0:
+		return
+	var cfg: Dictionary = Dreams.data()
+	_dream_check_left = float(cfg.get("checa_s", 2.0))
+	if _now() - _last_dream_at < float(cfg.get("intervalo_s", 90.0)):
+		return
+	var zone: int = WorldLayout.zone(floori(position.x), floori(position.z))
+	var night: bool = WorldClock.is_rule_night(WorldClock.day_phase())
+	var d: Dictionary = Dreams.next_dream(stats.story, stats.exposure, zone, night, stats.has_grace())
+	if d.is_empty():
+		return
+	_last_dream_at = _now()
+	Dreams.mark_seen(stats.story, String(d["id"]))
+	stats.progressed.emit()
+	var secs: float = float(cfg.get("duracao_s", 4.0))
+	if peer_id == multiplayer.get_unique_id():
+		dreamed.emit(String(d["texto"]), secs)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_dream.rpc_id(peer_id, String(d["texto"]), secs)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_dream(text: String, seconds: float) -> void:
+	dreamed.emit(text, seconds)
+
+
 # --- RPCs: servidor → dono ----------------------------------------------------
 
 @rpc("authority", "call_local", "reliable")
@@ -554,6 +590,7 @@ func _server_tick(delta: float) -> void:
 			_face(_input_dir)
 		_still_time = 0.0 if (moving or actions.runner.is_busy()) else _still_time + delta
 	_tick_gather(delta)
+	_tick_dreams(delta)
 	_check_pet_hunger()
 	_quest_reach_left -= delta
 	if _quest_reach_left <= 0.0:  # passos "ir" (missoes §3.3), duas vezes por segundo

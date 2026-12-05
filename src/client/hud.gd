@@ -174,6 +174,30 @@ func show_message(text: String) -> void:
 	tween.tween_callback(label.queue_free)
 
 
+## Sonho vazado (historia §3.6): itálico no centro, alguns segundos, some devagar. A Exposição
+## cair no meio não corta (o texto já veio inteiro).
+func show_dream(text: String, seconds: float = 4.0) -> void:
+	var label := _label(text, 26)
+	label.name = "Sonho"
+	var italic := FontVariation.new()
+	italic.base_font = label.get_theme_font(&"font")
+	italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.22, 1), Vector2.ZERO)  # inclina
+	label.add_theme_font_override(&"font", italic)
+	label.add_theme_color_override(&"font_color", Color(0.86, 0.84, 0.95))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.grow_vertical = Control.GROW_DIRECTION_BOTH
+	label.modulate.a = 0.0
+	add_child(label)
+	var tween: Tween = label.create_tween()
+	tween.tween_property(label, "modulate:a", 1.0, 0.6)
+	tween.tween_interval(maxf(0.5, seconds - 1.4))
+	tween.tween_property(label, "modulate:a", 0.0, 0.8)
+	tween.tween_callback(label.queue_free)
+	Sfx.muffle(seconds)
+
+
 func set_hint(text: String) -> void:
 	hint.text = text
 	hint.visible = text != ""
