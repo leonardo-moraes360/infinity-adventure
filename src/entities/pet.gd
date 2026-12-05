@@ -17,6 +17,8 @@ const LEGACY_ANIMS: Dictionary = {"andar": "walk", "atacar": "attack"}
 @export var species: String = "lobo"
 @export var owner_peer: int = 0
 @export var level: int = 1
+## Nome dado pelo dono (pets §3.1).
+@export var pet_name: String = ""
 @export var facing: int = Dir8.S
 @export var moving: bool = false
 @export var attack_seq: int = 0
@@ -109,7 +111,7 @@ func _build_visuals() -> void:
 
 
 func _update_visuals() -> void:
-	_label.text = "%s de J%d · Nv %d" % [Pets.DEFS.get(species, {}).get("name", "Pet"), owner_peer, level]
+	_label.text = Pets.label(pet_name if pet_name != "" else String(Pets.DEFS.get(species, {}).get("name", "Pet")), level)
 	if attack_seq != _last_attack_seq:
 		_last_attack_seq = attack_seq
 		_attack_anim_left = 0.4

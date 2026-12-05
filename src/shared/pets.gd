@@ -65,6 +65,59 @@ const NAME_MIN: int = 3
 const NAME_MAX: int = 14
 ## Vida por nível (F2): hp0 × k_esp × (1 + HP_PER_LEVEL·(L − 1)).
 const HP_PER_LEVEL: float = 0.10
+## Nomes sugeridos por espécie (pets §3.1).
+const NAMES_DATA: String = "res://data/pets/nomes.json"
+## Faixas do vínculo (pets §3.8): [mínimo, nome]. Só comportamento, nunca dano nem vida.
+const BOND_BANDS: Array = [[0, "Arisco"], [25, "Manso"], [50, "Leal"], [75, "Companheiro"]]
+## Vínculo (F5): a cada BOND_TICK_S online, +1 com fome ≥ 30 ou −1 com fome 0; +2 por comida
+## dada com fome < 50; +1 por socorro.
+const BOND_TICK_S: float = 600.0
+const BOND_FOOD: int = 2
+const BOND_FOOD_BELOW: float = 50.0
+const BOND_RESCUE: int = 1
+
+
+## Nome sugerido ao domar (sorteado da lista da espécie).
+static func pick_name(species: String, rng: RandomNumberGenerator) -> String:
+	var list: Array = Catalog.load_json(NAMES_DATA).get(species, [])
+	return String(list[rng.randi() % list.size()]) if not list.is_empty() else String(DEFS.get(species, {}).get("name", "Pet"))
+
+
+## Faixa do vínculo: Arisco, Manso, Leal ou Companheiro.
+static func bond_band(bond: int) -> String:
+	var out: String = String(BOND_BANDS[0][1])
+	for row: Array in BOND_BANDS:
+		if bond >= int(row[0]):
+			out = String(row[1])
+	return out
+
+
+## Soma (ou tira) vínculo, limitado a [0, 100]. Devolve o novo valor.
+static func add_bond(pet: Dictionary, delta: int) -> int:
+	pet["bond"] = clampi(int(pet.get("bond", 0)) + delta, 0, BOND_MAX)
+	return int(pet["bond"])
+
+
+## Passa `seconds` com o dono online (F5). `acc` guarda o tempo entre chamadas: {t}.
+## Devolve a mudança de vínculo aplicada.
+static func tick_bond(pet: Dictionary, acc: Dictionary, seconds: float) -> int:
+	acc["t"] = float(acc.get("t", 0.0)) + seconds
+	var change: int = 0
+	while float(acc["t"]) >= BOND_TICK_S:
+		acc["t"] = float(acc["t"]) - BOND_TICK_S
+		var h: float = float(pet.get("hunger", HUNGER_MAX))
+		if h >= HUNGRY_BELOW:
+			change += 1
+		elif h <= 0.0:
+			change -= 1
+	if change != 0:
+		add_bond(pet, change)
+	return change
+
+
+## Rótulo sobre o pet: "Nome · Nv N".
+static func label(pet_name: String, level: int) -> String:
+	return "%s · Nv %d" % [pet_name, level]
 
 
 static func new_pet(species: String) -> Dictionary:
@@ -83,6 +136,8 @@ static func valid_name(name: String) -> bool:
 
 
 static func display_name(pet: Dictionary) -> String:
+	if String(pet.get("name", "")) != "":
+		return String(pet["name"])
 	return DEFS[pet["species"]]["name"] if DEFS.has(pet.get("species", "")) else ""
 
 
