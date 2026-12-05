@@ -38,7 +38,8 @@ static func _frames_from(texture: Texture2D, meta: Dictionary) -> SpriteFrames:
 	for tag: Dictionary in tags:
 		var anim := StringName(tag["name"])
 		frames.add_animation(anim)
-		frames.set_animation_loop(anim, not str(tag["name"]).begins_with("atacar"))
+		var default_loop: bool = not str(tag["name"]).begins_with("atacar")
+		frames.set_animation_loop(anim, bool(tag.get("loop", default_loop)))
 		var first: int = tag["from"]
 		var base: float = durations[first]
 		frames.set_animation_speed(anim, 1.0 / base)
@@ -70,6 +71,12 @@ static func frame_size(png_path: String) -> Vector2:
 		return Vector2(meta["frameSize"]["w"], meta["frameSize"]["h"])
 	var tex: Texture2D = load(png_path)
 	return tex.get_size()
+
+
+## Altura em unidades de mundo de um frame do sprite billboard (respeita `pixelsPerUnit`).
+static func world_height(png_path: String) -> float:
+	var ppu: float = float(read_meta(png_path).get("pixelsPerUnit", 1.0 / Iso.PIXEL_SIZE))
+	return (frame_size(png_path).y / maxf(ppu, 1.0)) * Iso.BILLBOARD_Y_SCALE
 
 
 ## Deslocamento que põe o ponto `pivot` do JSON (x, y do pixel que fica no chão, na
@@ -166,6 +173,8 @@ static func compose_layers(paths: Array, recolor: Dictionary = {}, recolor_key: 
 			color = img
 			normal = n_img
 			continue
+		if img.get_size() != color.get_size():
+			continue  # evita misturar camadas legadas de resolução diferente
 		var rect := Rect2i(Vector2i.ZERO, img.get_size())
 		color.blend_rect(img, rect, Vector2i.ZERO)
 		if normal and n_img:

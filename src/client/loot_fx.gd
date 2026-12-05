@@ -388,5 +388,7 @@ class PickupGhost extends Node3D:
 			var collector: Node3D = _collector_node()
 			if collector and collector.get("anim") is SpriteMotion:
 				(collector.get("anim") as SpriteMotion).pickup_pulse()
+			if collector and collector.has_method("play_pickup_anim"):
+				collector.call("play_pickup_anim")
 			finished = true
 			queue_free()
