@@ -21,6 +21,11 @@ var pet_wheel: PetWheel
 var pet_panel: PetPanel
 var trade_window: TradeWindow
 var chest_window: ChestWindow
+var build_window: BuildWindow
+## Estrutura escolhida no menu de construção ("" = sem prévia) e a prévia no chão.
+var _build_kind: String = ""
+var _build_ghost: Node3D
+var _build_ok: bool = false
 var journal_window: JournalWindow
 var _had_pet: bool = true
 ## Alvo sob o cursor quando a roda do pet abriu (id de entidade).
@@ -100,6 +105,9 @@ func _ready() -> void:
 	hud.add_child(board_window)
 	pet_panel = PetPanel.new()  # painel do pet (pets §3.8, §3.9)
 	hud.add_child(pet_panel)
+	build_window = BuildWindow.new()  # menu de construção do acampamento (construcoes §3.6)
+	hud.add_child(build_window)
+	build_window.kind_chosen.connect(func(kind: String) -> void: _build_kind = kind)
 	chest_window = ChestWindow.new()  # baú de acampamento (construcoes §3.6)
 	hud.add_child(chest_window)
 	chest_window.action_requested.connect(func(action: String, slot: int) -> void:
@@ -187,6 +195,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.update_state(player.state)
+	_update_build_ghost(player)
 	var has_pet: bool = player.state.has("pet_painel")
 	if has_pet and not _had_pet:  # acabou de domar: caixa de nome com o sugerido (pets §3.1)
 		pet_panel.show_pet(player.state["pet_painel"], true)
@@ -266,7 +275,8 @@ func _process(delta: float) -> void:
 			hint = "Y — pedir troca a J%d" % partner.peer_id
 	if not (player.state.get("canal", []) as Array).is_empty():
 		hint = _gather_hint(player)  # coletando ou pescando: a barra e a fisgada vêm antes de tudo
-	hud.set_hint(hint if not hud.dialog.visible else "")
+	if _build_kind == "":  # com a prévia de construção, a dica é dela
+		hud.set_hint(hint if not hud.dialog.visible else "")
 	if not near_mestre and hud.dialog.visible:
 		hud.close_dialog()
 
@@ -364,6 +374,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if pet_panel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_panel.visible = false
 		return
+	if (build_window.visible or _build_kind != "") and event.is_action_pressed(&"ui_cancel"):
+		build_window.visible = false
+		_build_kind = ""
+		return
+	if _build_kind != "" and event.is_action_pressed(&"interact"):
+		if _build_ok:
+			var o: Vector2i = BuildWindow.origin_ahead(_bound_player.position, _bound_player.facing)
+			_bound_player.rpc_build.rpc_id(1, "montar", _build_kind, o.x, o.y)
+			_build_kind = ""
+		else:
+			Sfx.play(&"ui_erro")
+		return
 	if chest_window.visible and event.is_action_pressed(&"ui_cancel"):
 		chest_window.visible = false
 		return
@@ -386,6 +408,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_bound_player.rpc_pick_up.rpc_id(1)
 		else:
 			_interact()
+	elif event.is_action_pressed(&"build"):
+		if build_window.visible:
+			build_window.visible = false
+		else:
+			build_window.open(int(_bound_player.state.get("construcao", 1)))
 	elif event.is_action_pressed(&"trade"):
 		var other: Player = _trade_partner(_bound_player)
 		if other:
@@ -808,3 +835,27 @@ func _arg_value(prefix: String) -> String:
 		if arg.begins_with(prefix):
 			return arg.substr(prefix.length())
 	return ""
+
+
+## Prévia da pegada no chão (construcoes §3.6): verde se as regras do local passam, vermelha se
+## não. O cliente não sabe os limites por dono nem o nível exato: o servidor confere de novo.
+func _update_build_ghost(p: Player) -> void:
+	if _build_kind == "":
+		if _build_ghost:
+			_build_ghost.queue_free()
+			_build_ghost = null
+		return
+	var o: Vector2i = BuildWindow.origin_ahead(p.position, p.facing)
+	var others: Array = []
+	for n: Node in world.placed.get_children():
+		if n is Placed:
+			others.append({"kind": (n as Placed).kind, "origin": (n as Placed).origin, "owner": (n as Placed).owner_name})
+	var ok: bool = PlacedRules.check(_build_kind, o, PlacedRules.ctx("", p.position, false, 999, others)) == ""
+	if _build_ghost == null or ok != _build_ok:
+		if _build_ghost:
+			_build_ghost.queue_free()
+		_build_ghost = BuildWindow.preview_mesh(_build_kind, ok)
+		world.add_child(_build_ghost)
+	_build_ok = ok
+	_build_ghost.position = Vector3(o.x, WorldLayout.height_at(Vector3(o.x + 0.5, 0, o.y + 0.5)), o.y)
+	hud.set_hint("G — montar %s aqui" % String(PlacedRules.def_of(_build_kind).get("nome", "")) if ok else "Aqui não dá para montar")

@@ -102,7 +102,19 @@ const COLORS: Dictionary = {"fogueira": Color("#d9822b"), "lona": Color("#8a7b5a
 	"bau": Color("#6b4a2a"), "braseiro": Color("#c4502a"), "lona_grupo": Color("#8a7b5a")}
 
 
+var _light: OmniLight3D
+var _born_at: float = -1.0
+
+
 func _build_visuals() -> void:
+	_born_at = Time.get_ticks_msec() / 1000.0
+	if kind in ["fogueira", "braseiro"]:  # fogo acesa ilumina (raio 6, braseiro 8)
+		_light = OmniLight3D.new()
+		_light.light_color = Color("#ffb066")
+		_light.omni_range = 8.0 if kind == "braseiro" else 6.0
+		_light.light_energy = 1.6
+		_light.position.y = 0.8
+		add_child(_light)
 	_mesh = MeshInstance3D.new()
 	var size: Array = PlacedRules.def_of(kind).get("pegada", [1, 1])
 	var box := BoxMesh.new()
@@ -118,4 +130,8 @@ func _build_visuals() -> void:
 
 func _process(_delta: float) -> void:
 	if _mesh:
-		_mesh.scale.y = 0.55 if worn or stage == 0 else 1.0
+		var age: float = Time.get_ticks_msec() / 1000.0 - _born_at
+		var pile: bool = stage == 0 or age < 0.6  # primeiro a pilha de material, depois pronta
+		_mesh.scale = Vector3(0.6, 0.35, 0.6) if pile else Vector3(1, 0.55 if worn else 1.0, 1)
+	if _light:
+		_light.light_energy = 0.6 if worn else 1.6 + sin(Time.get_ticks_msec() / 120.0) * 0.15
