@@ -106,6 +106,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	add_to_group("players")
 	_gather_rng.randomize()
+	_craft_rng.randomize()
 	if multiplayer.is_server():
 		stats = CharacterStats.new()
 		stats.leveled_up.connect(_on_leveled_up)
@@ -2077,7 +2078,7 @@ func _fits_weight(def: String) -> bool:
 
 ## Começa a fazer `n` unidades da receita na estação ao alcance: canaliza t por unidade
 ## (andar ou levar dano cancela a unidade sem gastar material). "" ou o motivo.
-func server_craft(id: String, n: int = 1) -> String:
+func server_craft(id: String, n: int = 1, core: Array = []) -> String:
 	var station: String = Recipes.station_near(position)
 	var reason: String = ""
 	if stats.is_dead():
@@ -2087,19 +2088,19 @@ func server_craft(id: String, n: int = 1) -> String:
 	elif station == "":
 		reason = "Procure uma estação de ofício."
 	else:
-		reason = Recipes.check(id, station, stats.crafts, inventory.count, stats.gold)
+		reason = Recipes.check(id, station, stats.crafts, inventory.count, stats.gold, core)
 	if reason != "":
 		notify(reason)
 		cue(&"ui_erro")
 		return reason
-	_start_craft_unit(id, station, clampi(n, 1, 99))
+	_start_craft_unit(id, station, clampi(n, 1, 99), core)
 	return ""
 
 
-func _start_craft_unit(id: String, station: String, n: int) -> void:
+func _start_craft_unit(id: String, station: String, n: int, core: Array = []) -> void:
 	var r: Dictionary = Recipes.get_def(id)
 	var t: float = float(r.get("t", 3))
-	_gather = {"kind": "craft", "recipe": id, "station": station, "n": n, "left": t, "total": t,
+	_gather = {"kind": "craft", "recipe": id, "station": station, "n": n, "left": t, "total": t, "core": core,
 		"label": "Fazendo: %s%s" % [Items.display_name(String(r["produto"])), " (%d)" % n if n > 1 else ""]}
 	_publish_state()
 
@@ -2113,8 +2114,9 @@ func _tick_craft(delta: float) -> void:
 	var id: String = _gather["recipe"]
 	var station: String = _gather["station"]
 	var n: int = int(_gather["n"])
+	var chosen: Array = _gather.get("core", [])
 	_gather = {}
-	var why: String = Recipes.check(id, station, stats.crafts, inventory.count, stats.gold)
+	var why: String = Recipes.check(id, station, stats.crafts, inventory.count, stats.gold, chosen)
 	if why != "":  # o material sumiu no meio: nada é gasto
 		notify(why)
 		cue(&"ui_erro")
@@ -2123,7 +2125,8 @@ func _tick_craft(delta: float) -> void:
 	var r: Dictionary = Recipes.get_def(id)
 	var snap: Array = inventory.snapshot()
 	var changed := PackedInt32Array()
-	for pair: Array in r["insumos"]:
+	var core: Array = Recipes.pick_core(id, inventory.count, chosen)  # núcleo de alquimia (§3.5)
+	for pair: Array in r["insumos"] + core:
 		changed.append_array(inventory.remove(String(pair[0]), int(pair[1])))
 	if not Session.commit_inventory(self, changed, snap):
 		send_inventory()
@@ -2133,7 +2136,7 @@ func _tick_craft(delta: float) -> void:
 		stats.spend_gold(Recipes.village_fee(), "estacao")  # taxa da estação da vila (§3.8)
 	var prod: String = String(r["produto"])
 	var qty: int = int(r.get("qtd", 1))
-	var data: Dictionary = craft_data(id)
+	var data: Dictionary = craft_data(id, core)
 	var given: int = 0
 	var room: int = inventory.room_for(prod)
 	if room > 0 and _fits_weight(prod):
@@ -2147,23 +2150,52 @@ func _tick_craft(delta: float) -> void:
 	notify("+%d %s (+%d XP de %s)" % [qty, Items.display_name(prod), xp, Crafts.NAMES[craft]])
 	cue(&"item_drop")
 	send_inventory()
+	if data.has("q") and Items.grade_of(int(data["q"])) == Items.GRADE_MASTERWORK:
+		_announce_masterwork(id, prod)
 	if n > 1:
-		_start_craft_unit(id, station, n - 1)
+		_start_craft_unit(id, station, n - 1, chosen)
 	else:
 		_publish_state()
 
 
-## Dados da instância feita (qualidade e artesão entram na story 004; equipamento nasce com
-## durabilidade cheia).
-func craft_data(id: String) -> Dictionary:
-	var prod: String = String(Recipes.get_def(id).get("produto", ""))
-	return Items.new_gear(prod)["data"] if Items.is_gear(prod) else {}
+var _craft_rng := RandomNumberGenerator.new()
+
+
+## Dados da instância feita (oficios §3.7; itens 4.3): qualidade Q = 50 + 2·min(L_of − L_rec,
+## 10) + B_mat + U(−15, 15) e o nome do artesão. Intermediários (barra, tábua) não têm grau.
+## Equipamento nasce com a durabilidade cheia do grau.
+func craft_data(id: String, core: Array = []) -> Dictionary:
+	var r: Dictionary = Recipes.get_def(id)
+	var prod: String = String(r.get("produto", ""))
+	var data: Dictionary = Items.new_gear(prod)["data"] if Items.is_gear(prod) else {}
+	if int(Items.DEFS.get(prod, {}).get("kind", -1)) == Items.Kind.MATERIAL:
+		return data
+	var l_of: int = Crafts.level_of(stats.crafts, String(r["oficio"]))
+	data["q"] = Items.quality_q(l_of, int(r["nivel"]), Recipes.b_mat(id, core), _craft_rng.randi_range(-15, 15))
+	data["crafter"] = Session.account_name(peer_id).substr(0, Items.CRAFTER_MAX)
+	if Items.is_gear(prod):
+		data["dur"] = Items.max_durability_of({"def": prod, "data": data})
+	return data
+
+
+## Primeira Obra-prima de cada receita no servidor: o treinador comenta por 24 h (oficios §3.7).
+static var _masterworks: Dictionary = {}
+
+
+func _announce_masterwork(id: String, prod: String) -> void:
+	if _masterworks.has(id):
+		return
+	_masterworks[id] = Session.account_name(peer_id)
+	var trainer: String = String(Crafts.TRAINERS.get(String(Recipes.get_def(id)["oficio"]), ""))
+	var hours: float = float(Catalog.load_json(Recipes.PLANTS).get("obra_prima_bark_h", 24))
+	Villager.add_news(trainer, "Vi %s que %s fez. Coisa fina." % [Items.display_name(prod).to_lower(), _masterworks[id]],
+		WorldClock.now() + hours * 3600.0)
 
 
 @rpc("any_peer", "call_local", "reliable")
-func rpc_craft(id: String, n: int) -> void:
+func rpc_craft(id: String, n: int, core: Array = []) -> void:
 	if _from_owner():
-		server_craft(id, n)
+		server_craft(id, n, core)
 
 
 ## XP de ofício com o aviso da trava do 50 (oficios §3.1, §5): no máximo um por minuto.

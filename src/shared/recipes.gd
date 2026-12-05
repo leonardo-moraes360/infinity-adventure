@@ -7,6 +7,7 @@ const RECIPES: String = "res://data/oficios/receitas.json"
 const STATIONS: String = "res://data/oficios/estacoes.json"
 ## Id da bancada de campanha (acampamento; receitas "de campo").
 const BENCH: String = "bancada"
+const PLANTS: String = "res://data/oficios/plantas.json"
 
 
 static func all() -> Dictionary:
@@ -38,14 +39,17 @@ static func station_point(id: String) -> Vector2:
 	return Vector2(-1, -1)
 
 
-## Estação da vila ao alcance de `pos`, ou "".
+## Estação da vila mais perto de `pos` dentro do alcance, ou "".
 static func station_near(pos: Vector3) -> String:
-	var r: float = float(stations_cfg().get("raio_tiles", 2.5))
+	var best: String = ""
+	var best_d: float = float(stations_cfg().get("raio_tiles", 2.5))
 	for id: String in stations_cfg().get("estacoes", {}):
 		var p: Vector2 = station_point(id)
-		if p.x >= 0.0 and Vector2(pos.x, pos.z).distance_to(p) <= r:
-			return id
-	return ""
+		var d: float = Vector2(pos.x, pos.z).distance_to(p)
+		if p.x >= 0.0 and d <= best_d:
+			best_d = d
+			best = id
+	return best
 
 
 ## A estação é da vila (cobra taxa)?
@@ -75,8 +79,69 @@ static func missing(id: String, have: Callable) -> Array:
 	return out
 
 
+# --- Alquimia: núcleo de qualidade (oficios §3.5) ----------------------------------------
+
+## Qualidade dominante e potência da planta ({} se não é planta de alquimia).
+static func plant(def: String) -> Dictionary:
+	return Catalog.load_json(PLANTS).get("plantas", {}).get(def, {})
+
+
+## Plantas que servem no núcleo da receita (a mesma qualidade) e que o jogador tem.
+static func core_options(id: String, have: Callable) -> Array[String]:
+	var out: Array[String] = []
+	var q: String = String(get_def(id).get("nucleo", {}).get("qualidade", ""))
+	for def: String in Catalog.load_json(PLANTS).get("plantas", {}):
+		if String(plant(def)["qualidade"]) == q and Items.exists(def) and int(have.call(def)) > 0:
+			out.append(def)
+	return out
+
+
+## Plantas usadas no núcleo de 1 unidade: [[def, n]]. `chosen` (defs na ordem de preferência)
+## vem da janela; vazio = as que o jogador tem mais. Planta de outra qualidade invalida (devolve
+## [["", motivo]]); faltando planta, devolve [].
+static func pick_core(id: String, have: Callable, chosen: Array = []) -> Array:
+	var core: Dictionary = get_def(id).get("nucleo", {})
+	if core.is_empty():
+		return []
+	for def: Variant in chosen:
+		if String(plant(String(def)).get("qualidade", "")) != String(core["qualidade"]):
+			return [["", "%s não serve neste núcleo." % Items.display_name(String(def))]]
+	var order: Array = chosen.duplicate() if not chosen.is_empty() else core_options(id, have)
+	if chosen.is_empty():
+		order.sort_custom(func(a: String, b: String) -> bool: return int(have.call(a)) > int(have.call(b)))
+	var need: int = int(core["qtd"])
+	var out: Array = []
+	for def: Variant in order:
+		var take: int = mini(need, int(have.call(String(def))))
+		if take > 0:
+			out.append([String(def), take])
+			need -= take
+		if need <= 0:
+			return out
+	return []
+
+
+## Bônus de material (oficios 4.6): clamp(5·(P_med − 1) + b_esp − 10·n_avar, −10, 15).
+## P_med é a potência média das plantas do núcleo (1 sem núcleo); b_esp 15 com pele de urso.
+static func b_mat(id: String, core: Array, avariado: bool = false) -> int:
+	var cfg: Dictionary = Catalog.load_json(PLANTS)
+	var bm: Dictionary = cfg.get("b_mat", {})
+	var total: float = 0.0
+	var n: int = 0
+	for pair: Array in core:
+		total += float(plant(String(pair[0])).get("potencia", 1)) * int(pair[1])
+		n += int(pair[1])
+	var p_med: float = total / n if n > 0 else 1.0
+	var esp: int = 0
+	for pair: Array in get_def(id).get("insumos", []):
+		if String(pair[0]) in cfg.get("especiais", []):
+			esp = int(bm.get("especial", 15))
+	var v: float = float(bm.get("por_potencia", 5)) * (p_med - 1.0) + esp + (float(bm.get("avariado", -10)) if avariado else 0.0)
+	return clampi(floori(v), int(bm.get("min", -10)), int(bm.get("max", 15)))
+
+
 ## Pode começar a receita nesta estação? "" ou o motivo (servidor valida tudo).
-static func check(id: String, station: String, crafts: Dictionary, have: Callable, gold: int) -> String:
+static func check(id: String, station: String, crafts: Dictionary, have: Callable, gold: int, chosen: Array = []) -> String:
 	var r: Dictionary = get_def(id)
 	if r.is_empty():
 		return "Receita desconhecida."
@@ -88,6 +153,12 @@ static func check(id: String, station: String, crafts: Dictionary, have: Callabl
 	var gap: Array = missing(id, have)
 	if not gap.is_empty():
 		return "Falta %d × %s." % [int(gap[0][1]), Items.display_name(String(gap[0][0]))]
+	if r.has("nucleo"):
+		var core: Array = pick_core(id, have, chosen)
+		if core.is_empty():
+			return "Faltam plantas de %s para o núcleo." % String(r["nucleo"]["qualidade"]).capitalize()
+		if String(core[0][0]) == "":
+			return String(core[0][1])
 	if is_village(station) and gold < village_fee():
 		return "A estação cobra %d de ouro." % village_fee()
 	return ""
