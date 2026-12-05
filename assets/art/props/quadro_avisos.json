@@ -1,0 +1,35 @@
+{
+  "format": "paprika",
+  "image": "quadro_avisos.png",
+  "scale": 1,
+  "size": {
+    "w": 92,
+    "h": 120
+  },
+  "frameSize": {
+    "w": 92,
+    "h": 120
+  },
+  "pivot": {
+    "x": 46,
+    "y": 113
+  },
+  "pixelsPerUnit": 72,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 92,
+      "h": 120,
+      "duration": 100
+    }
+  ],
+  "tags": [
+    {
+      "name": "idle",
+      "from": 0,
+      "to": 0
+    }
+  ]
+}
