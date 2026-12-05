@@ -168,3 +168,48 @@ static func check(id: String, station: String, crafts: Dictionary, have: Callabl
 static func xp_for(id: String, level: int) -> int:
 	var r: Dictionary = get_def(id)
 	return Crafts.production_xp(int(r.get("xp", 0)), int(r.get("nivel", 1)), level)
+
+
+# --- Desmonte (oficios §3.4, §4.8) ------------------------------------------------------
+
+static func dismantle_cfg() -> Dictionary:
+	return Catalog.load_json(RECIPES).get("desmonte", {})
+
+
+## Receita que faz `def`, ou "".
+static func recipe_for(def: String) -> String:
+	for id: String in all():
+		if String(all()[id]["produto"]) == def:
+			return id
+	return ""
+
+
+## O que o desmonte devolve (4.8): n_ret = max(1, floor(r_d · n_ins)), r_d 0,5 com
+## durabilidade ≥ 40% (Novo, Gasto), senão 0,25; começa pelos insumos de maior V. Drop sem
+## receita: sucata por slot × tier. [[def, n]].
+static func dismantle_return(instance: Dictionary) -> Array:
+	var c: Dictionary = dismantle_cfg()
+	var def: String = String(instance["def"])
+	var units: Array = []  # um insumo por unidade, do mais valioso ao menos
+	var rid: String = recipe_for(def)
+	if rid != "":
+		for pair: Array in get_def(rid)["insumos"]:
+			for i: int in int(pair[1]):
+				units.append(String(pair[0]))
+	else:
+		var g: Dictionary = Items.gear(def)
+		var slot: String = ["arma", "cabeca", "corpo"][int(g.get("slot", 0))]
+		var n: int = int(c.get("sem_receita", {}).get("por_slot", {}).get(slot, 2)) * maxi(1, int(g.get("tier", 1)))
+		for i: int in n:
+			units.append(String(c.get("sem_receita", {}).get("material", "sucata_trincheira")))
+	units.sort_custom(func(a: String, b: String) -> bool: return Economy.value(a) > Economy.value(b))
+	var dur: float = float(instance.get("data", {}).get("dur", 0)) / maxf(1.0, float(Items.max_durability_of(instance)))
+	var r_d: float = float(c.get("r_bom", 0.5)) if dur >= float(c.get("dur_corte", 0.4)) else float(c.get("r_ruim", 0.25))
+	var n_ret: int = maxi(1, floori(r_d * units.size()))
+	var out: Dictionary = {}
+	for i: int in mini(n_ret, units.size()):
+		out[units[i]] = int(out.get(units[i], 0)) + 1
+	var rows: Array = []
+	for k: String in out:
+		rows.append([k, out[k]])
+	return rows
