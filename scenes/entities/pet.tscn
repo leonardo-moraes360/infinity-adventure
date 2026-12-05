@@ -33,6 +33,15 @@ properties/8/replication_mode = 2
 properties/9/path = NodePath(".:react_seq")
 properties/9/spawn = true
 properties/9/replication_mode = 2
+properties/10/path = NodePath(".:faro")
+properties/10/spawn = true
+properties/10/replication_mode = 2
+properties/11/path = NodePath(".:alert_dir")
+properties/11/spawn = true
+properties/11/replication_mode = 2
+properties/12/path = NodePath(".:alert_seq")
+properties/12/spawn = true
+properties/12/replication_mode = 2
 
 [node name="Pet" type="Node3D"]
 script = ExtResource("1")
