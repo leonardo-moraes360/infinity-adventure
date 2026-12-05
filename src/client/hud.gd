@@ -373,13 +373,13 @@ func open_dialog(from_class: int) -> void:
 	_fill_dialog(from_class)
 	if not dialog.visible:
 		Sfx.play(&"ui_abrir")
-	dialog.visible = true
+	UiAnim.abrir(dialog)
 
 
 func close_dialog() -> void:
 	if dialog.visible:
 		Sfx.play(&"ui_fechar")
-	dialog.visible = false
+		UiAnim.fechar(dialog)
 
 
 # --- Construção ---------------------------------------------------------------

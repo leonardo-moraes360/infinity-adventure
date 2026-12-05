@@ -27,6 +27,8 @@ var _build_kind: String = ""
 var _build_ghost: Node3D
 var _build_ok: bool = false
 var journal_window: JournalWindow
+var speech_log: SpeechLog
+var options_window: OptionsWindow
 var _had_pet: bool = true
 ## Alvo sob o cursor quando a roda do pet abriu (id de entidade).
 var _wheel_target: Dictionary = {}
@@ -120,6 +122,13 @@ func _ready() -> void:
 			_bound_player.rpc_trade.rpc_id(1, action, 0, items, gold))
 	journal_window = JournalWindow.new()  # diário do arco (historia §3.3)
 	hud.add_child(journal_window)
+	speech_log = SpeechLog.new()  # registro de falas (ux V31)
+	hud.add_child(speech_log)
+	options_window = OptionsWindow.new()  # opções e acessibilidade (ux §3.4)
+	hud.add_child(options_window)
+	options_window.prefs_changed.connect(_apply_ui_scale)
+	UiPrefs.ensure_loaded()
+	_apply_ui_scale()
 	pet_panel.rename_requested.connect(func(n: String) -> void:
 		if _bound_player:
 			_bound_player.rpc_rename_pet.rpc_id(1, n))
@@ -364,14 +373,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"ui_cancel"):
 			hud.close_dialog()
 		return
+	if options_window.visible and event.is_action_pressed(&"ui_cancel"):
+		options_window.close_window()
+		return
+	if speech_log.visible and event.is_action_pressed(&"ui_cancel"):
+		speech_log.close_window()
+		return
 	if repair_window.visible and event.is_action_pressed(&"ui_cancel"):
 		repair_window.visible = false
+		return
 	if shop_window.visible and event.is_action_pressed(&"ui_cancel"):
 		shop_window.visible = false
+		return
 	if npc_dialog.visible and event.is_action_pressed(&"ui_cancel"):
-		npc_dialog.visible = false
+		npc_dialog.close_dialog()
+		return
 	if board_window.visible and event.is_action_pressed(&"ui_cancel"):
 		board_window.visible = false
+		return
 	if craft_window.visible and event.is_action_pressed(&"ui_cancel"):
 		craft_window.visible = false
 		return
@@ -403,12 +422,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		pet_wheel.visible = false
 		return
 	if skill_book.visible and event.is_action_pressed(&"ui_cancel"):
-		skill_book.visible = false
-		Sfx.play(&"ui_fechar")
+		skill_book.toggle()
 		return
 	if inventory_window.visible and event.is_action_pressed(&"ui_cancel"):
-		inventory_window.visible = false
-		Sfx.play(&"ui_fechar")
+		inventory_window.toggle()
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		options_window.open_window()
 		return
 	if event.is_action_pressed(&"attack"):
 		# Clique: mira na direção do cursor (D7). Tecla: mira assistida no alvo mais próximo.
@@ -435,6 +455,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			journal_window.visible = false
 		else:
 			journal_window.show_journal(_bound_player.state["diario"])
+	elif event.is_action_pressed(&"speech_log"):
+		speech_log.toggle()
 	elif event.is_action_pressed(&"pet_panel") and _bound_player.state.has("pet_painel"):
 		if pet_panel.visible:
 			pet_panel.visible = false
@@ -506,6 +528,13 @@ func _target_under_cursor() -> Dictionary:
 func _use_potion(kind: int) -> void:
 	if _bound_player:
 		_bound_player.rpc_use_potion.rpc_id(1, kind)
+
+
+func _apply_ui_scale() -> void:
+	if get_window() == null:
+		return
+	var h: float = maxf(720.0, float(get_window().size.y))
+	get_window().content_scale_factor = UiPrefs.effective_scale(h)
 
 
 func _near_villager(p: Node3D) -> Villager:

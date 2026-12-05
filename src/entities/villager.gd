@@ -198,10 +198,13 @@ var _bubble_left: float = 0.0
 
 
 func show_bark(text: String, seconds: float = NpcLines.BARK_S) -> void:
+	SpeechLog.record(display_name(), text)
 	if not World.visuals_enabled():
 		return
 	if _bubble == null:
 		_bubble = Label3D.new()
+		_bubble.set_meta(&"speech_bubble", true)
+		_bubble.set_meta(&"speaker", display_name())
 		_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_bubble.position = Vector3(0, 2.3, 0)
 		_bubble.pixel_size = 0.006
@@ -214,7 +217,7 @@ func show_bark(text: String, seconds: float = NpcLines.BARK_S) -> void:
 		add_child(_bubble)
 	_bubble.text = text
 	_bubble.visible = true
-	_bubble_left = seconds
+	_bubble_left = seconds if seconds > 0.0 else Nameplates.bubble_duration(text)
 
 
 ## Servidor: um jogador apertou G aqui; o NPC fica parado HOLD_S s (npcs §3.2).
