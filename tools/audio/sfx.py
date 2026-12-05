@@ -1315,6 +1315,61 @@ def ui_equipar_tecido(rng):
     return fade(trim_tail(mix(papel(rng, 0.2), mul(madeira_toc(rng, 450), 0.3), at=[0.0, 0.12])))
 
 
+# --- Vozes da fauna e dos pets (som.md §3.4: ids novos; nada de fauna muda) -----------
+# Cada espécie tem um "aparelho": tipo de fonte e altura. aviso = chamado de alerta, dano =
+# grito curto mais agudo, morte = cai de altura e esmorece.
+
+FAUNA_VOZ = {
+    # espécie: (fonte, f0 base, duração base, formantes)
+    "esquilo": ("chilro", 3200, 0.12, None),
+    "coelho": ("chilro", 1900, 0.14, None),
+    "passaro": ("chilro", 4200, 0.1, None),
+    "veado": ("voz", 380, 0.32, [(700, 4, 1.0), (1200, 5, 0.5), (2500, 6, 0.2)]),
+    "cobra": ("chiado", 6000, 0.45, None),
+    "javali": ("grunhido", 110, 0.3, [(500, 3, 1.0), (900, 4, 0.6), (2000, 5, 0.25)]),
+    "urso": ("rugido", 85, 0.6, [(400, 3, 1.0), (750, 3, 0.7), (1800, 4, 0.3)]),
+    "corvo": ("voz", 620, 0.22, [(1100, 3, 1.0), (1900, 4, 0.7), (3200, 5, 0.3)]),
+    "coruja": ("pio", 420, 0.5, None),
+    "raposa": ("voz", 720, 0.26, [(1000, 4, 1.0), (1700, 5, 0.6), (3000, 6, 0.25)]),
+    "lobo": ("voz", 300, 0.3, [(700, 4, 1.0), (1150, 5, 0.6), (2600, 6, 0.25)]),
+}
+FAUNA_MODO = {"aviso": (1.0, 1.0, 1.0), "dano": (1.35, 0.55, 1.0), "morte": (0.85, 1.6, 0.6),
+              "alegre": (1.25, 0.7, 1.2), "alerta": (0.95, 0.8, 1.0), "dor": (1.45, 0.9, 0.8)}
+
+
+def fauna_voz(rng, especie: str, modo: str) -> list[float]:
+    fonte, f0, dur, forms = FAUNA_VOZ[especie]
+    k_f, k_d, k_end = FAUNA_MODO[modo]
+    f = f0 * k_f * rng.uniform(0.94, 1.06)
+    sec = dur * k_d * rng.uniform(0.9, 1.1)
+    f_end = f * (0.55 if modo in ("morte", "dor") else k_end)
+    if fonte == "chilro":
+        out = silence(sec + 0.05)
+        reps = 1 if modo == "morte" else rng.randint(1, 3)
+        for r in range(reps):
+            d = sec / max(1, reps)
+            c = mul(osc(sweep(f, f_end * rng.uniform(1.1, 1.4), d), d), env_perc(n_of(d), 0.002, d / 3))
+            place(out, c, r * d * 1.1, 1.0)
+        return fade(trim_tail(out))
+    if fonte == "chiado":
+        h = biquad(noise(rng, sec), "highpass", f * 0.6)
+        return fade(mul(h, curve([(0, 0), (0.15, 1), (0.8, 0.7), (1, 0)], len(h))))
+    if fonte == "pio":
+        o = osc([x * (1 + 0.02 * math.sin(TAU * 6 * i / SR)) for i, x in enumerate(sweep(f, f_end, sec))], sec)
+        return fade(mul(lowpass1(o, 1500), curve([(0, 0), (0.2, 1), (0.7, 0.8), (1, 0)], n_of(sec))))
+    v = voz(rng, sec, f, f_end, forms, 0.35 if fonte == "voz" else 0.6)
+    v = mul(normalize(v), curve([(0, 0), (0.1, 1), (0.7, 0.7), (1, 0)], len(v)))
+    if fonte == "grunhido":
+        v = jitter_am(rng, v, 30, 0.7)
+    if fonte in ("grunhido", "rugido"):
+        v = softclip(v, 2.2)
+    return fade(trim_tail(v))
+
+
+def _fauna_receita(especie: str, modo: str):
+    return lambda rng: fauna_voz(rng, especie, modo)
+
+
 # id: (categoria, receita, variações, volume_db, pitch_var, seed base[, extras])
 # extras (manifesto v2, som.md §3.4): prioridade 0–4, max_instancias, min_gap (s, por fonte),
 # vol_var (dB), sem_repetir. Sem extras: padrões do jogo (prioridade 2, 4 instâncias,
@@ -1390,6 +1445,15 @@ SFX = {
     "exposicao_tratar": ("carga", exposicao_tratar, 2, -8.0, 0.03, 850, {"prioridade": 2}),
 }
 
+# Fauna (animal.gd) e pets: ids gerados por espécie e modo.
+for _k, _esp in enumerate(e for e in FAUNA_VOZ if e != "lobo"):
+    for _m, (_modo, _pri) in enumerate((("aviso", 2), ("dano", 3), ("morte", 3))):
+        SFX[f"{_esp}_{_modo}"] = ("fauna", _fauna_receita(_esp, _modo), 2, -8.0, 0.06, 1000 + _k * 10 + _m,
+                                  {"prioridade": _pri, "min_gap": 0.3})
+for _k, _esp in enumerate(("lobo", "javali", "veado")):
+    for _m, _modo in enumerate(("alegre", "alerta", "dor")):
+        SFX[f"pet_{_esp}_{_modo}"] = ("pets", _fauna_receita(_esp, _modo), 2, -8.0, 0.05, 1200 + _k * 10 + _m,
+                                      {"prioridade": 1, "min_gap": 0.4})
 for _k, (_id, _vol) in enumerate((("evt_poco_manivela", -16.0), ("evt_martelo", -14.0), ("evt_sino", -12.0),
         ("evt_carroca", -16.0), ("evt_chapa", -15.0), ("evt_moinho", -15.0), ("evt_peixe", -16.0),
         ("evt_galho", -14.0), ("evt_amuleto", -15.0), ("evt_sussurro", -16.0), ("evt_metal_estaca", -15.0),
