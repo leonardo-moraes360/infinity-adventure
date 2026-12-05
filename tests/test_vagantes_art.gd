@@ -200,3 +200,104 @@ func test_normal_maps_de_cenario_e_marcas_sao_volumetricos() -> void:
 					if absf(c.r - 0.5) > 0.03 or absf(c.g - 0.5) > 0.03:
 						non_flat += 1
 		check(non_flat > 5, "%s normal map tem volume (%d amostras não-chapadas)" % [rel, non_flat])
+
+
+func test_vagante_ordem_de_camadas_por_direcao_e_tags_direcionais() -> void:
+	var mix: Dictionary = {"cabeca": "trincheira", "torso": "academia", "bracos": "trincheira", "calcas": "base", "sapatos": "academia"}
+	var layers_s: Array = Player.vagante_modular_layers(GameClasses.Id.VAGANTE, "m", "cajado", mix, Dir8.S)
+	var layers_l: Array = Player.vagante_modular_layers(GameClasses.Id.VAGANTE, "m", "cajado", mix, Dir8.L)
+	var layers_n: Array = Player.vagante_modular_layers(GameClasses.Id.VAGANTE, "m", "cajado", mix, Dir8.N)
+	var idx_s_arma: int = layers_s.find_custom(func(p: String) -> bool: return p.contains("arma_"))
+	var idx_s_torso: int = layers_s.find_custom(func(p: String) -> bool: return p.contains("torso_"))
+	var idx_l_arma: int = layers_l.find_custom(func(p: String) -> bool: return p.contains("arma_"))
+	var idx_l_cab: int = layers_l.find_custom(func(p: String) -> bool: return p.contains("cabeca_"))
+	var idx_n_arma: int = layers_n.find_custom(func(p: String) -> bool: return p.contains("arma_"))
+	var idx_n_calca: int = layers_n.find_custom(func(p: String) -> bool: return p.contains("calcas_"))
+	check(idx_s_arma >= 0 and idx_s_arma < idx_s_torso, "Dir8.S: arma atrás do torso")
+	check(idx_l_arma > idx_l_cab, "Dir8.L: arma na frente de torso/cabeça")
+	eq(idx_n_arma, 0, "Dir8.N: arma é a primeira camada (atrás do corpo)")
+	check(idx_n_arma < idx_n_calca, "Dir8.N: arma atrás das calças")
+	# Tags direcionais têm precedência sobre 1-dir quando presentes na SpriteFrames
+	var sf := SpriteFrames.new()
+	sf.add_animation(&"idle_1")
+	sf.add_animation(&"caminhada")
+	sf.add_animation(&"caminhada_l")
+	sf.add_animation(&"andar_n")
+	eq(Player.vagante_anim_action(sf, true, false, &"", &"idle_1", Dir8.L), &"caminhada_l")
+	eq(Player.vagante_anim_action(sf, true, false, &"", &"idle_1", Dir8.N), &"andar_n")
+	eq(Player.vagante_anim_action(sf, true, false, &"", &"idle_1", Dir8.S), &"caminhada")
+
+
+func test_loot_fx_jsons_seguem_contrato_paprika() -> void:
+	for png: String in [
+		LootFx.FX_POEIRA, LootFx.FX_BRILHO, LootFx.FX_BRILHO_NOTAVEL,
+		LootFx.FX_BRILHO_RARO, LootFx.FX_COLETA, LootFx.FX_COLETA_OURO,
+		LootFx.FX_MARCADOR,
+	]:
+		var meta: Dictionary = SpriteSheet.read_meta(png)
+		check(meta.get("frameSize") is Dictionary and int((meta["frameSize"] as Dictionary).get("w", 0)) > 0, "%s frameSize é objeto {w,h}" % png.get_file())
+		check(meta.get("pivot") is Dictionary, "%s tem pivot {x,y}" % png.get_file())
+		check(meta.get("frames") is Array and (meta["frames"] as Array).size() >= 1, "%s tem frames[]" % png.get_file())
+		check(meta.get("tags") is Array and (meta["tags"] as Array).size() >= 1, "%s tem tags[]" % png.get_file())
+		var sf: SpriteFrames = SpriteSheet.load_frames(png)
+		check(sf.get_animation_names().size() >= 1, "%s carrega via SpriteSheet.load_frames()" % png.get_file())
+		var durs: Array[int] = LootFx.sheet_durations(png, [100])
+		eq(durs.size(), (meta["frames"] as Array).size(), "%s LootFx.sheet_durations bate com frames[]" % png.get_file())
+
+
+func test_lobo_e_cobra_sem_corte_de_borda_e_com_normal_map() -> void:
+	for png: String in [
+		"res://assets/art/monstros/lobo.png",
+		"res://assets/art/animais/cobra.png",
+	]:
+		check(SpriteSheet.exists(png), "%s existe" % png)
+		var nrm: String = SpriteSheet.normal_map_path(png)
+		check(SpriteSheet.exists(nrm), "%s_n.png existe" % png.get_file())
+		var a_img: Image = (load(png) as Texture2D).get_image()
+		var n_img: Image = (load(nrm) as Texture2D).get_image()
+		eq(n_img.get_size(), a_img.get_size(), "%s normal == albedo" % png.get_file())
+		var meta: Dictionary = SpriteSheet.read_meta(png)
+		var clipped: int = 0
+		for fd: Dictionary in meta.get("frames", []):
+			var x0: int = int(fd["x"])
+			var y0: int = int(fd["y"])
+			var fw: int = int(fd["w"])
+			var fh: int = int(fd["h"])
+			var touches: bool = false
+			for y: int in fh:
+				if a_img.get_pixel(x0, y0 + y).a > 0.5 or a_img.get_pixel(x0 + fw - 1, y0 + y).a > 0.5:
+					touches = true
+					break
+			if not touches:
+				for x: int in fw:
+					if a_img.get_pixel(x0 + x, y0).a > 0.5 or a_img.get_pixel(x0 + x, y0 + fh - 1).a > 0.5:
+						touches = true
+						break
+			if touches:
+				clipped += 1
+		eq(clipped, 0, "%s nenhum quadro encosta nas bordas" % png.get_file())
+
+
+func test_todos_npcs_de_data_tem_spritesheet_normal_e_json() -> void:
+	var dir := DirAccess.open("res://data/npcs")
+	check(dir != null, "pasta data/npcs existe")
+	var checked: int = 0
+	dir.list_dir_begin()
+	var fname: String = dir.get_next()
+	while fname != "":
+		if fname.ends_with(".json") and fname not in ["lugares.json", "reputacao.json"]:
+			var raw: String = FileAccess.get_file_as_string("res://data/npcs/" + fname)
+			var parsed: Variant = JSON.parse_string(raw)
+			check(parsed is Dictionary, "data/npcs/%s é JSON válido" % fname)
+			var sheet_id: String = str((parsed as Dictionary).get("sheet", ""))
+			check(not sheet_id.is_empty(), "data/npcs/%s declara sheet" % fname)
+			var png: String = "res://assets/art/personagens/%s.png" % sheet_id
+			var nrm: String = SpriteSheet.normal_map_path(png)
+			var js: String = png.trim_suffix(".png") + ".json"
+			check(SpriteSheet.exists(png), "NPC %s tem PNG: %s" % [fname, png])
+			check(SpriteSheet.exists(nrm), "NPC %s tem normal map: %s" % [fname, nrm])
+			check(FileAccess.file_exists(js), "NPC %s tem JSON: %s" % [fname, js])
+			checked += 1
+		fname = dir.get_next()
+	dir.list_dir_end()
+	check(checked >= 13, "validou todos os NPCs declarados em data/npcs (%d)" % checked)

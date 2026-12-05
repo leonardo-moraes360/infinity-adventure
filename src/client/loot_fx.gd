@@ -217,7 +217,7 @@ static func rarity_marker_atlas(rarity: String) -> AtlasTexture:
 	return atlas
 
 
-## Lê durações (ms) do JSON irmão de um spritesheet, com fallback seguro.
+## Lê durações (ms) do JSON irmão de um spritesheet (formato paprika `frames[].duration` ou legado `durations_ms`).
 static func sheet_durations(png_path: String, fallback: Array[int]) -> Array[int]:
 	if _meta_cache.has(png_path):
 		return _meta_cache[png_path] as Array[int]
@@ -225,10 +225,15 @@ static func sheet_durations(png_path: String, fallback: Array[int]) -> Array[int
 	var out: Array[int] = fallback.duplicate()
 	if FileAccess.file_exists(jpath):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(jpath))
-		if parsed is Dictionary and parsed.get("durations_ms") is Array:
+		if parsed is Dictionary:
 			var arr: Array[int] = []
-			for v: Variant in parsed["durations_ms"]:
-				arr.append(int(v))
+			if parsed.get("frames") is Array:
+				for f: Variant in parsed["frames"]:
+					if f is Dictionary and f.has("duration"):
+						arr.append(int(f["duration"]))
+			elif parsed.get("durations_ms") is Array:
+				for v: Variant in parsed["durations_ms"]:
+					arr.append(int(v))
 			if not arr.is_empty():
 				out = arr
 	_meta_cache[png_path] = out

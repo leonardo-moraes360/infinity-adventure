@@ -13,7 +13,7 @@ import rig3d as R
 from rig3d import Boneco, ellipsoid, round_cone, sphere, intersect, halfspace, transformed, union
 
 K = 2  # densidade: 64 px por tile
-W, H = 48 * K, 48 * K
+W, H = 58 * K, 48 * K  # largura 116 px (margem lateral p/ bote L/O sem clipping)
 BASE_Y = 37 * K + K - 1  # pivô: centro do lobo no chão, não a última linha
 ESCALA = float(K)
 LIMIARES = (0.90, 0.80, 0.66, 0.50, 0.37, 0.24)
