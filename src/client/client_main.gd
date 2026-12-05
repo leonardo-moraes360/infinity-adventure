@@ -455,15 +455,8 @@ func _interact() -> void:
 		else:
 			p.rpc_gather.rpc_id(1)
 		return
-	var level: int = int(p.state.get("level", 1))
-	if not GameClasses.is_start_class(p.class_id()):
-		Sfx.play(&"ui_notificacao")
-		hud.show_message("Mestre: Siga firme no caminho do %s." % GameClasses.display_name(p.class_id()))
-	elif level < Progression.EVOLUTION_LEVEL:
-		Sfx.play(&"ui_notificacao")
-		hud.show_message("Mestre: Volte quando chegar ao nível %d. Os lobos da Floresta das Bruxas, a leste, são um bom começo." % Progression.EVOLUTION_LEVEL)
-	else:
-		hud.open_dialog(p.class_id())
+	Sfx.play(&"ui_notificacao")
+	p.rpc_master_talk.rpc_id(1)  # o servidor decide: Coração, fala ou janela de evolução (historia §3.7)
 
 
 ## Resposta do G: sem opções vira balão sobre o NPC (4,5 s, só este jogador); com opções,
@@ -549,6 +542,7 @@ func _bind(player: Player) -> void:
 		return
 	player.notified.connect(hud.show_message)
 	player.dreamed.connect(hud.show_dream)
+	player.master_dialog_opened.connect(hud.open_dialog)
 	player.npc_talked.connect(_on_npc_talked)
 	player.board_viewed.connect(board_window.show_view)
 	player.station_viewed.connect(craft_window.show_view)

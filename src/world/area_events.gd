@@ -264,6 +264,7 @@ func _tick_boss(now: float) -> void:
 		return
 	if boss != null and is_instance_valid(boss):
 		if boss.is_dead():
+			_boss_fell(boss)
 			boss.queue_free()
 			boss = null
 			_boss_back_at = now + float(cfg.get("renasce_s", 1800))
@@ -286,6 +287,23 @@ func _tick_boss(now: float) -> void:
 	w.set_variant(String(cfg.get("variante", "cinzento")))
 	w.set_level(int(Fauna.variant(w.variant).get("nivel", [15])[0]))
 	boss = w
+
+
+## O Cinzento caiu (historia §3.5): um Coração de Cinza para cada um que feriu e ainda não tem
+## desfecho nem coração; quem acalmou e voltou com ferro ouve a bruxa. O espólio comum é do
+## bestiário (sai pelo abate normal).
+func _boss_fell(w: Wolf) -> void:
+	var d: Dictionary = Story.endings()
+	for peer: int in w.hitters:
+		var p: Player = world.get_player(peer)
+		if p == null or p.stats == null:
+			continue
+		var ended: String = Story.ending(p.stats.story)
+		if ended == "cinzento_acalmado":
+			p.notify(String(d.get("bark_acordou", "")))
+		if ended.is_empty() and p.inventory.count("coracao_cinza") == 0:
+			p.server_give_item("coracao_cinza", 1)
+			p.notify(String(d.get("coracao_cai", "")))
 
 
 # --- Apoio ------------------------------------------------------------------------------
