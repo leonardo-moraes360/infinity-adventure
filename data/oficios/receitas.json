@@ -1,0 +1,308 @@
+{
+  "fonte": "oficios-e-producao §3.4 (números provisórios do GDD). Fora por enquanto: poção de estamina (raiz-de-bruxa), penacho de rastreio, poção de mana (flor-da-lua), couraça de pele (tier 2 sem item ainda), desmontar (story 005), estruturas de acampamento (construcoes.md).",
+  "receitas": {
+    "barra_ferro": {
+      "produto": "barra_ferro",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 1,
+      "estacoes": [
+        "forja"
+      ],
+      "insumos": [
+        [
+          "sucata_trincheira",
+          3
+        ]
+      ],
+      "t": 3,
+      "xp": 6,
+      "de_campo": false
+    },
+    "machado_lenhador": {
+      "produto": "machado_lenhador",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 1,
+      "estacoes": [
+        "forja"
+      ],
+      "insumos": [
+        [
+          "barra_ferro",
+          1
+        ],
+        [
+          "madeira",
+          2
+        ]
+      ],
+      "t": 4,
+      "xp": 10,
+      "de_campo": false
+    },
+    "foice": {
+      "produto": "foice",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 1,
+      "estacoes": [
+        "forja"
+      ],
+      "insumos": [
+        [
+          "barra_ferro",
+          1
+        ],
+        [
+          "madeira",
+          2
+        ]
+      ],
+      "t": 4,
+      "xp": 10,
+      "de_campo": false
+    },
+    "vara_pesca": {
+      "produto": "vara_pesca",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 1,
+      "estacoes": [
+        "forja",
+        "bancada"
+      ],
+      "insumos": [
+        [
+          "madeira",
+          3
+        ],
+        [
+          "couro",
+          1
+        ]
+      ],
+      "t": 4,
+      "xp": 10,
+      "de_campo": true
+    },
+    "porrete": {
+      "produto": "porrete",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 3,
+      "estacoes": [
+        "forja"
+      ],
+      "insumos": [
+        [
+          "barra_ferro",
+          1
+        ],
+        [
+          "madeira",
+          3
+        ]
+      ],
+      "t": 5,
+      "xp": 14,
+      "de_campo": false
+    },
+    "gibao_couro": {
+      "produto": "gibao_couro",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 5,
+      "estacoes": [
+        "forja"
+      ],
+      "insumos": [
+        [
+          "couro",
+          3
+        ],
+        [
+          "pele_lobo",
+          1
+        ]
+      ],
+      "t": 6,
+      "xp": 18,
+      "de_campo": false
+    },
+    "adagas_ferro": {
+      "produto": "adagas_ferro",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 8,
+      "estacoes": [
+        "forja"
+      ],
+      "insumos": [
+        [
+          "barra_ferro",
+          2
+        ],
+        [
+          "couro",
+          1
+        ]
+      ],
+      "t": 6,
+      "xp": 22,
+      "de_campo": false
+    },
+    "elmo_ferro": {
+      "produto": "elmo_ferro",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 10,
+      "estacoes": [
+        "forja"
+      ],
+      "insumos": [
+        [
+          "barra_ferro",
+          3
+        ],
+        [
+          "couro",
+          1
+        ]
+      ],
+      "t": 6,
+      "xp": 24,
+      "de_campo": false
+    },
+    "machado_ferro": {
+      "produto": "machado_ferro",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 12,
+      "estacoes": [
+        "forja"
+      ],
+      "insumos": [
+        [
+          "barra_ferro",
+          3
+        ],
+        [
+          "madeira",
+          2
+        ]
+      ],
+      "t": 8,
+      "xp": 30,
+      "de_campo": false
+    },
+    "cota_malha": {
+      "produto": "cota_malha",
+      "qtd": 1,
+      "oficio": "forja",
+      "nivel": 25,
+      "estacoes": [
+        "forja"
+      ],
+      "insumos": [
+        [
+          "barra_ferro",
+          6
+        ],
+        [
+          "couro",
+          2
+        ]
+      ],
+      "t": 10,
+      "xp": 70,
+      "de_campo": false
+    },
+    "pocao_vida": {
+      "produto": "pocao_vida",
+      "qtd": 1,
+      "oficio": "alquimia",
+      "nivel": 1,
+      "estacoes": [
+        "estufa",
+        "bancada"
+      ],
+      "insumos": [
+        [
+          "erva",
+          3
+        ],
+        [
+          "fruta_silvestre",
+          1
+        ]
+      ],
+      "t": 3,
+      "xp": 8,
+      "de_campo": true
+    },
+    "atadura_couro": {
+      "produto": "atadura_couro",
+      "qtd": 1,
+      "oficio": "alquimia",
+      "nivel": 3,
+      "estacoes": [
+        "bancada"
+      ],
+      "insumos": [
+        [
+          "couro",
+          1
+        ],
+        [
+          "erva",
+          2
+        ]
+      ],
+      "t": 3,
+      "xp": 10,
+      "de_campo": true
+    },
+    "unguento_resina": {
+      "produto": "unguento_resina",
+      "qtd": 1,
+      "oficio": "alquimia",
+      "nivel": 12,
+      "estacoes": [
+        "estufa"
+      ],
+      "insumos": [
+        [
+          "resina_pinheiro",
+          2
+        ],
+        [
+          "erva",
+          1
+        ]
+      ],
+      "t": 5,
+      "xp": 20,
+      "de_campo": false
+    },
+    "tabua": {
+      "produto": "tabua",
+      "qtd": 1,
+      "oficio": "construcao",
+      "nivel": 1,
+      "estacoes": [
+        "serraria",
+        "bancada"
+      ],
+      "insumos": [
+        [
+          "madeira",
+          2
+        ]
+      ],
+      "t": 2,
+      "xp": 4,
+      "de_campo": true
+    }
+  }
+}

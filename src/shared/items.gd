@@ -130,6 +130,11 @@ const BASE_DEFS: Dictionary = {
 		"icon": "res://assets/art/itens/resina_pinheiro.png"},
 	"sucata_trincheira": {"name": "Sucata de trincheira", "kind": Kind.MATERIAL, "weight": 0.5, "stack": 30,
 		"icon": "res://assets/art/itens/sucata_trincheira.png"},
+	# Intermediários da produção (oficios §3.4; V = soma dos insumos, §3.8).
+	"barra_ferro": {"name": "Barra de ferro", "kind": Kind.MATERIAL, "weight": 1.0, "stack": 20,
+		"icon": "res://assets/art/itens/barra_ferro.png"},
+	"tabua": {"name": "Tábua", "kind": Kind.MATERIAL, "weight": 1.5, "stack": 20,
+		"icon": "res://assets/art/itens/tabua.png"},
 	# Coleta e pesca (D23): materiais e ferramentas (basta carregar a ferramenta).
 	"madeira": {"name": "Madeira", "kind": Kind.MATERIAL, "weight": 1.0, "stack": 20,
 		"icon": "res://assets/art/itens/madeira.png"},

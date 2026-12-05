@@ -1,0 +1,57 @@
+{
+  "fonte": "oficios-e-producao §3.3 e §3.8 (taxa 3 de ouro na vila). Posições provisórias: a Rua do Ofício ainda não existe no mapa; a forja usa o lugar 'forja' de lugares.json e as outras ficam ao lado.",
+  "taxa_vila": 3,
+  "raio_tiles": 2.5,
+  "estacoes": {
+    "forja": {
+      "nome": "Forja do Bruno",
+      "lugar": "forja",
+      "oficios": [
+        "forja"
+      ],
+      "vila": true
+    },
+    "oficina": {
+      "nome": "Oficina de circuitos",
+      "pontos": [
+        76,
+        211
+      ],
+      "oficios": [
+        "forja"
+      ],
+      "vila": true
+    },
+    "estufa": {
+      "nome": "Estufa de ervas",
+      "pontos": [
+        76,
+        213
+      ],
+      "oficios": [
+        "alquimia"
+      ],
+      "vila": true
+    },
+    "serraria": {
+      "nome": "Serraria",
+      "pontos": [
+        72,
+        209
+      ],
+      "oficios": [
+        "construcao"
+      ],
+      "vila": true
+    }
+  },
+  "bancada": {
+    "nome": "Bancada de campanha",
+    "oficios": [
+      "forja",
+      "alquimia",
+      "construcao"
+    ],
+    "vila": false
+  }
+}

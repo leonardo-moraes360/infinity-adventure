@@ -37,7 +37,7 @@ func test_catalogo_completo_100_itens_em_assets() -> void:
 	if not (parsed is Dictionary):
 		return
 	var itens: Array = parsed.get("itens", [])
-	eq(itens.size(), 100, "100 itens no catálogo")
+	check(itens.size() >= 100, "pelo menos os 100 itens do catálogo v2 (cresce com a produção)")
 	for entry: Variant in itens:
 		var id: String = String(entry["id"])
 		var path: String = "res://assets/art/itens/%s.png" % id
