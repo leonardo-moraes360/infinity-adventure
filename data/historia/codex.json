@@ -1,0 +1,17 @@
+{
+  "fonte": "historia-e-progressao §3.3 (os nomes do Cinzento), §3.9 (estado narrativo)",
+  "nomes": {
+    "vila": {"quem": "Povo de Pedravale", "nome": "o Cinzento"},
+    "imperio": {"quem": "Guarda e despacho imperial", "nome": "a fera da Confederação"},
+    "bruxas": {"quem": "Bruxas", "nome": "o galho que secou por dentro"},
+    "sonho": {"quem": "Sonho vazado", "nome": "sem nome: \"onde estou?\""},
+    "mestre": {"quem": "Mestre de Classes", "nome": "um castigo da Graça sobre a mata"}
+  },
+  "titulo_todos": "Quem ouviu todos os nomes",
+  "migracao": {
+    "fonte": "historia §5: personagem antigo com Rastros do Cinzento feita entra no cap. 2 com o Pelo chamuscado já entregue",
+    "missao": "rastros_cinzento",
+    "capitulo": 2,
+    "flags": ["pelo_entregue"]
+  }
+}

@@ -32,5 +32,9 @@
   "textos": {
     "oferta": "Guarda: As matilhas andam juntas demais. Dizem que algo veio do Campo de Cinzas e as comanda. Abata 8 lobos e veja o que encontra.",
     "entrega": "Guarda: Pegadas grandes demais, pelo cinza queimado... O Cinzento existe. Fique com estes cristais."
+  },
+  "capitulo": 2,
+  "ouve_nome": {
+    "entrega": "vila"
   }
 }
