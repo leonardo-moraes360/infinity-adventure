@@ -1571,7 +1571,7 @@ func server_equip(inv_slot: int) -> String:
 	if not Session.commit_items(self, PackedInt32Array([inv_slot]), PackedInt32Array([eq]), inv_snap, eq_snap):
 		send_inventory()
 		return "erro"
-	cue(&"ui_clique")
+	cue(UiSounds.equip(String(it["def"])))  # metal, couro ou tecido (som §3.9)
 	refresh_look()
 	send_inventory()
 	return ""
@@ -1881,7 +1881,8 @@ func server_board_action(action: String, id: String) -> String:
 				stats.add_gold(int(r["gold"]), "missao")
 				notify("Aviso cumprido: %s (+%d XP, +%d de ouro, Vila +%d)." % [String(t["remetente"]), int(r["xp"]), int(r["gold"]), int(r["vila"])])
 				server_grant_xp(int(r["xp"]))
-				cue(&"level_up")
+				cue(UiSounds.QUEST_DONE)
+				cue(UiSounds.COIN)
 				send_inventory()
 		"trocar":
 			var cost: int = Contracts.swap_cost(c)
@@ -2072,7 +2073,9 @@ func _finish_quest(id: String) -> String:
 	notify("Missão concluída: %s (+%d XP, +%d de ouro)." % [d["name"], int(reward.get("xp", 0)), int(reward.get("gold", 0))])
 	server_grant_xp(int(reward.get("xp", 0)))
 	stats.progressed.emit()
-	cue(&"level_up")
+	cue(UiSounds.QUEST_DONE)  # som próprio (som §3.9)
+	if int(reward.get("gold", 0)) > 0:
+		cue(UiSounds.COIN)
 	send_inventory()
 	_publish_state()
 	return ""
@@ -2526,7 +2529,7 @@ func server_study_circuit(slot: int) -> String:
 		send_inventory()
 		return "erro"
 	notify("Molde aprendido: %s." % Skills.display_name(def))
-	cue(&"level_up")
+	cue(UiSounds.BOOK_READ)  # livro lido (som §3.9)
 	send_inventory()
 	_publish_state()
 	return ""
@@ -3041,7 +3044,7 @@ func server_read_book(slot: int, skill_id: String) -> String:
 		send_inventory()
 		return "erro"
 	notify("Você aprendeu %s!" % Skills.display_name(skill_id))
-	cue(&"level_up")
+	cue(UiSounds.BOOK_READ)  # livro lido (som §3.9)
 	_publish_state()
 	send_inventory()
 	return ""
@@ -3083,7 +3086,7 @@ func server_sell(def: String, qty: int, confirm_zero: bool = false) -> String:
 	if int(deal["over"][def]) > 0:
 		notify("Otávio: Disso já tenho bastante hoje. (%d acima da cota)" % int(deal["over"][def]))
 	notify("Vendeu %d × %s por %d de ouro." % [qty, Items.display_name(def), int(deal["gold"])])
-	cue(&"item_drop")
+	cue(UiSounds.COIN if int(deal["gold"]) > 0 else &"item_drop")
 	send_inventory()
 	_publish_state()
 	return ""
@@ -3414,7 +3417,7 @@ func server_use_food(slot: int) -> String:
 	stats.progressed.emit()
 	server_spawn_pet()
 	notify("Você domou um %s! %s vai segui-lo e lutar ao seu lado." % [String(Pets.DEFS[species]["name"]).to_lower(), Pets.display_name(stats.pet)])
-	cue(&"level_up")
+	cue(UiSounds.PET_TAMED)
 	send_inventory()  # a carga máxima cresce com o pet
 	_publish_state()
 	return ""

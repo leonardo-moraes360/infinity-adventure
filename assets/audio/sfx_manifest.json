@@ -592,6 +592,105 @@
       "max_instancias": 4,
       "min_gap": 0.04
     },
+    "ui_missao_concluida": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_missao_concluida_01.wav",
+        "res://assets/audio/sfx/ui/ui_missao_concluida_02.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "ui_livro_lido": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_livro_lido_01.wav",
+        "res://assets/audio/sfx/ui/ui_livro_lido_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "ui_pet_domado": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_pet_domado_01.wav",
+        "res://assets/audio/sfx/ui/ui_pet_domado_02.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "ui_moeda": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_moeda_01.wav",
+        "res://assets/audio/sfx/ui/ui_moeda_02.wav",
+        "res://assets/audio/sfx/ui/ui_moeda_03.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.08
+    },
+    "ui_equipar_metal": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_equipar_metal_01.wav",
+        "res://assets/audio/sfx/ui/ui_equipar_metal_02.wav"
+      ],
+      "volume_db": -9.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "ui_equipar_couro": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_equipar_couro_01.wav",
+        "res://assets/audio/sfx/ui/ui_equipar_couro_02.wav"
+      ],
+      "volume_db": -9.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "ui_equipar_tecido": {
+      "categoria": "ui",
+      "arquivos": [
+        "res://assets/audio/sfx/ui/ui_equipar_tecido_01.wav",
+        "res://assets/audio/sfx/ui/ui_equipar_tecido_02.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
     "graca_centelha": {
       "categoria": "graca",
       "arquivos": [
