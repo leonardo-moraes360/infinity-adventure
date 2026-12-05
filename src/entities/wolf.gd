@@ -61,6 +61,14 @@ var max_hp: int = MAX_HP
 ## Variante (bestiário §3.5): "" = lobo; "lobo_jovem" = sozinho ou em dupla, sem matilha, foge
 ## com pouca vida. Vai ao cliente no spawn (nome na tela).
 @export var variant: String = ""
+## Marcado pela Corrente (bestiário §3.4, V4): atraído pela Carga, para entre golpes e, ferido,
+## deita em vez de fugir. Replicado (o pet fica triste perto; o cliente tinge).
+@export var marcado: bool = false
+## Prostrado (Marcado abaixo de 25% de vida): parado até levar golpe ou 10 s passarem.
+@export var prostrado: bool = false
+var _pause_left: float = 0.0
+var _prostrate_left: float = 0.0
+var _prostrated_once: bool = false
 ## Alvo de passo (missoes §3.6): só estes peers veem e acertam. Vazio = todos.
 var only_peers: PackedInt32Array = []
 ## Último golpe recebido (s, relógio do processo): o alvo de passo some sem combate.
@@ -117,11 +125,45 @@ func display_name() -> String:
 func set_variant(id: String) -> void:
 	variant = id
 	_flee_below = float(Fauna.variant(id).get("foge_vida", 0.0))
+	marcado = bool(Fauna.variant(id).get("marcado", false))
+	if marcado:
+		_flee_below = 0.0  # Marcado não foge (V4)
 
 
 ## Alvo de passo: só o dono (e o grupo) vê e acerta (missoes §3.6).
 func can_be_seen_by(peer: int) -> bool:
 	return only_peers.is_empty() or peer in only_peers
+
+
+## Raio em que este lobo percebe `p` antes do dia e do clima: o Marcado é atraído pela Carga
+## de quem não tem Graça, +Carga/25 tiles até +4 (bestiário §4).
+func perception_of(p: Player) -> float:
+	var r: float = AGGRO_RADIUS
+	if marcado and not p.stats.has_grace():
+		r += minf(4.0, float(p.stats.charge) / 25.0)
+	return r
+
+
+## Pausa entre golpes e prostração do Marcado (V4). Devolve true enquanto ele está parado.
+func _tick_marked(delta: float) -> bool:
+	var vr: Dictionary = Fauna.variant(variant)
+	if prostrado:
+		_prostrate_left -= delta
+		moving = false
+		if _prostrate_left <= 0.0:
+			prostrado = false  # 10 s sem golpe: volta a lutar
+		return prostrado
+	if not _prostrated_once and float(hp) / maxf(1.0, float(max_hp)) < float(vr.get("prostrado_vida", 0.25)):
+		_prostrated_once = true
+		prostrado = true
+		_prostrate_left = float(vr.get("prostrado_s", 10.0))
+		moving = false
+		return true
+	if _pause_left > 0.0:
+		_pause_left -= delta
+		moving = false
+		return true
+	return false
 
 
 ## Chave de drop e ouro (bestiário §3.11): a variante tem a própria linha.
@@ -141,6 +183,8 @@ func server_take_damage(amount: int, attacker: Player) -> bool:
 	if attacker and not attacker.peer_id in hitters:  # crédito em grupo (missoes §3.3)
 		hitters.append(attacker.peer_id)
 	hp = maxi(0, hp - amount)
+	if prostrado:
+		prostrado = false  # golpe tira o Marcado do chão: volta a lutar
 	if attacker and not attacker.stats.is_dead():
 		_target = attacker
 	if is_dead():
@@ -188,10 +232,14 @@ func _server_tick(delta: float) -> void:
 		if _respawn_left <= 0.0:
 			hp = max_hp
 			hitters = PackedInt32Array()
+			_prostrated_once = false
+			prostrado = false
 			position = home
 			_wander_target = home
 		return
 	_ignore_left = maxf(0.0, _ignore_left - delta)
+	if marcado and _tick_marked(delta):
+		return
 	if _retreating(delta):
 		return
 	if _eating_left > 0.0:  # comendo a presa: só reage a quem chega bem perto (bestiário §3.1)
@@ -229,6 +277,8 @@ func _start_bite(to_target: Vector3) -> void:
 	attack.start(WINDUP, Vector2(to_target.x, to_target.z).normalized(),
 		func() -> void: _attack_cd = ATTACK_COOLDOWN,
 		func() -> void:
+			if marcado:  # depois do golpe para e olha em volta (V4): a janela de ataque
+				_pause_left = float(Fauna.variant(variant).get("pausa_s", 0.6))
 			if is_instance_valid(target) and not is_dead():
 				target.server_incoming_bite(self, damage, ATTACK_RANGE))
 	action = attack.packed()
@@ -256,12 +306,15 @@ func _pick_target() -> void:
 			_target = t
 			return
 	var bold: float = float(Fauna.behaviour(Fauna.WOLF, WorldClock.day_phase(), &"limpo")["alert"])  # mais ousado à noite
-	var best: float = AGGRO_RADIUS * bold * Weather.perception_factor(position)  # clima (habilidades §3.8)
+	var mods: float = bold * Weather.perception_factor(position)  # clima (habilidades §3.8)
+	if marcado and Weather.state_at_pos(position, WorldClock.now()) == &"cinza":
+		mods *= 1.2  # Marcados sentem mais na cinza (§4)
+	var best: float = INF
 	for p: Player in get_tree().get_nodes_in_group("players"):
 		if p.stats == null or p.stats.is_dead() or not can_be_seen_by(p.peer_id):
 			continue
 		var d: float = p.position.distance_to(position)
-		if d < best and p.position.distance_to(home) <= LEASH_RADIUS \
+		if d < best and d < perception_of(p) * mods and p.position.distance_to(home) <= LEASH_RADIUS \
 				and not WorldLayout.find_path(position, p.position, AGGRO_PATH).is_empty():
 			best = d
 			_target = p
@@ -369,17 +422,22 @@ func _bar_quad(color: Color, z: float) -> MeshInstance3D:
 
 
 var _styled: String = ""
+var _shown_prostrado: bool = false
 
 
 ## Cor e tamanho da variante (cinza no pelo do chamuscado, porte do Cinzento; dados "tom" e
 ## "escala" em especies.json).
 func _variant_tint() -> Color:
-	return Color(String(Fauna.variant(variant).get("tom", "#ffffff"))) if variant != "" else Color.WHITE
+	var c: Color = Color(String(Fauna.variant(variant).get("tom", "#ffffff"))) if variant != "" else Color.WHITE
+	return c.darkened(0.35) if prostrado else c  # prostrado: deitado, apagado (V4)
 
 
 func _update_visuals() -> void:
 	visible = not is_dead() or (anim != null and anim.dying())
 	_update_anim_motion()
+	if prostrado != _shown_prostrado:
+		_shown_prostrado = prostrado
+		_shown_mask = -1
 	if variant != _styled:
 		_styled = variant
 		_sprite.scale = Vector3.ONE * float(Fauna.variant(variant).get("escala", 1.0))
@@ -474,10 +532,11 @@ func _update_anim_motion() -> void:
 func set_level(l: int) -> void:
 	level = l
 	var sc: Dictionary = Fauna.scaled("lobo", l)
-	max_hp = sc["hp"]
+	var vr: Dictionary = Fauna.variant(variant) if variant != "" else {}
+	max_hp = roundi(float(sc["hp"]) * float(vr.get("vida_k", 1.0)))  # Marcado: vida ×1,5, dano ×1,2, XP ×2 (§4)
 	hp = max_hp
-	damage = sc["damage"]
-	xp_reward = sc["xp"]
+	damage = roundi(float(sc["damage"]) * float(vr.get("dano_k", 1.0)))
+	xp_reward = roundi(float(sc["xp"]) * float(vr.get("xp_k", 1.0)))
 
 
 # --- Traços (bestiário §3.1, §4) ---------------------------------------------------
@@ -492,7 +551,7 @@ var _retreat: bool = false
 ## Moral da matilha: recua para casa e ignora jogadores até chegar.
 func _retreating(delta: float) -> bool:
 	var ratio: float = float(hp) / maxf(float(max_hp), 1.0)
-	if not _retreat and (FaunaTraits.pack_breaks(self, ratio, get_tree()) or (_flee_below > 0.0 and ratio < _flee_below)):
+	if not _retreat and not marcado and (FaunaTraits.pack_breaks(self, ratio, get_tree()) or (_flee_below > 0.0 and ratio < _flee_below)):
 		_retreat = true
 		_target = null
 		_prey = null

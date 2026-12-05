@@ -300,6 +300,8 @@ static func add_xp(pet: Dictionary, amount: int) -> int:
 
 ## Espécie domável de um alvo (lobo ou Animal), ou "".
 static func species_of(target: Node) -> String:
+	if target != null and target.get("marcado") == true:
+		return ""  # Marcados não se domam nesta versão (bestiário §3.4)
 	var sp: String = "lobo" if target is Wolf else str(target.get("species"))
 	return sp if DEFS.has(sp) else ""
 
