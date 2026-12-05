@@ -126,6 +126,11 @@ const BASE_DEFS: Dictionary = {
 	"bolota": {"name": "Bolota", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 50,
 		"icon": "res://assets/art/itens/bolota.png"},
 	# Secundário e achado da coleta (oficios §3.2; itens §3.8: V 8 e 4).
+	# Itens de missão do arco do Cinzento (historia §3.4, §3.5): sem valor de venda.
+	"pelo_chamuscado": {"name": "Pelo chamuscado", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 1,
+		"icon": "res://assets/art/itens/pelo_chamuscado.png"},
+	"amuleto_seiva": {"name": "Amuleto de seiva", "kind": Kind.MATERIAL, "weight": 0.1, "stack": 1,
+		"icon": "res://assets/art/itens/amuleto_seiva.png"},
 	"raiz_de_bruxa": {"name": "Raiz-de-bruxa", "kind": Kind.MATERIAL, "weight": 0.1, "stack": 50,
 		"icon": "res://assets/art/itens/raiz_de_bruxa.png"},
 	"flor_da_lua": {"name": "Flor-da-lua", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 50,

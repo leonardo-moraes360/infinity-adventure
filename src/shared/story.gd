@@ -82,3 +82,22 @@ static func migrate(quests: Dictionary, story: Dictionary) -> void:
 	enter_chapter(story, int(m.get("capitulo", 0)))
 	for f: Variant in m.get("flags", []):
 		add_flag(story, String(f))
+
+
+## Sonhos que garantem a camada 4 por conta própria (historia §3.5 rota B, requisito 2).
+const DREAMS_FOR_LAYER_4: int = 3
+
+
+## A bruxa lê um sonho por quem não ouviu os seus (historia §3.6): com Graça, ou sem Graça com
+## menos de 3 fragmentos. Grava `sonho_emprestado` e o nome do sonho no códex. Devolve se emprestou.
+static func lend_dream(story: Dictionary) -> bool:
+	if (story.get("dreams", []) as Array).size() >= DREAMS_FOR_LAYER_4:
+		return false
+	add_flag(story, "sonho_emprestado")
+	hear(story, "sonho")
+	return true
+
+
+## Recebeu a camada 4 (3+ sonhos ou o emprestado).
+static func has_layer_4(story: Dictionary) -> bool:
+	return (story.get("dreams", []) as Array).size() >= DREAMS_FOR_LAYER_4 or "sonho_emprestado" in story.get("flags", [])

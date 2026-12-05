@@ -1866,6 +1866,8 @@ func server_quest_answer(kind: String, option: String) -> Dictionary:
 		var view: Dictionary = server_quest_view(kind)
 		view["texto"] = String(c.get("fala", view.get("texto", "")))
 		return view
+	if c.has("fala"):  # a escolha também pode ter fala (o sonho que a bruxa conta)
+		notify(String(c["fala"]))
 	if not Quests.is_complete(stats.quests, active, inventory.count):  # escolha no meio da cadeia
 		Quests.after_choice(stats.quests, active)
 		_on_quest_steps([active] as Array[String])  # flag e reputação gravadas (sem volta)
@@ -1940,6 +1942,8 @@ func _finish_quest(id: String) -> String:
 		Story.hear(stats.story, String(d["ouve_nome"]["entrega"]))
 	for f: Variant in d.get("flags_fim", []):
 		Story.add_flag(stats.story, String(f))
+	if bool(d.get("sonho_emprestado", false)):
+		Story.lend_dream(stats.story)
 	stats.add_gold(int(reward.get("gold", 0)), "missao")
 	if reward.has("exposure"):
 		stats._set_exposure(stats.exposure - float(reward["exposure"]))
