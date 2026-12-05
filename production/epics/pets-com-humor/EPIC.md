@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/pets.md
 > **Architecture Module**: `src/shared/pets.gd`, `src/entities/pet.gd`
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories pets-com-humor`
+> **Stories**: 7 stories (ver tabela)
 
 ## Overview
 
@@ -41,3 +41,15 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Estado do pet: nome, vida, vínculo e modo | Logic | Ready | ADR-0002 |
+| 002 | Vida, dano, desmaio, socorro e luto | Integration | Ready | ADR-0002, ADR-0004 |
+| 003 | Comandos: Segue, Ataca, Fica e Recolhe | Integration | Ready | ADR-0002 |
+| 004 | Passiva e ativa por espécie | Logic | Ready | ADR-0004 |
+| 005 | Recolher loot reservado ao dono | Integration | Ready | ADR-0002 |
+| 006 | Humor, reações, saudação, nascimento e clima | Visual/Feel | Ready | ADR-0002 |
+| 007 | Painel do pet e soltar | UI | Ready | ADR-0002 |
