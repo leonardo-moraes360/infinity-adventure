@@ -45,6 +45,15 @@ var _stay_set: bool = false
 var _pending: Dictionary = {}
 var _cmd_cd: float = 0.0
 var _last_attacker: Node3D
+## Habilidades (pets §3.4): recarga da ativa, preparo da Investida e varredura da passiva.
+var _active_cd: float = 0.0
+var _charge_left: float = 0.0
+var _charge_target: Node3D
+var _scan_left: float = 0.0
+## Replicados: animais que o Faro marca (nomes de nó) e o aviso da Sentinela.
+@export var faro: PackedStringArray = []
+@export var alert_dir: Vector2 = Vector2.ZERO
+@export var alert_seq: int = 0
 var _sprite: AnimatedSprite3D
 var _label: Label3D
 var _last_attack_seq: int = 0
@@ -84,7 +93,18 @@ func _server_tick(delta: float) -> void:
 	if _tick_down(delta, pet):
 		return
 	_conv_left = maxf(0.0, _conv_left - delta)
+	_active_cd = maxf(0.0, _active_cd - delta)
 	_regen(delta, pet)
+	_scan_left -= delta
+	if _scan_left <= 0.0 and not master.stats.is_dead():
+		_scan_left = 1.0
+		_tick_passives(pet)
+	if _charge_left > 0.0:  # Investida: preparo parado, golpe no fim
+		_charge_left -= delta
+		moving = false
+		if _charge_left <= 0.0:
+			_charge_hit(pet)
+		return
 	if master.stats.is_dead():
 		_tick_mourning(delta, pet)
 		return
@@ -130,10 +150,81 @@ func _server_tick(delta: float) -> void:
 		facing = Dir8.from_world(to)
 	elif target and _attack_cd <= 0.0:
 		_attack_cd = float(def["cooldown"])
-		attack_seq += 1
 		facing = Dir8.from_world(to)
 		_bit[target] = _now()  # quem o pet morde pode passar a mirá-lo (pets §3.5)
-		master.server_apply_hit(target, Pets.damage(pet), {"summon": true})
+		if _can_use_active(pet) and species == "javali":
+			_charge_left = float(Pets.ability(species)["ativa"]["preparo_s"])  # pose de preparo
+			_charge_target = target
+			_active_cd = float(Pets.ability(species)["ativa"]["recarga"])
+			return
+		attack_seq += 1
+		var fx: Dictionary = {"summon": true}
+		if _can_use_active(pet) and species == "lobo":  # Bote no tendão: Lento 0,3 por 2 s
+			var a: Dictionary = Pets.ability(species)["ativa"]
+			fx["slow"] = [float(a["lento_forca"]), float(a["lento_s"])]
+			_active_cd = float(a["recarga"])
+		master.server_apply_hit(target, Pets.damage(pet), fx)
+
+
+# --- Habilidades por espécie (pets §3.4, F8) ----------------------------------------------
+
+## A ativa vale agora: nível 8, recarga pronta, com fome e sem convalescença.
+func _can_use_active(pet: Dictionary) -> bool:
+	return Pets.active_unlocked(int(pet["level"])) and _active_cd <= 0.0 and float(pet["hunger"]) > 0.0 and _conv_left <= 0.0
+
+
+## Fim do preparo da Investida: empurra 1,5 m e deixa Desequilibrado 1,5 s (Brecha ao dono).
+func _charge_hit(pet: Dictionary) -> void:
+	var t: Node3D = _charge_target
+	_charge_target = null
+	if t == null or not is_instance_valid(t) or t.is_dead():
+		return
+	var a: Dictionary = Pets.ability(species)["ativa"]
+	attack_seq += 1
+	master.server_apply_hit(t, Pets.damage(pet), {"summon": true, "knockback": float(a["empurrao"]),
+		"from": position, "unbalance": float(a["desequilibrado_s"])})
+
+
+## Passivas que olham o mundo (1 vez por segundo): Faro do lobo e Sentinela do veado.
+func _tick_passives(pet: Dictionary) -> void:
+	var fog: float = Weather.perception_factor(position)  # neblina ×0,75 (habilidades F6)
+	if species == "lobo":
+		var r: float = float(Pets.ability(species)["passiva"]["faro_raio"]) * fog
+		var seen: PackedStringArray = []
+		for n: Node in get_tree().get_nodes_in_group("targets"):
+			if n is Animal and not (n as Animal).is_dead() and (n as Animal).position.distance_to(position) <= r:
+				var m: Dictionary = (n as Animal).get("_mood")
+				if bool(m.get("asleep", false)) or bool(m.get("sheltered", false)):
+					seen.append(String(n.name))
+		faro = seen
+	elif species == "veado" and _can_use_active(pet):
+		var a: Dictionary = Pets.ability(species)["ativa"]
+		var foe: Node3D = _sentinel_foe(float(a["raio"]) * fog, float(a["tela"]))
+		if foe:
+			var d: Vector3 = foe.position - master.position
+			alert_dir = Vector2(d.x, d.z).normalized()
+			alert_seq += 1
+			_active_cd = float(a["recarga"])
+			if master.has_method("on_pet_alert"):
+				master.on_pet_alert(alert_dir)
+
+
+## Hostil acordado a até `r` do dono, fora da tela (além de `screen`) ou atrás dele.
+func _sentinel_foe(r: float, screen: float) -> Node3D:
+	var face: Vector3 = master.get("_facing_vec") if master.get("_facing_vec") != null else Vector3.ZERO
+	for n: Node in get_tree().get_nodes_in_group("targets"):
+		var t: Node3D = n as Node3D
+		if t == null or t.is_dead():
+			continue
+		var hostile: bool = t is Wolf or (t is Animal and int((t as Animal).get("_def").get("temperament", 0)) != Fauna.Temperament.FOGE)
+		var asleep: bool = t is Animal and bool((t as Animal).get("_mood").get("asleep", false))
+		var d: Vector3 = t.position - master.position
+		d.y = 0
+		if not hostile or asleep or d.length() > r:
+			continue
+		if d.length() > screen or (face != Vector3.ZERO and face.dot(d.normalized()) < 0.0):
+			return t
+	return null
 
 
 # --- Vida, desmaio e luto (pets §3.5, F3, F4, F6) ------------------------------------------
@@ -343,7 +434,40 @@ func _build_visuals() -> void:
 	add_child(_label)
 
 
+## Cliente: marcas do Faro sobre os animais dormindo ou abrigados (pets §3.4).
+var _faro_marks: Dictionary = {}
+
+
+func _show_faro() -> void:
+	var world: World = World.find(self)
+	if world == null or owner_peer != multiplayer.get_unique_id():
+		return
+	for k: String in _faro_marks.keys():
+		if not k in faro:
+			if is_instance_valid(_faro_marks[k]):
+				(_faro_marks[k] as Node).queue_free()
+			_faro_marks.erase(k)
+	for k: String in faro:
+		if _faro_marks.has(k):
+			continue
+		var a: Node = world.monsters.get_node_or_null(k)
+		if a == null:
+			continue
+		var mark := Label3D.new()
+		mark.text = "Zz"
+		mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		mark.position = Vector3(0, 1.4, 0)
+		mark.pixel_size = 0.008
+		mark.font_size = 28
+		mark.outline_size = 8
+		mark.no_depth_test = true
+		mark.modulate = Color(0.75, 1.0, 0.75)
+		a.add_child(mark)
+		_faro_marks[k] = mark
+
+
 func _update_visuals() -> void:
+	_show_faro()
 	_label.text = Pets.label(pet_name if pet_name != "" else String(Pets.DEFS.get(species, {}).get("name", "Pet")), level) \
 		+ (" (caído)" if mood == "caido" else "")
 	_sprite.modulate = Color(0.62, 0.62, 0.62) if mood == "caido" else Color.WHITE  # gesto completo na story 006

@@ -1,0 +1,16 @@
+{
+  "fonte": "pets §3.4 e F8 (habilidades por espécie); a ativa abre no nível 8",
+  "ativa_nivel": 8,
+  "lobo": {
+    "passiva": {"faro_raio": 10.0},
+    "ativa": {"id": "bote", "nome": "Bote no tendão", "recarga": 12.0, "lento_forca": 0.3, "lento_s": 2.0}
+  },
+  "javali": {
+    "passiva": {"vida_k": 1.4, "dano_recebido": 0.8},
+    "ativa": {"id": "investida", "nome": "Investida", "recarga": 10.0, "preparo_s": 0.6, "empurrao": 1.5, "desequilibrado_s": 1.5}
+  },
+  "veado": {
+    "passiva": {"carga_extra": 5.0},
+    "ativa": {"id": "sentinela", "nome": "Sentinela", "recarga": 15.0, "raio": 12.0, "tela": 9.0, "aviso_s": 2.0}
+  }
+}

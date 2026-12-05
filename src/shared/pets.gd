@@ -95,6 +95,26 @@ static func damage_taken(species: String, amount: float) -> int:
 	return maxi(1, roundi(amount * float(DEFS.get(species, {}).get("dmg_taken", 1.0))))
 
 
+## Habilidades por espécie (pets §3.4, F8) em data/pets/especies.json.
+const ABILITIES: String = "res://data/pets/especies.json"
+
+
+static func ability(species: String) -> Dictionary:
+	return Catalog.load_json(ABILITIES).get(species, {})
+
+
+## A ativa está liberada? (nível 8)
+static func active_unlocked(level: int) -> bool:
+	return level >= int(Catalog.load_json(ABILITIES).get("ativa_nivel", 8))
+
+
+## Carga a mais que o pet dá: +5 de D25 e, no veado, Lombo de carga (+5).
+static func carry_bonus(pet: Dictionary) -> float:
+	if pet.is_empty():
+		return 0.0
+	return CARRY_BONUS + float(ability(String(pet["species"])).get("passiva", {}).get("carga_extra", 0.0))
+
+
 ## Comandos (pets §3.3): um por COMMAND_CD s; Arisco hesita HESITATE_S; Ataca até ATTACK_RANGE
 ## m do dono; Fica não teleporta até STAY_MAX m; contra autômato, Ataca pede vínculo ≥ 50.
 const COMMANDS: Array[String] = ["segue", "ataca", "fica", "recolhe"]

@@ -1389,7 +1389,7 @@ func load_ratio() -> float:
 
 ## Peso máximo: o do nível, mais o bônus do pet (D17).
 func max_carry() -> float:
-	return Inventory.max_weight(stats.level) + (Pets.CARRY_BONUS if not stats.pet.is_empty() else 0.0)
+	return Inventory.max_weight(stats.level) + Pets.carry_bonus(stats.pet)  # D25 + Lombo de carga do veado
 
 
 # --- Equipamento (servidor) ---------------------------------------------------
@@ -3036,6 +3036,14 @@ func server_pet_command(cmd: String, entity: Dictionary = {}) -> String:
 func rpc_pet_command(cmd: String, entity: Dictionary) -> void:
 	if _from_owner():
 		server_pet_command(cmd, entity)
+
+
+## Sentinela do veado (pets §3.4): bufa e aponta a direção do perigo por 2 s.
+func on_pet_alert(dir: Vector2) -> void:
+	const NAMES: Array[String] = ["leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste", "norte", "nordeste"]
+	var i: int = posmod(roundi(atan2(dir.y, dir.x) / (PI / 4.0)), 8)
+	notify("%s bufa: perigo a %s!" % [Pets.display_name(stats.pet), NAMES[i]])
+	cue(&"ui_notificacao")
 
 
 # --- Socorro do pet (pets §3.5) ---------------------------------------------------------
