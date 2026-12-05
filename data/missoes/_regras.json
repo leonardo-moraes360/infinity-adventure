@@ -38,5 +38,17 @@
     "marco_tiles": 3,
     "segue_tiles": 1.5
   },
-  "fonte_ao_vivo": "missoes §3.3 e §5 (escoltar, defender, guiar; story-003)"
+  "fonte_ao_vivo": "missoes §3.3 e §5 (escoltar, defender, guiar; story-003)",
+  "por_nascimento": {
+    "fonte": "missoes §3.7: item que só serve a um nascimento troca pelo par do mesmo valor em ouro (V de valores.json ÷ preço da loja)",
+    "com_graca": {
+      "cristal_corrente": "pocao_mana"
+    },
+    "exposicao_ouro_por_ponto": 5
+  },
+  "rendicao": {
+    "fonte": "bestiário §3.8 (janela 20 s, omissão = poupar) e ux/interface-e-componentes (t_segurar 0,8 s)",
+    "janela_s": 20,
+    "segurar_s": 0.8
+  }
 }

@@ -15,6 +15,8 @@ var _name: Label
 var _line: Label
 var _options: VBoxContainer
 var _kind: String = ""
+## Opção de segurar em andamento (ação sem volta, ux t_segurar): botão, id, tempo segurado.
+var _hold: Dictionary = {}
 static var _silhouette: Texture2D
 
 
@@ -68,8 +70,36 @@ static func portrait(kind: String) -> Texture2D:
 	return _silhouette
 
 
+## Tempo de segurar (s) para a opção sem volta (ux t_segurar, em data/missoes/_regras.json).
+static func hold_seconds() -> float:
+	return float(Catalog.load_json(Quests.RULES).get("rendicao", {}).get("segurar_s", 0.8))
+
+
+func _process(delta: float) -> void:
+	if _hold.is_empty():
+		return
+	if not visible or not is_instance_valid(_hold["button"]):
+		_hold = {}
+		return
+	_hold["t"] = float(_hold["t"]) + delta
+	var need: float = hold_seconds()
+	(_hold["button"] as Button).text = "%s %d%%" % [_hold["label"], mini(100, roundi(float(_hold["t"]) / need * 100.0))]
+	if float(_hold["t"]) >= need:  # confirma ao fim do tempo, sem esperar soltar
+		var id: String = _hold["id"]
+		_hold = {}
+		visible = false
+		option_chosen.emit(_kind, id)
+
+
+func _cancel_hold() -> void:
+	if not _hold.is_empty() and is_instance_valid(_hold["button"]):
+		(_hold["button"] as Button).text = "%s (segure)" % _hold["label"]  # soltou antes: nada acontece
+	_hold = {}
+
+
 func open(kind: String, who: String, line: String, offers: Array) -> void:
 	_kind = kind
+	_hold = {}
 	_portrait.texture = portrait(kind)
 	_name.text = who
 	_line.text = line
@@ -80,9 +110,15 @@ func open(kind: String, who: String, line: String, offers: Array) -> void:
 		var id: String = String(o[0]) if o is Array else String(o)
 		var b := Button.new()
 		b.text = String(o[1]) if o is Array else String(LABELS.get(id, id))
-		b.pressed.connect(func() -> void:
-			visible = false
-			option_chosen.emit(_kind, id))
+		if o is Array and o.size() > 3 and bool(o[3]):  # segurar para confirmar (Matar, ux §cartão de rendição)
+			var label: String = b.text
+			b.text = "%s (segure)" % label
+			b.button_down.connect(func() -> void: _hold = {"button": b, "id": id, "t": 0.0, "label": label})
+			b.button_up.connect(func() -> void: _cancel_hold())
+		else:
+			b.pressed.connect(func() -> void:
+				visible = false
+				option_chosen.emit(_kind, id))
 		UiKit.style_button(b)
 		_options.add_child(b)
 		if o is Array and o.size() > 2 and bool(o[2]) and not warned:
