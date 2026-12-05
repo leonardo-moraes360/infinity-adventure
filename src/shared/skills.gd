@@ -395,7 +395,10 @@ static func value(id: String, key: String, rank: int, variant: String = "") -> f
 
 static func icon(id: String) -> Texture2D:
 	var path: String = "res://assets/art/skills/%s.png" % id
-	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	var item_path: String = "res://assets/art/itens/%s.png" % id
+	return load(item_path) as Texture2D if ResourceLoader.exists(item_path) else null
 
 
 ## Barra vazia.

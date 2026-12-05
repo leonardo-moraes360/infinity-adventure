@@ -106,8 +106,21 @@ func test_normal_maps_dos_vagantes_batem_exatamente_com_albedo() -> void:
 
 
 func test_nenhum_quadro_dos_vagantes_corta_na_borda_88x128() -> void:
+	var paths: Array[String] = []
 	for base: String in ["vagante_m", "vagante_f", "vagante_graca_m", "vagante_graca_f"]:
-		var png: String = Player.LAYER_DIR + "corpo/%s.png" % base
+		paths.append(Player.LAYER_DIR + "corpo/%s.png" % base)
+	for sex: String in ["m", "f"]:
+		var dir := DirAccess.open(Player.VAGANTE_MOD_DIR + sex)
+		check(dir != null, "pasta modular %s existe" % sex)
+		dir.list_dir_begin()
+		var fname: String = dir.get_next()
+		while fname != "":
+			if fname.ends_with(".png") and not fname.ends_with("_n.png"):
+				paths.append(Player.VAGANTE_MOD_DIR + "%s/%s" % [sex, fname])
+			fname = dir.get_next()
+		dir.list_dir_end()
+	check(paths.size() >= 46, "valida 4 sheets compostas + 42 camadas modulares (%d)" % paths.size())
+	for png: String in paths:
 		var img: Image = (load(png) as Texture2D).get_image()
 		var clipped: int = 0
 		for fi: int in 51:
@@ -124,7 +137,7 @@ func test_nenhum_quadro_dos_vagantes_corta_na_borda_88x128() -> void:
 						break
 			if touches:
 				clipped += 1
-		eq(clipped, 0, "%s nenhum dos 51 quadros encosta na borda 88x128" % base)
+		eq(clipped, 0, "%s nenhum dos 51 quadros encosta na borda 88x128" % png.get_file())
 
 
 func test_layers_for_usa_sheet_composta_no_kit_inicial() -> void:
@@ -158,3 +171,32 @@ func test_selecao_das_10_animacoes_do_vagante() -> void:
 	eq(Player.vagante_anim_action(frames, false, false, &"interacao_coleta"), &"interacao_coleta")
 	eq(Player.vagante_anim_action(frames, false, false, &"defesa"), &"defesa")
 	eq(Player.vagante_anim_action(frames, true, true, &"esquiva"), &"esquiva")
+
+
+func test_todas_skills_jogaveis_tem_icone() -> void:
+	for id: String in Skills.DEFS:
+		check(Skills.icon(id) != null, "ícone de skill existe via Skills.icon(): %s" % id)
+
+
+func test_normal_maps_de_cenario_e_marcas_sao_volumetricos() -> void:
+	for rel: String in [
+		"cenario/capim.png", "cenario/flores.png",
+		"props/marca_carroca.png", "props/marca_cerca_espinho.png",
+		"props/marca_cratera.png", "props/marca_estaca.png",
+		"props/marca_estandarte.png", "props/marca_pinheiro_gigante.png",
+		"props/marca_torre_vigia.png",
+	]:
+		var png: String = "res://assets/art/" + rel
+		var nrm: String = SpriteSheet.normal_map_path(png)
+		check(SpriteSheet.exists(nrm), "normal map existe: %s" % nrm)
+		var a_img: Image = (load(png) as Texture2D).get_image()
+		var n_img: Image = (load(nrm) as Texture2D).get_image()
+		eq(n_img.get_size(), a_img.get_size(), "%s normal tem mesmo tamanho que albedo" % rel)
+		var non_flat: int = 0
+		for y: int in range(0, a_img.get_height(), 2):
+			for x: int in range(0, a_img.get_width(), 2):
+				if a_img.get_pixel(x, y).a > 0.5:
+					var c: Color = n_img.get_pixel(x, y)
+					if absf(c.r - 0.5) > 0.03 or absf(c.g - 0.5) > 0.03:
+						non_flat += 1
+		check(non_flat > 5, "%s normal map tem volume (%d amostras não-chapadas)" % [rel, non_flat])

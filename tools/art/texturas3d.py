@@ -312,8 +312,33 @@ def tufo(nome, semente=7):
 			if 0 <= cx < w and 0 <= cy < h:
 				img[cy, cx] = (*_rgb(cores[4] if c != cores[1] else cores[3]), 255)
 	nrm = np.zeros((h, w, 4), np.uint8)
-	nrm[..., 2] = 255
-	nrm[..., 0] = nrm[..., 1] = 128
+	mask = img[..., 3] > 0
+	yy, xx = np.mgrid[0:h, 0:w]
+	# Curvatura volumétrica OpenGL (+X direita, +Y para cima, +Z câmera):
+	# folhas inclinam para fora a partir do centro do tufo e apontam para cima nas pontas.
+	gx = np.gradient(alt, axis=1)
+	gy = np.gradient(alt, axis=0)
+	nx = np.clip((xx - (w - 1) * 0.5) / (w * 0.45) * 0.45 - gx * 1.6, -0.75, 0.75)
+	ny = np.clip(0.15 + alt * 0.45 + gy * 1.6, -0.75, 0.75)
+	if nome == "flores":
+		# Reaplica domo esférico nas pétalas (OpenGL +Y para cima)
+		rng_f = np.random.default_rng(semente)
+		for _ in range(34):
+			rng_f.normal(w / 2, 7)
+			rng_f.normal(0, 0.35)
+			rng_f.uniform(12, 28)
+		for _ in range(7):
+			cx, cy = int(rng_f.normal(w / 2, 8)), int(rng_f.uniform(3, 14))
+			rng_f.integers(0, 4)
+			for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+				x, y = cx + dx, cy + dy
+				if 0 <= x < w and 0 <= y < h:
+					nx[y, x] = dx * 0.48
+					ny[y, x] = -dy * 0.48 + 0.30
+	nz = np.sqrt(np.clip(1.0 - nx * nx - ny * ny, 0.16, 1.0))
+	nrm[mask, 0] = np.clip(np.round((nx[mask] * 0.5 + 0.5) * 255), 0, 255).astype(np.uint8)
+	nrm[mask, 1] = np.clip(np.round((ny[mask] * 0.5 + 0.5) * 255), 0, 255).astype(np.uint8)
+	nrm[mask, 2] = np.clip(np.round((nz[mask] * 0.5 + 0.5) * 255), 0, 255).astype(np.uint8)
 	nrm[..., 3] = img[..., 3]
 	return img, nrm
 
