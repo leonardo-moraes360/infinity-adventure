@@ -10,7 +10,11 @@ signal inventory_changed
 
 ## Visual em camadas (corpo da classe por sexo, arma, cabeça), compostas no cliente.
 const LAYER_DIR: String = "res://assets/art/personagens/"
+const VAGANTE_MOD_DIR: String = LAYER_DIR + "vagantes/modulares/"
 const SHEET: String = LAYER_DIR + "corpo/vagante_m.png"
+## Ciclo de variações de idle dos Vagantes (Síntese 5 · 10 animações).
+const VAGANTE_IDLE_CYCLE: Array[StringName] = [&"idle_1", &"idle_2", &"idle_1", &"idle_3"]
+const VAGANTE_IDLE_SWITCH_SEC: float = 4.5
 ## Cabeça sem nada equipado: o estilo de cabelo da aparência (D18).
 const DEFAULT_HAIR: String = "cabelo_curto"
 const RESPAWN_TIME: float = 3.0
@@ -33,8 +37,8 @@ const ATTACK_SOUNDS: Dictionary = {
 }
 ## Família de som por tipo de arma (som §3.5): antecipa_<família> e ataque_<família>.
 const WEAPON_SOUND_FAMILY: Dictionary = {"porrete": "contundente"}
-## Corpo usado enquanto a classe não tem arte própria (o Vagante com Graça usa o corpo do Vagante).
-const BODY_FALLBACK: Dictionary = {GameClasses.Id.VAGANTE_GRACA: "vagante"}
+## Corpo usado enquanto a classe não tem arte própria (Vagantes M/F × Sem/Com Graça já têm arte própria).
+const BODY_FALLBACK: Dictionary = {}
 ## Tags dos placeholders antigos (4 direções, lado espelhado).
 const LEGACY_ANIMS: Dictionary = {
 	"andar": {"s": "walk_down", "so": "walk_down", "sl": "walk_down", "n": "walk_up",
@@ -87,6 +91,10 @@ var dodge: DodgeHistory = DodgeHistory.new()
 ## Testes: RTT fixo em ms (< 0 = medir no ENetPacketPeer).
 var rtt_override_ms: float = -1.0
 var _attack_anim_left: float = 0.0
+var _oneshot_anim: StringName = &""
+var _oneshot_left: float = 0.0
+var _idle_var_idx: int = 0
+var _idle_var_timer: float = VAGANTE_IDLE_SWITCH_SEC
 var _step_left: float = 0.0
 var _last_sound_state: Dictionary = {}
 
@@ -308,6 +316,7 @@ signal npc_talked(villager_name: String, line: String, offers: Array)
 
 @rpc("authority", "call_local", "reliable")
 func rpc_npc_talk(villager_name: String, line: String, offers: Array) -> void:
+	play_npc_talk_anim()
 	npc_talked.emit(villager_name, line, offers)
 
 
@@ -2861,9 +2870,76 @@ static func anim_action(frames: SpriteFrames, is_moving: bool, is_attacking: boo
 		return "parado"
 	return "andar"
 
-## Camadas do visual: corpo, arma e cabeça (nessa ordem de empilhamento). `weapon` é o
-## tipo de arma equipada ("" = sem arma) e `head` a camada da cabeça ("" = cabelo).
-static func layers_for(id: int, sex: String = "m", weapon: String = "", head: String = "", hair: String = DEFAULT_HAIR) -> Array:
+## Ação da animação dos Vagantes Síntese 5 (10 animações: idle_1/2/3, caminhada, corrida,
+## ataque, interacao_npc, interacao_coleta, defesa, esquiva).
+static func vagante_anim_action(
+	frames: SpriteFrames,
+	is_moving: bool,
+	is_running: bool,
+	oneshot: StringName = &"",
+	idle_variant: StringName = &"idle_1",
+) -> StringName:
+	if oneshot != &"" and frames.has_animation(oneshot):
+		return oneshot
+	if is_moving:
+		if is_running and frames.has_animation(&"corrida"):
+			return &"corrida"
+		if frames.has_animation(&"caminhada"):
+			return &"caminhada"
+	if frames.has_animation(idle_variant):
+		return idle_variant
+	return &"idle_1"
+
+
+## Camadas modulares 88×128 (51 quadros) para Vagantes com armadura substituível por slot
+## (Cabeça, Torso, Braços, Calças, Sapatos e Arma) em ambos os sexos (`m` / `f`).
+static func vagante_modular_layers(
+	id: int,
+	sex: String = "m",
+	weapon: String = "",
+	armor: Dictionary = {},
+) -> Array:
+	var is_grace: bool = (id == GameClasses.Id.VAGANTE_GRACA)
+	var def_set: String = "academia" if is_grace else "trincheira"
+	var cab_set: String = str(armor.get("cabeca", def_set))
+	var tor_set: String = str(armor.get("torso", def_set))
+	var bra_set: String = str(armor.get("bracos", def_set))
+	var cal_set: String = str(armor.get("calcas", def_set))
+	var sap_set: String = str(armor.get("sapatos", def_set))
+	var default_wpn: String = "cajado" if is_grace else "porrete"
+	var eff_wpn: String = weapon
+	if eff_wpn == "cajado_carvalho":
+		eff_wpn = "cajado"
+	# Kit inicial padrão completo → usa a sheet composta direta de 1 textura (zero custo de composição)
+	var is_default_armor: bool = (
+		cab_set == def_set and tor_set == def_set and bra_set == def_set
+		and cal_set == def_set and sap_set == def_set
+	)
+	if is_default_armor and (eff_wpn == default_wpn or eff_wpn == ""):
+		if eff_wpn == default_wpn:
+			var cls_name: String = "vagante_graca" if is_grace else "vagante"
+			return [LAYER_DIR + "corpo/%s_%s.png" % [cls_name, sex]]
+	var base: String = VAGANTE_MOD_DIR + "%s/" % sex
+	var out: Array = [
+		base + "calcas_%s.png" % cal_set,
+		base + "sapatos_%s.png" % sap_set,
+		base + "torso_%s.png" % tor_set,
+		base + "cabeca_%s.png" % cab_set,
+		base + "bracos_%s.png" % bra_set,
+	]
+	if eff_wpn == "porrete":
+		out.append(base + "arma_porrete.png")
+	elif eff_wpn == "cajado":
+		out.append(base + "arma_cajado.png")
+	out.append(base + ("fx_com_graca.png" if is_grace else "fx_sem_graca.png"))
+	return out
+
+
+## Camadas do visual: para Vagantes usa a arte Síntese 5 (88×128, 10 animações, armadura modular);
+## para as demais classes mantém o empilhamento legado (corpo, arma, cabeça).
+static func layers_for(id: int, sex: String = "m", weapon: String = "", head: String = "", hair: String = DEFAULT_HAIR, armor: Dictionary = {}) -> Array:
+	if id == GameClasses.Id.VAGANTE or id == GameClasses.Id.VAGANTE_GRACA:
+		return vagante_modular_layers(id, sex, weapon, armor)
 	var cls: String = BODY_FALLBACK.get(id, String(GameClasses.Id.keys()[id]).to_lower())
 	var out: Array = [LAYER_DIR + "corpo/%s_%s.png" % [cls, sex]]
 	if weapon != "":
@@ -2883,25 +2959,29 @@ func _apply_class_sprite() -> void:
 	var sex: String = app["sexo"]
 	var weapon: String = str(state.get("arma", ""))
 	var head: String = str(state.get("cabeca", ""))
-	var look: String = "%d_%s_%s_%s" % [class_id(), weapon, head, Appearance.key(app)]
+	var armor: Dictionary = state.get("armadura_visual", {}) if state.get("armadura_visual", {}) is Dictionary else {}
+	var look: String = "%d_%s_%s_%s_%s" % [class_id(), weapon, head, str(armor), Appearance.key(app)]
 	if look == _sprite_look:
 		return
 	_sprite_look = look
-	var paths: Array = layers_for(class_id(), sex, weapon, head, app["cabelo"])
+	var paths: Array = layers_for(class_id(), sex, weapon, head, app["cabelo"], armor)
 	paths = paths.filter(func(p: String) -> bool: return p == paths[0] or SpriteSheet.exists(p))
 	if not SpriteSheet.exists(paths[0]):
 		paths[0] = SHEET
-	SpriteSheet.apply_layers(_sprite, paths, Appearance.recolor_map(app), Appearance.key(app))
+	var is_vagante: bool = class_id() == GameClasses.Id.VAGANTE or class_id() == GameClasses.Id.VAGANTE_GRACA
+	# Vagantes Síntese 5 já usam a paleta definitiva; recolor legado só nas demais classes
+	var recolor: Dictionary = {} if is_vagante else Appearance.recolor_map(app)
+	var recolor_key: String = "" if is_vagante else Appearance.key(app)
+	SpriteSheet.apply_layers(_sprite, paths, recolor, recolor_key)
 
 
 func _build_visuals() -> void:
 	_sprite = SpriteSheet.make_animated(SHEET)
 	add_child(_sprite)
 	_apply_class_sprite()
-	var size: Vector2 = SpriteSheet.frame_size(SHEET)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.position = Vector3(0, size.y * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE + 0.15, 0)
+	_label.position = Vector3(0, SpriteSheet.world_height(SHEET) + 0.15, 0)
 	_label.pixel_size = 0.007
 	_label.font_size = 28
 	_label.outline_size = 8
@@ -2924,7 +3004,7 @@ func _update_status_view() -> void:
 	if _status_view == null:
 		_status_view = StatusView.new()
 		add_child(_status_view)
-	_status_view.show_mask(mask & ~_buff_bits(), SpriteSheet.frame_size(SHEET).y * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE * 0.9)
+	_status_view.show_mask(mask & ~_buff_bits(), SpriteSheet.world_height(SHEET) * 0.9)
 	var mat: ShaderMaterial = _sprite.material_override as ShaderMaterial
 	if mat:
 		mat.set_shader_parameter(&"buff_outline", StatusView.buff_color(mask))
@@ -2940,6 +3020,40 @@ static func _buff_bits() -> int:
 var _status_view: StatusView
 
 
+## Dispara uma animação pontual (ataque, esquiva, defesa, interacao_coleta, interacao_npc)
+## quando a sheet atual possui essa tag.
+func _play_oneshot_anim(anim_name: StringName, min_duration: float = 0.0) -> void:
+	if _sprite == null or _sprite.sprite_frames == null:
+		return
+	var frames: SpriteFrames = _sprite.sprite_frames
+	if not frames.has_animation(anim_name):
+		return
+	var total: float = 0.0
+	var spd: float = maxf(frames.get_animation_speed(anim_name), 0.001)
+	for i: int in frames.get_frame_count(anim_name):
+		total += frames.get_frame_duration(anim_name, i) / spd
+	_oneshot_anim = anim_name
+	_oneshot_left = maxf(total, min_duration)
+	_sprite.play(anim_name)
+	_sprite.frame = 0
+
+
+func play_pickup_anim() -> void:
+	_play_oneshot_anim(&"interacao_coleta")
+
+
+func play_npc_talk_anim() -> void:
+	_play_oneshot_anim(&"interacao_npc", 1.1)
+
+
+func play_defense_anim() -> void:
+	_play_oneshot_anim(&"defesa")
+
+
+func play_dodge_anim() -> void:
+	_play_oneshot_anim(&"esquiva")
+
+
 func _update_visuals() -> void:
 	_apply_class_sprite()
 	var fx: Array = state.get("fx", [])
@@ -2949,18 +3063,44 @@ func _update_visuals() -> void:
 		_shown_fx = int(fx[0])
 	elif fx.is_empty() and _shown_fx < 0:
 		_shown_fx = 0
-	_attack_anim_left -= get_physics_process_delta_time()
-	var attacking: bool = _attack_anim_left > 0.0
-	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, anim_action(_sprite.sprite_frames, moving, attacking), facing, LEGACY_ANIMS)
-	var anim_name: StringName = pick[0]
-	DirAnim.switch(_sprite, anim_name)  # virar mantém o quadro do passo
-	_sprite.flip_h = pick[1]
-	if moving or attacking:
-		if not _sprite.is_playing():
-			_sprite.play(anim_name)
+	var dt: float = get_physics_process_delta_time()
+	_attack_anim_left = maxf(0.0, _attack_anim_left - dt)
+	if _oneshot_left > 0.0:
+		_oneshot_left -= dt
+		if _oneshot_left <= 0.0:
+			_oneshot_anim = &""
+	var frames: SpriteFrames = _sprite.sprite_frames
+	if frames != null and frames.has_animation(&"idle_1"):
+		# Arte definitiva dos Vagantes (Síntese 5 · 10 animações com ciclo de 3 idles)
+		if moving or _oneshot_anim != &"":
+			_idle_var_idx = 0
+			_idle_var_timer = VAGANTE_IDLE_SWITCH_SEC
+		else:
+			_idle_var_timer -= dt
+			if _idle_var_timer <= 0.0:
+				_idle_var_idx = (_idle_var_idx + 1) % VAGANTE_IDLE_CYCLE.size()
+				_idle_var_timer = VAGANTE_IDLE_SWITCH_SEC if VAGANTE_IDLE_CYCLE[_idle_var_idx] == &"idle_1" else 1.4
+		var v_ref: float = float(GameClasses.get_def(class_id())["speed"])
+		var is_running: bool = moving and _anim_speed > v_ref * 1.15
+		var active_one: StringName = &"ataque" if _attack_anim_left > 0.0 else _oneshot_anim
+		var target_anim: StringName = vagante_anim_action(frames, moving, is_running, active_one, VAGANTE_IDLE_CYCLE[_idle_var_idx])
+		if _sprite.animation != target_anim:
+			_sprite.play(target_anim)
+		elif not _sprite.is_playing():
+			_sprite.play(target_anim)
+		_sprite.flip_h = Dir8.faces_left(facing)
 	else:
-		_sprite.pause()
-		_sprite.frame = 0
+		var attacking: bool = _attack_anim_left > 0.0
+		var pick: Array = DirAnim.resolve(frames, anim_action(frames, moving, attacking), facing, LEGACY_ANIMS)
+		var anim_name: StringName = pick[0]
+		DirAnim.switch(_sprite, anim_name)  # virar mantém o quadro do passo
+		_sprite.flip_h = pick[1]
+		if moving or attacking:
+			if not _sprite.is_playing():
+				_sprite.play(anim_name)
+		else:
+			_sprite.pause()
+			_sprite.frame = 0
 	_update_anim_motion()
 	_sprite.visible = not is_dead() or (anim != null and anim.dying())
 	_update_status_view()
@@ -3082,6 +3222,10 @@ func _begin_action_fx(code: int, aim: Vector2, fire_in: float, flags: int) -> vo
 			_antecipa = Sfx.play(StringName("antecipa_" + fam), position, 0.0,
 				{"priority": 1 if is_local() else 3, "others": not is_local(), "source": self})
 	var skill_id: String = Skills.id_of(code)
+	if skill_id == "rolamento":
+		play_dodge_anim()
+	elif skill_id != "" and String(Skills.DEFS.get(skill_id, {}).get("status", "")) in ["defesa", "escudo"]:
+		play_defense_anim()
 	if fire_in > 0.0 and skill_id != "" and Skills.action(skill_id)["telegraph"] == "ground":
 		# marcador no chão do início do preparo até o golpe (habilidades §3.4)
 		var dir := Vector3(aim.x, 0, aim.y)
@@ -3113,6 +3257,8 @@ func _cut_attack_anim() -> void:
 		_antecipa.call("stop")  # cancelado: corta a antecipação
 	_antecipa = null
 	_attack_anim_left = 0.0
+	_oneshot_anim = &""
+	_oneshot_left = 0.0
 	if anim:
 		anim.cancel()
 	if _sprite:
@@ -3141,6 +3287,9 @@ func _play_attack_fx(code: int = Skills.CODE_BASIC, aim2: Vector2 = Vector2.ZERO
 		var frames: SpriteFrames = _sprite.sprite_frames
 		_attack_anim_left = frames.get_frame_count(attack_anim) / frames.get_animation_speed(attack_anim)
 		_sprite.play(attack_anim)
+	elif _sprite.sprite_frames.has_animation(&"ataque"):
+		_play_oneshot_anim(&"ataque")
+		_attack_anim_left = _oneshot_left
 	if anim:  # sem preparo de regra: antecipação ≤ 40 ms; depois do preparo: golpe direto
 		if quick:
 			anim.quick_strike(aim)

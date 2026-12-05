@@ -1,0 +1,134 @@
+{
+  "variant": "vagante_sem_graca_f",
+  "frameSize": [
+    88,
+    128
+  ],
+  "pivot": [
+    44,
+    119
+  ],
+  "animations": {
+    "idle_1": {
+      "title": "Idle 1 · Respiração & Guarda",
+      "frames": 4,
+      "durations_ms": [
+        280,
+        240,
+        300,
+        220
+      ],
+      "loop": true
+    },
+    "idle_2": {
+      "title": "Idle 2 · Vigília / Olhar",
+      "frames": 5,
+      "durations_ms": [
+        240,
+        180,
+        320,
+        200,
+        260
+      ],
+      "loop": true
+    },
+    "idle_3": {
+      "title": "Idle 3 · Gesto de Classe",
+      "frames": 6,
+      "durations_ms": [
+        200,
+        150,
+        240,
+        170,
+        220,
+        250
+      ],
+      "loop": true
+    },
+    "caminhada": {
+      "title": "Caminhada (braço oposto)",
+      "frames": 6,
+      "durations_ms": [
+        145,
+        115,
+        135,
+        145,
+        115,
+        135
+      ],
+      "loop": true
+    },
+    "corrida": {
+      "title": "Corrida (follow-through)",
+      "frames": 6,
+      "durations_ms": [
+        95,
+        75,
+        90,
+        95,
+        75,
+        90
+      ],
+      "loop": true
+    },
+    "ataque": {
+      "title": "Ataque (smear / pulso)",
+      "frames": 5,
+      "durations_ms": [
+        120,
+        45,
+        105,
+        80,
+        110
+      ],
+      "loop": false
+    },
+    "interacao_npc": {
+      "title": "Interação · Conversa NPC",
+      "frames": 5,
+      "durations_ms": [
+        220,
+        180,
+        250,
+        190,
+        240
+      ],
+      "loop": true
+    },
+    "interacao_coleta": {
+      "title": "Interação · Pick de Item",
+      "frames": 5,
+      "durations_ms": [
+        95,
+        110,
+        140,
+        90,
+        115
+      ],
+      "loop": false
+    },
+    "defesa": {
+      "title": "Defesa / Bloqueio",
+      "frames": 4,
+      "durations_ms": [
+        75,
+        110,
+        260,
+        120
+      ],
+      "loop": false
+    },
+    "esquiva": {
+      "title": "Esquiva / Deslize Baixo",
+      "frames": 5,
+      "durations_ms": [
+        65,
+        55,
+        80,
+        70,
+        95
+      ],
+      "loop": false
+    }
+  }
+}

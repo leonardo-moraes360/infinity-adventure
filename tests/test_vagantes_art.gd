@@ -1,0 +1,90 @@
+extends TestCase
+## Verifica a arte definitiva Síntese 5 dos 4 Vagantes (M/F × Sem Graça/Com Graça):
+## 10 animações (51 quadros), camadas modulares substituíveis, ausência de `bones` em runtime
+## e seleção correta em `Player.layers_for` / `Player.vagante_anim_action`.
+
+const EXPECTED_ANIMS: Dictionary = {
+	"idle_1": {"frames": 4, "loop": true},
+	"idle_2": {"frames": 5, "loop": true},
+	"idle_3": {"frames": 6, "loop": true},
+	"caminhada": {"frames": 6, "loop": true},
+	"corrida": {"frames": 6, "loop": true},
+	"ataque": {"frames": 5, "loop": false},
+	"interacao_npc": {"frames": 5, "loop": true},
+	"interacao_coleta": {"frames": 5, "loop": false},
+	"defesa": {"frames": 4, "loop": false},
+	"esquiva": {"frames": 5, "loop": false},
+}
+
+
+func test_quatro_vagantes_carregam_com_10_animacoes_e_51_quadros() -> void:
+	for base: String in ["vagante_m", "vagante_f", "vagante_graca_m", "vagante_graca_f"]:
+		var png: String = Player.LAYER_DIR + "corpo/%s.png" % base
+		check(SpriteSheet.exists(png), "%s existe" % png)
+		eq(SpriteSheet.frame_size(png), Vector2(88, 128), "%s frameSize 88x128" % base)
+		var meta: Dictionary = SpriteSheet.read_meta(png)
+		eq(int(meta.get("pixelsPerUnit", 0)), 72, "%s ppu=72" % base)
+		var frames: SpriteFrames = SpriteSheet.load_frames(png)
+		var total: int = 0
+		for anim_name: String in EXPECTED_ANIMS:
+			var sn := StringName(anim_name)
+			check(frames.has_animation(sn), "%s tem %s" % [base, anim_name])
+			var spec: Dictionary = EXPECTED_ANIMS[anim_name]
+			eq(frames.get_frame_count(sn), int(spec["frames"]), "%s:%s quadros" % [base, anim_name])
+			eq(frames.get_animation_loop(sn), bool(spec["loop"]), "%s:%s loop" % [base, anim_name])
+			total += frames.get_frame_count(sn)
+		eq(total, 51, "%s soma 51 quadros" % base)
+
+
+func test_camadas_modulares_compoem_armadura_substituivel_nos_dois_sexos() -> void:
+	for sex: String in ["m", "f"]:
+		# Mix-and-match: torso Academia + braços Trincheira + calças base + botas Academia + cajado
+		var paths: Array = Player.vagante_modular_layers(
+			GameClasses.Id.VAGANTE, sex, "cajado",
+			{"cabeca": "trincheira", "torso": "academia", "bracos": "trincheira", "calcas": "base", "sapatos": "academia"},
+		)
+		check(paths.size() >= 6, "mix %s retorna slots separados" % sex)
+		for p: String in paths:
+			check(SpriteSheet.exists(p), "slot modular existe: %s" % p)
+		var comp: Dictionary = SpriteSheet.compose_layers(paths)
+		var frames: SpriteFrames = comp["frames"]
+		check(frames.has_animation(&"idle_1"), "composição %s tem idle_1" % sex)
+		check(frames.has_animation(&"ataque"), "composição %s tem ataque" % sex)
+		check(frames.has_animation(&"esquiva"), "composição %s tem esquiva" % sex)
+		# Sem arma (desarmado): não inclui arma_porrete nem arma_cajado
+		var unarmed: Array = Player.vagante_modular_layers(GameClasses.Id.VAGANTE, sex, "", {})
+		for p: String in unarmed:
+			check(not p.contains("arma_"), "desarmado %s sem camada de arma: %s" % [sex, p])
+
+
+func test_layers_for_usa_sheet_composta_no_kit_inicial() -> void:
+	eq(Player.layers_for(GameClasses.Id.VAGANTE, "m", "porrete"), [Player.LAYER_DIR + "corpo/vagante_m.png"])
+	eq(Player.layers_for(GameClasses.Id.VAGANTE, "f", "porrete"), [Player.LAYER_DIR + "corpo/vagante_f.png"])
+	eq(Player.layers_for(GameClasses.Id.VAGANTE_GRACA, "m", "cajado"), [Player.LAYER_DIR + "corpo/vagante_graca_m.png"])
+	eq(Player.layers_for(GameClasses.Id.VAGANTE_GRACA, "f", "cajado_carvalho"), [Player.LAYER_DIR + "corpo/vagante_graca_f.png"])
+
+
+func test_nenhuma_camada_bones_exportada_para_assets() -> void:
+	for sex: String in ["m", "f"]:
+		var dir := DirAccess.open(Player.VAGANTE_MOD_DIR + sex)
+		check(dir != null, "pasta modular %s existe" % sex)
+		dir.list_dir_begin()
+		var fname: String = dir.get_next()
+		while fname != "":
+			check(not fname.contains("bones"), "bones não deve existir em assets: %s" % fname)
+			fname = dir.get_next()
+		dir.list_dir_end()
+
+
+func test_selecao_das_10_animacoes_do_vagante() -> void:
+	var frames: SpriteFrames = SpriteSheet.load_frames(Player.SHEET)
+	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_1"), &"idle_1")
+	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_2"), &"idle_2")
+	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_3"), &"idle_3")
+	eq(Player.vagante_anim_action(frames, true, false), &"caminhada")
+	eq(Player.vagante_anim_action(frames, true, true), &"corrida")
+	eq(Player.vagante_anim_action(frames, false, false, &"ataque"), &"ataque")
+	eq(Player.vagante_anim_action(frames, false, false, &"interacao_npc"), &"interacao_npc")
+	eq(Player.vagante_anim_action(frames, false, false, &"interacao_coleta"), &"interacao_coleta")
+	eq(Player.vagante_anim_action(frames, false, false, &"defesa"), &"defesa")
+	eq(Player.vagante_anim_action(frames, true, true, &"esquiva"), &"esquiva")

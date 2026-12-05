@@ -1,0 +1,414 @@
+{
+  "vagante_sem_graca_m": {
+    "sex": "m",
+    "frameSize": [
+      88,
+      128
+    ],
+    "pivot": [
+      44,
+      119
+    ],
+    "pescoco_y": 26,
+    "loadout": {
+      "sex": "m",
+      "cabeca": "trincheira",
+      "torso": "trincheira",
+      "bracos": "trincheira",
+      "calcas": "trincheira",
+      "sapatos": "trincheira",
+      "arma": "trincheira"
+    },
+    "joints": {
+      "topo_cabeca": [
+        43.0,
+        9.0
+      ],
+      "cabeca": [
+        43.0,
+        17.5
+      ],
+      "pescoco": [
+        43.0,
+        25.5
+      ],
+      "peito": [
+        43.0,
+        36.0
+      ],
+      "cintura": [
+        43.0,
+        52.0
+      ],
+      "pelve": [
+        42.0,
+        62.0
+      ],
+      "ombro_e": [
+        30.0,
+        29.5
+      ],
+      "cotovelo_e": [
+        22.5,
+        43.0
+      ],
+      "pulso_e": [
+        33.5,
+        52.0
+      ],
+      "ombro_d": [
+        53.5,
+        30.5
+      ],
+      "cotovelo_d": [
+        56.5,
+        46.5
+      ],
+      "pulso_d": [
+        58.0,
+        62.0
+      ],
+      "quadril_e": [
+        35.5,
+        65.0
+      ],
+      "joelho_e": [
+        32.0,
+        88.0
+      ],
+      "tornozelo_e": [
+        28.0,
+        108.0
+      ],
+      "quadril_d": [
+        47.5,
+        65.0
+      ],
+      "joelho_d": [
+        49.0,
+        88.0
+      ],
+      "tornozelo_d": [
+        50.5,
+        108.0
+      ],
+      "arma_base": [
+        56.0,
+        60.0
+      ],
+      "arma_ponta": [
+        81.0,
+        95.0
+      ]
+    }
+  },
+  "vagante_sem_graca_f": {
+    "sex": "f",
+    "frameSize": [
+      88,
+      128
+    ],
+    "pivot": [
+      44,
+      119
+    ],
+    "pescoco_y": 26,
+    "loadout": {
+      "sex": "f",
+      "cabeca": "trincheira",
+      "torso": "trincheira",
+      "bracos": "trincheira",
+      "calcas": "trincheira",
+      "sapatos": "trincheira",
+      "arma": "trincheira"
+    },
+    "joints": {
+      "topo_cabeca": [
+        43.5,
+        10.0
+      ],
+      "cabeca": [
+        43.5,
+        18.0
+      ],
+      "pescoco": [
+        43.5,
+        26.0
+      ],
+      "peito": [
+        43.5,
+        36.5
+      ],
+      "cintura": [
+        43.5,
+        52.0
+      ],
+      "pelve": [
+        43.0,
+        62.0
+      ],
+      "ombro_e": [
+        31.5,
+        30.0
+      ],
+      "cotovelo_e": [
+        25.0,
+        44.0
+      ],
+      "pulso_e": [
+        35.0,
+        52.5
+      ],
+      "ombro_d": [
+        52.5,
+        31.0
+      ],
+      "cotovelo_d": [
+        55.5,
+        46.5
+      ],
+      "pulso_d": [
+        57.0,
+        62.0
+      ],
+      "quadril_e": [
+        36.5,
+        65.0
+      ],
+      "joelho_e": [
+        33.0,
+        88.0
+      ],
+      "tornozelo_e": [
+        29.5,
+        108.0
+      ],
+      "quadril_d": [
+        47.5,
+        65.0
+      ],
+      "joelho_d": [
+        49.5,
+        88.0
+      ],
+      "tornozelo_d": [
+        50.5,
+        108.0
+      ],
+      "arma_base": [
+        55.0,
+        60.0
+      ],
+      "arma_ponta": [
+        80.0,
+        95.0
+      ]
+    }
+  },
+  "vagante_com_graca_m": {
+    "sex": "m",
+    "frameSize": [
+      88,
+      128
+    ],
+    "pivot": [
+      44,
+      119
+    ],
+    "pescoco_y": 26,
+    "loadout": {
+      "sex": "m",
+      "cabeca": "academia",
+      "torso": "academia",
+      "bracos": "academia",
+      "calcas": "academia",
+      "sapatos": "academia",
+      "arma": "academia"
+    },
+    "joints": {
+      "topo_cabeca": [
+        43.0,
+        9.0
+      ],
+      "cabeca": [
+        43.0,
+        17.5
+      ],
+      "pescoco": [
+        43.0,
+        25.5
+      ],
+      "peito": [
+        43.0,
+        36.0
+      ],
+      "cintura": [
+        43.0,
+        52.0
+      ],
+      "pelve": [
+        42.0,
+        62.0
+      ],
+      "ombro_e": [
+        30.0,
+        29.5
+      ],
+      "cotovelo_e": [
+        22.5,
+        43.0
+      ],
+      "pulso_e": [
+        33.5,
+        52.0
+      ],
+      "ombro_d": [
+        53.5,
+        30.5
+      ],
+      "cotovelo_d": [
+        58.0,
+        44.0
+      ],
+      "pulso_d": [
+        65.0,
+        44.5
+      ],
+      "quadril_e": [
+        35.5,
+        65.0
+      ],
+      "joelho_e": [
+        32.0,
+        88.0
+      ],
+      "tornozelo_e": [
+        28.0,
+        108.0
+      ],
+      "quadril_d": [
+        47.5,
+        65.0
+      ],
+      "joelho_d": [
+        49.0,
+        88.0
+      ],
+      "tornozelo_d": [
+        50.5,
+        108.0
+      ],
+      "arma_base": [
+        61.0,
+        112.5
+      ],
+      "arma_ponta": [
+        67.0,
+        12.5
+      ]
+    }
+  },
+  "vagante_com_graca_f": {
+    "sex": "f",
+    "frameSize": [
+      88,
+      128
+    ],
+    "pivot": [
+      44,
+      119
+    ],
+    "pescoco_y": 26,
+    "loadout": {
+      "sex": "f",
+      "cabeca": "academia",
+      "torso": "academia",
+      "bracos": "academia",
+      "calcas": "academia",
+      "sapatos": "academia",
+      "arma": "academia"
+    },
+    "joints": {
+      "topo_cabeca": [
+        43.5,
+        10.0
+      ],
+      "cabeca": [
+        43.5,
+        18.0
+      ],
+      "pescoco": [
+        43.5,
+        26.0
+      ],
+      "peito": [
+        43.5,
+        36.5
+      ],
+      "cintura": [
+        43.5,
+        52.0
+      ],
+      "pelve": [
+        43.0,
+        62.0
+      ],
+      "ombro_e": [
+        31.5,
+        30.0
+      ],
+      "cotovelo_e": [
+        25.0,
+        44.0
+      ],
+      "pulso_e": [
+        35.0,
+        52.5
+      ],
+      "ombro_d": [
+        52.5,
+        31.0
+      ],
+      "cotovelo_d": [
+        58.0,
+        44.0
+      ],
+      "pulso_d": [
+        65.0,
+        44.5
+      ],
+      "quadril_e": [
+        36.5,
+        65.0
+      ],
+      "joelho_e": [
+        33.0,
+        88.0
+      ],
+      "tornozelo_e": [
+        29.5,
+        108.0
+      ],
+      "quadril_d": [
+        47.5,
+        65.0
+      ],
+      "joelho_d": [
+        49.5,
+        88.0
+      ],
+      "tornozelo_d": [
+        50.5,
+        108.0
+      ],
+      "arma_base": [
+        61.0,
+        112.5
+      ],
+      "arma_ponta": [
+        67.0,
+        12.5
+      ]
+    }
+  }
+}
