@@ -33,12 +33,16 @@ static func footprint(kind: String, origin: Vector2i) -> Array[Vector2i]:
 ## Tiles que a estrutura bloqueia: tudo (fogueira, baú) ou só os cantos (postes da lona e da bancada).
 static func blocked_tiles(kind: String, origin: Vector2i) -> Array[Vector2i]:
 	var tiles: Array[Vector2i] = footprint(kind, origin)
-	if String(def_of(kind).get("bloqueia", "tudo")) == "tudo" or tiles.size() <= 2:
-		return tiles if String(def_of(kind).get("bloqueia", "tudo")) == "tudo" else []
+	var out: Array[Vector2i] = []
+	if String(def_of(kind).get("bloqueia", "tudo")) == "tudo":
+		return tiles
+	if tiles.size() <= 2:
+		return out  # 2×1: os postes ficam nas pontas e não fecham o caminho
 	var size: Array = def_of(kind).get("pegada", [1, 1])
 	var w: int = int(size[0]) - 1
 	var h: int = int(size[1]) - 1
-	return [origin, origin + Vector2i(w, 0), origin + Vector2i(0, h), origin + Vector2i(w, h)]
+	out.assign([origin, origin + Vector2i(w, 0), origin + Vector2i(0, h), origin + Vector2i(w, h)])
+	return out
 
 
 ## Contexto da regra. `placed`: [{kind, origin: Vector2i, owner}] já no mundo; `occupied`:

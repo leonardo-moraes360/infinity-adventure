@@ -19,6 +19,7 @@ extends Node3D
 ## Servidor: id estável do dono (nome da conta; personagem único por conta).
 var owner_key: String = ""
 var _blocked: Array[Vector2i] = []
+var _sheltered: Array[Vector2i] = []
 var _mesh: MeshInstance3D
 
 
@@ -27,6 +28,10 @@ func _ready() -> void:
 	_blocked = PlacedRules.blocked_tiles(kind, origin)
 	for t: Vector2i in _blocked:
 		WorldLayout.block(t)
+	if kind in PlacedRules.cfg().get("abrigo", {}).get("tipos", []):  # lona: abrigo da chuva (V12)
+		_sheltered = PlacedRules.footprint(kind, origin)
+		for t: Vector2i in _sheltered:
+			Weather.shelter(t)
 	if World.visuals_enabled():
 		_build_visuals()
 
@@ -35,6 +40,9 @@ func _exit_tree() -> void:
 	for t: Vector2i in _blocked:
 		WorldLayout.unblock(t)
 	_blocked.clear()
+	for t: Vector2i in _sheltered:
+		Weather.unshelter(t)
+	_sheltered.clear()
 
 
 ## Começa com a duração cheia do tipo.
@@ -54,6 +62,17 @@ func wear(seconds: float, k: float = 1.0) -> bool:
 	left_s = maxf(0.0, left_s - seconds * k)
 	worn = left_s <= float(PlacedRules.def_of(kind).get("duracao_s", 600)) * 0.25
 	return left_s <= 0.0
+
+
+## Multiplicador de desgaste do clima agora (construcoes §4.2): garoa 1,5 e chuva 2 para
+## fogueira e lona; 1 debaixo de lona, no braseiro, na bancada e no baú.
+func climate_k(now: float) -> float:
+	if not kind in PlacedRules.cfg().get("sofre_clima", []):
+		return 1.0
+	var center := Vector3(origin.x + 0.5, 0, origin.y + 0.5)
+	if kind == "fogueira" and Weather.sheltered(center):
+		return 1.0
+	return float(PlacedRules.cfg().get("k_clima", {}).get(String(Weather.state_at_pos(center, now)), 1.0))
 
 
 ## Para as regras: {kind, origin, owner}.

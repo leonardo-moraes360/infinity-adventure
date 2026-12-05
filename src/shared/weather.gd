@@ -90,6 +90,36 @@ static func state_at_pos(pos: Vector3, now: float) -> StringName:
 	return state_at(WorldLayout.zone(floori(pos.x), floori(pos.z)), now)
 
 
+## Tiles debaixo de lona de acampamento (construcoes §3.6, V12): abrigo da garoa e da chuva.
+## Tile -> quantas lonas o cobrem. Servidor e cliente registram quando a lona nasce e some.
+static var _shelters: Dictionary = {}
+
+
+static func shelter(t: Vector2i) -> void:
+	_shelters[t] = int(_shelters.get(t, 0)) + 1
+
+
+static func unshelter(t: Vector2i) -> void:
+	var n: int = int(_shelters.get(t, 0)) - 1
+	if n <= 0:
+		_shelters.erase(t)
+	else:
+		_shelters[t] = n
+
+
+## Quem está em `pos` está debaixo de lona?
+static func sheltered(pos: Vector3) -> bool:
+	return _shelters.has(Vector2i(floori(pos.x), floori(pos.z)))
+
+
+## Estado do clima como quem está em `pos` sente: debaixo de lona, garoa e chuva não pegam.
+static func felt_state(pos: Vector3, now: float) -> StringName:
+	var s: StringName = state_at_pos(pos, now)
+	if (s == &"garoa" or s == &"chuva") and sheltered(pos):
+		return &"limpo"
+	return s
+
+
 ## Fator de percepção do clima (habilidades §3.8) para quem está em `pos`; zona segura e
 ## estados sem efeito = 1.
 static func perception_factor(pos: Vector3, now: float = -1.0) -> float:
@@ -97,7 +127,7 @@ static func perception_factor(pos: Vector3, now: float = -1.0) -> float:
 	for safe: Variant in data()["zonas_sem_efeito"]:  # JSON traz número como float
 		if int(safe) == zone:
 			return 1.0
-	var s: StringName = state_at(zone, now if now >= 0.0 else WorldClock.now())
+	var s: StringName = felt_state(pos, now if now >= 0.0 else WorldClock.now())
 	return float(data()["percepcao"].get(String(s), 1.0))
 
 
@@ -108,7 +138,7 @@ static func resource_factors(pos: Vector3, now: float = -1.0) -> Dictionary:
 	for safe: Variant in data()["zonas_sem_efeito"]:
 		if int(safe) == zone:
 			return {}
-	var s: StringName = state_at(zone, now if now >= 0.0 else WorldClock.now())
+	var s: StringName = felt_state(pos, now if now >= 0.0 else WorldClock.now())
 	return data().get("recurso", {}).get(String(s), {})
 
 
@@ -120,7 +150,7 @@ static func combat_factor(pos: Vector3, axis: String, now: float = -1.0) -> floa
 	for safe: Variant in data()["zonas_sem_efeito"]:
 		if int(safe) == zone:
 			return 1.0
-	var s: StringName = state_at(zone, now if now >= 0.0 else WorldClock.now())
+	var s: StringName = felt_state(pos, now if now >= 0.0 else WorldClock.now())
 	return float(data().get("combate", {}).get(String(s), {}).get(axis, 1.0))
 
 
