@@ -37,6 +37,14 @@ var _down_left: float = 0.0
 var _conv_left: float = 0.0
 var _guard_left: float = 0.0
 var _master_was_dead: bool = false
+## Comandos (pets §3.3): alvo do Ataca, ponto do Fica, zona do dono ao mandar Ficar, comando
+## que espera a hesitação, recarga entre comandos e quem bateu por último (Fica revida).
+var _attack_target: Node3D
+var _stay_at: Vector3
+var _stay_set: bool = false
+var _pending: Dictionary = {}
+var _cmd_cd: float = 0.0
+var _last_attacker: Node3D
 var _sprite: AnimatedSprite3D
 var _label: Label3D
 var _last_attack_seq: int = 0
@@ -66,6 +74,13 @@ func _server_tick(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
 	var pet: Dictionary = master.stats.pet
 	level = int(pet.get("level", 1))
+	_cmd_cd = maxf(0.0, _cmd_cd - delta)
+	if not _pending.is_empty():  # Arisco: o comando só vale depois da hesitação
+		_pending["left"] = float(_pending["left"]) - delta
+		if float(_pending["left"]) <= 0.0:
+			var p: Dictionary = _pending
+			_pending = {}
+			_apply_command(String(p["cmd"]), p.get("target"))
 	if _tick_down(delta, pet):
 		return
 	_conv_left = maxf(0.0, _conv_left - delta)
@@ -77,14 +92,32 @@ func _server_tick(delta: float) -> void:
 		_master_was_dead = false
 		mood = ""
 		greet()
-	if position.distance_to(master.position) > TELEPORT_DIST:
+	var mode: String = String(pet.get("mode", "segue"))
+	if mode == "fica" and (position.distance_to(master.position) > Pets.STAY_MAX or not _stay_set):
+		mode = "segue"  # longe demais (ou Fica gravado de outra sessão): volta a seguir
+		pet["mode"] = mode
+	if mode == "ataca" and (_attack_target == null or not is_instance_valid(_attack_target) or _attack_target.is_dead() \
+			or _attack_target.position.distance_to(master.position) > Pets.ATTACK_RANGE):
+		mode = "segue"  # alvo morreu ou saiu de 12 m
+		pet["mode"] = mode
+		_attack_target = null
+	if mode != "fica" and position.distance_to(master.position) > TELEPORT_DIST:
 		position = master.position + Vector3(0.6, 0, 0.6)
 		moving = false
 		return
 	var def: Dictionary = Pets.DEFS[species]
-	var target: Node3D = _pick_target() if _conv_left <= 0.0 else null  # convalescendo não ataca
-	var goal: Vector3 = master.position
-	var stop: float = FOLLOW_DIST
+	var target: Node3D = null
+	if _conv_left <= 0.0:  # convalescendo não ataca
+		match mode:
+			"ataca":
+				target = _attack_target
+			"fica":
+				target = _last_attacker if _last_attacker != null and is_instance_valid(_last_attacker) and not _last_attacker.is_dead() \
+					and _last_attacker.position.distance_to(position) <= float(def["range"]) * 1.5 else null
+			_:
+				target = _pick_target()
+	var goal: Vector3 = _stay_at if mode == "fica" else master.position
+	var stop: float = 0.2 if mode == "fica" else FOLLOW_DIST
 	if target:
 		goal = target.position
 		stop = float(def["range"])
@@ -123,9 +156,11 @@ func takes_bite_from(mob: Node3D, attack_range: float) -> bool:
 
 
 ## Dano de inimigo (F3). Na vida 0, desmaia; nunca morre.
-func server_take_damage(amount: float, _attacker: Node3D = null) -> int:
+func server_take_damage(amount: float, attacker: Node3D = null) -> int:
 	if is_down() or master == null:
 		return 0
+	if attacker != null:
+		_last_attacker = attacker  # no Fica, revida quem bateu
 	var pet: Dictionary = master.stats.pet
 	var dmg: int = Pets.damage_taken(species, amount)
 	var hp_max: int = Pets.max_hp(species, int(pet["level"]))
@@ -219,6 +254,53 @@ func _tick_mourning(delta: float, pet: Dictionary) -> void:
 	if moving:
 		position = WorldLayout.slide(position, to_body.normalized() * float(Pets.DEFS[species]["speed"]) * delta, RADIUS)
 		facing = Dir8.from_world(to_body)
+
+
+# --- Comandos (pets §3.3) ------------------------------------------------------------------
+
+## Comando do dono: "segue", "ataca" (com alvo), "fica" ou "recolhe" (liga/desliga). Um por
+## 0,5 s; Arisco hesita 1 s. Devolve "" ou o motivo da recusa.
+func command(cmd: String, target: Node3D = null) -> String:
+	if not cmd in Pets.COMMANDS:
+		return "?"
+	if _cmd_cd > 0.0:
+		return "Calma: um comando por vez."
+	var pet: Dictionary = master.stats.pet
+	if cmd == "ataca":
+		if target == null:
+			target = master.get("last_hit_target")
+		var dist: float = target.position.distance_to(master.position) if target != null and is_instance_valid(target) else INF
+		var why: String = Pets.attack_check(target, dist, int(pet.get("bond", 0)))
+		if why != "":
+			return why
+	_cmd_cd = Pets.COMMAND_CD
+	if int(pet.get("bond", 0)) < Pets.SHY_BOND:
+		_pending = {"cmd": cmd, "target": target, "left": Pets.HESITATE_S}
+		return ""
+	_apply_command(cmd, target)
+	return ""
+
+
+func _apply_command(cmd: String, target: Variant) -> void:
+	var pet: Dictionary = master.stats.pet
+	match cmd:
+		"recolhe":
+			pet["loot_on"] = not bool(pet.get("loot_on", true))
+		"ataca":
+			if target is Node3D and is_instance_valid(target):
+				_attack_target = target
+				pet["mode"] = "ataca"
+		"fica":
+			pet["mode"] = "fica"
+			_stay_at = position
+			_stay_set = true
+			_last_attacker = null
+		_:
+			pet["mode"] = "segue"
+			_attack_target = null
+	if cmd != "fica" and cmd != "recolhe":
+		_stay_set = false
+	master.stats.progressed.emit()
 
 
 ## Reação de saudação (o cliente desenha; pets §3.2 na story 006).

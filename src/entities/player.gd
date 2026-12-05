@@ -600,6 +600,9 @@ func _publish_state() -> void:
 	d["loja"] = {"rep": int(stats.story.get("rep", {}).get("vila", 0)), "ferramentas": stats.story.get("ferramentas", []),
 		"vendido_hoje": Economy.sold_today(stats.story, Economy.today())}  # janela do Otávio (economia §3.3, §3.6)
 	d["fx"] = _fx_state
+	if not stats.pet.is_empty():  # modo e loot do pet para a roda (pets §3.3)
+		d["pet_modo"] = String(stats.pet.get("mode", "segue"))
+		d["pet_loot"] = bool(stats.pet.get("loot_on", true))
 	if inventory:
 		var have: Callable = inventory.count
 		var lines: Array = []
@@ -3005,6 +3008,34 @@ func _check_pet_hunger() -> void:
 		notify("Seu %s está com fome e bate menos. Dê comida da dieta dele (%s) pelo inventário." \
 			% [Pets.display_name(stats.pet).to_lower(), Pets.diet_name(stats.pet["species"])])
 	_pet_hunger_warned = hungry
+
+
+# --- Comandos do pet (pets §3.3) ------------------------------------------------------
+
+## Comando ao pet. `entity` é o alvo do Ataca (id de World.entity_id; vazio = o último que o
+## dono acertou). "" ou o motivo, avisado ao dono.
+func server_pet_command(cmd: String, entity: Dictionary = {}) -> String:
+	if pet_node == null or not is_instance_valid(pet_node):
+		notify("Você não tem pet.")
+		return "sem pet"
+	var world: World = World.find(self)
+	var target: Node3D = world.entity_from_id(entity) if world and not entity.is_empty() else null
+	var why: String = pet_node.command(cmd, target)
+	if why == "com medo":
+		notify("%s rosna e não sai do lugar: está com medo (vínculo Leal para atacar autômatos)." % Pets.display_name(stats.pet))
+		cue(&"ui_erro")
+	elif why != "":
+		notify(why)
+		cue(&"ui_erro")
+	else:
+		_publish_state()
+	return why
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_pet_command(cmd: String, entity: Dictionary) -> void:
+	if _from_owner():
+		server_pet_command(cmd, entity)
 
 
 # --- Socorro do pet (pets §3.5) ---------------------------------------------------------

@@ -95,6 +95,30 @@ static func damage_taken(species: String, amount: float) -> int:
 	return maxi(1, roundi(amount * float(DEFS.get(species, {}).get("dmg_taken", 1.0))))
 
 
+## Comandos (pets §3.3): um por COMMAND_CD s; Arisco hesita HESITATE_S; Ataca até ATTACK_RANGE
+## m do dono; Fica não teleporta até STAY_MAX m; contra autômato, Ataca pede vínculo ≥ 50.
+const COMMANDS: Array[String] = ["segue", "ataca", "fica", "recolhe"]
+const COMMAND_CD: float = 0.5
+const HESITATE_S: float = 1.0
+const SHY_BOND: int = 25
+const ATTACK_RANGE: float = 12.0
+const STAY_MAX: float = 30.0
+const LOYAL_BOND: int = 50
+
+
+## Pode mandar Atacar este alvo? "" ou o motivo. `dist` do alvo ao dono.
+static func attack_check(target: Node, dist: float, bond: int) -> String:
+	if target == null or not is_instance_valid(target) or not target.has_method("is_dead") or target.is_dead():
+		return "Sem alvo."
+	if target.get("surrender") != null:
+		return "Rendido não é alvo."
+	if dist > ATTACK_RANGE:
+		return "Longe demais (até %d m)." % roundi(ATTACK_RANGE)
+	if target.get("automato") == true and bond < LOYAL_BOND:
+		return "com medo"
+	return ""
+
+
 ## Faixas do vínculo (pets §3.8): [mínimo, nome]. Só comportamento, nunca dano nem vida.
 const BOND_BANDS: Array = [[0, "Arisco"], [25, "Manso"], [50, "Leal"], [75, "Companheiro"]]
 ## Vínculo (F5): a cada BOND_TICK_S online, +1 com fome ≥ 30 ou −1 com fome 0; +2 por comida
