@@ -1,30 +1,68 @@
 class_name UiKit
 extends RefCounted
-## Tema de interface no estilo do minimapa: moldura de madeira com cravos dourados.
+## Tema de interface V13 ("Ofício de Guerra"): couro escuro, latão gasto, papel de ofício e carimbos.
 ##
 ## Peças em 9-slice desenhadas em tools/art/ui_kit.py (assets/art/ui/kit_*.png),
-## ampliadas SCALE vezes com nearest para manter o pixel. Sem a arte, cada função
-## devolve um StyleBoxFlat parecido, para o jogo não quebrar.
-##
-## Uso: painel.add_theme_stylebox_override(&"panel", UiKit.panel())
+## ampliadas SCALE vezes com nearest para manter o pixel. Fontes V14 em assets/fonts/
+## (Gupter para títulos, Pixelify Sans para corpo). Sem a arte, cada função devolve um
+## StyleBoxFlat com os mesmos tokens, para o jogo e testes headless nunca quebrarem.
 
 const ART: String = "res://assets/art/ui/"
+const FONTS: String = "res://assets/fonts/"
 const SCALE: int = 2
-const TEXT_LIGHT := Color("#f4ecdc")
-const TEXT_GOLD := Color("#f0d060")
-const TEXT_DARK := Color("#3a2614")
 
-## Tokens de cor (ux/interface-e-componentes §3.3).
+## Tokens de cor V13 (ux/interface-e-componentes §3.1).
+const COURO_950 := Color("#1f1611")
+const COURO_900 := Color("#281d17")
+const COURO_700 := Color("#3e2c21")
+const COURO_500 := Color("#5a402e")
 const LATAO_300 := Color("#d8bc7c")
-const VIDA := Color("#c8402e")
-const ESTAMINA := Color("#6fa83e")
+const LATAO_500 := Color("#a98a4c")
+const LATAO_700 := Color("#76602f")
+const FERRO_500 := Color("#6d706c")
+const PAPEL_100 := Color("#e9dfc6")
+const PAPEL_300 := Color("#cbbd9a")
+const TINTA_900 := Color("#2a1e16")
+const TINTA_SUAVE := Color("#5a402e")
+const TEXT_LIGHT := Color("#f4ecdc")
+const TEXT_GOLD := LATAO_300
+const TEXT_DARK := TINTA_900
 const TEXTO_MUDO := Color("#a89a84")
-## Raridade (itens §3.2, V17): tons apagados; só a Relíquia é vermelha (lacre), sempre com selo.
-const RAR_SIMPLES := Color("#e8e0d0")
-const RAR_NOTAVEL := Color("#c49a5c")
-const RAR_RARO := Color("#8eaac4")
-const RAR_RELIQUIA := Color("#a8382e")
+const CORRENTE := Color("#7ef0e0")
+const CORRENTE_ESCURO := Color("#2fb8b4")
+const CARIMBO := Color("#a85a44")
+const CARIMBO_ESCURO := Color("#622f26")
+const VIDA := Color("#c8402e")
+const MANA := Color("#4a6ad0")
+const ESTAMINA := Color("#6fa83e")
+const XP := LATAO_300
+const EXPOSICAO := Color("#b87ad8")
+const EXPOSICAO_ALTA := Color("#e8e0ff")
+
+## Raridade (itens §3.2, V17): tons apagados sobre papel; só a Relíquia é vermelha (lacre).
+const RAR_SIMPLES := TINTA_900
+const RAR_NOTAVEL := Color("#4f5a2e")
+const RAR_RARO := Color("#3d5670")
+const RAR_RELIQUIA := Color("#7e1f2a")
+const RAR_ARO_NOTAVEL := Color("#7d8a52")
+const RAR_ARO_RARO := Color("#6f8aa6")
+const RAR_ARO_RELIQUIA := Color("#a8323e")
 const RARITY: Dictionary = {"simples": RAR_SIMPLES, "notavel": RAR_NOTAVEL, "raro": RAR_RARO, "reliquia": RAR_RELIQUIA}
+
+## Escala tipográfica V14 (a 720p; piso absoluto 13 px).
+const FS_LEGENDA: int = 13
+const FS_CORPO: int = 15
+const FS_DESTAQUE: int = 18
+const FS_TITULO: int = 22
+const FS_TELA: int = 32
+
+## Tempos de feedback (ux §3.1, F5, F6).
+const T_BARRA: float = 0.15
+const T_SANGRIA_ESPERA: float = 0.35
+const T_SANGRIA: float = 0.45
+const T_PULSO: float = 0.60
+const HP_LOW_ON: float = 0.25
+const HP_LOW_OFF: float = 0.30
 
 ## Texto flutuante (ux §3.3, F2, F3, §5; knobs provisórios). fs_base 28 = o antigo
 ## 36 × 0,008 em tela, então pixel = 36 × 0,008 / 28.
@@ -47,6 +85,8 @@ const FLOAT_STACK_MAX: int = 4
 const FLOAT_MAX_ALIVE: int = 24
 
 static var _cache: Dictionary = {}
+static var _font_cache: Dictionary = {}
+static var _theme_cache: Theme = null
 
 
 static func _texture(file: String) -> Texture2D:
@@ -55,22 +95,68 @@ static func _texture(file: String) -> Texture2D:
 	var path: String = ART + file
 	var tex: Texture2D = null
 	if ResourceLoader.exists(path):
-		var img: Image = (load(path) as Texture2D).get_image()
-		img.resize(img.get_width() * SCALE, img.get_height() * SCALE, Image.INTERPOLATE_NEAREST)
-		tex = ImageTexture.create_from_image(img)
+		var res: Texture2D = load(path) as Texture2D
+		if res != null:
+			var img: Image = res.get_image()
+			img.resize(img.get_width() * SCALE, img.get_height() * SCALE, Image.INTERPOLATE_NEAREST)
+			tex = ImageTexture.create_from_image(img)
 	_cache[file] = tex
 	return tex
+
+
+static func _load_font(file: String) -> Font:
+	if _font_cache.has(file):
+		return _font_cache[file]
+	var path: String = FONTS + file
+	var f: Font = null
+	if ResourceLoader.exists(path):
+		f = load(path) as Font
+	_font_cache[file] = f
+	return f
+
+
+## Fonte pixel de corpo (Pixelify Sans, V14).
+static func font_body() -> Font:
+	return _load_font("PixelifySans.ttf")
+
+
+## Fonte pixel de corpo em peso SemiBold (600) para números e botões.
+static func font_body_bold() -> Font:
+	if _font_cache.has("body_bold"):
+		return _font_cache["body_bold"]
+	var base: Font = font_body()
+	if base == null:
+		return null
+	var v := FontVariation.new()
+	v.base_font = base
+	v.variation_opentype = {"wght": 600}
+	_font_cache["body_bold"] = v
+	return v
+
+
+## Fonte serifada condensada para títulos e plaquinhas (Gupter Bold, V14).
+static func font_title() -> Font:
+	return _load_font("Gupter-Bold.ttf")
+
+
+static func font_title_medium() -> Font:
+	return _load_font("Gupter-Medium.ttf")
+
+
+static func _flat(bg: Color, border: Color, border_w: int = 2, content: float = 8.0, radius: int = 3) -> StyleBoxFlat:
+	var flat := StyleBoxFlat.new()
+	flat.bg_color = bg
+	flat.border_color = border
+	flat.set_border_width_all(border_w)
+	flat.set_corner_radius_all(radius)
+	flat.set_content_margin_all(content)
+	return flat
 
 
 static func _box(file: String, margin: int, content: float, fallback: Color, border: Color) -> StyleBox:
 	var tex: Texture2D = _texture(file)
 	if tex == null:
-		var flat := StyleBoxFlat.new()
-		flat.bg_color = fallback
-		flat.border_color = border
-		flat.set_border_width_all(2)
-		flat.set_content_margin_all(content)
-		return flat
+		return _flat(fallback, border, 2, content, 3)
 	var box := StyleBoxTexture.new()
 	box.texture = tex
 	var m: float = margin * SCALE
@@ -84,58 +170,242 @@ static func _box(file: String, margin: int, content: float, fallback: Color, bor
 	return box
 
 
-## Janela: moldura de madeira, filete dourado e cravos nos cantos.
+## Janela: couro escuro costurado com cantoneiras de latão gasto.
 static func panel() -> StyleBox:
-	return _box("kit_painel.png", 9, 9 * SCALE + 4, Color(0.14, 0.12, 0.16, 0.95), Color("#a87a4a"))
+	return _box("kit_painel.png", 9, 9 * SCALE + 2, COURO_900, LATAO_500)
 
 
-## Plaquinha de título (texto escuro por cima).
+## Papel de ofício (#e9dfc6): tooltips, diálogos, rastreador de missão e toasts.
+static func paper(content: float = 10.0) -> StyleBox:
+	return _box("kit_papel.png", 6, content, PAPEL_100, TINTA_900)
+
+
+## Plaquinha de título em latão rebitado (texto escuro por cima).
 static func title() -> StyleBox:
-	var box: StyleBox = _box("kit_titulo.png", 6, 6, Color("#a87e52"), Color("#c09030"))
-	box.content_margin_left = 14
-	box.content_margin_right = 14
-	box.content_margin_top = 3
-	box.content_margin_bottom = 3
+	var box: StyleBox = _box("kit_titulo.png", 6, 6, LATAO_500, LATAO_300)
+	box.content_margin_left = 16
+	box.content_margin_right = 16
+	box.content_margin_top = 4
+	box.content_margin_bottom = 4
 	return box
 
 
-## Slot afundado; `equip` ganha o aro dourado dos espaços de equipamento.
+## Slot afundado; `equip` ganha o aro de latão iluminado.
 static func slot(equip: bool = false) -> StyleBox:
-	return _box("kit_slot_equip.png" if equip else "kit_slot.png", 4, 4, Color(0.11, 0.09, 0.13), Color("#5e422a"))
+	return _box("kit_slot_equip.png" if equip else "kit_slot.png", 4, 4, COURO_900, LATAO_500 if equip else LATAO_700)
 
 
-## Botão ou faixa de madeira.
-static func button() -> StyleBox:
-	return _box("kit_botao.png", 4, 6, Color("#86603a"), Color("#3e2c1e"))
+## Botão 9-slice: normal (couro+latão), primary (latão), danger (couro+carimbo).
+static func button(variant: StringName = &"normal") -> StyleBox:
+	match variant:
+		&"primary":
+			return _box("kit_botao_pri.png", 4, 6, LATAO_500, LATAO_300)
+		&"danger":
+			return _box("kit_botao_perigo.png", 4, 6, COURO_900, CARIMBO)
+		_:
+			return _box("kit_botao.png", 4, 6, COURO_700, LATAO_500)
 
 
-## Rótulo de título já montado: plaquinha com o texto.
-static func title_label(text: String, font_size: int = 17) -> PanelContainer:
+## Aro de foco de teclado em Corrente (#7ef0e0, 2 px).
+static func focus_box(bg: Color = Color(0, 0, 0, 0), content: float = 6.0) -> StyleBoxFlat:
+	return _flat(bg, CORRENTE, 2, content, 3)
+
+
+## Carimbo pequeno (ex.: CUMPRIDO, RECEBIDO, EFEITO, RENDIDO).
+static func stamp(text: String, bg: Color = LATAO_700, border: Color = LATAO_300, ink: Color = TEXT_LIGHT) -> PanelContainer:
+	var plate := PanelContainer.new()
+	var box := _flat(bg, border, 1, 2.0, 2)
+	box.content_margin_left = 6
+	box.content_margin_right = 6
+	plate.add_theme_stylebox_override(&"panel", box)
+	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var lbl := Label.new()
+	lbl.text = text.to_upper()
+	var tf: Font = font_title()
+	if tf:
+		lbl.add_theme_font_override(&"font", tf)
+	lbl.add_theme_font_size_override(&"font_size", FS_LEGENDA)
+	lbl.add_theme_color_override(&"font_color", ink)
+	plate.add_child(lbl)
+	return plate
+
+
+## Rótulo de título já montado: plaquinha de latão com texto Gupter Bold escuro.
+static func title_label(text: String, font_size: int = FS_TITULO) -> PanelContainer:
 	var plate := PanelContainer.new()
 	plate.add_theme_stylebox_override(&"panel", title())
 	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var label := Label.new()
 	label.text = text
+	var tf: Font = font_title()
+	if tf:
+		label.add_theme_font_override(&"font", tf)
 	label.add_theme_font_size_override(&"font_size", font_size)
-	label.add_theme_color_override(&"font_color", TEXT_DARK)
+	label.add_theme_color_override(&"font_color", TINTA_900)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	plate.add_child(label)
 	return plate
 
 
-## Botão de madeira com estados (normal, passando o mouse, apertado, desativado).
-static func style_button(b: Button) -> void:
-	var states: Dictionary = {&"normal": Color.WHITE, &"hover": Color(1.15, 1.1, 1.0), &"pressed": Color(0.8, 0.75, 0.7),
-		&"disabled": Color(0.55, 0.55, 0.55), &"focus": Color.WHITE}
+## Botão V13 com estados (normal, hover, apertado, foco ciano, desativado).
+static func style_button(b: Button, variant: StringName = &"normal") -> void:
+	var states: Dictionary = {
+		&"normal": Color.WHITE,
+		&"hover": Color(1.14, 1.10, 1.04),
+		&"pressed": Color(0.84, 0.80, 0.76),
+		&"disabled": Color(0.55, 0.52, 0.50),
+	}
 	for state: StringName in states:
-		var box: StyleBox = button()
+		var box: StyleBox = button(variant)
 		if box is StyleBoxTexture:
 			(box as StyleBoxTexture).modulate_color = states[state]
 		b.add_theme_stylebox_override(state, box)
-	b.add_theme_color_override(&"font_color", TEXT_LIGHT)
-	b.add_theme_color_override(&"font_hover_color", TEXT_GOLD)
-	b.add_theme_color_override(&"font_disabled_color", Color(0.6, 0.55, 0.5))
+	var focus_bg: Color = LATAO_500 if variant == &"primary" else (COURO_900 if variant == &"danger" else COURO_700)
+	b.add_theme_stylebox_override(&"focus", focus_box(focus_bg, 6.0))
+	var bf: Font = font_body_bold()
+	if bf:
+		b.add_theme_font_override(&"font", bf)
+	b.add_theme_font_size_override(&"font_size", FS_CORPO)
+	if variant == &"primary":
+		b.add_theme_color_override(&"font_color", TINTA_900)
+		b.add_theme_color_override(&"font_hover_color", TINTA_900)
+		b.add_theme_color_override(&"font_pressed_color", TINTA_900)
+		b.add_theme_color_override(&"font_focus_color", TINTA_900)
+	elif variant == &"danger":
+		b.add_theme_color_override(&"font_color", Color("#e48a72"))
+		b.add_theme_color_override(&"font_hover_color", TEXT_LIGHT)
+		b.add_theme_color_override(&"font_pressed_color", TEXT_LIGHT)
+		b.add_theme_color_override(&"font_focus_color", TEXT_LIGHT)
+	else:
+		b.add_theme_color_override(&"font_color", TEXT_LIGHT)
+		b.add_theme_color_override(&"font_hover_color", LATAO_300)
+		b.add_theme_color_override(&"font_pressed_color", TEXT_LIGHT)
+		b.add_theme_color_override(&"font_focus_color", TEXT_LIGHT)
+	b.add_theme_color_override(&"font_disabled_color", TEXTO_MUDO)
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+## Mapeia cores de texto de fundo escuro para tinta legível sobre papel de ofício (#e9dfc6).
+static func paper_color(c: Color) -> Color:
+	if c == TEXT_LIGHT or c == Color.WHITE:
+		return TINTA_900
+	if c == TEXTO_MUDO:
+		return TINTA_SUAVE
+	if c == LATAO_300 or c == TEXT_GOLD:
+		return LATAO_700
+	return c
+
+
+## Tema global Godot V13: cobre Button, OptionButton, PopupMenu, LineEdit, SpinBox,
+## ScrollBar, PanelContainer, Label, ProgressBar e TooltipPanel/TooltipLabel.
+static func theme() -> Theme:
+	if _theme_cache != null:
+		return _theme_cache
+	var t := Theme.new()
+	var fb: Font = font_body()
+	var fbb: Font = font_body_bold()
+	if fb:
+		t.default_font = fb
+	t.default_font_size = FS_CORPO
+
+	# Label
+	t.set_color(&"font_color", &"Label", TEXT_LIGHT)
+	t.set_font_size(&"font_size", &"Label", FS_CORPO)
+
+	# PanelContainer
+	t.set_stylebox(&"panel", &"PanelContainer", panel())
+
+	# Button & OptionButton
+	for cls: StringName in [&"Button", &"OptionButton"]:
+		if fbb:
+			t.set_font(&"font", cls, fbb)
+		t.set_font_size(&"font_size", cls, FS_CORPO)
+		t.set_stylebox(&"normal", cls, button(&"normal"))
+		var hov: StyleBox = button(&"normal")
+		if hov is StyleBoxTexture:
+			(hov as StyleBoxTexture).modulate_color = Color(1.14, 1.10, 1.04)
+		t.set_stylebox(&"hover", cls, hov)
+		var prs: StyleBox = button(&"normal")
+		if prs is StyleBoxTexture:
+			(prs as StyleBoxTexture).modulate_color = Color(0.84, 0.80, 0.76)
+		t.set_stylebox(&"pressed", cls, prs)
+		var dis: StyleBox = button(&"normal")
+		if dis is StyleBoxTexture:
+			(dis as StyleBoxTexture).modulate_color = Color(0.55, 0.52, 0.50)
+		t.set_stylebox(&"disabled", cls, dis)
+		t.set_stylebox(&"focus", cls, focus_box(COURO_700, 6.0))
+		t.set_color(&"font_color", cls, TEXT_LIGHT)
+		t.set_color(&"font_hover_color", cls, LATAO_300)
+		t.set_color(&"font_pressed_color", cls, TEXT_LIGHT)
+		t.set_color(&"font_focus_color", cls, TEXT_LIGHT)
+		t.set_color(&"font_disabled_color", cls, TEXTO_MUDO)
+
+	# PopupMenu (dropdown do OptionButton)
+	t.set_stylebox(&"panel", &"PopupMenu", _flat(COURO_900, LATAO_500, 2, 6.0, 3))
+	t.set_stylebox(&"hover", &"PopupMenu", _flat(COURO_700, CORRENTE_ESCURO, 1, 4.0, 2))
+	t.set_color(&"font_color", &"PopupMenu", TEXT_LIGHT)
+	t.set_color(&"font_hover_color", &"PopupMenu", CORRENTE)
+	t.set_color(&"font_disabled_color", &"PopupMenu", TEXTO_MUDO)
+
+	# LineEdit (papel de ofício + tinta escura + foco Corrente)
+	var inp_norm := _flat(PAPEL_100, COURO_500, 2, 6.0, 3)
+	var inp_focus := _flat(PAPEL_100, CORRENTE, 2, 6.0, 3)
+	var inp_ro := _flat(PAPEL_300, LATAO_700, 1, 6.0, 3)
+	t.set_stylebox(&"normal", &"LineEdit", inp_norm)
+	t.set_stylebox(&"focus", &"LineEdit", inp_focus)
+	t.set_stylebox(&"read_only", &"LineEdit", inp_ro)
+	t.set_color(&"font_color", &"LineEdit", TINTA_900)
+	t.set_color(&"font_uneditable_color", &"LineEdit", TINTA_SUAVE)
+	t.set_color(&"font_placeholder_color", &"LineEdit", TINTA_SUAVE)
+	t.set_color(&"caret_color", &"LineEdit", TINTA_900)
+	t.set_color(&"selection_color", &"LineEdit", Color(0.18, 0.72, 0.71, 0.35))
+
+	# ScrollBars (trilho couro_900 + pegador latão)
+	for sb: StringName in [&"VScrollBar", &"HScrollBar"]:
+		t.set_stylebox(&"scroll", sb, _flat(COURO_950, COURO_500, 1, 2.0, 2))
+		t.set_stylebox(&"grabber", sb, _flat(LATAO_700, LATAO_500, 1, 2.0, 2))
+		t.set_stylebox(&"grabber_highlight", sb, _flat(LATAO_500, LATAO_300, 1, 2.0, 2))
+		t.set_stylebox(&"grabber_pressed", sb, _flat(LATAO_300, PAPEL_100, 1, 2.0, 2))
+
+	# Tooltip nativo em papel de ofício
+	t.set_stylebox(&"panel", &"TooltipPanel", paper(8.0))
+	t.set_color(&"font_color", &"TooltipLabel", TINTA_900)
+	t.set_font_size(&"font_size", &"TooltipLabel", FS_CORPO)
+
+	# RichTextLabel
+	t.set_color(&"default_color", &"RichTextLabel", TEXT_LIGHT)
+	t.set_font_size(&"normal_font_size", &"RichTextLabel", FS_CORPO)
+
+	# ProgressBar fallback
+	t.set_stylebox(&"background", &"ProgressBar", _flat(COURO_900, LATAO_700, 1, 2.0, 2))
+	t.set_stylebox(&"fill", &"ProgressBar", _flat(LATAO_500, LATAO_300, 1, 2.0, 2))
+
+	_theme_cache = t
+	return t
+
+
+## Aplica o tema global V13 a um Control (ou aos filhos Control de um CanvasLayer).
+static func apply_theme(node: Node) -> void:
+	var t: Theme = theme()
+	if node is Control:
+		(node as Control).theme = t
+		return
+	for c: Node in node.get_children():
+		if c is Control:
+			(c as Control).theme = t
+
+
+## Micro-ícone de UI 16×16 (cadeado, quebrado, aviso, clima) em nearest.
+static func ui_icon(kind: String, size: int = 16) -> TextureRect:
+	var r := TextureRect.new()
+	var path: String = "%sic_%s.png" % [ART, kind]
+	if ResourceLoader.exists(path):
+		r.texture = load(path)
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(size, size)
+	return r
 
 
 ## Ícone de item (40×40) dimensionado em nearest, para pôr ao lado de textos (ex.: ouro).

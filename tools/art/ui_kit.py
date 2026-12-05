@@ -1,138 +1,562 @@
-"""Kit de interface no estilo do minimapa: madeira com cravos dourados e filete de ouro.
+"""Kit de interface V13 ("Ofício de Guerra"): couro escuro, latão gasto, papel de ofício e carimbos.
 
 Peças em 9-slice (o jogo estica só o miolo; as bordas ficam com o pixel exato):
-	ui/kit_painel.png        48×48, margem 9: janelas (inventário, diálogos, painéis)
-	ui/kit_titulo.png        32×14, margem 6: plaquinha de título
-	ui/kit_slot.png          18×18, margem 4: slot afundado
-	ui/kit_slot_equip.png    18×18, margem 4: slot de equipamento, com aro dourado
-	ui/kit_botao.png         24×12, margem 4: botão / faixa (ex.: largar no chão)
-Usadas por src/client/ui_kit.gd, ampliadas com nearest.
+	ui/kit_painel.png        48×48, margem 9: janelas (couro costurado + cantoneiras de latão)
+	ui/kit_papel.png         32×32, margem 6: papel de ofício (tooltips, diálogos, rastreador, toasts)
+	ui/kit_titulo.png        32×14, margem 6: plaquinha de latão rebitada
+	ui/kit_slot.png          18×18, margem 4: bolso de couro afundado
+	ui/kit_slot_equip.png    18×18, margem 4: bolso de equipamento com aro de latão gasto
+	ui/kit_botao.png         24×12, margem 4: botão secundário (couro com aro de latão)
+	ui/kit_botao_pri.png     24×12, margem 4: botão principal (latão maciço)
+	ui/kit_botao_perigo.png  24×12, margem 4: botão de perigo (couro com aro carimbo)
+	ui/ic_*.png              16×16: micro-ícones de estado (cadeado, quebrado, aviso, clima)
+	ui/status_*.png          16×16: 10 ícones de efeito de status (StatusView)
+
+Usadas por src/client/ui_kit.gd e src/client/status_view.gd, ampliadas com nearest.
 """
 from __future__ import annotations
 
 import numpy as np
 
 import paleta
-import relogio as Rl
 
-CONT = paleta.CONTORNO
-MAD = Rl.RAMPAS["rel_madeira"]  # 4 tons
-OURO = Rl.RAMPAS["rel_ouro"]  # 3 tons
 RAMPAS = {
-	"kit_fundo": ["#2c2434", "#241e2a", "#1c1722"],
-	"kit_poco": ["#14101a", "#1c1722", "#3a3242", "#4c4256"],
-	"kit_placa": ["#c8a070", "#a87e52", "#86603a"],
+	"ui_contorno": ["#17100f"],
+	"ui_couro": ["#7a5a40", "#5a402e", "#3e2c21", "#281d17", "#1f1611"],
+	"ui_latao": ["#efe0b4", "#d8bc7c", "#a98a4c", "#76602f", "#4c3d20"],
+	"ui_ferro": ["#9a9c98", "#6d706c", "#4a4c49"],
+	"ui_papel": ["#f4ecdc", "#e9dfc6", "#cbbd9a", "#a89670", "#2a1e16"],
+	"ui_carimbo": ["#c8725a", "#a85a44", "#874232", "#5a2a20"],
+	"ui_corrente": ["#e6fff8", "#7ef0e0", "#2fb8b4", "#1a6e78"],
+	"ui_st_ouro": ["#ffe27a", "#e0a830", "#a86a1c"],
+	"ui_st_roxo": ["#c8a0ff", "#8a5cd0", "#5a3894"],
+	"ui_st_gelo": ["#a8d8ff", "#5a9ae0", "#2f5fa8"],
+	"ui_st_fogo": ["#ffb04a", "#f06a20", "#b8361c"],
+	"ui_st_presa": ["#ff7a6a", "#d03a30", "#8a1e20"],
+	"ui_st_verde": ["#a8f0a0", "#4ac05a", "#2a7836"],
 }
 paleta.RAMPAS.update(RAMPAS)
 
+C = {
+	"cont": "#17100f",
+	"couro_300": "#7a5a40",
+	"couro_500": "#5a402e",
+	"couro_700": "#3e2c21",
+	"couro_900": "#281d17",
+	"couro_950": "#1f1611",
+	"latao_100": "#efe0b4",
+	"latao_300": "#d8bc7c",
+	"latao_500": "#a98a4c",
+	"latao_700": "#76602f",
+	"latao_900": "#4c3d20",
+	"ferro_300": "#9a9c98",
+	"ferro_500": "#6d706c",
+	"ferro_700": "#4a4c49",
+	"papel_50": "#f4ecdc",
+	"papel_100": "#e9dfc6",
+	"papel_300": "#cbbd9a",
+	"papel_500": "#a89670",
+	"tinta_900": "#2a1e16",
+	"carimbo_300": "#c8725a",
+	"carimbo_500": "#a85a44",
+	"carimbo_700": "#874232",
+	"carimbo_900": "#5a2a20",
+	"corrente_100": "#e6fff8",
+	"corrente_300": "#7ef0e0",
+	"corrente_500": "#2fb8b4",
+	"corrente_700": "#1a6e78",
+}
 
-def _rgb(h):
-	return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+def _rgb(h: str) -> tuple[int, int, int]:
+	h = C.get(h, h)
+	return (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16))
 
 
-def _img(w, h):
+def _img(w: int, h: int) -> np.ndarray:
 	return np.zeros((h, w, 4), np.uint8)
 
 
-def _put(img, x, y, cor):
+def _put(img: np.ndarray, x: int, y: int, cor: str) -> None:
 	if 0 <= x < img.shape[1] and 0 <= y < img.shape[0]:
 		img[y, x] = (*_rgb(cor), 255)
 
 
-def _rect(img, x0, y0, x1, y1, cor):
-	for y in range(y0, y1):
-		for x in range(x0, x1):
-			_put(img, x, y, cor)
+def _rect(img: np.ndarray, x0: int, y0: int, x1: int, y1: int, cor: str) -> None:
+	y0c, y1c = max(0, y0), min(img.shape[0], y1)
+	x0c, x1c = max(0, x0), min(img.shape[1], x1)
+	if y0c < y1c and x0c < x1c:
+		img[y0c:y1c, x0c:x1c] = (*_rgb(cor), 255)
 
 
-def _cravo(img, x, y):
-	_put(img, x, y, OURO[0])
-	_put(img, x + 1, y, OURO[1])
-	_put(img, x, y + 1, OURO[1])
-	_put(img, x + 1, y + 1, OURO[2])
+def _hline(img: np.ndarray, x0: int, x1: int, y: int, cor: str) -> None:
+	_rect(img, x0, y, x1, y + 1, cor)
 
 
-def painel(w=48, h=48):
-	"""Moldura de madeira (5 px), filete dourado e cravos nos cantos; miolo escuro."""
-	img = _img(w, h)
-	_rect(img, 0, 0, w, h, CONT)
-	_rect(img, 1, 1, w - 1, h - 1, MAD[1])
-	for x in range(1, w - 1):  # luz em cima e à esquerda, sombra embaixo e à direita
-		_put(img, x, 1, MAD[0])
-		_put(img, x, h - 2, MAD[2])
-	for y in range(1, h - 1):
-		_put(img, 1, y, MAD[0])
-		_put(img, w - 2, y, MAD[2])
-	# veio da madeira na moldura (traços curtos)
-	for k in range(4, w - 4, 7):
-		_put(img, k, 3, MAD[2])
-		_put(img, k + 1, h - 4, MAD[3])
-	for k in range(5, h - 4, 7):
-		_put(img, 3, k, MAD[2])
-		_put(img, w - 4, k + 1, MAD[3])
-	# filete dourado e sombra para dentro
-	_rect(img, 5, 5, w - 5, h - 5, OURO[2])
-	_rect(img, 6, 6, w - 6, h - 6, CONT)
-	_rect(img, 7, 7, w - 7, h - 7, RAMPAS["kit_fundo"][1])
-	for x in range(7, w - 7):
-		_put(img, x, 7, RAMPAS["kit_fundo"][2])
-	for y in range(7, h - 7):
-		_put(img, 7, y, RAMPAS["kit_fundo"][2])
-	for x, y in ((2, 2), (w - 4, 2), (2, h - 4), (w - 4, h - 4)):
-		_cravo(img, x, y)
+def _vline(img: np.ndarray, x: int, y0: int, y1: int, cor: str) -> None:
+	_rect(img, x, y0, x + 1, y1, cor)
+
+
+def _ascii(grid: list[str], pal: dict[str, str]) -> np.ndarray:
+	img = _img(len(grid[0]), len(grid))
+	for y, row in enumerate(grid):
+		for x, ch in enumerate(row):
+			if ch in pal:
+				_put(img, x, y, pal[ch])
 	return img
 
 
-def titulo(w=32, h=14):
-	"""Plaquinha de madeira clara com borda dourada, para o nome da janela."""
+def painel(w: int = 48, h: int = 48) -> np.ndarray:
+	"""Moldura de couro escuro costurado com cantoneiras de latão gasto e miolo #281d17."""
 	img = _img(w, h)
-	_rect(img, 0, 0, w, h, CONT)
-	_rect(img, 1, 1, w - 1, h - 1, OURO[2])
-	_rect(img, 2, 2, w - 2, h - 2, RAMPAS["kit_placa"][1])
-	for x in range(2, w - 2):
-		_put(img, x, 2, RAMPAS["kit_placa"][0])
-		_put(img, x, h - 3, RAMPAS["kit_placa"][2])
-	for x, y in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)):
-		_put(img, x, y, OURO[0])
+	_rect(img, 1, 0, w - 1, h, "cont")
+	_rect(img, 0, 1, w, h - 1, "cont")
+	_rect(img, 1, 1, w - 1, h - 1, "couro_700")
+	_hline(img, 2, w - 2, 1, "couro_500")
+	_vline(img, 1, 2, h - 2, "couro_500")
+	_hline(img, 2, w - 2, h - 2, "couro_900")
+	_vline(img, w - 2, 2, h - 2, "couro_900")
+	for x in range(9, w - 9, 3):
+		_put(img, x, 3, "couro_300")
+		_put(img, x + 1, 3, "couro_900")
+		_put(img, x, h - 4, "couro_500")
+		_put(img, x + 1, h - 4, "couro_950")
+	for y in range(9, h - 9, 3):
+		_put(img, 3, y, "couro_300")
+		_put(img, 3, y + 1, "couro_900")
+		_put(img, w - 4, y, "couro_500")
+		_put(img, w - 4, y + 1, "couro_950")
+	_rect(img, 5, 5, w - 5, h - 5, "latao_700")
+	_hline(img, 5, w - 5, 5, "latao_500")
+	_vline(img, 5, 5, h - 5, "latao_500")
+	_hline(img, 5, w - 5, h - 6, "latao_900")
+	_vline(img, w - 6, 5, h - 5, "latao_900")
+	_rect(img, 6, 6, w - 6, h - 6, "cont")
+	_rect(img, 7, 7, w - 7, h - 7, "couro_900")
+	_hline(img, 7, w - 7, 7, "couro_950")
+	_vline(img, 7, 7, h - 7, "couro_950")
+	# Cantoneiras em L de latão gasto com micro-rebites de ferro
+	_rect(img, 1, 1, 8, 5, "latao_500")
+	_rect(img, 1, 1, 5, 8, "latao_500")
+	_hline(img, 2, 8, 1, "latao_300")
+	_vline(img, 1, 2, 8, "latao_300")
+	_put(img, 2, 2, "latao_100")
+	_hline(img, 5, 8, 4, "latao_700")
+	_vline(img, 4, 5, 8, "latao_700")
+	_put(img, 3, 3, "ferro_300")
+	_put(img, 4, 3, "ferro_700")
+	_put(img, 3, 4, "ferro_700")
+	_rect(img, w - 8, 1, w - 1, 5, "latao_500")
+	_rect(img, w - 5, 1, w - 1, 8, "latao_500")
+	_hline(img, w - 8, w - 2, 1, "latao_300")
+	_vline(img, w - 2, 2, 8, "latao_700")
+	_hline(img, w - 8, w - 5, 4, "latao_700")
+	_vline(img, w - 5, 5, 8, "latao_900")
+	_put(img, w - 4, 3, "ferro_300")
+	_put(img, w - 3, 3, "ferro_700")
+	_put(img, w - 4, 4, "ferro_700")
+	_rect(img, 1, h - 5, 8, h - 1, "latao_700")
+	_rect(img, 1, h - 8, 5, h - 1, "latao_700")
+	_vline(img, 1, h - 8, h - 2, "latao_500")
+	_hline(img, 2, 8, h - 2, "latao_900")
+	_hline(img, 5, 8, h - 5, "latao_500")
+	_put(img, 3, h - 4, "ferro_500")
+	_put(img, 4, h - 3, "ferro_700")
+	_rect(img, w - 8, h - 5, w - 1, h - 1, "latao_700")
+	_rect(img, w - 5, h - 8, w - 1, h - 1, "latao_700")
+	_hline(img, w - 8, w - 2, h - 2, "latao_900")
+	_vline(img, w - 2, h - 8, h - 2, "latao_900")
+	_put(img, w - 4, h - 4, "ferro_500")
+	_put(img, w - 3, h - 3, "ferro_700")
 	return img
 
 
-def slot(equip=False, w=18, h=18):
-	"""Poço afundado: sombra no alto-esquerda, luz embaixo-direita (inverso do relevo)."""
+def papel(w: int = 32, h: int = 32) -> np.ndarray:
+	"""Folha de papel de ofício (#e9dfc6) com filete timbrado e dobra de sombra."""
 	img = _img(w, h)
-	borda = OURO[1] if equip else MAD[2]
-	_rect(img, 0, 0, w, h, CONT)
-	_rect(img, 1, 1, w - 1, h - 1, borda)
+	_rect(img, 1, 0, w - 1, h, "tinta_900")
+	_rect(img, 0, 1, w, h - 1, "tinta_900")
+	_rect(img, 1, 1, w - 1, h - 1, "papel_100")
+	_hline(img, 2, w - 2, 1, "papel_50")
+	_vline(img, 1, 2, h - 2, "papel_50")
+	_hline(img, 2, w - 2, h - 2, "papel_300")
+	_vline(img, w - 2, 2, h - 2, "papel_300")
+	_hline(img, 2, w - 2, h - 3, "papel_300")
+	_hline(img, 3, w - 3, 3, "papel_500")
+	_hline(img, 3, w - 3, h - 4, "papel_500")
+	_vline(img, 3, 3, h - 3, "papel_500")
+	_vline(img, w - 4, 3, h - 3, "papel_500")
+	for x, y in ((3, 3), (w - 4, 3), (3, h - 4), (w - 4, h - 4)):
+		_put(img, x, y, "couro_500")
+	return img
+
+
+def titulo(w: int = 32, h: int = 14) -> np.ndarray:
+	"""Plaquinha de latão escovado com rebites de ferro laterais."""
+	img = _img(w, h)
+	_rect(img, 1, 0, w - 1, h, "cont")
+	_rect(img, 0, 1, w, h - 1, "cont")
+	_rect(img, 1, 1, w - 1, h - 1, "latao_500")
+	_hline(img, 2, w - 2, 1, "latao_300")
+	_hline(img, 2, w - 2, 2, "latao_300")
+	_vline(img, 1, 2, h - 2, "latao_300")
+	_hline(img, 2, w - 2, h - 2, "latao_900")
+	_hline(img, 2, w - 2, h - 3, "latao_700")
+	_vline(img, w - 2, 2, h - 2, "latao_700")
+	for rx in (3, w - 5):
+		_put(img, rx, h // 2 - 1, "ferro_300")
+		_put(img, rx + 1, h // 2 - 1, "ferro_500")
+		_put(img, rx, h // 2, "ferro_500")
+		_put(img, rx + 1, h // 2, "ferro_700")
+	return img
+
+
+def slot(equip: bool = False, w: int = 18, h: int = 18) -> np.ndarray:
+	"""Bolso de couro afundado; `equip` ganha aro de latão gasto iluminado."""
+	img = _img(w, h)
+	_rect(img, 1, 0, w - 1, h, "cont")
+	_rect(img, 0, 1, w, h - 1, "cont")
 	if equip:
+		_rect(img, 1, 1, w - 1, h - 1, "latao_500")
+		_hline(img, 2, w - 2, 1, "latao_300")
+		_vline(img, 1, 2, h - 2, "latao_300")
+		_hline(img, 2, w - 2, h - 2, "latao_700")
+		_vline(img, w - 2, 2, h - 2, "latao_700")
 		for x, y in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)):
-			_put(img, x, y, OURO[0])
-	p = RAMPAS["kit_poco"]
-	_rect(img, 2, 2, w - 2, h - 2, p[1])
-	for x in range(2, w - 2):
-		_put(img, x, 2, p[0])
-		_put(img, x, h - 3, p[2])
-	for y in range(2, h - 2):
-		_put(img, 2, y, p[0])
-		_put(img, w - 3, y, p[2])
+			_put(img, x, y, "latao_100" if y == 1 else "latao_900")
+	else:
+		_rect(img, 1, 1, w - 1, h - 1, "latao_700")
+		_hline(img, 2, w - 2, 1, "latao_500")
+		_vline(img, 1, 2, h - 2, "latao_500")
+		_hline(img, 2, w - 2, h - 2, "latao_900")
+		_vline(img, w - 2, 2, h - 2, "latao_900")
+	_rect(img, 2, 2, w - 2, h - 2, "couro_900")
+	_hline(img, 2, w - 2, 2, "cont")
+	_vline(img, 2, 2, h - 2, "cont")
+	_hline(img, 3, w - 2, 3, "couro_950")
+	_vline(img, 3, 3, h - 2, "couro_950")
+	_hline(img, 3, w - 2, h - 3, "couro_700")
+	_vline(img, w - 3, 3, h - 2, "couro_700")
 	return img
 
 
-def botao(w=24, h=12):
+def botao(kind: str = "normal", w: int = 24, h: int = 12) -> np.ndarray:
+	"""Botão 9-slice: normal (couro+latão), primary (latão cheio), danger (couro+carimbo)."""
 	img = _img(w, h)
-	_rect(img, 0, 0, w, h, CONT)
-	_rect(img, 1, 1, w - 1, h - 1, MAD[1])
-	for x in range(1, w - 1):
-		_put(img, x, 1, MAD[0])
-		_put(img, x, h - 2, MAD[3])
-	for y in range(1, h - 1):
-		_put(img, 1, y, MAD[0])
-		_put(img, w - 2, y, MAD[2])
-	_cravo(img, 2, 2)
-	_cravo(img, w - 4, h - 4)
+	_rect(img, 1, 0, w - 1, h, "cont")
+	_rect(img, 0, 1, w, h - 1, "cont")
+	if kind == "primary":
+		_rect(img, 1, 1, w - 1, h - 1, "latao_500")
+		_hline(img, 2, w - 2, 1, "latao_100")
+		_vline(img, 1, 2, h - 2, "latao_300")
+		_hline(img, 2, w - 2, h - 2, "latao_900")
+		_vline(img, w - 2, 2, h - 2, "latao_700")
+		_rect(img, 2, 2, w - 2, h - 2, "latao_500")
+		_hline(img, 2, w - 2, 2, "latao_300")
+		_hline(img, 2, w - 2, h - 3, "latao_700")
+	elif kind == "danger":
+		_rect(img, 1, 1, w - 1, h - 1, "carimbo_500")
+		_hline(img, 2, w - 2, 1, "carimbo_300")
+		_hline(img, 2, w - 2, h - 2, "carimbo_700")
+		_rect(img, 2, 2, w - 2, h - 2, "couro_900")
+		_hline(img, 2, w - 2, 2, "carimbo_900")
+		_hline(img, 2, w - 2, h - 3, "couro_950")
+	else:
+		_rect(img, 1, 1, w - 1, h - 1, "latao_500")
+		_hline(img, 2, w - 2, 1, "latao_300")
+		_hline(img, 2, w - 2, h - 2, "latao_700")
+		_rect(img, 2, 2, w - 2, h - 2, "couro_700")
+		_hline(img, 2, w - 2, 2, "couro_500")
+		_hline(img, 2, w - 2, h - 3, "couro_900")
 	return img
 
 
-PECAS = {
-	"kit_painel": painel, "kit_titulo": titulo, "kit_slot": slot,
-	"kit_slot_equip": lambda: slot(True), "kit_botao": botao,
+def ic_cadeado() -> np.ndarray:
+	return _ascii([
+		"................",
+		".....oooooo.....",
+		"....oFFffFFo....",
+		"...oFf....fFo...",
+		"...oFo....oFo...",
+		"...oFo....oFo...",
+		"..ooLooooooLoo..",
+		".oLLLLLLLLLLlLo.",
+		".oLLllLooLllLlo.",
+		".oLllLo..olLllo.",
+		".oLllLoLLolLllo.",
+		".oLlllLooLllllo.",
+		".oLllllllLllllo.",
+		".oddddddddddddo.",
+		"..oooooooooooo..",
+		"................",
+	], {"o": "cont", "F": "ferro_300", "f": "ferro_500", "L": "latao_300", "l": "latao_500", "d": "latao_700"})
+
+
+def ic_quebrado() -> np.ndarray:
+	return _ascii([
+		"................",
+		"..oooooooooooo..",
+		".oFFffFFooFFffo.",
+		".oFffffo..offFo.",
+		".oFfffoo..ofFfo.",
+		".oFffo..ooofffo.",
+		".oFffo.oC.offfo.",
+		".oFffooC..offfo.",
+		"..oFfoC..ooffo..",
+		"..oFfo..oCoffo..",
+		"...oFo.oC.ofo...",
+		"...oFooC..ofo...",
+		"....ooC..ooo....",
+		".....o..o.......",
+		"......oo........",
+		"................",
+	], {"o": "cont", "F": "ferro_300", "f": "ferro_500", "C": "carimbo_300"})
+
+
+def ic_aviso() -> np.ndarray:
+	return _ascii([
+		"................",
+		".......oo.......",
+		"......oCCo......",
+		".....oCccCo.....",
+		".....oCLLCo.....",
+		"....oCcLLcCo....",
+		"....oCcLLcCo....",
+		"...oCccLLccCo...",
+		"...oCccLLccCo...",
+		"..oCcccddcccCo..",
+		"..oCcccLLcccCo..",
+		".oCccccLLccccCo.",
+		".oCccccccccddCo.",
+		".oddddddddddddo.",
+		"..oooooooooooo..",
+		"................",
+	], {"o": "cont", "C": "carimbo_300", "c": "carimbo_500", "d": "carimbo_700", "L": "papel_50"})
+
+
+def ic_clima() -> np.ndarray:
+	return _ascii([
+		"................",
+		"......oooo......",
+		"....ooPPPPoo....",
+		"...oPPppppPPo...",
+		"..oPpppppPppPo..",
+		".oPppppppppppPo.",
+		".oPppdddddddppPo",
+		"..ooddddddddooo.",
+		"....oooooooo....",
+		"...oCo..oCo.oCo.",
+		"..oCo..oCo.oCo..",
+		"..oo...oo..oo...",
+		"....oCo..oCo....",
+		"...oCo..oCo.....",
+		"...oo...oo......",
+		"................",
+	], {"o": "cont", "P": "papel_50", "p": "papel_100", "d": "papel_300", "C": "corrente_300"})
+
+
+# 10 ícones de status 16×16 (migração dos antigos 9×9 ASCII de status_view.gd)
+_STATUS_SPECS: dict[str, tuple[list[str], dict[str, str]]] = {
+	"atordoado": ([
+		"................",
+		"...oo......oo...",
+		"..oAAo....oAAo..",
+		".oABBAo..oABBAo.",
+		"..oBBo....oBBo..",
+		"...oo......oo...",
+		".......oo.......",
+		"......oAAo......",
+		".....oABBAo.....",
+		"......oBBo......",
+		"....oo.oo.oo....",
+		"...oCCooooCCo...",
+		"....ooCCCCoo....",
+		"......oooo......",
+		"................",
+		"................",
+	], {"o": "cont", "A": "#ffe27a", "B": "#e0a830", "C": "#a86a1c"}),
+	"preso": ([
+		"................",
+		"..ooo......ooo..",
+		".oAAao....oAAao.",
+		".oAaBAo..oABaAo.",
+		"..ooABaooaBAoo..",
+		"....oABooBAo....",
+		"....ooAAAAoo....",
+		".....oABBAo.....",
+		"....ooABBAoo....",
+		"....oABooBAo....",
+		"..ooABaooaBAoo..",
+		".oAaBAo..oABaAo.",
+		".oABao....oaBAo.",
+		"..ooo......ooo..",
+		"................",
+		"................",
+	], {"o": "cont", "A": "#c8a0ff", "B": "#8a5cd0", "a": "#5a3894"}),
+	"lento": ([
+		"................",
+		".......oo.......",
+		"......oAAo......",
+		".....oABBAo.....",
+		"....oABCCBAo....",
+		"...oABCaaCBAo...",
+		"..oABCaAAaCBAo..",
+		"..oABCaAAaCBAo..",
+		"...oABCaaCBAo...",
+		"....oABCCBAo....",
+		".....oABBAo.....",
+		"......oCCo......",
+		".......oo.......",
+		"................",
+		"................",
+		"................",
+	], {"o": "cont", "A": "#a8d8ff", "B": "#5a9ae0", "C": "#2f5fa8", "a": "#e6fff8"}),
+	"desequilibrado": ([
+		"................",
+		"..oo........oo..",
+		".oAAo......oBBo.",
+		"..oAAo....oBBo..",
+		"...oAAo..oBBo...",
+		"....oAAooBBo....",
+		".....oAAAAo.....",
+		".....oABBAo.....",
+		"....oBBoAAo.....",
+		"...oBBo..oAAo...",
+		"..oBBo....oAAo..",
+		".oCCo......oCCo.",
+		"..oo........oo..",
+		"................",
+		"................",
+		"................",
+	], {"o": "cont", "A": "papel_50", "B": "latao_300", "C": "latao_700"}),
+	"em_brasa": ([
+		"................",
+		".......oo.......",
+		"......oAAo......",
+		".....oABBAo.....",
+		".....oABBAo.....",
+		"....oABCCBAo....",
+		"...oABCCCCBAo...",
+		"...oABCaACBAo...",
+		"..oABCaAAAaBAo..",
+		"..oABCAAAAaBAo..",
+		"..oABCCAAaCBAo..",
+		"...oABCCCCBAo...",
+		"....oBCCCCBo....",
+		".....oooooo.....",
+		"................",
+		"................",
+	], {"o": "cont", "A": "#ffb04a", "B": "#f06a20", "C": "#b8361c", "a": "#ffe27a"}),
+	"presa": ([
+		"................",
+		".....oooooo.....",
+		"...ooAAAAAAoo...",
+		"..oAAooooooAAo..",
+		".oAAo..oo..oAAo.",
+		".oAo..oCCo..oAo.",
+		".oAo.oCAaCo.oAo.",
+		".oAo.oCaaCo.oAo.",
+		".oAo..oCCo..oAo.",
+		".oAAo..oo..oAAo.",
+		"..oBBo....oBBo..",
+		"...ooBBBBBBoo...",
+		".....oooooo.....",
+		"................",
+		"................",
+		"................",
+	], {"o": "cont", "A": "#ff7a6a", "B": "#d03a30", "C": "#8a1e20", "a": "papel_50"}),
+	"defesa": ([
+		"................",
+		"..oooooooooooo..",
+		".oAAAAAAAAAAAAo.",
+		".oAAABBBBBBBBAo.",
+		".oAAABBBBBBBBAo.",
+		".oAAABBCCBBBBAo.",
+		"..oAABCCCCBBAo..",
+		"..oAABCCCCBBAo..",
+		"...oABBCCBBAo...",
+		"...oABBBBBBAo...",
+		"....oABBBBAo....",
+		".....oABBAo.....",
+		"......oBBo......",
+		".......oo.......",
+		"................",
+		"................",
+	], {"o": "cont", "A": "ferro_300", "B": "ferro_500", "C": "papel_50"}),
+	"ataque": ([
+		"................",
+		"...........ooo..",
+		"..........oAAo..",
+		".........oABAo..",
+		"........oABAo...",
+		".......oABAo....",
+		"..oo..oABAo.....",
+		".oCCooABAo......",
+		"..oCCABAo.......",
+		"...oCCCo........",
+		"..oCCoCCo.......",
+		".oDDo..oo.......",
+		".ooo............",
+		"................",
+		"................",
+		"................",
+	], {"o": "cont", "A": "#ff7a6a", "B": "carimbo_500", "C": "latao_300", "D": "latao_700"}),
+	"escudo": ([
+		"................",
+		".....oooooo.....",
+		"...ooAAAAAAoo...",
+		"..oAABBBBBBAao..",
+		".oAABCCCCCCBAao.",
+		".oABCCaaaaCCBAo.",
+		".oABCCaaaaCCBAo.",
+		".oABCCaaaaCCBAo.",
+		".oAABCCCCCCBAAo.",
+		"..oAABBBBBBAao..",
+		"...ooBBBBBBoo...",
+		".....oooooo.....",
+		"................",
+		"................",
+		"................",
+		"................",
+	], {"o": "cont", "A": "corrente_100", "B": "corrente_300", "C": "corrente_500", "a": "corrente_100"}),
+	"regenera": ([
+		"................",
+		"......oooo......",
+		"......oAAo......",
+		"......oABo......",
+		"...ooooABoooo...",
+		"..oAAAABBBAAAo..",
+		"..oABBBBBBBBBo..",
+		"...ooooBBoooo...",
+		"......oBBo......",
+		".....oBCCBo.....",
+		"....oBCo.oBCo...",
+		"...oBCo...oBCo..",
+		"...ooo.....ooo..",
+		"................",
+		"................",
+		"................",
+	], {"o": "cont", "A": "#a8f0a0", "B": "#4ac05a", "C": "#2a7836"}),
+}
+
+
+def status_icon(name: str) -> np.ndarray:
+	grid, pal = _STATUS_SPECS[name]
+	return _ascii(grid, pal)
+
+
+PECAS: dict[str, object] = {
+	"kit_painel": painel,
+	"kit_papel": papel,
+	"kit_titulo": titulo,
+	"kit_slot": slot,
+	"kit_slot_equip": lambda: slot(True),
+	"kit_botao": lambda: botao("normal"),
+	"kit_botao_pri": lambda: botao("primary"),
+	"kit_botao_perigo": lambda: botao("danger"),
+	"ic_cadeado": ic_cadeado,
+	"ic_quebrado": ic_quebrado,
+	"ic_aviso": ic_aviso,
+	"ic_clima": ic_clima,
+	**{f"status_{n}": (lambda k=n: status_icon(k)) for n in _STATUS_SPECS},
 }

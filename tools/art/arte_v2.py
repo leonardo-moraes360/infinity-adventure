@@ -148,6 +148,8 @@ def catalogo(nomes: list[str]) -> list[Item]:
 		for i, tipo in enumerate(("vida", "mana", "estamina", "xp")):
 			itens.append(Item(f"barra_{tipo}", f"ui/barra_{tipo}.png", [ui.barra_preenchimento(tipo)]))
 			itens.append(Item(f"icone_{tipo}", f"ui/icone_{tipo}.png", [ui.icone(tipo)], canvas_xy=(500 + i * 140, 2950)))
+		for tipo in ("fantasma", "peso", "peso_pesado", "peso_travado"):
+			itens.append(Item(f"barra_{tipo}", f"ui/barra_{tipo}.png", [ui.barra_preenchimento(tipo)]))
 	if quer("minimapa"):
 		import minimapa as Mm
 		itens.append(Item("minimapa_mascara", "ui/minimapa_mascara.png", [Mm.mascara()]))

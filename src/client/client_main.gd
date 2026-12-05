@@ -161,6 +161,7 @@ func _ready() -> void:
 	hud.evolve_requested.connect(func(class_id: int) -> void:
 		if _bound_player:
 			_bound_player.rpc_evolve.rpc_id(1, class_id))
+	UiKit.apply_theme(hud)
 	var address: String = Network.requested_address()
 	var main: Node = get_parent()
 	if address.is_empty():
@@ -397,6 +398,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if pet_wheel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_wheel.visible = false
+		return
+	if skill_book.visible and event.is_action_pressed(&"ui_cancel"):
+		skill_book.visible = false
+		Sfx.play(&"ui_fechar")
+		return
+	if inventory_window.visible and event.is_action_pressed(&"ui_cancel"):
+		inventory_window.visible = false
+		Sfx.play(&"ui_fechar")
 		return
 	if event.is_action_pressed(&"attack"):
 		# Clique: mira na direção do cursor (D7). Tecla: mira assistida no alvo mais próximo.
