@@ -2050,7 +2050,7 @@ func _tick_gather(delta: float) -> void:
 		cue(&"item_drop")
 	for i: int in got:
 		_on_quest_steps(Quests.on_craft(stats.quests, item, WorldClock.is_rule_night(WorldClock.day_phase())))  # "oficio" (D23)
-	var ups: int = stats.add_craft_xp(craft, roundi(xp))
+	var ups: int = craft_xp(craft, roundi(xp))
 	notify("+%d %s (+%d XP de %s)" % [got, Items.display_name(item), roundi(xp), Crafts.NAMES[craft]])
 	if ups > 0:
 		notify("%s nível %d!" % [Crafts.NAMES[craft], Crafts.level_of(stats.crafts, craft)])
@@ -2059,6 +2059,48 @@ func _tick_gather(delta: float) -> void:
 ## Cabe mais um `def` sem passar do peso que trava o personagem?
 func _fits_weight(def: String) -> bool:
 	return (inventory.weight() + equipment.weight() + Items.weight(def)) / max_carry() <= Inventory.LOAD_STUCK
+
+
+## XP de ofício com o aviso da trava do 50 (oficios §3.1, §5): no máximo um por minuto.
+## Devolve quantos níveis subiu.
+func craft_xp(id: String, amount: int) -> int:
+	var ups: int = stats.add_craft_xp(id, amount)
+	var why: String = Crafts.lock_reason(stats.crafts, id)
+	if why != "" and _now() - _lock_warned_at >= 60.0:
+		_lock_warned_at = _now()
+		notify(Crafts.lock_text(id, why))
+	return ups
+
+
+var _lock_warned_at: float = -1000.0
+
+
+## Escolhe o ramo (D20) com o treinador do ofício, no nível 50. Definitivo (V37). "" ou o motivo.
+func server_choose_branch(id: String, branch: String) -> String:
+	var reason: String = ""
+	if not Crafts.TRAINERS.has(id):
+		reason = "Ofício sem ramo."
+	elif not near_villager_kind(String(Crafts.TRAINERS[id])):
+		reason = "Procure %s." % String(Villager.KINDS.get(Crafts.TRAINERS[id], ["", "o treinador"])[1])
+	elif Crafts.level_of(stats.crafts, id) < Crafts.LOCK_LEVEL:
+		reason = "O ramo se escolhe no nível %d de %s." % [Crafts.LOCK_LEVEL, Crafts.NAMES[id]]
+	else:
+		reason = Crafts.choose_branch(stats.crafts, id, branch)
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	stats.progressed.emit()
+	notify("Ramo de %s escolhido: %s." % [Crafts.NAMES[id], branch.replace("_", " ")])
+	cue(&"level_up")
+	_publish_state()
+	return ""
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_choose_branch(id: String, branch: String) -> void:
+	if _from_owner():
+		server_choose_branch(id, branch)
 
 
 func _cancel_gather(text: String) -> void:

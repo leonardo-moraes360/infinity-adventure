@@ -1,7 +1,8 @@
 class_name Crafts
 extends RefCounted
-## Ofícios (D10): cada ação dá XP no ofício, níveis 1 a MAX_LEVEL. Por enquanto só os de
-## coleta (coleta e pesca, livres e sem limite); forja, alquimia e construção vêm depois.
+## Ofícios (D10): cada ação dá XP no ofício, níveis 1 a MAX_LEVEL. Coleta e pesca são livres;
+## forja, alquimia e construção são de produção, com a trava do 50 (oficios §3.1): só dois
+## passam do 50, e cada um só depois de escolher o ramo (D20) com o treinador.
 ##
 ## Estado por personagem: {ofício: [nível, xp dentro do nível]}, gravado como JSON.
 ## Números aprovados em 2026-12-03 (docs/design/sistemas-de-personagem.md D23).
@@ -25,6 +26,52 @@ const BRANCHES: Dictionary = {
 ## Chave do estado com o ramo escolhido por ofício ("" = nenhum).
 const BRANCH_KEY: String = "ramo"
 const MAX_LEVEL: int = 100
+## Nível da trava e quantos ofícios de produção podem passar dele (D10).
+const LOCK_LEVEL: int = 50
+const MASTER_MAX: int = 2
+## Treinador de cada ofício de produção (tipo de aldeão; oficios §3.1).
+const TRAINERS: Dictionary = {FORJA: "ferreiro", ALQUIMIA: "herbolaria", CONSTRUCAO: "carpinteiro"}
+const LOCK_BRANCH: String = "ramo"
+const LOCK_MASTERS: String = "mestres"
+
+
+## Por que o ofício não passa do 50 agora: LOCK_BRANCH, LOCK_MASTERS ou "" (livre).
+static func lock_reason(state: Dictionary, id: String) -> String:
+	if not id in PRODUCTION or level_of(state, id) < LOCK_LEVEL:
+		return ""
+	if level_of(state, id) == LOCK_LEVEL:
+		var masters: int = 0
+		for other: String in PRODUCTION:
+			masters += int(other != id and level_of(state, other) > LOCK_LEVEL)
+		if masters >= MASTER_MAX:
+			return LOCK_MASTERS
+		if branch_of(state, id) == "":
+			return LOCK_BRANCH
+	return ""
+
+
+## Texto do aviso da trava (HUD).
+static func lock_text(id: String, reason: String) -> String:
+	if reason == LOCK_MASTERS:
+		return "Já tem dois ofícios mestres."
+	var who: String = String(Villager.KINDS.get(TRAINERS.get(id, ""), ["", "o treinador"])[1])
+	return "Escolha o ramo com %s." % who
+
+
+## Pode fazer uma receita de nível `l_rec`? Acima do 50 pede o ramo (D20). "" ou o motivo.
+static func can_make(state: Dictionary, id: String, l_rec: int) -> String:
+	if level_of(state, id) < l_rec:
+		return "Precisa de %s %d." % [NAMES.get(id, id), l_rec]
+	if l_rec > LOCK_LEVEL and branch_of(state, id) == "":
+		return "Receita do ramo: escolha com %s." % String(Villager.KINDS.get(TRAINERS.get(id, ""), ["", "o treinador"])[1])
+	return ""
+
+
+## XP de uma unidade feita (oficios 4.1): round(X_base · (1 + 0,02·L_rec) · f_dif), com
+## f_dif = clamp(1 − 0,05·(L_of − L_rec − 10), 0, 1).
+static func production_xp(x_base: int, l_rec: int, l_of: int) -> int:
+	var f_dif: float = clampf(1.0 - 0.05 * (l_of - l_rec - 10), 0.0, 1.0)
+	return roundi(x_base * (1.0 + 0.02 * l_rec) * f_dif)
 
 
 ## XP para sair de `level` e chegar ao próximo.
@@ -66,20 +113,34 @@ static func level_of(state: Dictionary, id: String) -> int:
 	return int(state.get(id, [1, 0])[0])
 
 
-## Soma XP no ofício; sobe quantos níveis couberem. Retorna quantos níveis subiu.
+## Soma XP no ofício; sobe quantos níveis couberem. Retorna quantos níveis subiu. Na trava
+## do 50 (lock_reason), o ofício fica no 50 com XP 0 e o resto se perde (oficios §5).
 static func add_xp(state: Dictionary, id: String, amount: int) -> int:
 	var entry: Array = state.get(id, [1, 0])
 	var level: int = int(entry[0])
 	var xp: int = int(entry[1]) + maxi(0, amount)
 	var gained: int = 0
 	while level < MAX_LEVEL and xp >= xp_to_next(level):
+		if level == LOCK_LEVEL:
+			state[id] = [level, xp]
+			if lock_reason(state, id) != "":
+				xp = 0
+				break
 		xp -= xp_to_next(level)
 		level += 1
 		gained += 1
-	if level >= MAX_LEVEL:
+	if level >= MAX_LEVEL or (level == LOCK_LEVEL and lock_reason_at(state, id, level) != ""):
 		xp = 0
 	state[id] = [level, xp]
 	return gained
+
+
+static func lock_reason_at(state: Dictionary, id: String, level: int) -> String:
+	var keep: Variant = state.get(id)
+	state[id] = [level, 0]
+	var r: String = lock_reason(state, id)
+	state[id] = keep
+	return r
 
 
 ## Corrige o que veio do banco: ofícios conhecidos, nível 1..MAX, xp dentro do nível.
