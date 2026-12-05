@@ -1,28 +1,28 @@
 {
 	"frameSize": {
-		"w": 96,
-		"h": 256
+		"w": 144,
+		"h": 288
 	},
 	"frames": [
 		{
 			"frame": 0,
 			"x": 0,
 			"y": 0,
-			"w": 96,
-			"h": 256,
+			"w": 144,
+			"h": 288,
 			"duration": 140
 		}
 	],
 	"image": "marca_torre_vigia.png",
 	"scale": 1,
 	"size": {
-		"w": 96,
-		"h": 256
+		"w": 144,
+		"h": 288
 	},
 	"tags": [],
 	"pivot": {
-		"x": 48,
-		"y": 253
+		"x": 72,
+		"y": 278
 	},
-	"pixelsPerUnit": 64
+	"pixelsPerUnit": 72
 }
