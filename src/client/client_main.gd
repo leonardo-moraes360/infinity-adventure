@@ -377,7 +377,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		speech_log.close_window()
 		return
 	if repair_window.visible and event.is_action_pressed(&"ui_cancel"):
-		repair_window.visible = false
+		repair_window.close_window()
 		return
 	if shop_window.visible and event.is_action_pressed(&"ui_cancel"):
 		shop_window.visible = false
