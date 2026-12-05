@@ -10,35 +10,57 @@ var _body: VBoxContainer
 
 func _ready() -> void:
 	visible = false
-	add_theme_stylebox_override(&"panel", UiKit.panel())
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_theme_stylebox_override(&"panel", UiKit.paper(16.0))
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
-	custom_minimum_size = Vector2(560, 0)
+	custom_minimum_size = Vector2(580, 0)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
 	add_child(box)
-	var head: PanelContainer = UiKit.title_label("Diário")
-	box.add_child(head)
-	_title = head.find_children("*", "Label", true, false)[0] as Label
+	_title = Label.new()
+	_title.text = "Diário"
+	var ft: Font = UiKit.font_title()
+	if ft:
+		_title.add_theme_font_override(&"font", ft)
+	_title.add_theme_font_size_override(&"font_size", UiKit.FS_TITULO)
+	_title.add_theme_color_override(&"font_color", UiKit.TINTA_900)
+	box.add_child(_title)
+	var sep := ColorRect.new()
+	sep.color = UiKit.PAPEL_300
+	sep.custom_minimum_size = Vector2(0, 1)
+	box.add_child(sep)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(540, 360)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	_body = VBoxContainer.new()
-	_body.add_theme_constant_override(&"separation", 4)
+	_body.add_theme_constant_override(&"separation", 6)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_body)
 	var close := Button.new()
-	close.text = "Fechar (Esc)"
-	close.pressed.connect(func() -> void: visible = false)
+	close.text = "Fechar (L / Esc)"
+	close.pressed.connect(close_window)
 	UiKit.style_button(close)
-	box.add_child(close)
+	var footer := HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_END
+	footer.add_child(close)
+	box.add_child(footer)
+
+
+func close_window() -> void:
+	if not visible:
+		return
+	Sfx.play(&"ui_fechar")
+	UiAnim.fechar(self)
 
 
 ## Mostra o diário (state["diario"]).
 func show_journal(d: Dictionary) -> void:
-	visible = true
+	if not visible:
+		Sfx.play(&"ui_abrir")
+		UiAnim.abrir(self)
 	var c: int = int(d.get("capitulo", 0))
 	_title.text = "Diário · Capítulo %d: %s" % [c, String(d.get("capitulo_nome", ""))] if c > 0 else "Diário"
 	for n: Node in _body.get_children():
@@ -63,7 +85,11 @@ func show_journal(d: Dictionary) -> void:
 func _section(text: String) -> void:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_color_override(&"font_color", UiKit.TEXT_GOLD)
+	var ft: Font = UiKit.font_title()
+	if ft:
+		l.add_theme_font_override(&"font", ft)
+	l.add_theme_font_size_override(&"font_size", UiKit.FS_DESTAQUE)
+	l.add_theme_color_override(&"font_color", UiKit.CARIMBO_ESCURO)
 	_body.add_child(l)
 
 
@@ -72,7 +98,7 @@ func _line(text: String, muted: bool = false, italic: bool = false) -> void:
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(520, 0)
-	l.add_theme_color_override(&"font_color", UiKit.TEXTO_MUDO if muted else UiKit.TEXT_LIGHT)
+	l.add_theme_color_override(&"font_color", UiKit.TINTA_SUAVE if muted else UiKit.TINTA_900)
 	if italic:
 		var f := FontVariation.new()
 		f.base_font = l.get_theme_font(&"font")
