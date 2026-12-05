@@ -853,25 +853,64 @@ func _fill_dialog(from_class: int) -> void:
 
 func _build_dialog() -> void:
 	dialog = PanelContainer.new()
-	dialog.add_theme_stylebox_override(&"panel", UiKit.panel())
+	dialog.add_theme_stylebox_override(&"panel", UiKit.paper(14.0))
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	dialog.grow_vertical = Control.GROW_DIRECTION_BOTH
-	dialog.custom_minimum_size = Vector2(560, 0)
+	dialog.custom_minimum_size = Vector2(640, 0)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 14)
+	dialog.add_child(row)
+
+	var pframe := PanelContainer.new()
+	pframe.add_theme_stylebox_override(&"panel", UiKit.slot(true))
+	pframe.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var portrait_rect := TextureRect.new()
+	portrait_rect.name = "MestrePortrait"
+	portrait_rect.texture = NpcDialog.portrait("mestre_de_classes")
+	portrait_rect.custom_minimum_size = Vector2(96, 96)
+	portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pframe.add_child(portrait_rect)
+	row.add_child(pframe)
+
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 10)
-	dialog.add_child(box)
-	box.add_child(UiKit.title_label("Mestre de Classes"))
+	box.add_theme_constant_override(&"separation", 8)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(box)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override(&"separation", 10)
+	var title := Label.new()
+	title.text = "Mestre de Classes"
+	var ft: Font = UiKit.font_title()
+	if ft:
+		title.add_theme_font_override(&"font", ft)
+	title.add_theme_font_size_override(&"font_size", UiKit.FS_TITULO)
+	title.add_theme_color_override(&"font_color", UiKit.TINTA_900)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(UiKit.stamp("DEFINITIVO", UiKit.CARIMBO_ESCURO, UiKit.CARIMBO, UiKit.TEXT_LIGHT))
+	box.add_child(head)
+
+	var sep := ColorRect.new()
+	sep.color = UiKit.PAPEL_300
+	sep.custom_minimum_size = Vector2(0, 1)
+	box.add_child(sep)
+
 	_dialog_intro = Label.new()
 	_dialog_intro.add_theme_font_size_override(&"font_size", UiKit.FS_CORPO)
-	_dialog_intro.add_theme_color_override(&"font_color", UiKit.TEXT_LIGHT)
+	_dialog_intro.add_theme_color_override(&"font_color", UiKit.TINTA_900)
 	_dialog_intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dialog_intro.custom_minimum_size = Vector2(460, 0)
 	box.add_child(_dialog_intro)
 	_dialog_choices = VBoxContainer.new()
-	_dialog_choices.add_theme_constant_override(&"separation", 8)
+	_dialog_choices.add_theme_constant_override(&"separation", 6)
 	box.add_child(_dialog_choices)
 	var cancel := Button.new()
-	cancel.text = "Ainda não"
+	cancel.text = "Ainda não (Esc)"
 	UiKit.style_button(cancel, &"normal")
 	cancel.pressed.connect(close_dialog)
 	box.add_child(cancel)

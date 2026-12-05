@@ -380,22 +380,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		repair_window.close_window()
 		return
 	if shop_window.visible and event.is_action_pressed(&"ui_cancel"):
-		shop_window.visible = false
+		shop_window.close_window()
 		return
 	if npc_dialog.visible and event.is_action_pressed(&"ui_cancel"):
 		npc_dialog.close_dialog()
 		return
 	if board_window.visible and event.is_action_pressed(&"ui_cancel"):
-		board_window.visible = false
+		board_window.close_window()
 		return
 	if craft_window.visible and event.is_action_pressed(&"ui_cancel"):
-		craft_window.visible = false
+		craft_window.close_window()
 		return
 	if pet_panel.visible and event.is_action_pressed(&"ui_cancel"):
-		pet_panel.visible = false
+		pet_panel.close_window()
 		return
 	if (build_window.visible or _build_kind != "") and event.is_action_pressed(&"ui_cancel"):
-		build_window.visible = false
+		build_window.close_window()
 		_build_kind = ""
 		return
 	if _build_kind != "" and event.is_action_pressed(&"interact"):
@@ -407,13 +407,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			Sfx.play(&"ui_erro")
 		return
 	if chest_window.visible and event.is_action_pressed(&"ui_cancel"):
-		chest_window.visible = false
+		chest_window.close_window()
 		return
 	if trade_window.visible and event.is_action_pressed(&"ui_cancel"):
 		_bound_player.rpc_trade.rpc_id(1, "cancelar", 0, [], 0)
 		return
 	if journal_window.visible and event.is_action_pressed(&"ui_cancel"):
-		journal_window.visible = false
+		journal_window.close_window()
 		return
 	if pet_wheel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_wheel.visible = false
@@ -439,7 +439,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_interact()
 	elif event.is_action_pressed(&"build"):
 		if build_window.visible:
-			build_window.visible = false
+			build_window.close_window()
 		else:
 			build_window.open(int(_bound_player.state.get("construcao", 1)))
 	elif event.is_action_pressed(&"trade"):
@@ -449,7 +449,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_bound_player.rpc_trade.rpc_id(1, "pedir", other.peer_id, [], 0)
 	elif event.is_action_pressed(&"journal") and _bound_player.state.has("diario"):
 		if journal_window.visible:
-			journal_window.visible = false
+			journal_window.close_window()
 		else:
 			journal_window.show_journal(_bound_player.state["diario"])
 	elif event.is_action_pressed(&"speech_log"):
