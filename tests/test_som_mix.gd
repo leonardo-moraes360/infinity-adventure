@@ -27,7 +27,7 @@ func test_batimento_a_cada_0_9_s() -> void:
 			got.append(id)
 	Sfx.played.connect(f)
 	Sfx.update_low_health(0.2, 0.1)  # entrou: pulsa já
-	for i: int in 19:  # 1,9 s (passa dos 1,8)
+	for i: int in 21:  # 2,1 s: passa dos 1,8 com folga de arredondamento
 		Sfx.update_low_health(0.2, 0.1)
 	Sfx.played.disconnect(f)
 	eq(got.size(), 3, "agora, aos 0,9 s e aos 1,8 s")
