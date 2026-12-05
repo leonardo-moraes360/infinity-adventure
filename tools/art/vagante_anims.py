@@ -950,8 +950,73 @@ def _make_normal_strip(strip: Image.Image) -> Image.Image:
     return out
 
 
+def exportar_vagante_composto(
+    vid: str,
+    out_base: str,
+    is_grace: bool,
+    corpo_dir: Path | None = None,
+) -> int:
+    """Exporta uma sheet composta de Vagante (+ normal map `_n.png` + JSON) para `assets/art/personagens/corpo/`.
+
+    Para o piloto `vagante_sem_graca_m` (`vagante_m`), anexa também as 8 animações direcionais de
+    caminhada (`andar_s`, `andar_sl`, `andar_l`, `andar_nl`, `andar_n`, `andar_no`, `andar_o`,
+    `andar_so` · 6 quadros cada) com normal maps volumétricos OpenGL (+Y up), somando 99 quadros.
+    NUNCA exporta a camada-guia `bones` para o jogo.
+    """
+    if corpo_dir is None:
+        corpo_dir = ROOT / "assets" / "art" / "personagens" / "corpo"
+    corpo_dir.mkdir(parents=True, exist_ok=True)
+
+    lo = R.default_loadout(vid)
+    anims = build_animations(is_grace)
+    frames_albedo: list[Image.Image] = []
+    frames_normal: list[Image.Image] = []
+    anims_meta: list[dict] = []
+
+    for anim in anims:
+        for po in anim["poses"]:
+            comp, comp_n, _layers, _layers_n, _wpn, _wpn_n, _bones, _sk = R.render_pose_full(lo, po)
+            frames_albedo.append(comp)
+            frames_normal.append(comp_n)
+        anims_meta.append({"id": anim["id"], "durs": list(anim["durs"]), "loop": bool(anim["loop"])})
+
+    if vid == "vagante_sem_graca_m":
+        import vagante_walk8 as W8
+        for d_id in W8.COMPASS_ORDER:
+            dir_frames = W8.render_direction(d_id)
+            for comp, comp_n, _bones in dir_frames:
+                frames_albedo.append(comp)
+                frames_normal.append(comp_n)
+            anims_meta.append({"id": f"andar_{d_id}", "durs": list(W8.WALK_DURS), "loop": True})
+
+    total_f = len(frames_albedo)
+    strip = Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0))
+    nstrip = Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0))
+    for fi, (comp, comp_n) in enumerate(zip(frames_albedo, frames_normal)):
+        strip.paste(comp, (fi * R.W, 0))
+        nstrip.paste(comp_n, (fi * R.W, 0))
+
+    png_path = corpo_dir / f"{out_base}.png"
+    nrm_path = corpo_dir / f"{out_base}_n.png"
+    json_path = corpo_dir / f"{out_base}.json"
+    strip.save(png_path, optimize=True)
+    nstrip.save(nrm_path, optimize=True)
+    meta = _build_godot_meta(png_path.name, anims_meta, ppu=72)
+    json_path.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    chk = subprocess.run(
+        ["pixely", "checar", str(png_path), "--paleta", str(L.PALETTE_GPL), "--sheet", f"{R.W}x{R.H}"],
+        capture_output=True, text=True, check=False,
+    )
+    if chk.returncode != 0:
+        print(f"[FAIL] {png_path.relative_to(ROOT)}: {chk.stdout.strip()[:240]}")
+        return 1
+    print(f"[OK]   {png_path.relative_to(ROOT)} + _n.png ({strip.width}x{strip.height}, {total_f}q, {len(anims_meta)} tags)")
+    return 0
+
+
 def exportar_godot() -> int:
-    """Exporta as 4 sheets completas (51q, 10 animações) + normal maps `_n.png` + camadas modulares para `assets/art/personagens/`.
+    """Exporta as 4 sheets completas + normal maps `_n.png` + camadas modulares para `assets/art/personagens/`.
 
     NUNCA exporta a camada-guia `bones` para o jogo (skill pixel-artist §5).
     """
@@ -968,37 +1033,10 @@ def exportar_godot() -> int:
     ]
 
     fails = 0
-    # 1) Exporta as 4 sheets compostas completas (51 quadros, 10 animações) + normal map volumétrico por membro (OpenGL +Y up)
+    # 1) Exporta as 4 sheets compostas completas + normal map volumétrico por membro (OpenGL +Y up)
+    #    (`vagante_m` inclui também as 8 tags direcionais `andar_<dir>` → 99 quadros / 18 tags)
     for vid, out_base, is_grace in godot_map:
-        lo = R.default_loadout(vid)
-        anims = build_animations(is_grace)
-        total_f = sum(len(a["poses"]) for a in anims)
-        strip = Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0))
-        nstrip = Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0))
-        fi = 0
-        for anim in anims:
-            for po in anim["poses"]:
-                comp, comp_n, _layers, _layers_n, _wpn, _wpn_n, _bones, _sk = R.render_pose_full(lo, po)
-                strip.paste(comp, (fi * R.W, 0))
-                nstrip.paste(comp_n, (fi * R.W, 0))
-                fi += 1
-        png_path = corpo_dir / f"{out_base}.png"
-        nrm_path = corpo_dir / f"{out_base}_n.png"
-        json_path = corpo_dir / f"{out_base}.json"
-        strip.save(png_path, optimize=True)
-        nstrip.save(nrm_path, optimize=True)
-        meta = _build_godot_meta(png_path.name, anims, ppu=72)
-        json_path.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-
-        chk = subprocess.run(
-            ["pixely", "checar", str(png_path), "--paleta", str(L.PALETTE_GPL), "--sheet", f"{R.W}x{R.H}"],
-            capture_output=True, text=True, check=False,
-        )
-        if chk.returncode != 0:
-            fails += 1
-            print(f"[FAIL] {png_path.relative_to(ROOT)}: {chk.stdout.strip()[:240]}")
-        else:
-            print(f"[OK]   {png_path.relative_to(ROOT)} + _n.png ({strip.width}x{strip.height}, {total_f}q, 10 tags)")
+        fails += exportar_vagante_composto(vid, out_base, is_grace, corpo_dir)
 
     # 2) Exporta as camadas modulares de 51 quadros por sexo (`m`, `f`):
     #    - Slots de corpo/armadura renderizados SEM arma (`arma="nenhuma"`) para NUNCA furar tronco/braço ao desequipar!
