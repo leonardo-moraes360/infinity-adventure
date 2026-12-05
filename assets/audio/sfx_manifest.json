@@ -1464,6 +1464,300 @@
       "prioridade": 1,
       "max_instancias": 4,
       "min_gap": 0.4
+    },
+    "evt_poco_manivela": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_poco_manivela_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_poco_manivela_02.wav"
+      ],
+      "volume_db": -16.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_martelo": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_martelo_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_martelo_02.wav"
+      ],
+      "volume_db": -14.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_sino": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_sino_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_sino_02.wav"
+      ],
+      "volume_db": -12.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_carroca": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_carroca_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_carroca_02.wav"
+      ],
+      "volume_db": -16.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_chapa": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_chapa_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_chapa_02.wav"
+      ],
+      "volume_db": -15.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_moinho": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_moinho_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_moinho_02.wav"
+      ],
+      "volume_db": -15.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_peixe": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_peixe_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_peixe_02.wav"
+      ],
+      "volume_db": -16.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_galho": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_galho_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_galho_02.wav"
+      ],
+      "volume_db": -14.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_amuleto": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_amuleto_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_amuleto_02.wav"
+      ],
+      "volume_db": -15.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_sussurro": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_sussurro_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_sussurro_02.wav"
+      ],
+      "volume_db": -16.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_metal_estaca": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_metal_estaca_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_metal_estaca_02.wav"
+      ],
+      "volume_db": -15.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_terra_cratera": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_terra_cratera_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_terra_cratera_02.wav"
+      ],
+      "volume_db": -16.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_caixa_marcha": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_caixa_marcha_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_caixa_marcha_02.wav"
+      ],
+      "volume_db": -16.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_estrondo": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_estrondo_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_estrondo_02.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_cascalho": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_cascalho_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_cascalho_02.wav"
+      ],
+      "volume_db": -15.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "evt_bandeira": {
+      "categoria": "ambiente",
+      "arquivos": [
+        "res://assets/audio/sfx/ambiente/evt_bandeira_01.wav",
+        "res://assets/audio/sfx/ambiente/evt_bandeira_02.wav"
+      ],
+      "volume_db": -15.0,
+      "pitch_var": 0.06,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 2,
+      "min_gap": 0.04
+    },
+    "trovao": {
+      "categoria": "clima",
+      "arquivos": [
+        "res://assets/audio/sfx/clima/trovao_01.wav",
+        "res://assets/audio/sfx/clima/trovao_02.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 1,
+      "min_gap": 0.04
+    },
+    "clima_aviso_chuva": {
+      "categoria": "clima",
+      "arquivos": [
+        "res://assets/audio/sfx/clima/clima_aviso_chuva_01.wav",
+        "res://assets/audio/sfx/clima/clima_aviso_chuva_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 1,
+      "min_gap": 0.04
+    },
+    "clima_aviso_neblina": {
+      "categoria": "clima",
+      "arquivos": [
+        "res://assets/audio/sfx/clima/clima_aviso_neblina_01.wav",
+        "res://assets/audio/sfx/clima/clima_aviso_neblina_02.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 1,
+      "min_gap": 0.04
+    },
+    "clima_aviso_vento": {
+      "categoria": "clima",
+      "arquivos": [
+        "res://assets/audio/sfx/clima/clima_aviso_vento_01.wav",
+        "res://assets/audio/sfx/clima/clima_aviso_vento_02.wav"
+      ],
+      "volume_db": -9.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 1,
+      "min_gap": 0.04
+    },
+    "clima_aviso_cinza": {
+      "categoria": "clima",
+      "arquivos": [
+        "res://assets/audio/sfx/clima/clima_aviso_cinza_01.wav",
+        "res://assets/audio/sfx/clima/clima_aviso_cinza_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 1,
+      "min_gap": 0.04
     }
   },
   "amb": {
@@ -1472,9 +1766,89 @@
       "volume_db": -14.0,
       "loop": true
     },
+    "amb_clima_garoa": {
+      "arquivo": "res://assets/audio/amb/amb_clima_garoa.ogg",
+      "volume_db": -18.0,
+      "loop": true
+    },
+    "amb_clima_chuva": {
+      "arquivo": "res://assets/audio/amb/amb_clima_chuva.ogg",
+      "volume_db": -14.0,
+      "loop": true
+    },
+    "amb_clima_vento": {
+      "arquivo": "res://assets/audio/amb/amb_clima_vento.ogg",
+      "volume_db": -16.0,
+      "loop": true
+    },
+    "amb_clima_neblina": {
+      "arquivo": "res://assets/audio/amb/amb_clima_neblina.ogg",
+      "volume_db": -18.0,
+      "loop": true
+    },
+    "amb_clima_cinza": {
+      "arquivo": "res://assets/audio/amb/amb_clima_cinza.ogg",
+      "volume_db": -18.0,
+      "loop": true
+    },
     "amb_floresta": {
       "arquivo": "res://assets/audio/amb/amb_floresta.ogg",
       "volume_db": -12.0,
+      "loop": true
+    },
+    "amb_vila_noite": {
+      "arquivo": "res://assets/audio/amb/amb_vila_noite.ogg",
+      "volume_db": -15.0,
+      "loop": true
+    },
+    "amb_campos_dia": {
+      "arquivo": "res://assets/audio/amb/amb_campos_dia.ogg",
+      "volume_db": -14.0,
+      "loop": true
+    },
+    "amb_campos_noite": {
+      "arquivo": "res://assets/audio/amb/amb_campos_noite.ogg",
+      "volume_db": -15.0,
+      "loop": true
+    },
+    "amb_orla_dia": {
+      "arquivo": "res://assets/audio/amb/amb_orla_dia.ogg",
+      "volume_db": -13.0,
+      "loop": true
+    },
+    "amb_orla_noite": {
+      "arquivo": "res://assets/audio/amb/amb_orla_noite.ogg",
+      "volume_db": -14.0,
+      "loop": true
+    },
+    "amb_floresta_noite": {
+      "arquivo": "res://assets/audio/amb/amb_floresta_noite.ogg",
+      "volume_db": -13.0,
+      "loop": true
+    },
+    "amb_pinheiral_dia": {
+      "arquivo": "res://assets/audio/amb/amb_pinheiral_dia.ogg",
+      "volume_db": -14.0,
+      "loop": true
+    },
+    "amb_pinheiral_noite": {
+      "arquivo": "res://assets/audio/amb/amb_pinheiral_noite.ogg",
+      "volume_db": -16.0,
+      "loop": true
+    },
+    "amb_colinas_dia": {
+      "arquivo": "res://assets/audio/amb/amb_colinas_dia.ogg",
+      "volume_db": -12.0,
+      "loop": true
+    },
+    "amb_colinas_noite": {
+      "arquivo": "res://assets/audio/amb/amb_colinas_noite.ogg",
+      "volume_db": -13.0,
+      "loop": true
+    },
+    "amb_guerra": {
+      "arquivo": "res://assets/audio/amb/amb_guerra.ogg",
+      "volume_db": -24.0,
       "loop": true
     },
     "lanterna_crepitar": {

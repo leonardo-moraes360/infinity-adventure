@@ -27,6 +27,8 @@ var _build_kind: String = ""
 var _build_ghost: Node3D
 var _build_ok: bool = false
 var journal_window: JournalWindow
+var speech_log: SpeechLog
+var options_window: OptionsWindow
 var _had_pet: bool = true
 ## Alvo sob o cursor quando a roda do pet abriu (id de entidade).
 var _wheel_target: Dictionary = {}
@@ -120,6 +122,13 @@ func _ready() -> void:
 			_bound_player.rpc_trade.rpc_id(1, action, 0, items, gold))
 	journal_window = JournalWindow.new()  # diário do arco (historia §3.3)
 	hud.add_child(journal_window)
+	speech_log = SpeechLog.new()  # registro de falas (ux V31)
+	hud.add_child(speech_log)
+	options_window = OptionsWindow.new()  # opções e acessibilidade (ux §3.4)
+	hud.add_child(options_window)
+	options_window.prefs_changed.connect(_apply_ui_scale)
+	UiPrefs.ensure_loaded()
+	_apply_ui_scale()
 	pet_panel.rename_requested.connect(func(n: String) -> void:
 		if _bound_player:
 			_bound_player.rpc_rename_pet.rpc_id(1, n))
@@ -220,7 +229,8 @@ func _process(delta: float) -> void:
 	camera.position = camera.position.lerp(player.position + Iso.camera_offset(), minf(1.0, delta * 8.0))
 	Sfx.set_listener(player.position, camera.global_transform.basis)
 	var zone: int = WorldLayout.zone(floori(player.position.x), floori(player.position.z))
-	Sfx.set_ambience(&"amb_floresta" if zone >= 2 else &"amb_vila")  # pela zona do tile (cenario §3.1)
+	_update_ambience(player, zone, delta)  # cama, eventos soltos e guerra (som §3.3)
+	_update_weather_sound(player, zone, delta)  # camada, aviso e legibilidade do clima (som §3.11)
 	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
 	var villager: Villager = _near_villager(player) if not near_mestre else null
 	if repair_window.visible:  # afastou do ferreiro: fecha
@@ -364,14 +374,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"ui_cancel"):
 			hud.close_dialog()
 		return
+	if options_window.visible and event.is_action_pressed(&"ui_cancel"):
+		options_window.close_window()
+		return
+	if speech_log.visible and event.is_action_pressed(&"ui_cancel"):
+		speech_log.close_window()
+		return
 	if repair_window.visible and event.is_action_pressed(&"ui_cancel"):
 		repair_window.visible = false
+		return
 	if shop_window.visible and event.is_action_pressed(&"ui_cancel"):
 		shop_window.visible = false
+		return
 	if npc_dialog.visible and event.is_action_pressed(&"ui_cancel"):
-		npc_dialog.visible = false
+		npc_dialog.close_dialog()
+		return
 	if board_window.visible and event.is_action_pressed(&"ui_cancel"):
 		board_window.visible = false
+		return
 	if craft_window.visible and event.is_action_pressed(&"ui_cancel"):
 		craft_window.visible = false
 		return
@@ -403,12 +423,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		pet_wheel.visible = false
 		return
 	if skill_book.visible and event.is_action_pressed(&"ui_cancel"):
-		skill_book.visible = false
-		Sfx.play(&"ui_fechar")
+		skill_book.toggle()
 		return
 	if inventory_window.visible and event.is_action_pressed(&"ui_cancel"):
-		inventory_window.visible = false
-		Sfx.play(&"ui_fechar")
+		inventory_window.toggle()
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		options_window.open_window()
 		return
 	if event.is_action_pressed(&"attack"):
 		# Clique: mira na direção do cursor (D7). Tecla: mira assistida no alvo mais próximo.
@@ -435,6 +456,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			journal_window.visible = false
 		else:
 			journal_window.show_journal(_bound_player.state["diario"])
+	elif event.is_action_pressed(&"speech_log"):
+		speech_log.toggle()
 	elif event.is_action_pressed(&"pet_panel") and _bound_player.state.has("pet_painel"):
 		if pet_panel.visible:
 			pet_panel.visible = false
@@ -506,6 +529,13 @@ func _target_under_cursor() -> Dictionary:
 func _use_potion(kind: int) -> void:
 	if _bound_player:
 		_bound_player.rpc_use_potion.rpc_id(1, kind)
+
+
+func _apply_ui_scale() -> void:
+	if get_window() == null:
+		return
+	var h: float = maxf(720.0, float(get_window().size.y))
+	get_window().content_scale_factor = UiPrefs.effective_scale(h)
 
 
 func _near_villager(p: Node3D) -> Villager:
@@ -902,3 +932,57 @@ func _update_music(p: Player, delta: float) -> void:
 	_music_hp = hp
 	Musica.update(delta, {"zone": z, "moved_m": p.position.distance_to(_music_zone_from),
 		"period": WorldClock.period(WorldClock.day_phase()), "aggro": aggro, "hurt": hurt, "boss": boss})
+
+
+# --- Ambiência (som §3.3) -----------------------------------------------------------------
+
+var _amb_zone: int = -1
+var _amb_cand: int = -1
+var _amb_cand_t: float = 0.0
+var _amb_period: StringName = &""
+var _amb_event_in: float = 3.0
+var _amb_last_event: StringName = &""
+var _amb_rng := RandomNumberGenerator.new()
+
+
+## Cama da zona e do período (histerese de 1,5 s na troca de zona; crossfade de 3 s na zona e
+## 20 s no período), eventos soltos a 8–20 m a cada U(6, 18) s e a camada de guerra.
+func _update_ambience(p: Player, zone: int, delta: float) -> void:
+	if zone != _amb_zone:
+		if zone != _amb_cand:
+			_amb_cand = zone
+			_amb_cand_t = 0.0
+		_amb_cand_t += delta
+		if _amb_zone < 0 or _amb_cand_t >= MusicDirector.ZONE_HOLD_S:
+			var first: bool = _amb_zone < 0
+			_amb_zone = zone
+			_amb_period = WorldClock.period(WorldClock.day_phase())
+			Sfx.set_ambience(Ambience.bed(_amb_zone, _amb_period), 0.5 if first else Ambience.FADE_ZONE_S)
+	else:
+		_amb_cand = -1
+		var per: StringName = WorldClock.period(WorldClock.day_phase())
+		if per != _amb_period:
+			_amb_period = per
+			Sfx.set_ambience(Ambience.bed(_amb_zone, per), Ambience.FADE_PERIOD_S)
+	_amb_event_in -= delta
+	if _amb_event_in <= 0.0:
+		_amb_event_in = Ambience.next_gap(_amb_rng)
+		_amb_last_event = Ambience.pick_event(_amb_zone, _amb_last_event, _amb_rng)
+		if _amb_last_event != &"":
+			Sfx.play(_amb_last_event, Ambience.event_position(p.position, _amb_rng), 0.0, {"priority": 4})
+	var scar: float = WorldLayout.data().scar_at(floori(p.position.x), floori(p.position.z))
+	Sfx.set_war_layer(Ambience.war_db(_amb_zone, scar))
+
+
+# --- Clima no som (som §3.11) -------------------------------------------------------------
+
+var _weather_warned: int = -1
+
+
+func _update_weather_sound(p: Player, zone: int, delta: float) -> void:
+	var now: float = WorldClock.now()
+	Sfx.update_weather(Weather.felt_state(p.position, now), p.position, delta)
+	var w: StringName = WeatherSound.warning(zone, now, _weather_warned)
+	if w != &"":
+		_weather_warned = Weather.window_of(Weather.next_change(now) + 1.0)
+		Sfx.play(w, p.position + Vector3(25, 0, -25), 0.0, {"priority": 2})  # distante, diegético

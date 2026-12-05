@@ -73,6 +73,7 @@ func _ready() -> void:
 		streamer = ChunkStreamer.new()
 		add_child(streamer)
 		_spawn_board()  # placa do quadro: só visual, em todo cliente
+		_spawn_stations()  # estações interativas e portão leste (Via A): só visual
 		_spawn_flora_marks()  # nós de flora (bestiário §3.10): só visual
 	if multiplayer.is_server():
 		shots = ShotSystem.new()
@@ -342,35 +343,38 @@ func _spawn_board() -> void:
 	var t: Array = Contracts.cfg().get("quadro", [0, 0])
 	if int(t[0]) >= WorldLayout.width() or int(t[1]) >= WorldLayout.height():
 		return
-	var root := Node3D.new()
-	root.name = "QuadroDeAvisos"
+	var root: Node3D = Stations3D.quadro_avisos()
 	root.position = WorldLayout.cell_center(int(t[0]), int(t[1]))
 	root.position.y = WorldLayout.height_at(root.position)
-	var board := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.0, 0.7, 0.08)
-	board.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#7a5230")
-	board.material_override = mat
-	board.position = Vector3(0, 1.1, 0)
-	root.add_child(board)
-	var post := MeshInstance3D.new()
-	var pm := BoxMesh.new()
-	pm.size = Vector3(0.1, 1.1, 0.1)
-	post.mesh = pm
-	post.material_override = mat
-	post.position = Vector3(0, 0.55, 0)
-	root.add_child(post)
-	var label := Label3D.new()
-	label.text = "Quadro de avisos"
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.pixel_size = 0.006
-	label.font_size = 24
-	label.outline_size = 8
-	label.position = Vector3(0, 1.7, 0)
-	root.add_child(label)
 	add_child(root)
+
+
+## Estações interativas da vila (estacoes.json) e Portão Leste (lugares.json) em 3D+2.5D.
+func _spawn_stations() -> void:
+	if not visuals_enabled():
+		return
+	var container := Node3D.new()
+	container.name = "Estacoes"
+	var w: int = WorldLayout.width()
+	var h: int = WorldLayout.height()
+	for id: String in Recipes.stations_cfg().get("estacoes", {}):
+		var pt: Vector2 = Recipes.station_point(id)
+		if pt.x < 0.0 or pt.y < 0.0 or int(pt.x) >= w or int(pt.y) >= h:
+			continue
+		var station: Node3D = Stations3D.build(id)
+		if station == null:
+			continue
+		var pos := Vector3(pt.x, 0.0, pt.y)
+		pos.y = WorldLayout.height_at(pos)
+		station.position = pos
+		container.add_child(station)
+	var gate: Variant = Catalog.load_json(Villager.PLACES).get("lugares", {}).get("portao")
+	if gate is Array and gate.size() >= 2 and int(gate[0]) < w and int(gate[1]) < h:
+		var node: Node3D = Stations3D.portao_leste()
+		node.position = WorldLayout.cell_center(int(gate[0]), int(gate[1]))
+		node.position.y = WorldLayout.height_at(node.position)
+		container.add_child(node)
+	add_child(container)
 
 
 func _spawn_villagers() -> void:

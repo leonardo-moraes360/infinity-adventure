@@ -744,6 +744,282 @@ def poco_agua(rng):
     return seamless(out, cross)
 
 
+# --- Ambiência em camadas (som.md §3.3): cama por zona × período e eventos soltos. ------
+
+
+def agua(rng, sec, level=0.12):
+    return mul(normalize(biquad(noise(rng, sec), "lowpass", 600)), level)
+
+
+def sapos(rng, sec):
+    out = silence(sec)
+    t = rng.uniform(0.2, 1.0)
+    while t < sec - 0.4:
+        f = rng.uniform(280, 420)
+        for k in range(rng.randint(2, 4)):
+            c = mul(osc(f, 0.06, "saw"), curve([(0, 0), (0.2, 1), (1, 0)], n_of(0.06)))
+            place(out, lowpass1(c, 1200), t + k * 0.09, rng.uniform(0.4, 0.8))
+        t += rng.uniform(0.8, 2.5)
+    return out
+
+
+def coruja_pio(rng):
+    out = silence(1.2)
+    for k in range(2):
+        f = rng.uniform(380, 440) * (0.9 if k else 1.0)
+        o = mul(osc(f, 0.35), curve([(0, 0), (0.25, 1), (0.8, 0.7), (1, 0)], n_of(0.35)))
+        place(out, lowpass1(o, 1200), k * 0.5, 0.8)
+    return trim_tail(out)
+
+
+def _cama(rng, sec, layers):
+    total = sec + 2.0
+    out = silence(total)
+    for fn, gain in layers:
+        out = mix(out, mul(fn(rng, total), gain))
+    return seamless(out, 2.0)
+
+
+def _pontuar(rng, out, ev, gain, every):
+    t = rng.uniform(0.5, every)
+    while t < len(out) / SR - 1.5:
+        place(out, ev(rng), t, gain)
+        t += rng.uniform(every * 0.5, every * 1.5)
+    return out
+
+
+def amb_vila_noite(rng):
+    return _cama(rng, 24.0, [(lambda r, s: normalize(vento(r, s, 300, 0.4), 0.2), 1.0), (grilos, 0.03)])
+
+
+def amb_campos_dia(rng):
+    def trigo(r, s):
+        t = biquad(noise(r, s), "bandpass", 1800, 0.5)
+        return mul(normalize(t), curve([(i / 10, r.uniform(0.1, 1.0)) for i in range(11)], n_of(s)))
+    return _cama(rng, 24.0, [(lambda r, s: normalize(vento(r, s, 600, 0.6), 0.25), 1.0), (trigo, 0.05), (agua, 0.5)])
+
+
+def amb_campos_noite(rng):
+    return _cama(rng, 24.0, [(agua, 0.7), (sapos, 0.06), (grilos, 0.015)])
+
+
+def amb_orla_dia(rng):
+    out = _cama(rng, 24.0, [(lambda r, s: normalize(vento(r, s, 400, 0.5), 0.28), 1.0)])
+    return _pontuar(rng, out, lambda r: lowpass1(passaro(r), 6000), 0.1, 2.5)
+
+
+def amb_orla_noite(rng):
+    out = _cama(rng, 24.0, [(lambda r, s: normalize(vento(r, s, 300, 0.4), 0.2), 1.0), (grilos, 0.03)])
+    return _pontuar(rng, out, coruja_pio, 0.08, 9.0)
+
+
+def amb_floresta_noite(rng):
+    def insetos(r, s):
+        b = biquad(noise(r, s), "bandpass", 5200, 8.0)
+        return mul(normalize(b), 1.0)
+    out = _cama(rng, 28.0, [(lambda r, s: normalize(vento(r, s, 280, 0.5), 0.2), 1.0), (insetos, 0.02), (grilos, 0.02)])
+    return _pontuar(rng, out, lambda r: lowpass1(lobo_uivo(r), 1500), 0.05, 12.0)
+
+
+def amb_pinheiral_dia(rng):
+    seco = lambda r, s: normalize(highpass1(vento(r, s, 900, 0.8), 200), 0.3)
+    return _cama(rng, 24.0, [(seco, 1.0)])
+
+
+def amb_pinheiral_noite(rng):
+    return _cama(rng, 24.0, [(lambda r, s: normalize(vento(r, s, 250, 0.7), 0.12), 1.0)])
+
+
+def amb_colinas_dia(rng):
+    alto = lambda r, s: normalize(vento(r, s, 1100, 0.85), 0.35)
+    return _cama(rng, 24.0, [(alto, 1.0)])
+
+
+def amb_colinas_noite(rng):
+    frio = lambda r, s: normalize(highpass1(vento(r, s, 1400, 0.9), 400), 0.25)
+    return _cama(rng, 24.0, [(frio, 1.0)])
+
+
+def amb_guerra(rng):
+    """Camada de guerra distante (V2): metal batendo, caixa de marcha abafada, estrondos."""
+    out = _cama(rng, 30.0, [(lambda r, s: normalize(lowpass1(brown(r, s), 120), 0.15), 1.0)])
+    out = _pontuar(rng, out, lambda r: lowpass1(evt_metal_estaca(r), 2500), 0.25, 5.0)
+    out = _pontuar(rng, out, lambda r: lowpass1(evt_caixa_marcha(r), 900), 0.3, 9.0)
+    return _pontuar(rng, out, lambda r: lowpass1(evt_estrondo(r), 300), 0.4, 14.0)
+
+
+def toc(rng, f, sec=0.05, q=4.0):
+    t = biquad(noise(rng, sec), "bandpass", f, q)
+    return mul(t, env_perc(len(t), 0.0005, sec / 4))
+
+
+def evt_poco_manivela(rng):
+    out = silence(1.2)
+    for k in range(rng.randint(4, 7)):
+        place(out, biquad(noise(rng, 0.09), "bandpass", rng.uniform(700, 900), 8.0), k * 0.16, 0.6)
+    return fade(trim_tail(out))
+
+
+def evt_martelo(rng):
+    out = silence(1.6)
+    for k in range(rng.randint(2, 4)):
+        place(out, mix(toc(rng, 2600, 0.04, 6.0), mul(osc(rng.uniform(1700, 2000), 0.4), env_perc(n_of(0.4), 0.001, 0.12))), k * 0.45, 0.7)
+    return fade(trim_tail(out))
+
+
+def evt_sino(rng):
+    return fade(trim_tail(lowpass1(bell(rng.uniform(300, 340) * 1.01, 2.5, 1.2), 3000)), fout=0.2)
+
+
+def evt_carroca(rng):
+    out = mul(normalize(lowpass1(brown(rng, 3.0), 300)), 0.5)
+    return fade(_pontuar(rng, out, lambda r: toc(r, r.uniform(500, 900), 0.06, 3.0), 0.5, 0.35), fin=0.6, fout=0.8)
+
+
+def evt_chapa(rng):
+    out = silence(1.4)
+    for k in range(rng.randint(2, 3)):
+        hit = mix(toc(rng, 1400, 0.06, 2.0), mul(osc(rng.uniform(380, 460), 0.6), env_perc(n_of(0.6), 0.002, 0.2)))
+        place(out, softclip(hit, 1.5), k * rng.uniform(0.2, 0.4), 0.6)
+    return fade(trim_tail(out))
+
+
+def evt_moinho(rng):
+    out = silence(2.0)
+    for k in range(3):
+        c = biquad(noise(rng, 0.4), "bandpass", sweep(300, 520, 0.4), 9.0)
+        place(out, mul(c, curve([(0, 0), (0.5, 1), (1, 0)], len(c))), k * 0.6, 0.6)
+    return fade(trim_tail(out))
+
+
+def evt_peixe(rng):
+    s = biquad(noise(rng, 0.25), "bandpass", 1500, 1.0)
+    return fade(mul(s, curve([(0, 0), (0.05, 1), (1, 0)], len(s))))
+
+
+def evt_galho(rng):
+    return fade(mix(toc(rng, 2200, 0.03, 3.0), mul(toc(rng, 900, 0.05, 2.0), 0.6), at=[0.0, 0.02]))
+
+
+def evt_amuleto(rng):
+    out = silence(0.8)
+    for k in range(rng.randint(3, 5)):
+        place(out, toc(rng, rng.uniform(600, 900), 0.08, 7.0), k * rng.uniform(0.08, 0.16), 0.7)
+    return fade(trim_tail(out))
+
+
+def evt_sussurro(rng):
+    w = biquad(noise(rng, 1.6), "bandpass", sweep(800, 1400, 1.6), 3.0)
+    return fade(tremolo(mul(w, curve([(0, 0), (0.3, 1), (0.7, 0.8), (1, 0)], len(w))), 3.0, 0.6))
+
+
+def evt_metal_estaca(rng):
+    return fade(trim_tail(mix(toc(rng, 2000, 0.03, 8.0), mul(osc(rng.uniform(900, 1300), 0.8), env_perc(n_of(0.8), 0.001, 0.25)))))
+
+
+def evt_terra_cratera(rng):
+    t = lowpass1(noise(rng, 1.2), 1500)
+    return fade(mul(t, curve([(0, 0), (0.1, 1), (1, 0)], len(t))))
+
+
+def evt_caixa_marcha(rng):
+    out = silence(2.4)
+    for k in range(8):
+        place(out, biquad(noise(rng, 0.08), "bandpass", 300, 1.5), k * 0.28 + (0.07 if k % 2 else 0.0), 0.5 if k % 4 else 0.9)
+    return fade(trim_tail(lowpass1(out, 1200)))
+
+
+def evt_estrondo(rng):
+    b = mul(osc(sweep(60, 30, 2.0), 2.0), env_perc(n_of(2.0), 0.05, 0.6))
+    r = mul(normalize(lowpass1(brown(rng, 2.0), 150)), 0.6)
+    return fade(mix(b, mul(r, curve([(0, 0), (0.1, 1), (1, 0)], len(r)))))
+
+
+def evt_cascalho(rng):
+    out = silence(1.0)
+    for _ in range(rng.randint(8, 14)):
+        place(out, toc(rng, rng.uniform(1500, 4000), 0.02, 2.0), rng.uniform(0, 0.8), rng.uniform(0.2, 0.7))
+    return fade(trim_tail(out))
+
+
+def evt_bandeira(rng):
+    out = silence(1.2)
+    for k in range(rng.randint(3, 6)):
+        f = biquad(noise(rng, 0.07), "bandpass", rng.uniform(900, 1600), 1.5)
+        place(out, mul(f, env_perc(len(f), 0.002, 0.03)), k * rng.uniform(0.12, 0.2), 0.7)
+    return fade(trim_tail(out))
+
+
+# --- Clima no som (som.md §3.11, V12): camadas por estado e avisos diegéticos. --------
+
+
+def chuva_cama(rng, sec, forte=False):
+    base = biquad(noise(rng, sec), "bandpass", 3200 if forte else 4500, 0.4)
+    out = mul(normalize(base), 0.35 if forte else 0.18)
+    gotas = silence(sec)
+    t = 0.0
+    while t < sec - 0.05:
+        place(gotas, toc(rng, rng.uniform(2500, 6000), 0.01, 3.0), t, rng.uniform(0.1, 0.4))
+        t += rng.expovariate(60.0 if forte else 25.0)
+    if forte:
+        calha = mul(normalize(biquad(noise(rng, sec), "lowpass", 700)), 0.12)
+        out = mix(out, calha)
+    return mix(out, mul(gotas, 0.5))
+
+
+def amb_clima_garoa(rng):
+    return seamless(chuva_cama(rng, 22.0), 2.0)
+
+
+def amb_clima_chuva(rng):
+    return seamless(chuva_cama(rng, 22.0, True), 2.0)
+
+
+def amb_clima_vento(rng):
+    out = normalize(vento(rng, 22.0, 900, 0.9), 0.35)
+    assobio = mul(osc(sweep(900, 1300, 22.0), 22.0), curve([(i / 6, rng.uniform(0.0, 1.0)) for i in range(7)], n_of(22.0)))
+    return seamless(mix(out, mul(lowpass1(assobio, 1500), 0.04)), 2.0)
+
+
+def amb_clima_neblina(rng):
+    abafado = normalize(lowpass1(brown(rng, 22.0), 300), 0.2)
+    return seamless(_pontuar(rng, abafado, lambda r: toc(r, r.uniform(1500, 2500), 0.02, 4.0), 0.25, 1.5), 2.0)
+
+
+def amb_clima_cinza(rng):
+    chiado = mul(normalize(biquad(noise(rng, 22.0), "highpass", 5000)), 0.08)
+    return seamless(mix(chiado, normalize(vento(rng, 22.0, 300, 0.5), 0.15)), 2.0)
+
+
+def trovao(rng):
+    sec = rng.uniform(2.5, 3.5)
+    r = normalize(lowpass1(brown(rng, sec), rng.uniform(140, 220)))
+    crack = mul(biquad(noise(rng, 0.3), "lowpass", 1500), env_perc(n_of(0.3), 0.005, 0.1))
+    env = curve([(0, 0), (0.05, 1), (0.3, 0.6), (1, 0)], len(r))
+    return fade(mix(mul(r, env), mul(crack, 0.4)))
+
+
+def clima_aviso_chuva(rng):
+    return fade(lowpass1(trovao(rng), 400), fin=0.3)
+
+
+def clima_aviso_neblina(rng):
+    v = normalize(vento(rng, 2.0, 500, 0.3), 0.6)
+    v = mul(v, curve([(0, 1), (0.8, 0.2), (1, 0)], len(v)))  # o vento cessa
+    gota = mul(osc(sweep(900, 1500, 0.05), 0.05), curve([(0, 0), (0.2, 1), (1, 0)], n_of(0.05)))
+    return fade(mix(v, gota, at=[0.0, 1.8]))
+
+
+def clima_aviso_vento(rng):
+    raj = normalize(vento(rng, 2.2, 1400, 0.95), 0.8)
+    ass = mul(osc(sweep(1100, 1600, 2.2), 2.2), curve([(0, 0), (0.4, 1), (1, 0)], n_of(2.2)))
+    return fade(mix(raj, mul(ass, 0.15)), fin=0.3, fout=0.4)
+
+
+def clima_aviso_cinza(rng):
+    return fade(lowpass1(evt_estrondo(rng), 250), fin=0.2)
+
+
 # ---------------------------------------------------------------------------
 # Catálogo
 #
@@ -1178,10 +1454,36 @@ for _k, _esp in enumerate(("lobo", "javali", "veado")):
     for _m, _modo in enumerate(("alegre", "alerta", "dor")):
         SFX[f"pet_{_esp}_{_modo}"] = ("pets", _fauna_receita(_esp, _modo), 2, -8.0, 0.05, 1200 + _k * 10 + _m,
                                       {"prioridade": 1, "min_gap": 0.4})
+for _k, (_id, _vol) in enumerate((("evt_poco_manivela", -16.0), ("evt_martelo", -14.0), ("evt_sino", -12.0),
+        ("evt_carroca", -16.0), ("evt_chapa", -15.0), ("evt_moinho", -15.0), ("evt_peixe", -16.0),
+        ("evt_galho", -14.0), ("evt_amuleto", -15.0), ("evt_sussurro", -16.0), ("evt_metal_estaca", -15.0),
+        ("evt_terra_cratera", -16.0), ("evt_caixa_marcha", -16.0), ("evt_estrondo", -10.0),
+        ("evt_cascalho", -15.0), ("evt_bandeira", -15.0))):
+    SFX[_id] = ("ambiente", globals()[_id], 2, _vol, 0.06, 1400 + _k, {"prioridade": 4, "max_instancias": 2})
+
+for _k, (_id, _vol) in enumerate((("trovao", -10.0), ("clima_aviso_chuva", -8.0), ("clima_aviso_neblina", -10.0),
+        ("clima_aviso_vento", -9.0), ("clima_aviso_cinza", -8.0))):
+    SFX[_id] = ("clima", globals()[_id], 2, _vol, 0.04, 1500 + _k, {"prioridade": 4 if _id == "trovao" else 2, "max_instancias": 1})
 
 AMB = {
     "amb_vila": (amb_vila, -14.0, 600),
+    "amb_clima_garoa": (amb_clima_garoa, -18.0, 660),
+    "amb_clima_chuva": (amb_clima_chuva, -14.0, 661),
+    "amb_clima_vento": (amb_clima_vento, -16.0, 662),
+    "amb_clima_neblina": (amb_clima_neblina, -18.0, 663),
+    "amb_clima_cinza": (amb_clima_cinza, -18.0, 664),
     "amb_floresta": (amb_floresta, -12.0, 610),
+    "amb_vila_noite": (amb_vila_noite, -15.0, 640),
+    "amb_campos_dia": (amb_campos_dia, -14.0, 641),
+    "amb_campos_noite": (amb_campos_noite, -15.0, 642),
+    "amb_orla_dia": (amb_orla_dia, -13.0, 643),
+    "amb_orla_noite": (amb_orla_noite, -14.0, 644),
+    "amb_floresta_noite": (amb_floresta_noite, -13.0, 645),
+    "amb_pinheiral_dia": (amb_pinheiral_dia, -14.0, 646),
+    "amb_pinheiral_noite": (amb_pinheiral_noite, -16.0, 647),
+    "amb_colinas_dia": (amb_colinas_dia, -12.0, 648),
+    "amb_colinas_noite": (amb_colinas_noite, -13.0, 649),
+    "amb_guerra": (amb_guerra, -24.0, 650),
     "lanterna_crepitar": (lanterna_crepitar, -16.0, 620),
     "poco_agua": (poco_agua, -18.0, 630),
 }

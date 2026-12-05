@@ -980,28 +980,35 @@ def exportar_vagante_composto(
             frames_normal.append(comp_n)
         anims_meta.append({"id": anim["id"], "durs": list(anim["durs"]), "loop": bool(anim["loop"])})
 
+    import vagante_actions8 as A8
     import vagante_walk8 as W8
     if vid in W8.VARIANTS_CFG:
-        for d_id in W8.COMPASS_ORDER:
-            dir_frames = W8.render_direction(d_id, vid)
-            for comp, comp_n, _bones in dir_frames:
-                frames_albedo.append(comp)
-                frames_normal.append(comp_n)
-            anims_meta.append({"id": f"andar_{d_id}", "durs": list(W8.WALK_DURS), "loop": True})
+        for spec in A8.ACTION_SPECS:
+            aid = spec["id"]
+            for d_id in W8.COMPASS_ORDER:
+                dir_frames = A8.render_action_direction(aid, d_id, vid)
+                for comp, comp_n in dir_frames:
+                    frames_albedo.append(comp)
+                    frames_normal.append(comp_n)
+                anims_meta.append({"id": f"{aid}_{d_id}", "durs": list(spec["durs"]), "loop": bool(spec["loop"])})
 
     total_f = len(frames_albedo)
-    strip = Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0))
-    nstrip = Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0))
-    for fi, (comp, comp_n) in enumerate(zip(frames_albedo, frames_normal)):
-        strip.paste(comp, (fi * R.W, 0))
-        nstrip.paste(comp_n, (fi * R.W, 0))
-
     png_path = corpo_dir / f"{out_base}.png"
     nrm_path = corpo_dir / f"{out_base}_n.png"
     json_path = corpo_dir / f"{out_base}.json"
+
+    if total_f > 64:
+        strip, nstrip, meta = A8.pack_atlas_2d(frames_albedo, frames_normal, anims_meta, png_path.name, ppu=72)
+    else:
+        strip = Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0))
+        nstrip = Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0))
+        for fi, (comp, comp_n) in enumerate(zip(frames_albedo, frames_normal)):
+            strip.paste(comp, (fi * R.W, 0))
+            nstrip.paste(comp_n, (fi * R.W, 0))
+        meta = _build_godot_meta(png_path.name, anims_meta, ppu=72)
+
     strip.save(png_path, optimize=True)
     nstrip.save(nrm_path, optimize=True)
-    meta = _build_godot_meta(png_path.name, anims_meta, ppu=72)
     json_path.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
     chk = subprocess.run(
