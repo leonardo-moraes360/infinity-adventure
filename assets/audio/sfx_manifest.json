@@ -1688,12 +1688,107 @@
       "prioridade": 4,
       "max_instancias": 2,
       "min_gap": 0.04
+    },
+    "trovao": {
+      "categoria": "clima",
+      "arquivos": [
+        "res://assets/audio/sfx/clima/trovao_01.wav",
+        "res://assets/audio/sfx/clima/trovao_02.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 1,
+      "min_gap": 0.04
+    },
+    "clima_aviso_chuva": {
+      "categoria": "clima",
+      "arquivos": [
+        "res://assets/audio/sfx/clima/clima_aviso_chuva_01.wav",
+        "res://assets/audio/sfx/clima/clima_aviso_chuva_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 1,
+      "min_gap": 0.04
+    },
+    "clima_aviso_neblina": {
+      "categoria": "clima",
+      "arquivos": [
+        "res://assets/audio/sfx/clima/clima_aviso_neblina_01.wav",
+        "res://assets/audio/sfx/clima/clima_aviso_neblina_02.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 1,
+      "min_gap": 0.04
+    },
+    "clima_aviso_vento": {
+      "categoria": "clima",
+      "arquivos": [
+        "res://assets/audio/sfx/clima/clima_aviso_vento_01.wav",
+        "res://assets/audio/sfx/clima/clima_aviso_vento_02.wav"
+      ],
+      "volume_db": -9.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 1,
+      "min_gap": 0.04
+    },
+    "clima_aviso_cinza": {
+      "categoria": "clima",
+      "arquivos": [
+        "res://assets/audio/sfx/clima/clima_aviso_cinza_01.wav",
+        "res://assets/audio/sfx/clima/clima_aviso_cinza_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 1,
+      "min_gap": 0.04
     }
   },
   "amb": {
     "amb_vila": {
       "arquivo": "res://assets/audio/amb/amb_vila.ogg",
       "volume_db": -14.0,
+      "loop": true
+    },
+    "amb_clima_garoa": {
+      "arquivo": "res://assets/audio/amb/amb_clima_garoa.ogg",
+      "volume_db": -18.0,
+      "loop": true
+    },
+    "amb_clima_chuva": {
+      "arquivo": "res://assets/audio/amb/amb_clima_chuva.ogg",
+      "volume_db": -14.0,
+      "loop": true
+    },
+    "amb_clima_vento": {
+      "arquivo": "res://assets/audio/amb/amb_clima_vento.ogg",
+      "volume_db": -16.0,
+      "loop": true
+    },
+    "amb_clima_neblina": {
+      "arquivo": "res://assets/audio/amb/amb_clima_neblina.ogg",
+      "volume_db": -18.0,
+      "loop": true
+    },
+    "amb_clima_cinza": {
+      "arquivo": "res://assets/audio/amb/amb_clima_cinza.ogg",
+      "volume_db": -18.0,
       "loop": true
     },
     "amb_floresta": {
