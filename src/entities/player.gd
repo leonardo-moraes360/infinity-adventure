@@ -97,6 +97,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	add_to_group("players")
+	_gather_rng.randomize()
 	if multiplayer.is_server():
 		stats = CharacterStats.new()
 		stats.leveled_up.connect(_on_leveled_up)
@@ -225,7 +226,11 @@ func rpc_customize(look: Dictionary, grace: bool = false) -> void:
 ## Coleta ou pesca no ponto mais perto (D11).
 @rpc("any_peer", "call_local", "reliable")
 func rpc_gather() -> void:
-	if _from_owner():
+	if not _from_owner():
+		return
+	if not _gather.is_empty() and _gather.get("bite", -1.0) >= 0.0:
+		server_hook()  # G durante a pesca: fisgada (oficios §3.2 item 4)
+	else:
 		server_start_gather()
 
 
@@ -600,6 +605,8 @@ func _publish_state() -> void:
 		d["missao_npc"] = givers
 		d["marcas"] = Quests.visible_marks(stats.quests)  # pistas, rastro e alvos (missoes §3.3)
 	d["canal"] = [_gather["label"], snappedf(1.0 - _gather["left"] / _gather["total"], 0.05)] if not _gather.is_empty() else []
+	d["fisgada"] = not _gather.is_empty() and float(_gather.get("bite", -1.0)) >= 0.0 and not _gather.get("pressed", false) \
+		and float(_gather["total"]) - float(_gather["left"]) >= float(_gather["bite"])  # a boia afundou (cliente: som e aviso)
 	if d != state:
 		state = d
 		state_changed.emit()
@@ -1944,18 +1951,52 @@ func server_start_gather() -> String:
 		reason = "Precisa de %s. O mercador Otávio, na praça, empresta." % Items.display_name(src["tool"]).to_lower()
 	elif World.find(self).gathering.charges(tile, _now()) <= 0:
 		reason = "Esgotado. Volta em %d s." % ceili(World.find(self).gathering.respawn_in(tile, _now()))
-	elif inventory.room_for(Gathering.item_at(tile)) <= 0:
-		reason = "Sem espaço."
+	elif inventory.room_for(Gathering.item_at(tile)) <= 0 or not _fits_weight(Gathering.item_at(tile)):
+		reason = "Sem espaço."  # checado antes de gastar a carga (oficios §3.2 item 6)
 	if reason != "":
 		notify(reason)
 		cue(&"ui_erro")
 		return reason
 	_face(Vector3(tile.x + 0.5 - position.x, 0, tile.y + 0.5 - position.z))
 	var verb: String = "Pescando" if src["craft"] == Crafts.PESCA else "Coletando"
-	_gather = {"tile": tile, "left": float(src["time"]), "total": float(src["time"]), "src": src,
-		"label": "%s: %s" % [verb, Items.display_name(Gathering.item_at(tile))]}
+	var level: int = Crafts.level_of(stats.crafts, src["craft"])
+	var t: float = Gathering.duration(float(src["time"]), level, tool_grade(String(src["tool"])))  # 4.2
+	_gather = {"tile": tile, "left": t, "total": t, "src": src,
+		"label": "%s: %s" % [verb, Items.display_name(Gathering.item_at(tile))], "bite": -1.0, "hooked": false}
+	if src["craft"] == Crafts.PESCA:  # a boia afunda num instante sorteado aqui (4.5)
+		var j: float = float(Gathering.cfg().get("fisgada", {}).get("janela_s", 0.6))
+		_gather["bite"] = minf(Gathering.roll_bite(_gather_rng), maxf(0.0, t - j))
 	_publish_state()
 	return ""
+
+
+var _gather_rng := RandomNumberGenerator.new()
+
+
+## Grau da melhor ferramenta `def` no inventário (feita com qualidade: Bom/Fino/Obra-prima;
+## emprestada ou comprada: Comum). Reduz o tempo da coleta (oficios §3.2 item 5).
+func tool_grade(def: String) -> String:
+	var best: int = -1
+	for it: Variant in inventory.slots:
+		if it != null and String(it["def"]) == def:
+			best = maxi(best, int((it.get("data", {}) as Dictionary).get("q", -1)))
+	return Items.grade_of(best) if best >= 0 else "Comum"
+
+
+## G durante a pesca: vale se cair na janela depois da boia afundar (4.5, com a latência).
+## Errar ou apertar antes não perde o peixe nem cancela. Devolve true se fisgou.
+func server_hook() -> bool:
+	if _gather.is_empty() or float(_gather.get("bite", -1.0)) < 0.0 or _gather.get("hooked", false) or _gather.get("pressed", false):
+		return false
+	var t_g: float = float(_gather["total"]) - float(_gather["left"])
+	if t_g < float(_gather["bite"]):
+		return false  # antes da boia: não conta e não cancela
+	_gather["pressed"] = true
+	_gather["hooked"] = Gathering.hook_ok(float(_gather["bite"]), t_g, rtt_ms())
+	if _gather["hooked"]:
+		cue(&"ui_notificacao")
+		notify("Fisgou!")
+	return _gather["hooked"]
 
 
 ## Servidor: avança a coleta; cancela se andou ou caiu, entrega quando o tempo acaba.
@@ -1974,9 +2015,10 @@ func _tick_gather(delta: float) -> void:
 		return
 	var tile: Vector2i = _gather["tile"]
 	var src: Dictionary = _gather["src"]
+	var hooked: bool = bool(_gather.get("hooked", false))
 	_gather = {}
 	var item: String = Gathering.item_at(tile)
-	if inventory.room_for(item) <= 0:  # encheu durante a ação: a carga fica no ponto
+	if inventory.room_for(item) <= 0 or not _fits_weight(item):  # encheu durante a ação: a carga fica no ponto
 		notify("Sem espaço.")
 		cue(&"ui_erro")
 		_publish_state()
@@ -1985,14 +2027,38 @@ func _tick_gather(delta: float) -> void:
 		notify("Alguém chegou antes: o ponto se esgotou.")
 		cue(&"ui_erro")
 		return
-	if server_give_item(item, 1) <= 0:
-		return
-	_on_quest_steps(Quests.on_craft(stats.quests, item, WorldClock.is_rule_night(WorldClock.day_phase())))  # "oficio" (D23)
 	var craft: String = src["craft"]
-	var ups: int = stats.add_craft_xp(craft, int(src["xp"]))
-	notify("+1 %s (+%d XP de %s)" % [Items.display_name(item), int(src["xp"]), Crafts.NAMES[craft]])
+	var level: int = Crafts.level_of(stats.crafts, craft)
+	var zone: int = WorldLayout.zone(tile.x, tile.y)
+	var qty: int = Gathering.roll_yield(level, _gather_rng)  # rendimento extra (4.3)
+	var find: Dictionary = Gathering.roll_find(src, zone, level, hooked, _gather_rng)  # achado (4.4)
+	var xp: float = float(src["xp"]) * (float(Gathering.cfg().get("fisgada", {}).get("xp_mult", 1.5)) if hooked else 1.0)
+	if find.get("graudo", false):
+		qty *= int(find["qtd_mult"])
+		xp *= float(find["xp_mult"])
+	var got: int = server_give_item(item, mini(qty, inventory.room_for(item)))
+	if got <= 0:
+		return
+	var extra: String = Gathering.roll_secondary(src, zone, _gather_rng)  # bolota, resina (bestiário §3.10)
+	if extra != "" and inventory.room_for(extra) > 0:
+		server_give_item(extra, 1)
+		notify("+1 %s" % Items.display_name(extra))
+	if find.has("item") and inventory.room_for(String(find["item"])) > 0:
+		server_give_item(String(find["item"]), int(find["qtd"]))
+	if String(find.get("texto", "")) != "":
+		notify(String(find["texto"]))
+		cue(&"item_drop")
+	for i: int in got:
+		_on_quest_steps(Quests.on_craft(stats.quests, item, WorldClock.is_rule_night(WorldClock.day_phase())))  # "oficio" (D23)
+	var ups: int = stats.add_craft_xp(craft, roundi(xp))
+	notify("+%d %s (+%d XP de %s)" % [got, Items.display_name(item), roundi(xp), Crafts.NAMES[craft]])
 	if ups > 0:
 		notify("%s nível %d!" % [Crafts.NAMES[craft], Crafts.level_of(stats.crafts, craft)])
+
+
+## Cabe mais um `def` sem passar do peso que trava o personagem?
+func _fits_weight(def: String) -> bool:
+	return (inventory.weight() + equipment.weight() + Items.weight(def)) / max_carry() <= Inventory.LOAD_STUCK
 
 
 func _cancel_gather(text: String) -> void:

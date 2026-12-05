@@ -195,6 +195,8 @@ func _process(delta: float) -> void:
 		hint = "G — falar com %s" % villager.display_name()
 	else:
 		hint = _gather_hint(player)
+	if not (player.state.get("canal", []) as Array).is_empty():
+		hint = _gather_hint(player)  # coletando ou pescando: a barra e a fisgada vêm antes de tudo
 	hud.set_hint(hint if not hud.dialog.visible else "")
 	if not near_mestre and hud.dialog.visible:
 		hud.close_dialog()
@@ -222,8 +224,17 @@ func _mark_near(player: Player) -> Dictionary:
 
 
 ## Coleta em andamento ("Coletando: Madeira 40%") ou o ponto ao alcance ("G — pescar").
+var _bite_seen: bool = false
+
+
 func _gather_hint(player: Player) -> String:
 	var canal: Array = player.state.get("canal", [])
+	var bite: bool = bool(player.state.get("fisgada", false))
+	if bite and not _bite_seen:  # a boia afundou: som uma vez (oficios §3.2 item 4)
+		Sfx.play(&"ui_notificacao")
+	_bite_seen = bite
+	if bite:
+		return "A boia afundou! G — fisgar"
 	if not canal.is_empty():
 		return "%s %d%%" % [canal[0], roundi(float(canal[1]) * 100)]
 	var tile: Vector2i = Gathering.find_target(player.position)
@@ -329,6 +340,9 @@ func _near_villager(p: Node3D) -> Villager:
 
 func _interact() -> void:
 	var p: Player = _bound_player
+	if not (p.state.get("canal", []) as Array).is_empty():  # pescando: G é a fisgada (oficios §3.2)
+		p.rpc_gather.rpc_id(1)
+		return
 	if not _mark_near(p).is_empty():  # pista ou alvo de missão (missoes §3.3)
 		Sfx.play(&"ui_notificacao")
 		p.rpc_quest_mark.rpc_id(1)
