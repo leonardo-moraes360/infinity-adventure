@@ -497,6 +497,234 @@
       "prioridade": 2,
       "max_instancias": 4,
       "min_gap": 0.04
+    },
+    "graca_centelha": {
+      "categoria": "graca",
+      "arquivos": [
+        "res://assets/audio/sfx/graca/graca_centelha_01.wav",
+        "res://assets/audio/sfx/graca/graca_centelha_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "graca_alento": {
+      "categoria": "graca",
+      "arquivos": [
+        "res://assets/audio/sfx/graca/graca_alento_01.wav",
+        "res://assets/audio/sfx/graca/graca_alento_02.wav"
+      ],
+      "volume_db": -7.0,
+      "pitch_var": 0.02,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "graca_fogo": {
+      "categoria": "graca",
+      "arquivos": [
+        "res://assets/audio/sfx/graca/graca_fogo_01.wav",
+        "res://assets/audio/sfx/graca/graca_fogo_02.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "graca_luz": {
+      "categoria": "graca",
+      "arquivos": [
+        "res://assets/audio/sfx/graca/graca_luz_01.wav",
+        "res://assets/audio/sfx/graca/graca_luz_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.02,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "graca_sombra": {
+      "categoria": "graca",
+      "arquivos": [
+        "res://assets/audio/sfx/graca/graca_sombra_01.wav",
+        "res://assets/audio/sfx/graca/graca_sombra_02.wav"
+      ],
+      "volume_db": -6.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "carga_ganho": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/carga_ganho_01.wav",
+        "res://assets/audio/sfx/carga/carga_ganho_02.wav",
+        "res://assets/audio/sfx/carga/carga_ganho_03.wav",
+        "res://assets/audio/sfx/carga/carga_ganho_04.wav"
+      ],
+      "volume_db": -10.0,
+      "pitch_var": 0.02,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.05
+    },
+    "carga_pronta": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/carga_pronta_01.wav",
+        "res://assets/audio/sfx/carga/carga_pronta_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.02,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "circuito_encaixe": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/circuito_encaixe_01.wav",
+        "res://assets/audio/sfx/carga/circuito_encaixe_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "circuito_lamina": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/circuito_lamina_01.wav",
+        "res://assets/audio/sfx/carga/circuito_lamina_02.wav",
+        "res://assets/audio/sfx/carga/circuito_lamina_03.wav"
+      ],
+      "volume_db": -5.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "circuito_descarga": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/circuito_descarga_01.wav",
+        "res://assets/audio/sfx/carga/circuito_descarga_02.wav",
+        "res://assets/audio/sfx/carga/circuito_descarga_03.wav"
+      ],
+      "volume_db": -4.0,
+      "pitch_var": 0.05,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "circuito_vaso": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/circuito_vaso_01.wav",
+        "res://assets/audio/sfx/carga/circuito_vaso_02.wav"
+      ],
+      "volume_db": -7.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "cristal_absorver": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/cristal_absorver_01.wav",
+        "res://assets/audio/sfx/carga/cristal_absorver_02.wav"
+      ],
+      "volume_db": -7.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "exposicao_pulso": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/exposicao_pulso_01.wav",
+        "res://assets/audio/sfx/carga/exposicao_pulso_02.wav",
+        "res://assets/audio/sfx/carga/exposicao_pulso_03.wav"
+      ],
+      "volume_db": -14.0,
+      "pitch_var": 0.04,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "exposicao_pulso_exposto": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/exposicao_pulso_exposto_01.wav",
+        "res://assets/audio/sfx/carga/exposicao_pulso_exposto_02.wav"
+      ],
+      "volume_db": -12.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 1,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "queima_zumbido": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/queima_zumbido_01.wav"
+      ],
+      "volume_db": -12.0,
+      "pitch_var": 0.02,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 0,
+      "max_instancias": 4,
+      "min_gap": 1.5
+    },
+    "exposicao_tratar": {
+      "categoria": "carga",
+      "arquivos": [
+        "res://assets/audio/sfx/carga/exposicao_tratar_01.wav",
+        "res://assets/audio/sfx/carga/exposicao_tratar_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.03,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.04
     }
   },
   "amb": {

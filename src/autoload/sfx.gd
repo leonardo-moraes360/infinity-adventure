@@ -86,7 +86,13 @@ func has_sound(id: StringName) -> bool:
 ## `opts`: priority (0–4, sobrepõe o manifesto), source (Object: min_gap por fonte),
 ## others (true: vai para SFX_Outros), pitch (soma ao pitch sorteado).
 ## Devolve o player usado, ou null se não tocou.
+## Todo pedido de som (antes de saber se toca): testes e telemetria leem os ganchos sem
+## precisar de AudioServer (som §8 critério 10).
+signal played(id: StringName, opts: Dictionary)
+
+
 func play(id: StringName, at: Variant = null, volume_offset_db: float = 0.0, opts: Dictionary = {}) -> Node:
+	played.emit(id, opts)
 	if not enabled():
 		return null
 	_ensure_loaded()
