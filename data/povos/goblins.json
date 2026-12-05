@@ -1,0 +1,21 @@
+{
+  "fonte": "bestiário §3.8 (V5): povos só como NPCs de facção em acampamentos; números de combate provisórios; espólio em itens §3.13 e economia §4.6",
+  "povo": "goblins",
+  "especie": "goblin",
+  "nome": "Goblin rancoroso",
+  "hp": 50,
+  "damage": 8,
+  "xp": 30,
+  "aggro": 6.0,
+  "alerta_k": 1.3,
+  "alcance": 1.2,
+  "preparo": 0.5,
+  "recarga": 1.6,
+  "velocidade": 2.2,
+  "fuga_m": 12.0,
+  "execucoes_para_lutar": 3,
+  "testemunha_vila_tiles": 15.0,
+  "tributo_material": "couro",
+  "objeto_pessoal": "presa_rendido",
+  "corpo": {"ouro": [3, 8], "materiais": [["couro", 1, 0.5], ["carne", 1, 0.3]]}
+}
