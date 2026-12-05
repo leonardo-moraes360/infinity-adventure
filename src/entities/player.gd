@@ -664,6 +664,7 @@ func _publish_state() -> void:
 				givers.append(kind)
 		d["missoes"] = lines
 		d["missao_npc"] = givers
+		d["diario"] = Story.journal(stats.story)  # diário do arco (historia §3.3; story arco/008)
 		d["marcas"] = Quests.visible_marks(stats.quests) + _rite_marks()  # pistas, rastro e alvos (missoes §3.3)
 	d["canal"] = [_gather["label"], snappedf(1.0 - _gather["left"] / _gather["total"], 0.05)] if not _gather.is_empty() else []
 	var locks: Array = []

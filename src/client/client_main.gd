@@ -19,6 +19,7 @@ var board_window: BoardWindow
 var craft_window: CraftWindow
 var pet_wheel: PetWheel
 var pet_panel: PetPanel
+var journal_window: JournalWindow
 var _had_pet: bool = true
 ## Alvo sob o cursor quando a roda do pet abriu (id de entidade).
 var _wheel_target: Dictionary = {}
@@ -97,6 +98,8 @@ func _ready() -> void:
 	hud.add_child(board_window)
 	pet_panel = PetPanel.new()  # painel do pet (pets §3.8, §3.9)
 	hud.add_child(pet_panel)
+	journal_window = JournalWindow.new()  # diário do arco (historia §3.3)
+	hud.add_child(journal_window)
 	pet_panel.rename_requested.connect(func(n: String) -> void:
 		if _bound_player:
 			_bound_player.rpc_rename_pet.rpc_id(1, n))
@@ -336,6 +339,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if pet_panel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_panel.visible = false
 		return
+	if journal_window.visible and event.is_action_pressed(&"ui_cancel"):
+		journal_window.visible = false
+		return
 	if pet_wheel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_wheel.visible = false
 		return
@@ -349,6 +355,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_bound_player.rpc_pick_up.rpc_id(1)
 		else:
 			_interact()
+	elif event.is_action_pressed(&"journal") and _bound_player.state.has("diario"):
+		if journal_window.visible:
+			journal_window.visible = false
+		else:
+			journal_window.show_journal(_bound_player.state["diario"])
 	elif event.is_action_pressed(&"pet_panel") and _bound_player.state.has("pet_painel"):
 		if pet_panel.visible:
 			pet_panel.visible = false

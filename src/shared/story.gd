@@ -123,3 +123,26 @@ static func resolve_ending(story: Dictionary, flag: String) -> Dictionary:
 		rep[povo] = clampi(int(rep.get(povo, 0)) + int(d["rep"][povo]), 0, 1000)
 	story["rep"] = rep
 	return d
+
+
+## Nomes dos capítulos (historia §3.4), para o diário.
+const CHAPTER_NAMES: Array[String] = ["", "Os que voltam", "As raízes", "Cinza nos pinheiros", "A Pedra do Uivo"]
+
+
+## Vista do diário do arco (só o que o personagem já tem; nada de spoiler): capítulo, os nomes
+## do Cinzento (os não ouvidos como "???"), os sonhos vistos e os títulos.
+static func journal(story: Dictionary) -> Dictionary:
+	var heard: Array = story.get("codex", [])
+	var names: Array = []
+	var all: Dictionary = data().get("nomes", {})
+	for k: String in all:
+		names.append([String(all[k]["quem"]), String(all[k]["nome"])] if k in heard else ["???", "???"])
+	var dreams: Array = []
+	var frags: Array = Dreams.data().get("fragmentos", [])
+	for f: Dictionary in frags:
+		if String(f["id"]) in story.get("dreams", []):
+			dreams.append(String(f["texto"]))
+	var c: int = int(story.get("chapter", 0))
+	return {"capitulo": c, "capitulo_nome": CHAPTER_NAMES[clampi(c, 0, CHAPTER_NAMES.size() - 1)],
+		"nomes": names, "sonhos": dreams, "titulos": titles(story),
+		"emprestado": "sonho_emprestado" in story.get("flags", [])}
