@@ -20,6 +20,7 @@ const BINDINGS: Dictionary = {
 	&"inventory": [KEY_I],
 	&"pet_wheel": [KEY_T],  # roda de comandos do pet (pets §3.3)
 	&"pet_panel": [KEY_P],  # painel do pet (pets §3.8, §3.9)
+	&"trade": [KEY_Y],  # pedir troca a quem está perto, na Vila (economia §3.8)
 	&"debug_xp": [KEY_F9],
 }
 

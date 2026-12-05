@@ -385,7 +385,8 @@ func server_trade(action: String, peer: int = 0, items: Array = [], gold: int = 
 		var other: Player = world.get_player(peer)
 		why = world.trade_desk.request(self, other, Time.get_ticks_msec() / 1000.0)
 		if why == "" and other:
-			other.notify("%s quer trocar com você." % Session.account_name(peer_id))
+			var who: String = Session.account_name(peer_id)
+			other.notify("%s quer trocar com você." % (who if who != "" else "J%d" % peer_id))
 		elif why != "":
 			notify(why)
 		return why

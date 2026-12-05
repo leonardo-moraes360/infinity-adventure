@@ -120,7 +120,8 @@ func _send(t: Trade) -> void:
 		var pl: Player = _player(q)
 		if pl:
 			var v: Dictionary = t.view(q)
-			v["com"] = Session.account_name(t.other(q))
+			var who: String = Session.account_name(t.other(q))
+			v["com"] = who if who != "" else "J%d" % t.other(q)
 			v["pedi"] = q == t.a
 			pl.send_trade_view(v)
 

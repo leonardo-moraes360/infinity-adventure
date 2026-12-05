@@ -19,6 +19,7 @@ var board_window: BoardWindow
 var craft_window: CraftWindow
 var pet_wheel: PetWheel
 var pet_panel: PetPanel
+var trade_window: TradeWindow
 var _had_pet: bool = true
 ## Alvo sob o cursor quando a roda do pet abriu (id de entidade).
 var _wheel_target: Dictionary = {}
@@ -97,6 +98,11 @@ func _ready() -> void:
 	hud.add_child(board_window)
 	pet_panel = PetPanel.new()  # painel do pet (pets §3.8, §3.9)
 	hud.add_child(pet_panel)
+	trade_window = TradeWindow.new()  # troca entre jogadores (economia §3.8)
+	hud.add_child(trade_window)
+	trade_window.action_requested.connect(func(action: String, items: Array, gold: int) -> void:
+		if _bound_player:
+			_bound_player.rpc_trade.rpc_id(1, action, 0, items, gold))
 	pet_panel.rename_requested.connect(func(n: String) -> void:
 		if _bound_player:
 			_bound_player.rpc_rename_pet.rpc_id(1, n))
@@ -246,6 +252,9 @@ func _process(delta: float) -> void:
 		hint = "G — falar com %s" % villager.display_name()
 	else:
 		hint = _gather_hint(player)
+		var partner: Player = _trade_partner(player) if hint == "" and not trade_window.visible else null
+		if partner:
+			hint = "Y — pedir troca a J%d" % partner.peer_id
 	if not (player.state.get("canal", []) as Array).is_empty():
 		hint = _gather_hint(player)  # coletando ou pescando: a barra e a fisgada vêm antes de tudo
 	hud.set_hint(hint if not hud.dialog.visible else "")
@@ -346,6 +355,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if pet_panel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_panel.visible = false
 		return
+	if trade_window.visible and event.is_action_pressed(&"ui_cancel"):
+		_bound_player.rpc_trade.rpc_id(1, "cancelar", 0, [], 0)
+		return
 	if pet_wheel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_wheel.visible = false
 		return
@@ -359,6 +371,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_bound_player.rpc_pick_up.rpc_id(1)
 		else:
 			_interact()
+	elif event.is_action_pressed(&"trade"):
+		var other: Player = _trade_partner(_bound_player)
+		if other:
+			Sfx.play(&"ui_notificacao")
+			_bound_player.rpc_trade.rpc_id(1, "pedir", other.peer_id, [], 0)
 	elif event.is_action_pressed(&"pet_panel") and _bound_player.state.has("pet_painel"):
 		if pet_panel.visible:
 			pet_panel.visible = false
@@ -481,6 +498,19 @@ func _interact() -> void:
 		hud.open_dialog(p.class_id())
 
 
+## Outro jogador a quem dá para pedir troca: na Vila, a ≤ 5 m (economia §3.8), ou null.
+func _trade_partner(p: Player) -> Player:
+	if WorldLayout.zone(floori(p.position.x), floori(p.position.z)) != int(Trade.cfg().get("zona_segura", 1)):
+		return null
+	var best: Player = null
+	var best_d: float = float(Trade.cfg().get("pedir_m", 5.0))
+	for q: Node in get_tree().get_nodes_in_group("players"):
+		if q != p and q is Player and (q as Player).position.distance_to(p.position) <= best_d:
+			best_d = (q as Player).position.distance_to(p.position)
+			best = q
+	return best
+
+
 ## Resposta do G: sem opções vira balão sobre o NPC (4,5 s, só este jogador); com opções,
 ## caixa com retrato (npcs §3.3).
 func _on_npc_talked(villager_name: String, line: String, offers: Array) -> void:
@@ -563,6 +593,7 @@ func _bind(player: Player) -> void:
 	if player == null:
 		return
 	player.notified.connect(hud.show_message)
+	player.trade_viewed.connect(trade_window.show_view)
 	player.npc_talked.connect(_on_npc_talked)
 	player.board_viewed.connect(board_window.show_view)
 	player.station_viewed.connect(craft_window.show_view)
@@ -576,6 +607,7 @@ func _bind(player: Player) -> void:
 func _on_inventory_changed() -> void:
 	if _bound_player == null:
 		return
+	trade_window.set_inventory(_bound_player.inventory_view, _bound_player.gold)
 	hud.update_inventory(_bound_player.inventory_view)
 	InventoryWindow.viewer_has_grace = bool(_bound_player.state.get("graca", false))  # feitios inertes (itens §3.3)
 	inventory_window.update(_bound_player.inventory_view, _bound_player.carry, _bound_player.equipment_view,
