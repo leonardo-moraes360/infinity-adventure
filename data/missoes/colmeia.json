@@ -1,0 +1,31 @@
+{
+  "fonte": "missoes §3.8 (secundárias da região; textos provisórios); matar urso em onde",
+  "id": "colmeia",
+  "tipo": "secundaria",
+  "nome": "As colmeias do Pinheiral",
+  "doador": "herbolaria",
+  "nivel": 9,
+  "condicoes": {
+    "nivel_min": 8
+  },
+  "passos": [
+    {
+      "objetivo": "matar",
+      "alvo": "urso",
+      "quantidade": 1,
+      "onde": {
+        "zona": 4
+      },
+      "texto_rastreador": "Afaste o urso das colmeias do Pinheiral"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "textos": {
+    "oferta": "Joana: Um urso se instalou nas colmeias do Pinheiral. Sem mel, sem unguento. Tire ele de lá.",
+    "em_andamento": "Joana: Urso de colmeia é bravo. Leve poção.",
+    "entrega": "Joana: As abelhas vão voltar. Obrigada por ir onde eu não vou."
+  }
+}

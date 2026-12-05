@@ -151,6 +151,8 @@ const BASE_DEFS: Dictionary = {
 		"icon": "res://assets/art/itens/erva.png"},
 	"fruta_silvestre": {"name": "Fruta silvestre", "kind": Kind.MATERIAL, "weight": 0.1, "stack": 50,
 		"icon": "res://assets/art/itens/fruta_silvestre.png"},
+	"trigo": {"name": "Trigo", "kind": Kind.MATERIAL, "weight": 0.2, "stack": 50,
+		"icon": "res://assets/art/itens/trigo.png"},
 	"maca": {"name": "Maçã", "kind": Kind.MATERIAL, "weight": 0.2, "stack": 30,
 		"icon": "res://assets/art/itens/maca.png"},
 	"peixe_lambari": {"name": "Lambari", "kind": Kind.MATERIAL, "weight": 0.3, "stack": 20,

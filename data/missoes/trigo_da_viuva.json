@@ -1,0 +1,28 @@
+{
+  "fonte": "missoes §3.8 (secundárias da região; textos provisórios); entregar trigo",
+  "id": "trigo_da_viuva",
+  "tipo": "secundaria",
+  "nome": "O trigo da viúva",
+  "doador": "viuva",
+  "nivel": 3,
+  "condicoes": {
+    "nivel_min": 2
+  },
+  "passos": [
+    {
+      "objetivo": "entregar",
+      "alvo": "trigo",
+      "quantidade": 10,
+      "texto_rastreador": "Trigo dos campos para a viúva"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "textos": {
+    "oferta": "Viúva: O moinho parou quando meu marido foi para o front. Se você colher dez feixes de trigo nos campos, eu ainda sei moer à mão.",
+    "em_andamento": "Viúva: O trigo fica nos campos, perto do galinheiro.",
+    "entrega": "Viúva: Dez feixes. Vai dar pão para a rua inteira esta semana."
+  }
+}

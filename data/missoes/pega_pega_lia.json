@@ -1,0 +1,54 @@
+{
+  "fonte": "missoes §3.8 (secundárias da região; textos provisórios); seguir_rastro na vila",
+  "id": "pega_pega_lia",
+  "tipo": "secundaria",
+  "nome": "O pega-pega da Lia",
+  "doador": "crianca",
+  "nivel": 2,
+  "condicoes": {
+    "nivel_min": 2
+  },
+  "passos": [
+    {
+      "objetivo": "seguir_rastro",
+      "alvo": "lia",
+      "pontos": [
+        [
+          84,
+          214
+        ],
+        [
+          88,
+          212
+        ],
+        [
+          86,
+          209
+        ],
+        [
+          80,
+          210
+        ],
+        [
+          78,
+          213
+        ]
+      ],
+      "texto_rastreador": "Siga as pegadinhas da Lia pela vila"
+    },
+    {
+      "objetivo": "falar",
+      "alvo": "crianca",
+      "texto_rastreador": "Ache a Lia"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "textos": {
+    "oferta": "Lia: Duvido você me achar! Eu deixo pegadinha no chão, olha bem.",
+    "em_andamento": "Lia: Tá quente... tá frio!",
+    "entrega": "Lia: Achou! Você é melhor que o guarda. Ele nem tenta."
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "fonte": "missoes §3.8 (secundárias da região; textos provisórios); guiar um javali com isca (D25)",
+  "id": "curral_javali",
+  "tipo": "secundaria",
+  "nome": "O javali do curral",
+  "doador": "camponesa",
+  "nivel": 5,
+  "condicoes": {
+    "nivel_min": 4,
+    "missoes_feitas": [
+      "galinheiro_marta"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "guiar",
+      "alvo": "javali",
+      "pontos": [
+        [
+          66,
+          206
+        ]
+      ],
+      "raio": 2,
+      "texto_rastreador": "Guie um javali ao curral com isca"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "textos": {
+    "oferta": "Marta: Fugiu o javali do curral, e outro selvagem anda solto. Qualquer um serve: atraia com fruta ou bolota e traga até o curral. Sem domar, hein.",
+    "em_andamento": "Marta: Javali vai atrás de comida, não de gente.",
+    "entrega": "Marta: Pronto, cercadinho cheio de novo. Obrigada."
+  }
+}
