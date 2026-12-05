@@ -1,0 +1,90 @@
+class_name Placed
+extends Node3D
+## Estrutura de acampamento montada por um jogador (construcoes §3.6; ADR 0007): fogueira,
+## lona, bancada, baú. O servidor é dono da duração e da remoção; servidor e cliente aplicam a
+## camada de bloqueio (`WorldLayout.block`) enquanto o nó existe. Tipos em
+## `data/construcao/estruturas.json`.
+
+## Replicados.
+@export var kind: String = "fogueira"
+@export var owner_name: String = ""
+@export var origin: Vector2i = Vector2i.ZERO
+## Segundos restantes de duração.
+@export var left_s: float = 0.0
+## Com 25% ou menos: desgaste visível (fogo baixo, lona caída).
+@export var worn: bool = false
+## 0 = pilha de material (montando), 1 = pronta.
+@export var stage: int = 1
+
+## Servidor: id estável do dono (nome da conta; personagem único por conta).
+var owner_key: String = ""
+var _blocked: Array[Vector2i] = []
+var _mesh: MeshInstance3D
+
+
+func _ready() -> void:
+	add_to_group("placed")
+	_blocked = PlacedRules.blocked_tiles(kind, origin)
+	for t: Vector2i in _blocked:
+		WorldLayout.block(t)
+	if World.visuals_enabled():
+		_build_visuals()
+
+
+func _exit_tree() -> void:
+	for t: Vector2i in _blocked:
+		WorldLayout.unblock(t)
+	_blocked.clear()
+
+
+## Começa com a duração cheia do tipo.
+func setup(k: String, at: Vector2i, owner_label: String, key: String) -> void:
+	kind = k
+	origin = at
+	owner_name = owner_label
+	owner_key = key
+	left_s = float(PlacedRules.def_of(k).get("duracao_s", 600))
+	var size: Array = PlacedRules.def_of(k).get("pegada", [1, 1])
+	var c := Vector3(at.x + float(size[0]) / 2.0, 0.0, at.y + float(size[1]) / 2.0)
+	position = Vector3(c.x, WorldLayout.height_at(c), c.z)
+
+
+## Gasta `seconds` × `k` de duração. Devolve true se acabou (o servidor tira o nó).
+func wear(seconds: float, k: float = 1.0) -> bool:
+	left_s = maxf(0.0, left_s - seconds * k)
+	worn = left_s <= float(PlacedRules.def_of(kind).get("duracao_s", 600)) * 0.25
+	return left_s <= 0.0
+
+
+## Para as regras: {kind, origin, owner}.
+func as_rule() -> Dictionary:
+	return {"kind": kind, "origin": origin, "owner": owner_key}
+
+
+func display_name() -> String:
+	return String(PlacedRules.def_of(kind).get("nome", kind))
+
+
+# --- Visual (placeholder até a arte; story acampamento/005 refina) ----------------------
+
+const COLORS: Dictionary = {"fogueira": Color("#d9822b"), "lona": Color("#8a7b5a"), "bancada": Color("#7a5532"),
+	"bau": Color("#6b4a2a"), "braseiro": Color("#c4502a"), "lona_grupo": Color("#8a7b5a")}
+
+
+func _build_visuals() -> void:
+	_mesh = MeshInstance3D.new()
+	var size: Array = PlacedRules.def_of(kind).get("pegada", [1, 1])
+	var box := BoxMesh.new()
+	var tall: float = 1.2 if kind.begins_with("lona") else 0.45
+	box.size = Vector3(float(size[0]) * 0.85, tall, float(size[1]) * 0.85)
+	_mesh.mesh = box
+	_mesh.position.y = tall / 2.0
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = COLORS.get(kind, Color.GRAY)
+	_mesh.material_override = mat
+	add_child(_mesh)
+
+
+func _process(_delta: float) -> void:
+	if _mesh:
+		_mesh.scale.y = 0.55 if worn or stage == 0 else 1.0

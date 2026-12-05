@@ -168,7 +168,30 @@ static func can_step(a: Vector2i, b: Vector2i) -> bool:
 
 static func is_walkable(pos: Vector3) -> bool:
 	var ch: String = cell(floori(pos.x), floori(pos.z))
-	return ch != "" and not BLOCKING.contains(ch)
+	return ch != "" and not BLOCKING.contains(ch) and not _dynamic.has(Vector2i(floori(pos.x), floori(pos.z)))
+
+
+## Camada dinâmica de bloqueio (ADR 0007 decisão 3): tiles tomados por estruturas montadas.
+## Tile -> quantas estruturas o bloqueiam.
+static var _dynamic: Dictionary = {}
+
+
+## Bloqueia o tile (servidor e cliente, ao nascer a estrutura).
+static func block(t: Vector2i) -> void:
+	_dynamic[t] = int(_dynamic.get(t, 0)) + 1
+
+
+## Libera o tile (a estrutura saiu).
+static func unblock(t: Vector2i) -> void:
+	var n: int = int(_dynamic.get(t, 0)) - 1
+	if n <= 0:
+		_dynamic.erase(t)
+	else:
+		_dynamic[t] = n
+
+
+static func is_blocked(t: Vector2i) -> bool:
+	return _dynamic.has(t)
 
 
 ## Posições (centro do tile) de todos os tiles com o caractere `ch`.

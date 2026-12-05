@@ -2153,7 +2153,7 @@ func _tick_gather(delta: float) -> void:
 		_tick_bandage(delta)
 		return
 	if stats.is_dead() or moving:
-		_cancel_gather("Produção interrompida." if _gather.get("kind", "") == "craft" else "Coleta interrompida.")
+		_cancel_gather({"craft": "Produção interrompida.", "montar": "Montagem interrompida."}.get(String(_gather.get("kind", "")), "Coleta interrompida."))
 		return
 	if _gather.get("kind", "") == "craft":
 		_tick_craft(delta)
@@ -2163,6 +2163,9 @@ func _tick_gather(delta: float) -> void:
 		return
 	if _gather.get("kind", "") == "desmonte":
 		_tick_dismantle(delta)
+		return
+	if _gather.get("kind", "") == "montar":
+		_tick_build(delta)
 		return
 	_gather["left"] -= delta
 	if _gather["left"] > 0.0:
@@ -2639,6 +2642,139 @@ func server_choose_branch(id: String, branch: String) -> String:
 func rpc_choose_branch(id: String, branch: String) -> void:
 	if _from_owner():
 		server_choose_branch(id, branch)
+
+
+# --- Acampamento (construcoes §3.6; ADR 0007) ----------------------------------------
+
+## Chave do dono das estruturas (a conta; um personagem por conta).
+func owner_key() -> String:
+	var who: String = Session.account_name(peer_id)
+	return who if who != "" else "J%d" % peer_id
+
+
+func _build_ctx() -> Dictionary:
+	var world: World = World.find(self)
+	var occupied: Array = []
+	for p: Node in world.players.get_children():
+		if p != self and p is Player:
+			occupied.append(Vector2i(floori((p as Player).position.x), floori((p as Player).position.z)))
+	if pet_node and is_instance_valid(pet_node):
+		occupied.append(Vector2i(floori(pet_node.position.x), floori(pet_node.position.z)))
+	var combat: bool = _now() - _last_combat < float(PlacedRules.cfg().get("combate_s", 5.0))
+	return PlacedRules.ctx(owner_key(), position, combat, Crafts.level_of(stats.crafts, Crafts.CONSTRUCAO),
+		world.placed_rules_list(), occupied)
+
+
+## Começa a montar `kind` com o canto em `origin` (canalização; o material só sai ao concluir).
+## Devolve "" ou o motivo.
+func server_build(kind: String, origin: Vector2i) -> String:
+	var reason: String = ""
+	var d: Dictionary = PlacedRules.def_of(kind)
+	if stats.is_dead():
+		reason = "Você está caído."
+	elif not _gather.is_empty():
+		reason = "Você já está ocupado."
+	else:
+		reason = PlacedRules.check(kind, origin, _build_ctx())
+	if reason == "":
+		for pair: Array in d.get("custo", []):
+			if inventory.count(String(pair[0])) < int(pair[1]):
+				reason = "Falta %d × %s." % [int(pair[1]) - inventory.count(String(pair[0])), Items.display_name(String(pair[0]))]
+				break
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	var t: float = float(d.get("montar_s", 5.0))
+	_gather = {"kind": "montar", "estrutura": kind, "origin": origin, "left": t, "total": t,
+		"label": "Montando: %s" % String(d.get("nome", kind))}
+	_publish_state()
+	return ""
+
+
+## Fim da montagem: confere de novo (outro pode ter montado no lugar), gasta o material e
+## põe a estrutura no mundo.
+func _tick_build(delta: float) -> void:
+	_gather["left"] -= delta
+	if _gather["left"] > 0.0:
+		return
+	var kind: String = _gather["estrutura"]
+	var origin: Vector2i = _gather["origin"]
+	_gather = {}
+	var why: String = PlacedRules.check(kind, origin, _build_ctx())
+	if why != "":
+		notify("Lugar ocupado: %s" % why if why == "Muito perto de outra estrutura." else why)
+		cue(&"ui_erro")
+		_publish_state()
+		return
+	var d: Dictionary = PlacedRules.def_of(kind)
+	var snap: Array = inventory.snapshot()
+	var changed: PackedInt32Array = []
+	for pair: Array in d.get("custo", []):
+		var got: PackedInt32Array = inventory.remove(String(pair[0]), int(pair[1]))
+		if got.is_empty():
+			inventory.restore(snap)
+			notify("Faltou material.")
+			_publish_state()
+			return
+		changed.append_array(got)
+	if not Session.commit_inventory(self, changed, snap):
+		send_inventory()
+		_publish_state()
+		return
+	var world: World = World.find(self)
+	var node: Placed = World.PlacedScene.instantiate()
+	node.name = "Estrutura_%s_%d_%d" % [kind, origin.x, origin.y]
+	node.setup(kind, origin, owner_key(), owner_key())
+	world.placed.add_child(node, true)
+	var last: Array = _built_at.get(kind, [Vector2i(-999, -999), -1000.0])
+	var repeat: bool = last[0] == origin and _now() - float(last[1]) < float(PlacedRules.cfg().get("repetir_s", 300.0))
+	_built_at[kind] = [origin, _now()]
+	if not repeat:  # montar de novo no mesmo lugar antes de 5 min não dá XP (§4.3)
+		craft_xp(Crafts.CONSTRUCAO, PlacedRules.xp(kind))
+	notify("%s montada." % node.display_name())
+	cue(&"ui_notificacao")
+	stats.progressed.emit()
+	send_inventory()
+	_publish_state()
+
+
+## Último lugar e instante em que montou cada tipo (anti-repetição de XP).
+var _built_at: Dictionary = {}
+
+
+## Desmonta a estrutura ao alcance (só o dono): devolve metade do material (§3.6).
+func server_take_down() -> String:
+	var world: World = World.find(self)
+	var p: Placed = world.placed_near(position, WorldLayout.INTERACT_RADIUS + 1.0) if world else null
+	if p == null:
+		return "nada"
+	if p.owner_key != owner_key():
+		notify("Só o dono desmonta.")
+		cue(&"ui_erro")
+		return "dono"
+	var back: float = float(PlacedRules.cfg().get("devolve", 0.5))
+	for pair: Array in PlacedRules.def_of(p.kind).get("custo", []):
+		var n: int = floori(int(pair[1]) * back)
+		if n > 0:
+			var got: int = server_give_item(String(pair[0]), mini(n, inventory.room_for(String(pair[0]))))
+			if got < n:
+				world.drop_item(Items.new_instance(String(pair[0]), n - got), position, PackedInt32Array([peer_id]))
+	notify("%s desmontada." % p.display_name())
+	p.queue_free()
+	send_inventory()
+	_publish_state()
+	return ""
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_build(action: String, kind: String, x: int, z: int) -> void:
+	if not _from_owner():
+		return
+	if action == "montar":
+		server_build(kind, Vector2i(x, z))
+	elif action == "desmontar":
+		server_take_down()
 
 
 func _cancel_gather(text: String) -> void:
@@ -3656,7 +3792,7 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 	if from is Vector3 and _guarding(from):
 		amount *= Combat.GUARD_FACTOR  # Guarda (classes §3.4)
 	_last_combat = _now()
-	_cancel_gather({"atadura": "Atadura interrompida pelo ataque.", "craft": "Produção interrompida pelo ataque.", "socorro": "Socorro interrompido pelo ataque."}.get(String(_gather.get("kind", "")), "Coleta interrompida pelo ataque."))
+	_cancel_gather({"atadura": "Atadura interrompida pelo ataque.", "craft": "Produção interrompida pelo ataque.", "socorro": "Socorro interrompido pelo ataque.", "montar": "Montagem interrompida pelo ataque."}.get(String(_gather.get("kind", "")), "Coleta interrompida pelo ataque."))
 	var hp_before: int = stats.hp
 	var shielded: bool = status.has(StatusEffects.Kind.ESCUDO)
 	stats.take_damage(status.absorb(mitigate(amount, defense())))
