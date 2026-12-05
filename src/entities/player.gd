@@ -2792,6 +2792,7 @@ func _tick_build(delta: float) -> void:
 	var node: Placed = World.PlacedScene.instantiate()
 	node.name = "Estrutura_%s_%d_%d" % [kind, origin.x, origin.y]
 	node.setup(kind, origin, owner_key(), owner_key())
+	node.owner_char_id = Session.character_id_of(peer_id)
 	world.placed.add_child(node, true)
 	var last: Array = _built_at.get(kind, [Vector2i(-999, -999), -1000.0])
 	var repeat: bool = last[0] == origin and _now() - float(last[1]) < float(PlacedRules.cfg().get("repetir_s", 300.0))
@@ -2819,6 +2820,10 @@ func server_take_down() -> String:
 		notify("Só o dono desmonta.")
 		cue(&"ui_erro")
 		return "dono"
+	if p.has_items():
+		notify("Esvazie o baú antes de desmontar.")
+		cue(&"ui_erro")
+		return "cheio"
 	var back: float = float(PlacedRules.cfg().get("devolve", 0.5))
 	for pair: Array in PlacedRules.def_of(p.kind).get("custo", []):
 		var n: int = floori(int(pair[1]) * back)
@@ -2831,6 +2836,67 @@ func server_take_down() -> String:
 	send_inventory()
 	_publish_state()
 	return ""
+
+
+## Baú de acampamento ao alcance (só o dono abre): "ver", "guardar" (slot do inventário) ou
+## "pegar" (slot do baú). Move a pilha inteira e grava os dois lados juntos. "" ou o motivo.
+func server_chest(action: String, slot: int = -1) -> String:
+	var world: World = World.find(self)
+	var p: Placed = world.placed_near(position, WorldLayout.INTERACT_RADIUS + 1.0) if world else null
+	if p == null or p.kind != "bau":
+		return "longe"
+	if p.owner_key != owner_key():
+		notify("Só o dono abre este baú.")
+		cue(&"ui_erro")
+		return "dono"
+	var from: Inventory = inventory if action == "guardar" else p.chest
+	var to: Inventory = p.chest if action == "guardar" else inventory
+	if action in ["guardar", "pegar"]:
+		var it: Variant = from.slots[slot] if from.is_valid_slot(slot) else null
+		if it == null:
+			return "vazio"
+		if action == "guardar" and Quests.reserved(stats.quests, String(it["def"])) > 0 and from.count(String(it["def"])) - int(it["qty"]) < Quests.reserved(stats.quests, String(it["def"])):
+			notify("Isso está reservado para uma missão.")
+			return "reservado"
+		var dest: int = to.first_empty()
+		if dest < 0:
+			notify("Não cabe.")
+			cue(&"ui_erro")
+			return "cheio"
+		var inv_snap: Array = inventory.snapshot()
+		var chest_snap: Array = p.chest.snapshot()
+		to.slots[dest] = it
+		from.slots[slot] = null
+		var inv_changed := PackedInt32Array([slot if action == "guardar" else dest])
+		var chest_changed := PackedInt32Array([dest if action == "guardar" else slot])
+		if not Session.commit_chest(self, p.chest, inv_changed, chest_changed, inv_snap, chest_snap):
+			send_inventory()
+			return "erro"
+		send_inventory()
+	_send_chest_view(p)
+	return ""
+
+
+signal chest_viewed(view: Array)
+
+
+func _send_chest_view(p: Placed) -> void:
+	var v: Array = p.chest.to_view()
+	if peer_id == multiplayer.get_unique_id():
+		chest_viewed.emit(v)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_chest_view.rpc_id(peer_id, v)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_chest_view(view: Array) -> void:
+	chest_viewed.emit(view)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_chest(action: String, slot: int) -> void:
+	if _from_owner():
+		server_chest(action, slot)
 
 
 @rpc("any_peer", "call_local", "reliable")

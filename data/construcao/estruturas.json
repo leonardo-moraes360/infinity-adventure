@@ -174,5 +174,9 @@
     ],
     "teto": 0.75,
     "raio_tiles": 2.5
+  },
+  "bau": {
+    "slots": 12,
+    "carencia_s": 600
   }
 }

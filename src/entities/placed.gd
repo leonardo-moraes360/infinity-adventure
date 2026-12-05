@@ -18,6 +18,11 @@ extends Node3D
 
 ## Servidor: id estável do dono (nome da conta; personagem único por conta).
 var owner_key: String = ""
+## Servidor, só baú: o conteúdo (12 slots), o personagem dono no banco e desde quando o dono
+## está offline (-1 = online).
+var chest: Inventory
+var owner_char_id: int = -1
+var offline_since: float = -1.0
 var _blocked: Array[Vector2i] = []
 var _sheltered: Array[Vector2i] = []
 var _mesh: MeshInstance3D
@@ -52,6 +57,8 @@ func setup(k: String, at: Vector2i, owner_label: String, key: String) -> void:
 	owner_name = owner_label
 	owner_key = key
 	left_s = float(PlacedRules.def_of(k).get("duracao_s", 600))
+	if k == "bau":
+		chest = Inventory.new(int(PlacedRules.cfg().get("bau", {}).get("slots", 12)))
 	var size: Array = PlacedRules.def_of(k).get("pegada", [1, 1])
 	var c := Vector3(at.x + float(size[0]) / 2.0, 0.0, at.y + float(size[1]) / 2.0)
 	position = Vector3(c.x, WorldLayout.height_at(c), c.z)
@@ -73,6 +80,11 @@ func climate_k(now: float) -> float:
 	if kind == "fogueira" and Weather.sheltered(center):
 		return 1.0
 	return float(PlacedRules.cfg().get("k_clima", {}).get(String(Weather.state_at_pos(center, now)), 1.0))
+
+
+## Baú com algo dentro?
+func has_items() -> bool:
+	return chest != null and chest.slots.any(func(it: Variant) -> bool: return it != null)
 
 
 ## Para as regras: {kind, origin, owner}.

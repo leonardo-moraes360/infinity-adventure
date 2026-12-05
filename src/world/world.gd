@@ -469,9 +469,18 @@ func placed_near(pos: Vector3, r: float) -> Placed:
 	return best
 
 
-## A estrutura venceu (servidor): o baú esvazia no guarda-volumes (story acampamento/004).
-func on_placed_expired(_p: Placed) -> void:
-	pass
+## A estrutura saiu do mundo (venceu, carência do dono, desmontada): o baú esvazia no
+## guarda-volumes do carpinteiro numa transação (construcoes §3.6; ADR 0007 decisão 5).
+func on_placed_expired(p: Placed) -> void:
+	if p.kind != "bau" or not p.has_items():
+		return
+	var moved: int = -1
+	if Session.store and p.owner_char_id >= 0:
+		moved = Session.store.move_chest_to_stash(p.owner_char_id)
+	p.chest = Inventory.new(p.chest.size())  # o que estava no baú agora mora no guarda-volumes
+	for n: Node in players.get_children():
+		if n is Player and (n as Player).owner_key() == p.owner_key:
+			(n as Player).notify("Seu baú de acampamento foi para o guarda-volumes do carpinteiro (%d itens, 7 dias)." % maxi(moved, 0))
 
 
 ## Fogueira (ou braseiro) acesa a até `r` tiles de `pos`, ou null.

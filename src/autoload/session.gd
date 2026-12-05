@@ -70,6 +70,10 @@ func start_server(db_path: String) -> Error:
 	var purged: int = store.purge_expired_stash()
 	if purged > 0:
 		print("[session] guarda-volumes: %d itens vencidos apagados" % purged)
+	for char_id: int in store.characters_with_chest():  # baú sem acampamento vivo: vai ao guarda-volumes
+		var moved: int = store.move_chest_to_stash(char_id)
+		if moved > 0:
+			print("[session] baú de acampamento do personagem %d: %d itens no guarda-volumes" % [char_id, moved])
 	if not multiplayer.peer_connected.is_connected(_on_peer_connected):
 		multiplayer.peer_connected.connect(_on_peer_connected)
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
@@ -224,6 +228,39 @@ func commit_trade(pa: Player, pb: Player, changed_a: PackedInt32Array, changed_b
 		pa.inventory.restore(snap_a)
 		pb.inventory.restore(snap_b)
 		push_error("[session] troca entre %s e %s não gravada; desfeita" % [account_name(pa.peer_id), account_name(pb.peer_id)])
+	return ok
+
+
+## Id do personagem do peer no banco, ou -1 (sem sessão).
+func character_id_of(peer_id: int) -> int:
+	return int(_sessions[peer_id]["character_id"]) if _sessions.has(peer_id) else -1
+
+
+## Baú de acampamento (construcoes §3.6; ADR 0007 decisão 5): grava o inventário do dono e o
+## baú numa transação só. Falhou: desfaz os dois e devolve false.
+func commit_chest(player: Player, chest: Inventory, inv_changed: PackedInt32Array, chest_changed: PackedInt32Array,
+		inv_snap: Array, chest_snap: Array) -> bool:
+	if fail_next_commit:
+		fail_next_commit = false
+		player.inventory.restore(inv_snap)
+		chest.restore(chest_snap)
+		return false
+	if not store or not _sessions.has(player.peer_id):
+		return true
+	var ci: Dictionary = {}
+	for slot: int in inv_changed:
+		ci[slot] = player.inventory.slots[slot]
+	var cc: Dictionary = {}
+	for slot: int in chest_changed:
+		cc[slot] = chest.slots[slot]
+	var id: int = int(_sessions[player.peer_id]["character_id"])
+	var ok: bool = store.transaction(func() -> bool:
+		var moving: PackedInt64Array = _uids(ci) + _uids(cc)
+		return store.write_slots(id, Store.INVENTORY, ci, moving) and store.write_slots(id, Store.CHEST, cc, moving))
+	if not ok:
+		player.inventory.restore(inv_snap)
+		chest.restore(chest_snap)
+		push_error("[session] baú de %s não gravado; desfeito" % account_name(player.peer_id))
 	return ok
 
 
