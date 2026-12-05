@@ -1615,7 +1615,8 @@ func server_surrender_answer(target: Node, choice: String) -> String:
 	var s: Variant = target.get("surrender") if target else null
 	if not s is Surrender:
 		return "nada"
-	var why: String = (s as Surrender).decide(peer_id, choice, stats.story, Economy.today())
+	var witness: bool = target.call("village_witness") if target.has_method("village_witness") else true
+	var why: String = (s as Surrender).decide(peer_id, choice, stats.story, Economy.today(), witness)
 	if why != "":
 		notify(why)
 		cue(&"ui_erro")

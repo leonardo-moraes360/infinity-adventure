@@ -125,6 +125,9 @@ const BASE_DEFS: Dictionary = {
 		"icon": "res://assets/art/itens/presa_javali.png"},
 	"bolota": {"name": "Bolota", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 50,
 		"icon": "res://assets/art/itens/bolota.png"},
+	# Objeto pessoal do rendido executado (bestiário §3.8; itens §3.13): material de missão ou troca.
+	"presa_rendido": {"name": "Presa de goblin", "kind": Kind.MATERIAL, "weight": 0.1, "stack": 20,
+		"icon": "res://assets/art/itens/presa_rendido.png"},
 	# Secundário e achado da coleta (oficios §3.2; itens §3.8: V 8 e 4).
 	# Itens de missão do arco do Cinzento (historia §3.4, §3.5): sem valor de venda.
 	"pelo_chamuscado": {"name": "Pelo chamuscado", "kind": Kind.MATERIAL, "weight": 0.05, "stack": 1,
