@@ -2197,6 +2197,44 @@
       "desc": "Trouxinha de lona amarrada em couro para billboard de loot/reserva no chão.",
       "paprika_sprite_id": "d91olfmrcc",
       "paprika_component_id": "3l13uwybri"
+    },
+    {
+      "id": "barra_ferro",
+      "nome": "Barra de ferro",
+      "categoria": "materiais_moeda",
+      "bom_id": "ICI-23",
+      "procedencia": "pedravale",
+      "tier": 0,
+      "raridade_padrao": "simples",
+      "estado": "DEF",
+      "tem_antigo": false,
+      "vista": "isometrico_34",
+      "materiais": [
+        "ferro",
+        "latao",
+        "couro_escuro"
+      ],
+      "acento": "nenhum",
+      "desc": "Lingote refundido de sucata de trincheira na forja do Bruno."
+    },
+    {
+      "id": "tabua",
+      "nome": "Tábua",
+      "categoria": "materiais_moeda",
+      "bom_id": "ICI-24",
+      "procedencia": "pedravale",
+      "tier": 0,
+      "raridade_padrao": "simples",
+      "estado": "DEF",
+      "tem_antigo": false,
+      "vista": "isometrico_34",
+      "materiais": [
+        "madeira",
+        "casca",
+        "ferro"
+      ],
+      "acento": "nenhum",
+      "desc": "Pranchas serradas para construção, com prego torto."
     }
   ]
 }

@@ -2008,7 +2008,10 @@ func _tick_gather(delta: float) -> void:
 		_tick_bandage(delta)
 		return
 	if stats.is_dead() or moving:
-		_cancel_gather("Coleta interrompida.")
+		_cancel_gather("Produção interrompida." if _gather.get("kind", "") == "craft" else "Coleta interrompida.")
+		return
+	if _gather.get("kind", "") == "craft":
+		_tick_craft(delta)
 		return
 	_gather["left"] -= delta
 	if _gather["left"] > 0.0:
@@ -2059,6 +2062,99 @@ func _tick_gather(delta: float) -> void:
 ## Cabe mais um `def` sem passar do peso que trava o personagem?
 func _fits_weight(def: String) -> bool:
 	return (inventory.weight() + equipment.weight() + Items.weight(def)) / max_carry() <= Inventory.LOAD_STUCK
+
+
+# --- Produção (oficios §3.3, §3.4, §3.8) -----------------------------------------------
+
+## Começa a fazer `n` unidades da receita na estação ao alcance: canaliza t por unidade
+## (andar ou levar dano cancela a unidade sem gastar material). "" ou o motivo.
+func server_craft(id: String, n: int = 1) -> String:
+	var station: String = Recipes.station_near(position)
+	var reason: String = ""
+	if stats.is_dead():
+		reason = "Você está caído."
+	elif not _gather.is_empty():
+		reason = "Você já está ocupado."
+	elif station == "":
+		reason = "Procure uma estação de ofício."
+	else:
+		reason = Recipes.check(id, station, stats.crafts, inventory.count, stats.gold)
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	_start_craft_unit(id, station, clampi(n, 1, 99))
+	return ""
+
+
+func _start_craft_unit(id: String, station: String, n: int) -> void:
+	var r: Dictionary = Recipes.get_def(id)
+	var t: float = float(r.get("t", 3))
+	_gather = {"kind": "craft", "recipe": id, "station": station, "n": n, "left": t, "total": t,
+		"label": "Fazendo: %s%s" % [Items.display_name(String(r["produto"])), " (%d)" % n if n > 1 else ""]}
+	_publish_state()
+
+
+## Fim de uma unidade: material e taxa saem juntos, o item entra (ou cai no chão reservado ao
+## artesão se não couber, D3), XP de produção; o lote segue com a próxima.
+func _tick_craft(delta: float) -> void:
+	_gather["left"] -= delta
+	if _gather["left"] > 0.0:
+		return
+	var id: String = _gather["recipe"]
+	var station: String = _gather["station"]
+	var n: int = int(_gather["n"])
+	_gather = {}
+	var why: String = Recipes.check(id, station, stats.crafts, inventory.count, stats.gold)
+	if why != "":  # o material sumiu no meio: nada é gasto
+		notify(why)
+		cue(&"ui_erro")
+		_publish_state()
+		return
+	var r: Dictionary = Recipes.get_def(id)
+	var snap: Array = inventory.snapshot()
+	var changed := PackedInt32Array()
+	for pair: Array in r["insumos"]:
+		changed.append_array(inventory.remove(String(pair[0]), int(pair[1])))
+	if not Session.commit_inventory(self, changed, snap):
+		send_inventory()
+		_publish_state()
+		return
+	if Recipes.is_village(station):
+		stats.spend_gold(Recipes.village_fee(), "estacao")  # taxa da estação da vila (§3.8)
+	var prod: String = String(r["produto"])
+	var qty: int = int(r.get("qtd", 1))
+	var data: Dictionary = craft_data(id)
+	var given: int = 0
+	var room: int = inventory.room_for(prod)
+	if room > 0 and _fits_weight(prod):
+		given = server_give_item(prod, mini(qty, room), data)
+	if given < qty:  # não coube: cai no chão reservado ao artesão (oficios §5)
+		World.find(self).drop_item(Items.new_instance(prod, qty - given, data), position, PackedInt32Array([peer_id]))
+		notify("Sem espaço: %s ficou no chão." % Items.display_name(prod))
+	var craft: String = String(r["oficio"])
+	var xp: int = Recipes.xp_for(id, Crafts.level_of(stats.crafts, craft))
+	craft_xp(craft, xp)
+	notify("+%d %s (+%d XP de %s)" % [qty, Items.display_name(prod), xp, Crafts.NAMES[craft]])
+	cue(&"item_drop")
+	send_inventory()
+	if n > 1:
+		_start_craft_unit(id, station, n - 1)
+	else:
+		_publish_state()
+
+
+## Dados da instância feita (qualidade e artesão entram na story 004; equipamento nasce com
+## durabilidade cheia).
+func craft_data(id: String) -> Dictionary:
+	var prod: String = String(Recipes.get_def(id).get("produto", ""))
+	return Items.new_gear(prod)["data"] if Items.is_gear(prod) else {}
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_craft(id: String, n: int) -> void:
+	if _from_owner():
+		server_craft(id, n)
 
 
 ## XP de ofício com o aviso da trava do 50 (oficios §3.1, §5): no máximo um por minuto.
@@ -2813,7 +2909,7 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 	if from is Vector3 and _guarding(from):
 		amount *= Combat.GUARD_FACTOR  # Guarda (classes §3.4)
 	_last_combat = _now()
-	_cancel_gather("Atadura interrompida pelo ataque." if _gather.get("kind", "") == "atadura" else "Coleta interrompida pelo ataque.")
+	_cancel_gather({"atadura": "Atadura interrompida pelo ataque.", "craft": "Produção interrompida pelo ataque."}.get(String(_gather.get("kind", "")), "Coleta interrompida pelo ataque."))
 	var hp_before: int = stats.hp
 	var shielded: bool = status.has(StatusEffects.Kind.ESCUDO)
 	stats.take_damage(status.absorb(mitigate(amount, defense())))

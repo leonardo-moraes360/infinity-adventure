@@ -341,6 +341,30 @@ def livro_furia_do_urso() -> Image.Image:
     return c.render()
 
 
+def barra_ferro() -> Image.Image:
+    """Barra de ferro: lingote refundido da sucata, com a marca da forja do Bruno."""
+    c = Canvas40()
+    # Barra deitada em diagonal, topo chanfrado (lingote)
+    c.poligono([(6.0, 24.0), (27.0, 11.0), (34.0, 17.0), (13.0, 30.5)], mat="ferro", z0=3.0, metal="fosco")
+    c.poligono([(9.0, 22.5), (27.5, 12.5), (31.5, 16.0), (13.0, 26.5)], mat="ferro", z0=6.0, metal="polido")
+    # Marca do martelo e rebarba de latão (procedência: sucata do front)
+    c.esfera(20.0, 19.0, 2.0, 1.6, mat="couro_escuro", z0=7.0, rz=0.8)
+    c.cilindro(12.0, 28.0, 15.0, 30.0, 0.9, 0.9, mat="latao", z0=4.0, metal="polido")
+    return c.render()
+
+
+def tabua() -> Image.Image:
+    """Tábua: duas pranchas serradas, empilhadas, com veio claro e um prego torto."""
+    c = Canvas40()
+    c.poligono([(5.0, 25.0), (26.0, 12.5), (34.0, 18.0), (13.0, 31.0)], mat="madeira", z0=3.0)
+    c.poligono([(7.0, 20.5), (27.0, 8.5), (33.0, 13.0), (13.0, 25.5)], mat="madeira", z0=7.0)
+    # Veio e bordas escuras
+    c.cilindro(10.0, 21.0, 28.0, 10.5, 0.7, 0.7, mat="casca", z0=8.6)
+    c.cilindro(9.0, 26.5, 29.0, 15.0, 0.7, 0.7, mat="casca", z0=4.6)
+    c.rebite(25, 12, mat="ferro")
+    return c.render()
+
+
 RECEITAS = {
     "carne": carne,
     "couro": couro,
@@ -364,4 +388,6 @@ RECEITAS = {
     "cristal_rachado": cristal_rachado,
     "ouro": ouro,
     "livro_furia_do_urso": livro_furia_do_urso,
+    "barra_ferro": barra_ferro,
+    "tabua": tabua,
 }
