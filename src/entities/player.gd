@@ -2033,6 +2033,9 @@ func _tick_gather(delta: float) -> void:
 	if _gather.get("kind", "") == "craft":
 		_tick_craft(delta)
 		return
+	if _gather.get("kind", "") == "socorro":
+		_tick_rescue(delta)
+		return
 	if _gather.get("kind", "") == "desmonte":
 		_tick_dismantle(delta)
 		return
@@ -3004,6 +3007,73 @@ func _check_pet_hunger() -> void:
 	_pet_hunger_warned = hungry
 
 
+# --- Socorro do pet (pets §3.5) ---------------------------------------------------------
+
+## O pet desmaiou: avisa (o item na boca cai com a story de loot).
+func on_pet_fainted() -> void:
+	notify("%s caiu! Socorra com comida da dieta (G perto dele) ou espere ele levantar." % Pets.display_name(stats.pet))
+	cue(&"ui_erro")
+
+
+## Começa o socorro: perto do pet caído, com comida da dieta; segura 1,5 s (andar ou levar
+## dano cancela). A comida só sai ao concluir. "" ou o motivo.
+func server_rescue_pet() -> String:
+	var reason: String = ""
+	var food: String = _pet_food()
+	if pet_node == null or not is_instance_valid(pet_node) or not pet_node.is_down():
+		reason = "Seu pet não está caído."
+	elif pet_node.position.distance_to(position) > Pets.RESCUE_RANGE:
+		reason = "Chegue mais perto do pet."
+	elif not _gather.is_empty():
+		reason = "Você já está ocupado."
+	elif food == "":
+		reason = "Precisa de comida (dieta: %s)." % Pets.diet_name(stats.pet["species"])
+	if reason != "":
+		notify(reason)
+		cue(&"ui_erro")
+		return reason
+	_gather = {"kind": "socorro", "left": Pets.RESCUE_S, "total": Pets.RESCUE_S, "food": food,
+		"label": "Socorrendo %s" % Pets.display_name(stats.pet)}
+	_publish_state()
+	return ""
+
+
+func _tick_rescue(delta: float) -> void:
+	_gather["left"] -= delta
+	if _gather["left"] > 0.0:
+		return
+	var food: String = _gather["food"]
+	_gather = {}
+	if pet_node == null or not is_instance_valid(pet_node) or not pet_node.is_down() or inventory.count(food) <= 0:
+		_publish_state()
+		return
+	var snap: Array = inventory.snapshot()
+	if not Session.commit_inventory(self, inventory.remove(food, 1), snap):
+		send_inventory()
+		return
+	pet_node.rescue()
+	notify("%s levantou." % Pets.display_name(stats.pet))
+	cue(&"level_up")
+	send_inventory()
+	_publish_state()
+
+
+## Comida da dieta do pet no inventário (a primeira que achar), ou "".
+func _pet_food() -> String:
+	if stats.pet.is_empty():
+		return ""
+	for it: Variant in inventory.slots:
+		if it != null and Pets.eats(String(stats.pet["species"]), String(it["def"])):
+			return String(it["def"])
+	return ""
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_rescue_pet() -> void:
+	if _from_owner():
+		server_rescue_pet()
+
+
 ## Dá nome ao pet (pets §3.1): até 14 caracteres, mesmo filtro do nome. "" ou o motivo.
 func server_rename_pet(new_name: String) -> String:
 	var reason: String = ""
@@ -3213,6 +3283,9 @@ func rtt_ms() -> float:
 func server_incoming_bite(mob: Node3D, damage: float, attack_range: float) -> bool:
 	if stats.is_dead():
 		return false
+	if pet_node and is_instance_valid(pet_node) and pet_node.takes_bite_from(mob, attack_range):
+		pet_node.server_take_damage(damage, mob)  # o bicho que o pet mordeu morde o pet (pets §3.5)
+		return true
 	var e: int = actions.tick
 	# O bicho chama isto no próprio tick E: a posição em E é a de agora (o histórico só
 	# serve para ticks passados).
@@ -3254,7 +3327,7 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 	if from is Vector3 and _guarding(from):
 		amount *= Combat.GUARD_FACTOR  # Guarda (classes §3.4)
 	_last_combat = _now()
-	_cancel_gather({"atadura": "Atadura interrompida pelo ataque.", "craft": "Produção interrompida pelo ataque."}.get(String(_gather.get("kind", "")), "Coleta interrompida pelo ataque."))
+	_cancel_gather({"atadura": "Atadura interrompida pelo ataque.", "craft": "Produção interrompida pelo ataque.", "socorro": "Socorro interrompido pelo ataque."}.get(String(_gather.get("kind", "")), "Coleta interrompida pelo ataque."))
 	var hp_before: int = stats.hp
 	var shielded: bool = status.has(StatusEffects.Kind.ESCUDO)
 	stats.take_damage(status.absorb(mitigate(amount, defense())))
