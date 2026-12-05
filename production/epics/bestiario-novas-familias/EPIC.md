@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/bestiario-e-ecologia.md
 > **Architecture Module**: `src/shared/fauna.gd`, `src/shared/spawn_tables.gd`, `src/entities/` (tipo único de criatura), `src/shared/gathering.gd` (flora)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories bestiario-novas-familias`
+> **Stories**: 7 stories (ver tabela)
 
 ## Overview
 
@@ -45,3 +45,15 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Marcados pela Corrente: atração pela Carga e tom triste | Integration | Ready | ADR-0006, ADR-0003 |
+| 002 | Autômatos: regra de alvo por Graça e Sentinela de trincheira | Integration | Ready | ADR-0006, ADR-0003 |
+| 003 | Restos da guerra: rastejante, andador, mula e caixa | Integration | Ready | ADR-0006, ADR-0003 |
+| 004 | Ecos do Estilhaço e bichos Estilhaçados | Integration | Ready | ADR-0006, ADR-0003 |
+| 005 | Povos: acampamento, rendição e execução | Integration | Ready | ADR-0006 |
+| 006 | Flora regional e nós novos | Integration | Ready | ADR-0006 |
+| 007 | Gradiente da guerra pela cicatriz do tile | Logic | Ready | ADR-0006, ADR-0003 |
