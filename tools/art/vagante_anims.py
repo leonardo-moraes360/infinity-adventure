@@ -1051,58 +1051,9 @@ def exportar_godot() -> int:
     for vid, out_base, is_grace in godot_map:
         fails += exportar_vagante_composto(vid, out_base, is_grace, corpo_dir)
 
-    # 2) Exporta as camadas modulares de 51 quadros por sexo (`m`, `f`):
-    #    - Slots de corpo/armadura renderizados SEM arma (`arma="nenhuma"`) para NUNCA furar tronco/braço ao desequipar!
-    #    - Armas exportadas INTACTAS (`raw_wpn`, sem oclusão da mão!) em empunhadura baixa (`base`/`trincheira`)
-    #      e alta (`academia`) para encaixe perfeito em qualquer combinação de armadura + arma!
-    body_sets = [
-        ("base", False, {"cabeca": "base", "torso": "base", "bracos": "base", "calcas": "base", "sapatos": "base", "arma": "nenhuma"},
-         [("cabeca", "cabeca_base"), ("torso", "torso_base"), ("bracos", "bracos_base"), ("calcas", "calcas_base"), ("sapatos", "sapatos_base")]),
-        ("trincheira", False, {"cabeca": "trincheira", "torso": "trincheira", "bracos": "trincheira", "calcas": "trincheira", "sapatos": "trincheira", "arma": "nenhuma"},
-         [("cabeca", "cabeca_trincheira"), ("torso", "torso_trincheira"), ("bracos", "bracos_trincheira"), ("calcas", "calcas_trincheira"), ("sapatos", "sapatos_trincheira")]),
-        ("academia", True, {"cabeca": "academia", "torso": "academia", "bracos": "academia", "calcas": "academia", "sapatos": "academia", "arma": "nenhuma"},
-         [("cabeca", "cabeca_academia"), ("torso", "torso_academia"), ("bracos", "bracos_academia"), ("calcas", "calcas_academia"), ("sapatos", "sapatos_academia")]),
-    ]
-    wpn_sets = [
-        ("porrete_baixo", False, {"cabeca": "trincheira", "torso": "trincheira", "bracos": "trincheira", "calcas": "trincheira", "sapatos": "trincheira", "arma": "trincheira"},
-         [("raw_arma", "arma_porrete"), ("fx", "fx_sem_graca")]),
-        ("porrete_alto", True, {"cabeca": "academia", "torso": "academia", "bracos": "academia", "calcas": "academia", "sapatos": "academia", "arma": "trincheira"},
-         [("raw_arma", "arma_porrete_alto")]),
-        ("cajado_alto", True, {"cabeca": "academia", "torso": "academia", "bracos": "academia", "calcas": "academia", "sapatos": "academia", "arma": "academia"},
-         [("raw_arma", "arma_cajado"), ("fx", "fx_com_graca")]),
-        ("cajado_baixo", False, {"cabeca": "trincheira", "torso": "trincheira", "bracos": "trincheira", "calcas": "trincheira", "sapatos": "trincheira", "arma": "academia"},
-         [("raw_arma", "arma_cajado_baixo")]),
-    ]
-    for sex in ("m", "f"):
-        sdir = mod_game_dir / sex
-        sdir.mkdir(parents=True, exist_ok=True)
-        for _set_id, is_grace, base_lo, export_list in (body_sets + wpn_sets):
-            lo = dict(base_lo, sex=sex)
-            anims = build_animations(is_grace)
-            total_f = sum(len(a["poses"]) for a in anims)
-            strips = {fname: Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0)) for _sl, fname in export_list}
-            nstrips = {fname: Image.new("RGBA", (R.W * total_f, R.H), (0, 0, 0, 0)) for _sl, fname in export_list}
-            fi = 0
-            for anim in anims:
-                for po in anim["poses"]:
-                    _comp, _comp_n, layers, layers_n, raw_wpn, raw_wpn_n, _bones, _sk = R.render_pose_full(lo, po)
-                    for sl, fname in export_list:
-                        if sl == "raw_arma":
-                            strips[fname].paste(raw_wpn, (fi * R.W, 0))
-                            nstrips[fname].paste(raw_wpn_n, (fi * R.W, 0))
-                        else:
-                            strips[fname].paste(layers[sl], (fi * R.W, 0))
-                            nstrips[fname].paste(layers_n[sl], (fi * R.W, 0))
-                    fi += 1
-            for _sl, fname in export_list:
-                p_png = sdir / f"{fname}.png"
-                p_nrm = sdir / f"{fname}_n.png"
-                p_json = sdir / f"{fname}.json"
-                strips[fname].save(p_png, optimize=True)
-                nstrips[fname].save(p_nrm, optimize=True)
-                meta = _build_godot_meta(p_png.name, anims, ppu=72)
-                p_json.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"[OK]   camadas modulares 51q + _n.png exportadas em {sdir.relative_to(ROOT)} ({sum(len(e[3]) for e in body_sets + wpn_sets)} slots)")
+    # 2) Exporta as 42 camadas modulares completas em 8 direções (291q, 58 tags, atlas 2D 1408×2432) por sexo (`m`, `f`):
+    import vagante_modulares8 as M8
+    fails += M8.exportar_modulares_8dir(mod_game_dir)
 
     # 3) Copia metadados do rig (sem `bones.png`!) para consulta de juntas/pescoco_y em runtime
     rig_src = MOD_OUT / "rig_vagantes.json"

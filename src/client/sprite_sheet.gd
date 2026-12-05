@@ -210,6 +210,110 @@ static func _recolor(img: Image, recolor: Dictionary) -> Image:
 	return Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, px.to_byte_array())
 
 
+## Compõe camadas modulares respeitando a ordem de profundidade específica de cada direção `Dir8`
+## por quadro do atlas (ex.: arma atrás do corpo em `N/NL/NO`, na frente em `L/O`), gerando uma
+## única textura composta + normal map em cache — zero recomposição ao virar em runtime.
+static func compose_directional_layers(
+	slot_paths: Dictionary,
+	order_by_dir: Dictionary,
+	default_order: Array,
+	recolor: Dictionary = {},
+	recolor_key: String = "",
+) -> Dictionary:
+	var present: Dictionary = {}
+	var key_parts: PackedStringArray = []
+	var sorted_slots: Array = slot_paths.keys()
+	sorted_slots.sort()
+	for sl_v: Variant in sorted_slots:
+		var sl: String = str(sl_v)
+		var p: String = str(slot_paths[sl])
+		if p != "" and exists(p):
+			present[sl] = p
+			key_parts.append("%s=%s" % [sl, p])
+	var key: String = "dir|" + "|".join(key_parts) + "#" + recolor_key
+	if _layer_cache.has(key):
+		return _layer_cache[key]
+	var base_path: String = ""
+	for sl_v: Variant in default_order:
+		var sl: String = str(sl_v)
+		if present.has(sl):
+			base_path = str(present[sl])
+			break
+	if base_path == "" and not present.is_empty():
+		base_path = str(present.values()[0])
+	var meta: Dictionary = read_meta(base_path)
+	var imgs: Dictionary = {}
+	var nrms: Dictionary = {}
+	var canvas_size := Vector2i.ZERO
+	for sl: String in present:
+		var p: String = str(present[sl])
+		var img: Image = (load(p) as Texture2D).get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		if canvas_size == Vector2i.ZERO:
+			canvas_size = img.get_size()
+		elif img.get_size() != canvas_size:
+			continue
+		imgs[sl] = img
+		var n_path: String = normal_map_path(p)
+		if exists(n_path):
+			var n_img: Image = (load(n_path) as Texture2D).get_image()
+			if n_img.get_size() == canvas_size:
+				n_img.convert(Image.FORMAT_RGBA8)
+				nrms[sl] = n_img
+	var color := Image.create_empty(canvas_size.x, canvas_size.y, false, Image.FORMAT_RGBA8)
+	var normal: Image = Image.create_empty(canvas_size.x, canvas_size.y, false, Image.FORMAT_RGBA8) if not nrms.is_empty() else null
+	var f_list: Array = meta.get("frames", [])
+	var frame_dirs: Array[int] = []
+	frame_dirs.resize(f_list.size())
+	frame_dirs.fill(Dir8.SL)
+	for tag: Dictionary in meta.get("tags", []):
+		var tname: String = str(tag.get("name", ""))
+		for d_id: int in range(Dir8.NAMES.size()):
+			if tname.ends_with("_" + Dir8.name_of(d_id)):
+				var f0: int = clampi(int(tag["from"]), 0, f_list.size() - 1)
+				var f1: int = clampi(int(tag["to"]), 0, f_list.size() - 1)
+				for fi: int in range(f0, f1 + 1):
+					frame_dirs[fi] = d_id
+				break
+	for fi: int in range(f_list.size()):
+		var fd: Dictionary = f_list[fi]
+		var rect := Rect2i(int(fd["x"]), int(fd["y"]), int(fd["w"]), int(fd["h"]))
+		var order: Array = order_by_dir.get(frame_dirs[fi], default_order)
+		for sl_v: Variant in order:
+			var sl: String = str(sl_v)
+			if imgs.has(sl):
+				color.blend_rect(imgs[sl], rect, rect.position)
+				if normal and nrms.has(sl):
+					normal.blend_rect(nrms[sl], rect, rect.position)
+	if not recolor.is_empty():
+		color = _recolor(color, recolor)
+	var tex := ImageTexture.create_from_image(color)
+	var out: Dictionary = {
+		"frames": _frames_from(tex, meta), "texture": tex,
+		"normal": ImageTexture.create_from_image(normal) if normal else null, "meta": meta, "base": base_path,
+	}
+	_layer_cache[key] = out
+	return out
+
+
+## Aplica composição modular com ordem de profundidade por direção Dir8 a um sprite animado.
+static func apply_directional_layers(
+	sprite: AnimatedSprite3D,
+	slot_paths: Dictionary,
+	order_by_dir: Dictionary,
+	default_order: Array,
+	recolor: Dictionary = {},
+	recolor_key: String = "",
+) -> void:
+	var c: Dictionary = compose_directional_layers(slot_paths, order_by_dir, default_order, recolor, recolor_key)
+	sprite.sprite_frames = c["frames"]
+	configure(sprite, c["base"])
+	if c["normal"]:
+		sprite.material_override = lit_material_from(c["texture"], c["normal"])
+	else:
+		sprite.material_override = null
+
+
 ## Aplica uma composição de camadas a um sprite animado (pivô e densidade da primeira camada).
 static func apply_layers(sprite: AnimatedSprite3D, paths: Array, recolor: Dictionary = {}, recolor_key: String = "") -> void:
 	var c: Dictionary = compose_layers(paths, recolor, recolor_key)

@@ -71,6 +71,22 @@ func test_camadas_modulares_compoem_armadura_substituivel_nos_dois_sexos() -> vo
 		var comp_u: Dictionary = SpriteSheet.compose_layers(unarmed)
 		check(comp_u["normal"] != null, "desarmado %s tem normal map composto" % sex)
 		eq((comp_u["normal"] as Texture2D).get_size(), (comp_u["texture"] as Texture2D).get_size(), "desarmado %s normal == albedo" % sex)
+		# Composição direcional por quadro (`SpriteSheet.compose_directional_layers`): 291q e 6 ações × 8 direções
+		var mix_slots: Dictionary = Player.vagante_modular_slot_paths(
+			GameClasses.Id.VAGANTE, sex, "cajado",
+			{"cabeca": "trincheira", "torso": "academia", "bracos": "trincheira", "calcas": "base", "sapatos": "academia"},
+		)
+		var comp_dir: Dictionary = SpriteSheet.compose_directional_layers(
+			mix_slots, Player.VAGANTE_LAYER_ORDER_BY_DIR, Player.VAGANTE_LAYER_ORDER_BY_DIR[Dir8.SL]
+		)
+		var df: SpriteFrames = comp_dir["frames"]
+		eq((comp_dir["meta"].get("frames", []) as Array).size(), 291, "mix direcional %s tem 291 quadros" % sex)
+		check(comp_dir["normal"] != null, "mix direcional %s tem normal map composto" % sex)
+		for act_name: String in ["idle_1", "andar", "corrida", "ataque", "defesa", "esquiva"]:
+			check(DirAnim.has_eight_directions(df, act_name), "mix direcional %s cumpre Dir8 em '%s'" % [sex, act_name])
+		eq(Player.vagante_anim_action(df, false, false, &"ataque", &"idle_1", Dir8.NO), &"ataque_no")
+		eq(Player.vagante_anim_action(df, false, false, &"defesa", &"idle_1", Dir8.N), &"defesa_n")
+		eq(Player.vagante_anim_action(df, true, true, &"esquiva", &"idle_1", Dir8.L), &"esquiva_l")
 
 
 func test_normal_maps_dos_vagantes_batem_exatamente_com_albedo() -> void:
@@ -180,11 +196,20 @@ func test_selecao_das_10_animacoes_do_vagante() -> void:
 	eq(Player.vagante_anim_action(frames, false, false, &"interacao_coleta", &"idle_1", Dir8.S), &"interacao_coleta")
 	eq(Player.vagante_anim_action(frames, false, false, &"defesa", &"idle_1", Dir8.S), &"defesa_s")
 	eq(Player.vagante_anim_action(frames, true, true, &"esquiva", &"idle_1", Dir8.S), &"esquiva_s")
-	# Fallback para sheet sem tags direcionais (composição modular de 51q) segue usando tags 1-dir
-	var mod_paths: Array = Player.vagante_modular_layers(GameClasses.Id.VAGANTE, "f", "", {})
-	var mod_frames: SpriteFrames = SpriteSheet.compose_layers(mod_paths)["frames"]
-	eq(Player.vagante_anim_action(mod_frames, true, false, &"", &"idle_1", Dir8.S), &"caminhada")
-	eq(Player.vagante_anim_action(mod_frames, true, true, &"", &"idle_1", Dir8.S), &"corrida")
+	# Composição modular agora também entrega as 6 ações em 8 direções (`andar_s`, `corrida_s`, ...)
+	var mod_slots: Dictionary = Player.vagante_modular_slot_paths(GameClasses.Id.VAGANTE, "f", "", {})
+	var mod_frames: SpriteFrames = SpriteSheet.compose_directional_layers(
+		mod_slots, Player.VAGANTE_LAYER_ORDER_BY_DIR, Player.VAGANTE_LAYER_ORDER_BY_DIR[Dir8.SL]
+	)["frames"]
+	eq(Player.vagante_anim_action(mod_frames, true, false, &"", &"idle_1", Dir8.S), &"andar_s")
+	eq(Player.vagante_anim_action(mod_frames, true, true, &"", &"idle_1", Dir8.S), &"corrida_s")
+	# Fallback para sheet sem tags direcionais segue usando tags 1-dir
+	var sf_1dir := SpriteFrames.new()
+	sf_1dir.add_animation(&"idle_1")
+	sf_1dir.add_animation(&"caminhada")
+	sf_1dir.add_animation(&"corrida")
+	eq(Player.vagante_anim_action(sf_1dir, true, false, &"", &"idle_1", Dir8.S), &"caminhada")
+	eq(Player.vagante_anim_action(sf_1dir, true, true, &"", &"idle_1", Dir8.S), &"corrida")
 
 
 func test_quatro_vagantes_acoes_8_direcoes_completas() -> void:

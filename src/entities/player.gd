@@ -4057,7 +4057,45 @@ static func vagante_anim_action(
 	return &"idle_1"
 
 
-## Camadas modulares 88×128 (51 quadros) para Vagantes com armadura substituível por slot
+## Mapa `{slot -> png_path}` das camadas modulares 88×128 (291 quadros · 8 direções) de um Vagante.
+static func vagante_modular_slot_paths(
+	id: int,
+	sex: String = "m",
+	weapon: String = "",
+	armor: Dictionary = {},
+) -> Dictionary:
+	var is_grace: bool = (id == GameClasses.Id.VAGANTE_GRACA)
+	var def_set: String = "academia" if is_grace else "trincheira"
+	var cab_set: String = str(armor.get("cabeca", def_set))
+	var tor_set: String = str(armor.get("torso", def_set))
+	var bra_set: String = str(armor.get("bracos", def_set))
+	var cal_set: String = str(armor.get("calcas", def_set))
+	var sap_set: String = str(armor.get("sapatos", def_set))
+	var eff_wpn: String = weapon
+	if eff_wpn == "cajado_carvalho":
+		eff_wpn = "cajado"
+	var base: String = VAGANTE_MOD_DIR + "%s/" % sex
+	var wpn_path: String = ""
+	if eff_wpn == "porrete":
+		wpn_path = base + ("arma_porrete_alto.png" if bra_set == "academia" else "arma_porrete.png")
+	elif eff_wpn == "cajado":
+		wpn_path = base + ("arma_cajado.png" if bra_set == "academia" else "arma_cajado_baixo.png")
+	var fx_path: String = ""
+	if eff_wpn != "":
+		var grace_fx: bool = (eff_wpn == "cajado") or (eff_wpn != "porrete" and is_grace)
+		fx_path = base + ("fx_com_graca.png" if grace_fx else "fx_sem_graca.png")
+	return {
+		"calcas": base + "calcas_%s.png" % cal_set,
+		"sapatos": base + "sapatos_%s.png" % sap_set,
+		"arma": wpn_path,
+		"torso": base + "torso_%s.png" % tor_set,
+		"cabeca": base + "cabeca_%s.png" % cab_set,
+		"bracos": base + "bracos_%s.png" % bra_set,
+		"fx": fx_path,
+	}
+
+
+## Camadas modulares 88×128 (291 quadros · 8 direções) para Vagantes com armadura substituível por slot
 ## (Cabeça, Torso, Braços, Calças, Sapatos e Arma) em ambos os sexos (`m` / `f`), respeitando
 ## a ordem de profundidade por direção `dir` (Dir8).
 static func vagante_modular_layers(
@@ -4086,25 +4124,7 @@ static func vagante_modular_layers(
 	if is_default_armor and eff_wpn == default_wpn and dir == Dir8.S:
 		var cls_name: String = "vagante_graca" if is_grace else "vagante"
 		return [LAYER_DIR + "corpo/%s_%s.png" % [cls_name, sex]]
-	var base: String = VAGANTE_MOD_DIR + "%s/" % sex
-	var wpn_path: String = ""
-	if eff_wpn == "porrete":
-		wpn_path = base + ("arma_porrete_alto.png" if bra_set == "academia" else "arma_porrete.png")
-	elif eff_wpn == "cajado":
-		wpn_path = base + ("arma_cajado.png" if bra_set == "academia" else "arma_cajado_baixo.png")
-	var fx_path: String = ""
-	if eff_wpn != "":
-		var grace_fx: bool = (eff_wpn == "cajado") or (eff_wpn != "porrete" and is_grace)
-		fx_path = base + ("fx_com_graca.png" if grace_fx else "fx_sem_graca.png")
-	var slot_paths: Dictionary = {
-		"calcas": base + "calcas_%s.png" % cal_set,
-		"sapatos": base + "sapatos_%s.png" % sap_set,
-		"arma": wpn_path,
-		"torso": base + "torso_%s.png" % tor_set,
-		"cabeca": base + "cabeca_%s.png" % cab_set,
-		"bracos": base + "bracos_%s.png" % bra_set,
-		"fx": fx_path,
-	}
+	var slot_paths: Dictionary = vagante_modular_slot_paths(id, sex, weapon, armor)
 	var order: Array = VAGANTE_LAYER_ORDER_BY_DIR.get(dir, VAGANTE_LAYER_ORDER_BY_DIR[Dir8.S])
 	var out: Array = []
 	for slot_name: String in order:
@@ -4149,9 +4169,13 @@ func _apply_class_sprite() -> void:
 		paths[0] = SHEET
 	var is_vagante: bool = class_id() == GameClasses.Id.VAGANTE or class_id() == GameClasses.Id.VAGANTE_GRACA
 	# Vagantes Síntese 5 já usam a paleta definitiva; recolor legado só nas demais classes
-	var recolor: Dictionary = {} if is_vagante else Appearance.recolor_map(app)
-	var recolor_key: String = "" if is_vagante else Appearance.key(app)
-	SpriteSheet.apply_layers(_sprite, paths, recolor, recolor_key)
+	if is_vagante and paths.size() > 1:
+		var slot_paths: Dictionary = vagante_modular_slot_paths(class_id(), sex, weapon, armor)
+		SpriteSheet.apply_directional_layers(_sprite, slot_paths, VAGANTE_LAYER_ORDER_BY_DIR, VAGANTE_LAYER_ORDER_BY_DIR[Dir8.SL])
+	else:
+		var recolor: Dictionary = {} if is_vagante else Appearance.recolor_map(app)
+		var recolor_key: String = "" if is_vagante else Appearance.key(app)
+		SpriteSheet.apply_layers(_sprite, paths, recolor, recolor_key)
 
 
 func _build_visuals() -> void:
