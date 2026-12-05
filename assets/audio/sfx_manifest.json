@@ -18,15 +18,95 @@
       "max_instancias": 4,
       "min_gap": 0.04
     },
-    "passo_trilha": {
-      "categoria": "jogador",
+    "passo_terra": {
+      "categoria": "passos",
       "arquivos": [
-        "res://assets/audio/sfx/jogador/passo_trilha_01.wav",
-        "res://assets/audio/sfx/jogador/passo_trilha_02.wav",
-        "res://assets/audio/sfx/jogador/passo_trilha_03.wav",
-        "res://assets/audio/sfx/jogador/passo_trilha_04.wav"
+        "res://assets/audio/sfx/passos/passo_terra_01.wav",
+        "res://assets/audio/sfx/passos/passo_terra_02.wav",
+        "res://assets/audio/sfx/passos/passo_terra_03.wav",
+        "res://assets/audio/sfx/passos/passo_terra_04.wav"
       ],
       "volume_db": -12.0,
+      "pitch_var": 0.08,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "passo_folhas": {
+      "categoria": "passos",
+      "arquivos": [
+        "res://assets/audio/sfx/passos/passo_folhas_01.wav",
+        "res://assets/audio/sfx/passos/passo_folhas_02.wav",
+        "res://assets/audio/sfx/passos/passo_folhas_03.wav",
+        "res://assets/audio/sfx/passos/passo_folhas_04.wav"
+      ],
+      "volume_db": -13.0,
+      "pitch_var": 0.08,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "passo_pedra": {
+      "categoria": "passos",
+      "arquivos": [
+        "res://assets/audio/sfx/passos/passo_pedra_01.wav",
+        "res://assets/audio/sfx/passos/passo_pedra_02.wav",
+        "res://assets/audio/sfx/passos/passo_pedra_03.wav",
+        "res://assets/audio/sfx/passos/passo_pedra_04.wav"
+      ],
+      "volume_db": -12.0,
+      "pitch_var": 0.07,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "passo_agua": {
+      "categoria": "passos",
+      "arquivos": [
+        "res://assets/audio/sfx/passos/passo_agua_01.wav",
+        "res://assets/audio/sfx/passos/passo_agua_02.wav",
+        "res://assets/audio/sfx/passos/passo_agua_03.wav",
+        "res://assets/audio/sfx/passos/passo_agua_04.wav"
+      ],
+      "volume_db": -11.0,
+      "pitch_var": 0.08,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "foley_placa": {
+      "categoria": "passos",
+      "arquivos": [
+        "res://assets/audio/sfx/passos/foley_placa_01.wav",
+        "res://assets/audio/sfx/passos/foley_placa_02.wav",
+        "res://assets/audio/sfx/passos/foley_placa_03.wav",
+        "res://assets/audio/sfx/passos/foley_placa_04.wav"
+      ],
+      "volume_db": -16.0,
+      "pitch_var": 0.08,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 4,
+      "max_instancias": 4,
+      "min_gap": 0.04
+    },
+    "foley_tecido": {
+      "categoria": "passos",
+      "arquivos": [
+        "res://assets/audio/sfx/passos/foley_tecido_01.wav",
+        "res://assets/audio/sfx/passos/foley_tecido_02.wav",
+        "res://assets/audio/sfx/passos/foley_tecido_03.wav",
+        "res://assets/audio/sfx/passos/foley_tecido_04.wav"
+      ],
+      "volume_db": -18.0,
       "pitch_var": 0.08,
       "vol_var": 1.5,
       "sem_repetir": true,

@@ -96,6 +96,7 @@ var _oneshot_left: float = 0.0
 var _idle_var_idx: int = 0
 var _idle_var_timer: float = VAGANTE_IDLE_SWITCH_SEC
 var _step_left: float = 0.0
+var _steps: int = 0
 var _last_sound_state: Dictionary = {}
 
 
@@ -999,7 +1000,7 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 			_invuln_left = Ticks.to_s(invuln_ticks)
 			# O i-frame vale desde o tick que o cliente via (limitado a 150 ms; decisão 6).
 			dodge.add_roll(_roll_view_tick if _roll_view_tick > 0 else actions.tick, actions.tick, invuln_ticks)
-			cue(&"passo_trilha")
+			cue(&"passo_terra")
 		"recupera":
 			_pay(def)
 			var amount: float = _sv(id, "amount", rank)
@@ -4308,8 +4309,15 @@ func _update_sounds() -> void:
 	if moving and not is_dead():
 		_step_left -= get_physics_process_delta_time()
 		if _step_left <= 0.0:
-			_step_left = STEP_INTERVAL
-			Sfx.play(_step_sound(), position, 0.0 if is_local() else -4.0)
+			var v_base: float = float(GameClasses.get_def(class_id())["speed"])
+			var load: float = carry.x / carry.y if is_local() and carry.y > 0.0 else 0.0
+			_step_left = Footsteps.interval(v_base, _anim_speed if _anim_speed > 0.05 else v_base, load)
+			var opts: Dictionary = {} if is_local() else {"priority": Footsteps.OTHERS_PRIORITY, "others": true, "source": self}
+			var db: float = 0.0 if is_local() else Footsteps.OTHERS_DB
+			Sfx.play(Footsteps.sound_at(position), position, db, opts)
+			_steps += 1
+			if _steps % Footsteps.ARMOR_EVERY == 0:  # placas e fivelas (ou tecido, com Graça) a cada 2 passos
+				Sfx.play(Footsteps.armor_sound(GameClasses.has_grace(class_id())), position, db, opts)
 	else:
 		_step_left = STEP_INTERVAL * 0.5
 	if state.is_empty():
@@ -4335,14 +4343,6 @@ func _update_sounds() -> void:
 	elif int(state.get("xp", 0)) > int(before.get("xp", 0)):
 		Sfx.play(&"xp_ganho")
 	# Sons de poção e item vêm do servidor (cue), junto com a mudança no inventário.
-
-
-func _step_sound() -> StringName:
-	var ch: String = WorldLayout.cell(floori(position.x), floori(position.z))
-	match WorldLayout.ground(ch):
-		WorldLayout.Ground.GRAMA, WorldLayout.Ground.FLORESTA:
-			return &"passo_grama"
-	return &"passo_trilha"
 
 
 ## Cliente: reage ao campo `action` (início, cancelamento) e à predição do dono.
