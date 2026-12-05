@@ -596,6 +596,7 @@ func _server_tick(delta: float) -> void:
 		stats.heal(status.power(StatusEffects.Kind.REGENERA) * delta)
 	var carried: float = load_ratio()
 	stats.tick(delta, carried <= Inventory.LOAD_HEAVY, Weather.protected_resource(Weather.resource_factors(position), _weather_protection()))
+	_tick_campfire(delta)
 	if motion.active():
 		if stats.is_dead():
 			motion.stop()
@@ -2646,6 +2647,71 @@ func rpc_choose_branch(id: String, branch: String) -> void:
 
 # --- Acampamento (construcoes §3.6; ADR 0007) ----------------------------------------
 
+## Fogueira (construcoes §3.6, §4.1): a ≤ 4 tiles e sem dano há 5 s, vida e estamina voltam
+## × MULT_FOGO (soma o que falta além da regeneração base). Não acumula com outra fogueira.
+func _tick_campfire(delta: float) -> void:
+	if stats.is_dead():
+		return
+	var f: Dictionary = PlacedRules.cfg().get("fogo", {})
+	var world: World = World.find(self)
+	if world == null or world.placed == null or _now() - _last_combat < float(f.get("sem_dano_s", 5.0)):
+		return
+	if world.fire_near(position, float(f.get("raio_tiles", 4.0))) == null:
+		return
+	var extra: float = float(f.get("mult", 2.0)) - 1.0
+	stats.heal(GameClasses.HP_REGEN * extra * delta)
+	if stats.since_stamina_spend >= GameClasses.STAMINA_REGEN_DELAY:
+		stats.stamina = minf(stats.max_stamina(), stats.stamina + GameClasses.STAMINA_REGEN * extra * delta)
+
+
+## Conserto de campo na bancada (construcoes §3.6, D16): até 75% da durabilidade máxima, pelo
+## preço por ponto do ferreiro. Devolve "" ou o motivo.
+func server_field_repair() -> String:
+	var cc: Dictionary = PlacedRules.cfg().get("conserto_campo", {})
+	var world: World = World.find(self)
+	var bench: Placed = world.placed_near(position, float(cc.get("raio_tiles", 2.5))) if world else null
+	if bench == null or not bench.kind in cc.get("tipos", []):
+		notify("Procure uma bancada de campanha.")
+		return "longe"
+	var cap_k: float = float(cc.get("teto", 0.75))
+	var cost: int = 0
+	var plan: Array = []  # [inv, slot, novo dur]
+	for inv: Inventory in [inventory, equipment]:
+		for i: int in inv.size():
+			var it: Variant = inv.slots[i]
+			if it == null or not Items.is_gear(String(it["def"])):
+				continue
+			var cap: int = floori(Items.max_durability_of(it) * cap_k)
+			var dur: int = int(it["data"].get("dur", 0))
+			if dur < cap:
+				plan.append([inv, i, cap])
+				cost += ceili((cap - dur) * int(Items.gear(it["def"])["tier"]) * Items.REPAIR_GOLD_PER_POINT)
+	if plan.is_empty():
+		notify("Na bancada só dá para consertar até %d%%." % roundi(cap_k * 100))
+		return "nada"
+	if stats.gold < cost:
+		notify("O conserto de campo custa %d de ouro; você tem %d." % [cost, stats.gold])
+		cue(&"ui_erro")
+		return "sem ouro"
+	var inv_snap: Array = inventory.snapshot()
+	var eq_snap: Array = equipment.snapshot()
+	var inv_changed := PackedInt32Array()
+	var eq_changed := PackedInt32Array()
+	for row: Array in plan:
+		(row[0] as Inventory).slots[int(row[1])]["data"]["dur"] = int(row[2])
+		(inv_changed if row[0] == inventory else eq_changed).append(int(row[1]))
+	stats.spend_gold(cost, "conserto")
+	if not Session.commit_items(self, inv_changed, eq_changed, inv_snap, eq_snap, true):
+		stats.gold += cost
+		send_inventory()
+		return "erro"
+	notify("Conserto de campo: tudo até %d%% (%d de ouro)." % [roundi(cap_k * 100), cost])
+	cue(&"ui_clique")
+	send_inventory()
+	_publish_state()
+	return ""
+
+
 ## Chave do dono das estruturas (a conta; um personagem por conta).
 func owner_key() -> String:
 	var who: String = Session.account_name(peer_id)
@@ -2775,6 +2841,8 @@ func rpc_build(action: String, kind: String, x: int, z: int) -> void:
 		server_build(kind, Vector2i(x, z))
 	elif action == "desmontar":
 		server_take_down()
+	elif action == "consertar":
+		server_field_repair()
 
 
 func _cancel_gather(text: String) -> void:

@@ -33,6 +33,7 @@ var quest_defenses: Dictionary = {}
 ## Servidor: eventos de área, alvos de passo e o Cinzento.
 var area_events: AreaEvents
 var trade_desk: TradeDesk
+var camp_keeper: CampKeeper
 @onready var loot: Node3D = $Loot
 ## Estruturas de acampamento (construcoes §3.6; ADR 0007).
 @onready var placed: Node3D = $Placed
@@ -91,6 +92,10 @@ func _ready() -> void:
 		area_events.name = "AreaEvents"
 		area_events.world = self
 		add_child(area_events)
+		camp_keeper = CampKeeper.new()  # duração das estruturas de acampamento (construcoes §3.6)
+		camp_keeper.name = "CampKeeper"
+		camp_keeper.world = self
+		add_child(camp_keeper)
 		trade_desk = TradeDesk.new()  # trocas entre jogadores (economia §3.8)
 		trade_desk.name = "TradeDesk"
 		trade_desk.world = self
@@ -462,3 +467,18 @@ func placed_near(pos: Vector3, r: float) -> Placed:
 			best_d = (p as Placed).position.distance_to(pos)
 			best = p
 	return best
+
+
+## A estrutura venceu (servidor): o baú esvazia no guarda-volumes (story acampamento/004).
+func on_placed_expired(_p: Placed) -> void:
+	pass
+
+
+## Fogueira (ou braseiro) acesa a até `r` tiles de `pos`, ou null.
+func fire_near(pos: Vector3, r: float) -> Placed:
+	for n: Node in placed.get_children():
+		var p: Placed = n as Placed
+		if p and not p.is_queued_for_deletion() and p.kind in PlacedRules.cfg().get("fogo", {}).get("tipos", []) \
+				and Vector2(p.position.x - pos.x, p.position.z - pos.z).length() <= r:
+			return p
+	return null
