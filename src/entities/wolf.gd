@@ -66,6 +66,12 @@ var max_hp: int = MAX_HP
 @export var marcado: bool = false
 ## Prostrado (Marcado abaixo de 25% de vida): parado até levar golpe ou 10 s passarem.
 @export var prostrado: bool = false
+## Estilhaçado (§3.4): ao morrer estoura com aviso de 0,8 s e dano em área (replicado: aviso).
+@export var estilhacado: bool = false
+@export var bursting: bool = false
+var _burst_left: float = -1.0
+## Mistério (§3.7): à noite, alguns Marcados andam em fila para leste sem atacar.
+var pilgrim: bool = false
 var _pause_left: float = 0.0
 var _prostrate_left: float = 0.0
 var _prostrated_once: bool = false
@@ -126,6 +132,8 @@ func set_variant(id: String) -> void:
 	variant = id
 	_flee_below = float(Fauna.variant(id).get("foge_vida", 0.0))
 	marcado = bool(Fauna.variant(id).get("marcado", false))
+	estilhacado = bool(Fauna.variant(id).get("estilhacado", false))
+	pilgrim = marcado and randf() < float(Fauna.variant(id).get("peregrino_noite", 0.0))
 	if marcado:
 		_flee_below = 0.0  # Marcado não foge (V4)
 
@@ -144,9 +152,31 @@ func perception_of(p: Player) -> float:
 	return r
 
 
+## Estouro do Estilhaçado: dano em área de 1,5 tiles em quem ficou perto.
+func _burst() -> void:
+	bursting = false
+	var b: Dictionary = Fauna.variant(variant).get("estouro", {})
+	for p: Node in get_tree().get_nodes_in_group("players"):
+		var pl: Player = p as Player
+		if pl != null and pl.stats != null and not pl.stats.is_dead() \
+				and Vector2(pl.position.x - position.x, pl.position.z - position.z).length() <= float(b.get("raio", 1.5)):
+			pl.server_take_damage(float(b.get("dano", 18)), false, position)
+
+
 ## Pausa entre golpes e prostração do Marcado (V4). Devolve true enquanto ele está parado.
 func _tick_marked(delta: float) -> bool:
 	var vr: Dictionary = Fauna.variant(variant)
+	if pilgrim and _target == null and WorldClock.is_rule_night(WorldClock.day_phase()):
+		for p: Node in get_tree().get_nodes_in_group("players"):  # só reage a quem bloqueia o caminho
+			var to: Vector3 = (p as Node3D).position - position
+			if to.x > 0.0 and to.length() <= 1.5:
+				return false
+		_target = null
+		aggro = false
+		moving = true
+		_move(Vector3(1, 0, 0) * 0.8 * delta)  # em fila para leste, puxados pelos sonhos da cria
+		facing = Dir8.from_world(Vector3(1, 0, 0))
+		return true
 	if prostrado:
 		_prostrate_left -= delta
 		moving = false
@@ -189,6 +219,9 @@ func server_take_damage(amount: int, attacker: Player) -> bool:
 		_target = attacker
 	if is_dead():
 		_respawn_left = RESPAWN_TIME
+		if estilhacado:  # estoura depois do aviso (§3.4)
+			_burst_left = float(Fauna.variant(variant).get("estouro", {}).get("aviso_s", 0.8))
+			bursting = true
 		died.emit()
 		moving = false
 		_target = null
@@ -226,6 +259,10 @@ func _server_tick(delta: float) -> void:
 		moving = false
 		return
 	if is_dead():
+		if _burst_left >= 0.0:
+			_burst_left -= delta
+			if _burst_left < 0.0:
+				_burst()
 		if not respawns:
 			return
 		_respawn_left -= delta
@@ -307,8 +344,8 @@ func _pick_target() -> void:
 			return
 	var bold: float = float(Fauna.behaviour(Fauna.WOLF, WorldClock.day_phase(), &"limpo")["alert"])  # mais ousado à noite
 	var mods: float = bold * Weather.perception_factor(position)  # clima (habilidades §3.8)
-	if marcado and Weather.state_at_pos(position, WorldClock.now()) == &"cinza":
-		mods *= 1.2  # Marcados sentem mais na cinza (§4)
+	if (marcado or estilhacado) and Weather.state_at_pos(position, WorldClock.now()) == &"cinza":
+		mods *= 1.2  # Marcados e Estilhaçados sentem mais na cinza (§4)
 	var best: float = INF
 	for p: Player in get_tree().get_nodes_in_group("players"):
 		if p.stats == null or p.stats.is_dead() or not can_be_seen_by(p.peer_id):

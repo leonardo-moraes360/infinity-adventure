@@ -49,6 +49,10 @@
     "lobo_marcado": [
       3,
       8
+    ],
+    "lobo_estilhacado": [
+      3,
+      8
     ]
   },
   "drops": {
@@ -300,6 +304,47 @@
         "cristal_corrente",
         1,
         0.2
+      ]
+    ],
+    "eco": [
+      [
+        "cristal_corrente",
+        1,
+        0.3
+      ]
+    ],
+    "enxame": [
+      [
+        "cristal_corrente",
+        1,
+        0.8
+      ]
+    ],
+    "lobo_estilhacado": [
+      [
+        "pele_lobo",
+        1,
+        0.7
+      ],
+      [
+        "carne",
+        1,
+        0.5
+      ],
+      [
+        "cristal_corrente",
+        1,
+        0.15
+      ],
+      [
+        "circuito_lamina",
+        1,
+        0.04
+      ],
+      [
+        "cristal_corrente",
+        1,
+        0.5
       ]
     ]
   }

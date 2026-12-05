@@ -7,6 +7,9 @@ extends Node3D
 ## - Andador de cerco: lento; investida em linha e, depois dela, núcleo exposto 3 s (dano ×2).
 ## - Mula de carga: neutra, anda numa rota; atacada, foge e larga a carga.
 ## - Caixa de suprimento: objeto quebrável.
+## Ecos do Estilhaço (§3.7), na mesma entidade porque também seguem um padrão sem vontade:
+## - Eco de trincheira: repete o último movimento num padrão fixo; dispersa e volta em 60 s.
+## - Enxame de estilhaços: cristais que flutuam juntos, puxados forte pela Carga.
 ## O servidor simula; o cliente desenha.
 
 signal died
@@ -51,6 +54,8 @@ var _route_i: int = 0
 var _fleeing: bool = false
 var _cargo_dropped: bool = false
 var motion: Motion = Motion.new()
+var _respawn_left: float = 0.0
+var _phase_t: float = 0.0
 var _runes: MeshInstance3D
 
 
@@ -68,8 +73,8 @@ func _ready() -> void:
 func _apply_def() -> void:
 	var d: Dictionary = Automata.def(kind)
 	species = kind
-	if bool(d.get("objeto", false)):
-		automato = false  # caixa: objeto, não máquina
+	if bool(d.get("objeto", false)) or bool(d.get("nao_maquina", false)):
+		automato = false  # caixa, eco e enxame não são máquinas do front
 	if bool(d.get("fixa", false)):
 		motion = null  # fixa: não é empurrada
 	max_hp = int(d.get("hp", 60))
@@ -117,6 +122,8 @@ func server_take_damage(amount: int, attacker: Node3D) -> bool:
 	if is_dead():
 		rune_on = false
 		windup_left = 0.0
+		if kind == "eco":
+			_respawn_left = float(Automata.def(kind).get("volta_s", 60.0))
 		died.emit()
 		return true
 	return false
@@ -133,6 +140,12 @@ func _physics_process(delta: float) -> void:
 func server_tick(delta: float) -> void:
 	_t += delta
 	if is_dead():
+		if kind == "eco":  # dispersa e volta depois
+			_respawn_left -= delta
+			if _respawn_left <= 0.0:
+				hp = max_hp
+				position = home
+				_phase_t = 0.0
 		return
 	_cd = maxf(0.0, _cd - delta)
 	var d: Dictionary = Automata.def(kind)
@@ -140,6 +153,9 @@ func server_tick(delta: float) -> void:
 		return
 	if kind == "mula":
 		_tick_mule(delta)
+		return
+	if kind == "eco":
+		_tick_echo(delta)
 		return
 	if core_exposed:
 		_core_left -= delta
@@ -182,6 +198,29 @@ func server_tick(delta: float) -> void:
 		_start_windup()
 
 
+## Eco: vai e volta no mesmo trecho e golpeia à frente num ritmo fixo, sem escolher alvo.
+func _tick_echo(delta: float) -> void:
+	var d: Dictionary = Automata.def(kind)
+	_phase_t += delta
+	var cycle: float = float(d.get("ciclo_s", 2.4))
+	var u: float = fposmod(_phase_t, cycle * 2.0) / cycle  # 0..2: ida e volta
+	var along: float = (u if u < 1.0 else 2.0 - u) * float(d.get("padrao_m", 3.0))
+	var before: Vector3 = position
+	position = home + Vector3(along, 0, 0)
+	moving = position.distance_to(before) > 0.001
+	aim_dir = Vector2(1 if u < 1.0 else -1, 0)
+	if windup_left > 0.0:
+		windup_left -= delta
+		if windup_left <= 0.0:
+			for p: Node in get_tree().get_nodes_in_group("players"):
+				var pl: Player = p as Player
+				if pl != null and pl.stats != null and not pl.stats.is_dead():
+					pl.server_incoming_bite(self, float(damage), float(d.get("alcance", 1.5)))
+		return
+	if fposmod(_phase_t, cycle) < delta:  # golpe no início de cada trecho
+		windup_left = float(d.get("preparo", 0.5))
+
+
 ## Alvo pela regra de Automata (fim de ciclo): candidatos vivos com Graça/núcleo quente/golpe recente.
 func _choose() -> Node3D:
 	var cands: Array = []
@@ -203,6 +242,19 @@ func _choose() -> Node3D:
 			var t: Node3D = (a as Automaton).target()
 			if t is Player and is_instance_valid(t):
 				taken[(t as Player).peer_id] = int(taken.get((t as Player).peer_id, 0)) + 1
+	if kind == "enxame":  # sem Graça e com Carga atraem forte (§3.7): o mais perto dentro do raio de cada um
+		var best: Player = null
+		var best_d: float = INF
+		var dd: Dictionary = Automata.def(kind)
+		for c: Dictionary in cands:
+			var pl: Player = by_id[c["id"]]
+			var r: float = float(dd.get("aggro_base", 5.0))
+			if not bool(c["grace"]):
+				r += minf(float(dd.get("carga_max", 8.0)), float(pl.stats.charge) / float(dd.get("carga_por_tile", 12.5)))
+			if float(c["dist"]) <= r * Weather.perception_factor(position) and float(c["dist"]) < best_d:
+				best_d = float(c["dist"])
+				best = pl
+		return best
 	var id: int = Automata.pick_target(kind, cands, taken, is_control(), Weather.perception_factor(position))
 	return by_id.get(id) if id >= 0 else null
 
@@ -311,7 +363,7 @@ func _build_visuals() -> void:
 
 ## Escala e cor do visual provisório por tipo (até a arte própria).
 const LOOK: Dictionary = {"sentinela": [1.0, "#4a4a44"], "rastejante": [0.45, "#5b4a3a"], "andador": [1.9, "#3e4a4a"],
-	"mula": [0.9, "#6b5a40"], "caixa": [0.5, "#7a5a30"]}
+	"mula": [0.9, "#6b5a40"], "caixa": [0.5, "#7a5a30"], "eco": [0.8, "#8fa3a8"], "enxame": [0.4, "#9fe8f0"]}
 var _looked: String = ""
 
 

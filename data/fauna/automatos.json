@@ -115,5 +115,45 @@
     "damage": 0,
     "xp": 0,
     "aggro_base": 0.0
+  },
+  "eco": {
+    "nome": "Eco de trincheira",
+    "papel": "eco",
+    "fixa": false,
+    "nao_maquina": true,
+    "nivel": [
+      15,
+      18
+    ],
+    "hp": 40,
+    "damage": 12,
+    "xp": 30,
+    "aggro_base": 0.0,
+    "padrao_m": 3.0,
+    "velocidade": 1.0,
+    "ciclo_s": 2.4,
+    "preparo": 0.5,
+    "alcance": 1.5,
+    "volta_s": 60.0
+  },
+  "enxame": {
+    "nome": "Enxame de estilhaços",
+    "papel": "enxame",
+    "fixa": false,
+    "nao_maquina": true,
+    "nivel": [
+      15,
+      18
+    ],
+    "hp": 25,
+    "damage": 4,
+    "xp": 20,
+    "aggro_base": 5.0,
+    "carga_por_tile": 12.5,
+    "carga_max": 8.0,
+    "alcance": 1.0,
+    "preparo": 0.3,
+    "recarga": 1.0,
+    "velocidade": 2.0
   }
 }
