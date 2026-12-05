@@ -101,3 +101,25 @@ static func lend_dream(story: Dictionary) -> bool:
 ## Recebeu a camada 4 (3+ sonhos ou o emprestado).
 static func has_layer_4(story: Dictionary) -> bool:
 	return (story.get("dreams", []) as Array).size() >= DREAMS_FOR_LAYER_4 or "sonho_emprestado" in story.get("flags", [])
+
+
+const ENDINGS: String = "res://data/historia/desfechos.json"
+
+
+static func endings() -> Dictionary:
+	return Catalog.load_json(ENDINGS)
+
+
+## Fecha o arco com o desfecho `flag` (historia §3.5): grava a flag (exclusiva), o título e a
+## reputação. Devolve o bloco de dados do desfecho (itens, fala, sonho) ou {} se recusou
+## (já havia outro desfecho).
+static func resolve_ending(story: Dictionary, flag: String) -> Dictionary:
+	var d: Dictionary = endings().get(flag, {})
+	if d.is_empty() or not ending(story).is_empty() or not add_flag(story, flag):
+		return {}
+	add_flag(story, TITLE_PREFIX + String(d.get("titulo", "")))
+	var rep: Dictionary = story.get("rep", {})
+	for povo: String in d.get("rep", {}):
+		rep[povo] = clampi(int(rep.get(povo, 0)) + int(d["rep"][povo]), 0, 1000)
+	story["rep"] = rep
+	return d

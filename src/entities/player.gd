@@ -1614,6 +1614,8 @@ static func species_of_kill(target: Node) -> String:
 func server_quest_talk(kind: String) -> String:
 	if not near_villager_kind(kind):
 		return "longe"
+	if kind == "bruxa" and inventory.count("coracao_cinza") > 0 and Story.ending(stats.story).is_empty():
+		return server_hand_heart("coracao_raizes")  # a bruxa queima o coração (historia §3.5)
 	_on_quest_steps(Quests.on_talk(stats.quests, kind))
 	var have: Callable = inventory.count
 	var active: String = Quests.active_from(stats.quests, kind)
@@ -3398,6 +3400,89 @@ func server_use_potion(kind: int, slot: int = -1) -> String:
 	send_inventory()
 	_publish_state()
 	return ""
+
+
+# --- Desfecho do Cinzento (historia-e-progressao §3.5) --------------------------------
+
+## Entrega o Coração de Cinza ao Mestre (`coracao_mestre`) ou à bruxa (`coracao_raizes`).
+## Devolve "" ou o motivo.
+func server_hand_heart(flag: String) -> String:
+	if inventory.count("coracao_cinza") <= 0:
+		return "sem coração"
+	if not Story.ending(stats.story).is_empty():
+		return "já tem desfecho"
+	var snap: Array = inventory.snapshot()
+	if not Session.commit_inventory(self, inventory.remove("coracao_cinza", 1), snap):
+		send_inventory()
+		return "erro"
+	server_close_arc(flag)
+	return ""
+
+
+## Fecha o arco com o desfecho `flag` (qualquer rota): flag, título, reputação, itens, fala e o
+## último sonho. Um Coração guardado sem escolha vira "Coração apagado" (historia §5).
+func server_close_arc(flag: String) -> bool:
+	var d: Dictionary = Story.resolve_ending(stats.story, flag)
+	if d.is_empty():
+		return false
+	var hearts: int = inventory.count("coracao_cinza")
+	if hearts > 0:
+		var snap: Array = inventory.snapshot()
+		if Session.commit_inventory(self, inventory.remove("coracao_cinza", hearts), snap):
+			server_give_item("coracao_apagado", hearts)
+	for pair: Array in d.get("itens", []):
+		server_give_item(String(pair[0]), int(pair[1]))
+	notify(String(d.get("fala", "")))
+	notify("Título: %s" % String(d.get("titulo", "")))
+	if d.has("sonho"):
+		if peer_id == multiplayer.get_unique_id():
+			dreamed.emit(String(d["sonho"]), float(Dreams.data().get("duracao_s", 4.0)))
+		elif multiplayer.get_peers().has(peer_id):
+			rpc_dream.rpc_id(peer_id, String(d["sonho"]), float(Dreams.data().get("duracao_s", 4.0)))
+	stats.progressed.emit()
+	cue(&"level_up")
+	send_inventory()
+	_publish_state()
+	return true
+
+
+## G no Mestre de Classes: entrega o Coração, senão a fala de evolução (historia §3.7).
+## Devolve "coracao", "siga", "volte" ou "evoluir" (o cliente abre a janela).
+func server_master_talk() -> String:
+	if position.distance_to(WorldLayout.mestre_position()) > WorldLayout.INTERACT_RADIUS + 0.5:
+		return "longe"
+	if inventory.count("coracao_cinza") > 0 and Story.ending(stats.story).is_empty():
+		server_hand_heart("coracao_mestre")
+		return "coracao"
+	if not GameClasses.is_start_class(stats.class_id):
+		notify("Mestre: Siga firme no caminho do %s." % GameClasses.display_name(stats.class_id))
+		return "siga"
+	if stats.level < Progression.EVOLUTION_LEVEL:
+		notify("Mestre: Volte quando chegar ao nível %d. Os lobos da Floresta das Bruxas, a leste, são um bom começo." % Progression.EVOLUTION_LEVEL)
+		return "volte"
+	_send_master_dialog()
+	return "evoluir"
+
+
+signal master_dialog_opened(from_class: int)
+
+
+func _send_master_dialog() -> void:
+	if peer_id == multiplayer.get_unique_id():
+		master_dialog_opened.emit(stats.class_id)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_master_dialog.rpc_id(peer_id, stats.class_id)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_master_dialog(from_class: int) -> void:
+	master_dialog_opened.emit(from_class)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_master_talk() -> void:
+	if _from_owner():
+		server_master_talk()
 
 
 func server_evolve(target_class: int) -> String:
