@@ -195,6 +195,38 @@ func commit_items(player: Player, inv_changed: PackedInt32Array, equip_changed: 
 	return ok
 
 
+## Troca entre jogadores (economia §3.8): grava os inventários e o ouro dos dois personagens
+## numa transação só (ADR 0002). Falhou: desfaz os dois inventários e devolve false.
+func commit_trade(pa: Player, pb: Player, changed_a: PackedInt32Array, changed_b: PackedInt32Array,
+		snap_a: Array, snap_b: Array) -> bool:
+	if fail_next_commit:  # testes: simula falha de gravação
+		fail_next_commit = false
+		pa.inventory.restore(snap_a)
+		pb.inventory.restore(snap_b)
+		return false
+	if not store or not _sessions.has(pa.peer_id) or not _sessions.has(pb.peer_id):
+		return true  # sem banco: fica só na memória
+	var ca: Dictionary = {}
+	for slot: int in changed_a:
+		ca[slot] = pa.inventory.slots[slot]
+	var cb: Dictionary = {}
+	for slot: int in changed_b:
+		cb[slot] = pb.inventory.slots[slot]
+	var id_a: int = int(_sessions[pa.peer_id]["character_id"])
+	var id_b: int = int(_sessions[pb.peer_id]["character_id"])
+	var ok: bool = store.transaction(func() -> bool:
+		var moving: PackedInt64Array = _uids(ca) + _uids(cb)
+		return store.write_slots(id_a, Store.INVENTORY, ca, moving) \
+			and store.write_slots(id_b, Store.INVENTORY, cb, moving) \
+			and store.save_character(id_a, _character_data(pa)) \
+			and store.save_character(id_b, _character_data(pb)))
+	if not ok:
+		pa.inventory.restore(snap_a)
+		pb.inventory.restore(snap_b)
+		push_error("[session] troca entre %s e %s não gravada; desfeita" % [account_name(pa.peer_id), account_name(pb.peer_id)])
+	return ok
+
+
 func mark_dirty(peer_id: int) -> void:
 	_dirty[peer_id] = true
 	if not _flush_queued:
