@@ -1,5 +1,5 @@
 {
-  "fonte": "oficios-e-producao §3.4 (números provisórios do GDD). Fora por enquanto: poção de estamina (raiz-de-bruxa), penacho de rastreio, poção de mana (flor-da-lua), couraça de pele (tier 2 sem item ainda), estruturas de acampamento (construcoes.md). Alquimia: 'nucleo' = qualquer planta da qualidade (§3.5; plantas.json).",
+  "fonte": "oficios-e-producao §3.4 (números provisórios do GDD). Fora por enquanto: penacho de rastreio, couraça de pele (tier 2 sem item ainda), estruturas de acampamento (construcoes.md). Alquimia: 'nucleo' = qualquer planta da qualidade (§3.5; plantas.json).",
   "receitas": {
     "barra_ferro": {
       "produto": "barra_ferro",
@@ -387,6 +387,50 @@
       "de_campo": false,
       "ramo": "ferreiro_de_armas",
       "molde": true
+    },
+    "pocao_estamina": {
+      "produto": "pocao_estamina",
+      "qtd": 1,
+      "oficio": "alquimia",
+      "nivel": 5,
+      "estacoes": [
+        "estufa"
+      ],
+      "insumos": [
+        [
+          "fruta_silvestre",
+          1
+        ]
+      ],
+      "t": 3,
+      "xp": 12,
+      "de_campo": false,
+      "nucleo": {
+        "qualidade": "fluidez",
+        "qtd": 2
+      }
+    },
+    "pocao_mana": {
+      "produto": "pocao_mana",
+      "qtd": 1,
+      "oficio": "alquimia",
+      "nivel": 10,
+      "estacoes": [
+        "estufa"
+      ],
+      "insumos": [
+        [
+          "maca",
+          1
+        ]
+      ],
+      "t": 3,
+      "xp": 16,
+      "de_campo": false,
+      "nucleo": {
+        "qualidade": "fluidez",
+        "qtd": 2
+      }
     }
   },
   "desmonte": {

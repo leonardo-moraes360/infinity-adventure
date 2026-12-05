@@ -104,7 +104,7 @@ var _used: Dictionary = {}
 
 ## Item que a fonte no tile dá.
 static func item_at(tile: Vector2i) -> String:
-	var src: Dictionary = SOURCES.get(WorldLayout.cell(tile.x, tile.y), {})
+	var src: Dictionary = source_at(tile)
 	if src.is_empty():
 		return ""
 	if src["item"] != "":
@@ -113,7 +113,34 @@ static func item_at(tile: Vector2i) -> String:
 
 
 static func source_at(tile: Vector2i) -> Dictionary:
+	var node: Dictionary = node_at(tile)
+	if not node.is_empty():
+		return node
 	return SOURCES.get(WorldLayout.cell(tile.x, tile.y), {})
+
+
+## Nós de flora fora do mapa de caracteres (bestiário §3.10): data/oficios/nos.json.
+const NODES_DATA: String = "res://data/oficios/nos.json"
+static var _nodes: Dictionary = {}
+
+
+## Fonte do nó no tile ({} se não há): no formato de SOURCES (+ "noite" se só abre à noite).
+static func node_at(tile: Vector2i) -> Dictionary:
+	if _nodes.is_empty():
+		for n: Dictionary in Catalog.load_json(NODES_DATA).get("nos", []):
+			_nodes[Vector2i(int(n["tile"][0]), int(n["tile"][1]))] = {"name": String(n["nome"]), "craft": Crafts.COLETA,
+				"tool": String(n.get("ferramenta", "foice")), "item": String(n["item"]), "time": float(n.get("tempo", 2.0)),
+				"xp": int(n.get("xp", 10)), "noite": bool(n.get("noite", false))}
+		_nodes[Vector2i(-99, -99)] = {}  # marca de carregado
+	return _nodes.get(tile, {})
+
+
+## Todos os nós (tile -> fonte), para desenhar e testar.
+static func nodes() -> Dictionary:
+	node_at(Vector2i(-99, -99))
+	var out: Dictionary = _nodes.duplicate()
+	out.erase(Vector2i(-99, -99))
+	return out
 
 
 ## Tile de fonte mais perto de `pos` ao alcance (desempate pela direção `facing`), ou

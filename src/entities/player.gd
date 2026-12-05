@@ -1983,6 +1983,8 @@ func server_start_gather() -> String:
 		reason = "Nada para coletar aqui."
 	elif inventory.count(src["tool"]) <= 0:
 		reason = "Precisa de %s. O mercador Otávio, na praça, empresta." % Items.display_name(src["tool"]).to_lower()
+	elif bool(src.get("noite", false)) and not WorldClock.is_rule_night(WorldClock.day_phase()):
+		reason = "A %s só abre à noite." % String(src["name"])  # flor-da-lua (bestiário §3.10)
 	elif World.find(self).gathering.charges(tile, _now()) <= 0:
 		reason = "Esgotado. Volta em %d s." % ceili(World.find(self).gathering.respawn_in(tile, _now()))
 	elif inventory.room_for(Gathering.item_at(tile)) <= 0 or not _fits_weight(Gathering.item_at(tile)):
@@ -2842,7 +2844,7 @@ func server_use_item(slot: int) -> String:
 		return "vazio"
 	if Items.is_gear(inventory.slots[slot]["def"]):
 		return server_equip(slot)
-	if Pets.FOOD.has(inventory.slots[slot]["def"]):
+	if Pets.FOOD.has(inventory.slots[slot]["def"]) or Pets.NUTS.has(inventory.slots[slot]["def"]):
 		return server_use_food(slot)
 	if inventory.slots[slot]["def"] == Circuits.CRYSTAL:
 		return server_use_crystal(slot)
@@ -2985,7 +2987,7 @@ func server_use_food(slot: int) -> String:
 	if tame == null:
 		if float(stats.pet["hunger"]) < Pets.BOND_FOOD_BELOW:
 			Pets.add_bond(stats.pet, Pets.BOND_FOOD)  # comida com fome < 50 (pets F5)
-		stats.pet["hunger"] = minf(Pets.HUNGER_MAX, float(stats.pet["hunger"]) + float(Pets.FOOD[def]))
+		stats.pet["hunger"] = minf(Pets.HUNGER_MAX, float(stats.pet["hunger"]) + float(Pets.FOOD.get(def, Pets.NUTS.get(def, 0.0))))
 		if pet_node and is_instance_valid(pet_node):
 			pet_node.greet()  # comida: saudação
 		stats.progressed.emit()
