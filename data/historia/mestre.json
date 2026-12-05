@@ -1,0 +1,22 @@
+{
+  "fonte": "historia-e-progressao §3.7 (a fala do rito muda por desfecho e nascimento; textos provisórios)",
+  "rito": {
+    "nenhum": {
+      "com_graca": "Mestre: Quinze. A Graça escolhe quem aguenta. Escolha seu caminho; a fera da mata pode esperar.",
+      "sem_graca": "Mestre: Quinze, e sem Graça. Poucos chegam. Escolha seu caminho, e cuidado com o que a Corrente cobra."
+    },
+    "coracao_mestre": {
+      "com_graca": "Mestre: Trouxe o coração e chegou aos quinze. A Graça corrige o que a mata estraga. Escolha seu caminho, Caçador.",
+      "sem_graca": "Mestre: Um sem Graça que trouxe o coração da fera. A capital vai gostar de ouvir. Escolha seu caminho."
+    },
+    "coracao_raizes": {
+      "com_graca": "Mestre: Dizem que você deu o coração às bruxas. Estranho, para alguém da Graça. Escolha seu caminho.",
+      "sem_graca": "Mestre: Evolui, sim. Mas a mata não é lugar de quem não nasceu para a Graça, e as bruxas não são amigas de ninguém."
+    },
+    "cinzento_acalmado": {
+      "com_graca": "Mestre: Cantar para fera. As bruxas ensinam isso? Escolha seu caminho, antes que aprenda mais.",
+      "sem_graca": "Mestre: Cantar para fera. As bruxas ensinam isso? Pois bem: quinze é quinze. Escolha seu caminho."
+    }
+  },
+  "ponte": "Mestre: Agora que evoluiu, o guarda quer falar com você. Do Mirante já se vê a borda do Campo de Cinzas."
+}

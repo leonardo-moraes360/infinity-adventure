@@ -3482,8 +3482,17 @@ func server_master_talk() -> String:
 	if stats.level < Progression.EVOLUTION_LEVEL:
 		notify("Mestre: Volte quando chegar ao nível %d. Os lobos da Floresta das Bruxas, a leste, são um bom começo." % Progression.EVOLUTION_LEVEL)
 		return "volte"
+	notify(master_line())
 	_send_master_dialog()
 	return "evoluir"
+
+
+## Fala do Mestre no rito do 15 (historia §3.7): por desfecho e nascimento.
+func master_line() -> String:
+	var lines: Dictionary = Catalog.load_json("res://data/historia/mestre.json").get("rito", {})
+	var ending: String = Story.ending(stats.story)
+	var by_birth: Dictionary = lines.get(ending if ending != "" else "nenhum", lines.get("nenhum", {}))
+	return String(by_birth.get("com_graca" if stats.has_grace() else "sem_graca", ""))
 
 
 signal master_dialog_opened(from_class: int)
@@ -3518,6 +3527,9 @@ func server_evolve(target_class: int) -> String:
 		cue(&"ui_erro")
 	else:
 		notify("Você agora é %s!" % GameClasses.display_name(target_class))
+		if Story.add_flag(stats.story, "evoluiu") and not Quests.available(stats.quests, "guarda", stats.level, stats.story, stats.has_grace()).is_empty():
+			notify(String(Catalog.load_json("res://data/historia/mestre.json").get("ponte", "")))  # missão-ponte (historia §3.7)
+		stats.progressed.emit()
 		if ClassSignature.HINTS.has(target_class):
 			notify(ClassSignature.HINTS[target_class])  # aviso de uma linha da assinatura (§3.5)
 		server_give_class_kit()
