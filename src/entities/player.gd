@@ -717,6 +717,7 @@ func _publish_state() -> void:
 		if why != "":
 			locks.append("%s 50: %s" % [Crafts.NAMES[craft], Crafts.lock_text(craft, why)])
 	d["trava"] = locks
+	d["construcao"] = Crafts.level_of(stats.crafts, Crafts.CONSTRUCAO)  # menu de construção (construcoes §3.6)
 	d["fisgada"] = not _gather.is_empty() and float(_gather.get("bite", -1.0)) >= 0.0 and not _gather.get("pressed", false) \
 		and float(_gather["total"]) - float(_gather["left"]) >= float(_gather["bite"])  # a boia afundou (cliente: som e aviso)
 	if d != state:
