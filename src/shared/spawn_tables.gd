@@ -20,6 +20,9 @@ const SPECIES_CAT: Dictionary = {
 	"veado": Cat.MEDIO, "cobra": Cat.MEDIO, "javali": Cat.MEDIO, "raposa": Cat.MEDIO,
 	"lobo_jovem": Cat.MEDIO,
 	"lobo": Cat.NINHO, "urso": Cat.GRANDE,
+	# Restos da guerra (bestiário §3.6): só em tile com cicatriz ≥ 0,75 (trincheiras).
+	"rastejante": Cat.PEQUENO, "caixa": Cat.PEQUENO, "sentinela": Cat.MEDIO, "mula": Cat.MEDIO,
+	"andador": Cat.GRANDE,
 }
 
 ## Por zona (id de MapPalette.ZONAS): mobs por chunk 32 × 32 cheio, pesos e bandos [mín, máx].
@@ -31,8 +34,10 @@ const ZONES: Dictionary = {
 		"packs": {"lobo_jovem": [1, 2]}},
 	3: {"budget": 7, "weights": {"lobo": 32, "cobra": 18, "javali": 18, "veado": 13, "coelho": 9, "raposa": 5, "coruja": 5},
 		"packs": {"lobo": [2, 3]}},
-	4: {"budget": 6, "weights": {"lobo": 28, "javali": 28, "veado": 14, "urso": 14, "esquilo": 8, "corvo": 8},
-		"packs": {"lobo": [3, 5], "javali": [1, 2]}, "max_per_chunk": {"urso": 1}},
+	4: {"budget": 6, "weights": {"lobo": 28, "javali": 28, "veado": 14, "urso": 14, "esquilo": 8, "corvo": 8,
+			"rastejante": 4, "sentinela": 3, "caixa": 3, "mula": 2, "andador": 1},
+		"packs": {"lobo": [3, 5], "javali": [1, 2], "rastejante": [3, 5]},
+		"max_per_chunk": {"urso": 1, "andador": 1, "sentinela": 2}},
 }
 
 ## Multiplicador de peso à noite (fase 0,55 a 0,95 do ciclo).
@@ -84,6 +89,8 @@ static func weights(zone: int, phase: float, scar: float = 0.0) -> Dictionary:
 		var w: float = base[sp]
 		if is_night(phase):
 			w *= NIGHT_WEIGHTS.get(sp, 1.0)
+		if not Automata.def(sp).is_empty() and scar < float(Automata.rules().get("cicatriz_min", 0.75)):
+			w = 0.0  # restos da guerra só onde a guerra deixou marca funda (§4)
 		var tracos: Array = Fauna.SPECIES.get(sp, {}).get("tracos", [])
 		if "presa" in tracos:
 			w *= maxf(0.0, 1.0 - float(cfg.get("presa_cicatriz", 0.6)) * scar)

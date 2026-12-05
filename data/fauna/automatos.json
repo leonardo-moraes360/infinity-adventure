@@ -7,13 +7,20 @@
     "lembra_dano_s": 4.0,
     "teto_controle": 2,
     "runas_s": 0.8,
-    "preparo_clima": {"garoa": 0.1, "chuva": 0.2}
+    "preparo_clima": {
+      "garoa": 0.1,
+      "chuva": 0.2
+    },
+    "cicatriz_min": 0.75
   },
   "sentinela": {
     "nome": "Sentinela de trincheira",
     "papel": "controle",
     "fixa": true,
-    "nivel": [12, 15],
+    "nivel": [
+      12,
+      15
+    ],
     "hp": 60,
     "damage": 10,
     "xp": 50,
@@ -23,5 +30,90 @@
     "recarga": 2.5,
     "costas_mult": 1.5,
     "dormir_s": 6.0
+  },
+  "rastejante": {
+    "nome": "Rastejante de arame",
+    "papel": "controle",
+    "fixa": false,
+    "nivel": [
+      12,
+      15
+    ],
+    "hp": 22,
+    "damage": 5,
+    "xp": 12,
+    "aggro_base": 6.0,
+    "alcance": 1.1,
+    "preparo": 0.4,
+    "recarga": 1.4,
+    "velocidade": 2.4,
+    "lento_forca": 0.3,
+    "lento_s": 2.0,
+    "costas_mult": 1.0,
+    "dormir_s": 6.0
+  },
+  "andador": {
+    "nome": "Andador de cerco",
+    "papel": "elite",
+    "fixa": false,
+    "nivel": [
+      13,
+      15
+    ],
+    "hp": 180,
+    "damage": 22,
+    "xp": 90,
+    "aggro_base": 8.0,
+    "alcance": 1.6,
+    "preparo": 1.0,
+    "recarga": 4.0,
+    "velocidade": 1.2,
+    "investida_m": 4.0,
+    "nucleo_s": 3.0,
+    "nucleo_mult": 2.0,
+    "costas_mult": 1.0,
+    "dormir_s": 8.0
+  },
+  "mula": {
+    "nome": "Mula de carga",
+    "papel": "neutro",
+    "fixa": false,
+    "neutra": true,
+    "nivel": [
+      12,
+      12
+    ],
+    "hp": 40,
+    "damage": 0,
+    "xp": 10,
+    "aggro_base": 0.0,
+    "velocidade": 1.0,
+    "rota_m": 10.0,
+    "fuga_m": 6.0,
+    "carga": [
+      [
+        "sucata_trincheira",
+        2
+      ],
+      [
+        "cristal_corrente",
+        1
+      ]
+    ]
+  },
+  "caixa": {
+    "nome": "Caixa de suprimento",
+    "papel": "objeto",
+    "fixa": true,
+    "neutra": true,
+    "objeto": true,
+    "nivel": [
+      1,
+      1
+    ],
+    "hp": 10,
+    "damage": 0,
+    "xp": 0,
+    "aggro_base": 0.0
   }
 }

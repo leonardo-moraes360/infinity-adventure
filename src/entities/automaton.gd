@@ -1,9 +1,13 @@
 class_name Automaton
 extends Node3D
 ## Resto da guerra do front (bestiário §3.6): máquina de circuito que segue ordens velhas e caça
-## quem tem Graça (V6). Esta versão traz a Sentinela de trincheira: fixa, acorda quando percebe
-## alguém, mira pela regra de Automata, acende as runas para o alvo com Graça e atira um arpão
-## em linha com aviso de 1 s; é fraca pelas costas. O servidor simula; o cliente desenha.
+## quem tem Graça (V6). Tipos em data/fauna/automatos.json:
+## - Sentinela de trincheira: fixa, arpão com aviso de 1 s, fraca pelas costas.
+## - Rastejante de arame: enxame que corre e corta rápido, deixando Lento.
+## - Andador de cerco: lento; investida em linha e, depois dela, núcleo exposto 3 s (dano ×2).
+## - Mula de carga: neutra, anda numa rota; atacada, foge e larga a carga.
+## - Caixa de suprimento: objeto quebrável.
+## O servidor simula; o cliente desenha.
 
 signal died
 
@@ -18,6 +22,9 @@ signal died
 @export var level: int = 12
 ## Para onde aponta, no chão (x, z): costas e desenho.
 @export var aim_dir: Vector2 = Vector2(0, 1)
+## Núcleo do andador exposto depois da investida (dano ×2).
+@export var core_exposed: bool = false
+@export var moving: bool = false
 
 ## Marca lida pelo pet (medo) e pelas regras: é autômato.
 var automato: bool = true
@@ -38,6 +45,12 @@ var _cd: float = 0.0
 var _asleep_left: float = 0.0
 var _t: float = 0.0
 var _visual: Node3D
+var _core_left: float = 0.0
+var _route: Array[Vector3] = []
+var _route_i: int = 0
+var _fleeing: bool = false
+var _cargo_dropped: bool = false
+var motion: Motion = Motion.new()
 var _runes: MeshInstance3D
 
 
@@ -55,6 +68,10 @@ func _ready() -> void:
 func _apply_def() -> void:
 	var d: Dictionary = Automata.def(kind)
 	species = kind
+	if bool(d.get("objeto", false)):
+		automato = false  # caixa: objeto, não máquina
+	if bool(d.get("fixa", false)):
+		motion = null  # fixa: não é empurrada
 	max_hp = int(d.get("hp", 60))
 	hp = max_hp
 	damage = int(d.get("damage", 10))
@@ -90,6 +107,10 @@ func server_take_damage(amount: int, attacker: Node3D) -> bool:
 			amount = roundi(amount * float(Automata.def(kind).get("costas_mult", 1.5)))  # fraca pelas costas
 		if attacker is Player:
 			_hit_by[(attacker as Player).peer_id] = _t
+	if core_exposed:
+		amount = roundi(amount * float(Automata.def(kind).get("nucleo_mult", 2.0)))  # núcleo exposto
+	if kind == "mula" and not _cargo_dropped:  # atacada: foge e larga a carga
+		_drop_cargo(attacker)
 	hp = maxi(0, hp - amount)
 	awake = true
 	_mood["asleep"] = false
@@ -114,8 +135,24 @@ func server_tick(delta: float) -> void:
 	if is_dead():
 		return
 	_cd = maxf(0.0, _cd - delta)
+	var d: Dictionary = Automata.def(kind)
+	if bool(d.get("objeto", false)):
+		return
+	if kind == "mula":
+		_tick_mule(delta)
+		return
+	if core_exposed:
+		_core_left -= delta
+		core_exposed = _core_left > 0.0
+		moving = false
+		return
+	if motion != null and motion.active():  # investida ou empurrão em curso
+		position = motion.step(position)
+		moving = true
+		return
 	if windup_left > 0.0:  # preparo: a mira não troca (o aviso lido continua valendo)
 		windup_left -= delta
+		moving = false
 		if windup_left <= 0.0:
 			_fire()
 		return
@@ -135,6 +172,12 @@ func server_tick(delta: float) -> void:
 	facing = Dir8.from_world(to)
 	if to.length() > 0.01:
 		aim_dir = Vector2(to.x, to.z).normalized()
+	var reach: float = float(d.get("alcance", 7.0))
+	if not bool(d.get("fixa", false)) and to.length() > reach * (3.0 if kind == "andador" else 1.0):
+		moving = true  # anda até o alcance (a investida do andador começa de mais longe)
+		position = WorldLayout.slide(position, to.normalized() * float(d.get("velocidade", 1.0)) * delta, 0.3)
+		return
+	moving = false
 	if _cd <= 0.0:
 		_start_windup()
 
@@ -165,6 +208,8 @@ func _choose() -> Node3D:
 
 
 func _start_windup() -> void:
+	if String(Automata.def(kind).get("papel", "")) == "neutro":
+		return
 	var d: Dictionary = Automata.def(kind)
 	var extra: float = float(Automata.rules().get("preparo_clima", {}).get(String(Weather.state_at_pos(position, WorldClock.now())), 0.0))
 	windup_left = float(d.get("preparo", 1.0)) + extra
@@ -172,11 +217,59 @@ func _start_windup() -> void:
 	_cd = float(d.get("recarga", 2.5)) + windup_left
 
 
-## Fim do preparo: arpão em linha; acerta se o alvo ainda está ao alcance.
+## Fim do preparo: arpão (sentinela), corte (rastejante) ou investida em linha (andador).
 func _fire() -> void:
 	rune_on = false
-	if _target is Player and is_instance_valid(_target):
-		(_target as Player).server_incoming_bite(self, float(damage), float(Automata.def(kind).get("alcance", 7.0)))
+	var d: Dictionary = Automata.def(kind)
+	if not (_target is Player and is_instance_valid(_target)):
+		return
+	var pl: Player = _target
+	if kind == "andador":  # investida: anda em linha e acerta quem estiver na frente no fim
+		var dir := Vector3(aim_dir.x, 0, aim_dir.y)
+		motion.start(position, dir, float(d.get("investida_m", 4.0)), Ticks.from_s(0.5), func() -> void:
+			if is_instance_valid(pl):
+				pl.server_incoming_bite(self, float(damage), float(d.get("alcance", 1.6)))
+			core_exposed = true  # depois da investida o núcleo fica exposto
+			_core_left = float(d.get("nucleo_s", 3.0)))
+		return
+	if pl.server_incoming_bite(self, float(damage), float(d.get("alcance", 7.0))) and d.has("lento_s"):
+		pl.status.apply(StatusEffects.Kind.LENTO, float(d["lento_s"]), float(d.get("lento_forca", 0.3)))  # arame: Lento
+
+
+# --- Mula de carga (neutra) -----------------------------------------------------------------
+
+## Anda numa rota de ida e volta; atacada, foge para longe de quem bateu.
+func _tick_mule(delta: float) -> void:
+	var d: Dictionary = Automata.def(kind)
+	if _route.is_empty():
+		_route = [home, home + Vector3(float(d.get("rota_m", 10.0)), 0, 0)]
+	var goal: Vector3 = _route[_route_i]
+	if _fleeing and _target != null and is_instance_valid(_target):
+		var away: Vector3 = position - _target.position
+		away.y = 0
+		if away.length() >= float(d.get("fuga_m", 6.0)):
+			_fleeing = false
+		goal = position + away.normalized()
+	var to: Vector3 = goal - position
+	to.y = 0
+	moving = to.length() > 0.2
+	if moving:
+		position = WorldLayout.slide(position, to.normalized() * float(d.get("velocidade", 1.0)) * (2.0 if _fleeing else 1.0) * delta, 0.3)
+		aim_dir = Vector2(to.x, to.z).normalized()
+	elif not _fleeing:
+		_route_i = (_route_i + 1) % _route.size()
+
+
+func _drop_cargo(attacker: Node3D) -> void:
+	_cargo_dropped = true
+	_fleeing = true
+	_target = attacker
+	var world: World = World.find(self)
+	if world == null:
+		return
+	var owners := PackedInt32Array([(attacker as Player).peer_id]) if attacker is Player else PackedInt32Array()
+	for pair: Array in Automata.def(kind).get("carga", []):
+		world.drop_item(Items.new_instance(String(pair[0]), int(pair[1])), position, owners)
 
 
 # --- Cliente ------------------------------------------------------------------------------
@@ -216,8 +309,25 @@ func _build_visuals() -> void:
 	_visual.add_child(_runes)
 
 
+## Escala e cor do visual provisório por tipo (até a arte própria).
+const LOOK: Dictionary = {"sentinela": [1.0, "#4a4a44"], "rastejante": [0.45, "#5b4a3a"], "andador": [1.9, "#3e4a4a"],
+	"mula": [0.9, "#6b5a40"], "caixa": [0.5, "#7a5a30"]}
+var _looked: String = ""
+
+
 func _update_visuals() -> void:
 	visible = not is_dead()
+	if _looked != kind:  # o tipo chega no spawn
+		_looked = kind
+		var look: Array = LOOK.get(kind, LOOK["sentinela"])
+		_visual.scale = Vector3.ONE * float(look[0])
+		for c: Node in _visual.get_children():
+			if c != _runes and c is MeshInstance3D:
+				((c as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(String(look[1]))
+		_runes.visible = kind != "caixa" and kind != "mula"
+	if core_exposed:
+		(_runes.material_override as StandardMaterial3D).albedo_color = Color("#ffd27a")  # núcleo exposto
+		return
 	_visual.rotation.y = atan2(aim_dir.x, aim_dir.y)
 	var glow: StandardMaterial3D = _runes.material_override
 	glow.albedo_color = Color("#7fe6f2") if rune_on else (Color("#3f8790") if awake else Color("#3a5a60"))
