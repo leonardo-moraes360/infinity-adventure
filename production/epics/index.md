@@ -21,7 +21,7 @@ Fonte: os GDDs "aprovados em visão" de `design/gdd/` e `design/ux/interface-e-c
 | 13 | [bestiario-novas-familias](bestiario-novas-familias/EPIC.md) | Feature | 12 (famílias novas) | bestiario-e-ecologia §3.6–3.8, 3.10 | 7 stories | Ready |
 | 14 | [arco-do-cinzento-e-progressao](arco-do-cinzento-e-progressao/EPIC.md) | Feature | 11, 25 | historia-e-progressao | 8 | Ready |
 | 15 | [acampamento](acampamento/EPIC.md) | Feature | 20 | construcoes (bloco B) | Not yet created | Ready (ADR-P4) |
-| 16 | [troca-entre-jogadores](troca-entre-jogadores/EPIC.md) | Feature | 33 | economia §3.8 | Not yet created | Ready |
+| 16 | [troca-entre-jogadores](troca-entre-jogadores/EPIC.md) | Feature | 33 | economia §3.8 | 3 | Ready |
 | 17 | [animacao-cartum](animacao-cartum/EPIC.md) | Presentation | 26, 27 | personagens-e-animacao | 3 stories (slice 1) | Ready |
 | 18 | [som-golpe-e-manifesto-v2](som-golpe-e-manifesto-v2/EPIC.md) | Presentation | 30 | som §3.4–3.9 | 3 stories (slice 1) | Ready |
 | 19 | [interface-tema-e-componentes](interface-tema-e-componentes/EPIC.md) | Presentation | 29, 31 | ux/interface-e-componentes | 1 story (slice 1) | Ready |
