@@ -1,0 +1,35 @@
+{
+  "format": "paprika",
+  "image": "poco_praca.png",
+  "scale": 1,
+  "size": {
+    "w": 108,
+    "h": 140
+  },
+  "frameSize": {
+    "w": 108,
+    "h": 140
+  },
+  "pivot": {
+    "x": 54,
+    "y": 132
+  },
+  "pixelsPerUnit": 72,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 108,
+      "h": 140,
+      "duration": 100
+    }
+  ],
+  "tags": [
+    {
+      "name": "idle",
+      "from": 0,
+      "to": 0
+    }
+  ]
+}

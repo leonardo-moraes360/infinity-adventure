@@ -8,6 +8,7 @@ texturas de pixel art. Sprites continuam para personagens, animais, NPCs, árvor
 | Elemento | Código | Material(is) |
 | --- | --- | --- |
 | Casas (2×2 tiles): base, paredes com enxaimel, porta, janelas, telhado, chaminé | `src/world/house3d.gd` | `pedra`, `reboco`, `madeira`, `telha` |
+| Estações interativas e Portão Leste (híbrido 3D + props 2.5D) | `src/world/stations3d.gd` | `pedra_lavrada`, `pedra_seca`, `reboco`, `madeira`, `telha`, `ardosia`, `chapa_ferro`, `metal_pinho`, `lona`, `vidro_estufa` + `props/*` |
 | Paredões entre níveis e beirada de grama | `src/world/world_visuals.gd` | `paredao`, `beirada` (hoje usa `tiles/grama.png`) |
 | Escadas | `world_visuals.gd` | `pedra` |
 | Cercas na beira dos paredões | `world_visuals.gd` + `props3d.gd` | `madeira` |
@@ -17,8 +18,8 @@ texturas de pixel art. Sprites continuam para personagens, animais, NPCs, árvor
 
 - Pasta `assets/art/cenario/`, um PNG por material: `reboco`, `madeira`, `telha`, `pedra`,
   `paredao`, `beirada`.
-- **64 px = 1 unidade de mundo** (mesma densidade dos sprites de 96 px, `Iso.PIXEL_SIZE = 1/64`).
-  A textura é projetada no mundo (triplanar), então 64×64 cobre 1×1 e 128×128 cobre 2×2.
+- **64 px = 1 unidade de mundo** para terreno/relevo legado (`paredao`, `beirada`).
+- **72 px = 1 unidade de mundo** (Síntese 5 — `PixelTextures.ART_PPU_OVERRIDES`) para arquitetura e flora (`reboco`, `madeira`, `telha`, `pedra`, `pedra_lavrada`, `pedra_seca`, `ardosia`, `chapa_ferro`, `metal_pinho`, `lona`, `vidro_estufa`, `capim`, `flores`): `144×144` cobre exatamente `2×2` unidades de mundo em projeção triplanar, alinhado aos billboards 2.5D de `72 ppu`.
 - Sem emenda nas quatro bordas. Alfa só 0 ou 255.
 - Normal map em `<nome>_n.png` (OpenGL, Y+ para cima), mesmo tamanho.
 - Luz do jogo: sol baixo e quente vindo da esquerda, ambiente frio. Não pintar sombra
