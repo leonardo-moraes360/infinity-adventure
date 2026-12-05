@@ -50,6 +50,18 @@ static func balance_at_15(who: String, gold_now: int) -> void:
 	_events.append({"conta": who, "evento": "saldo_15", "ouro": gold_now})
 
 
+## Troca entre jogadores (economia §3.8 item 6): uma linha por troca; `marcada` = ouro num
+## sentido acima do alerta e nada de volta.
+static func trade(a: String, b: String, gold_ab: int, gold_ba: int, items_ab: int, items_ba: int, flagged: bool) -> void:
+	_events.append({"evento": "troca", "de": a, "para": b, "ouro_ab": gold_ab, "ouro_ba": gold_ba,
+		"pilhas_ab": items_ab, "pilhas_ba": items_ba, "marcada": flagged})
+
+
+## Eventos avulsos esperando o flush (testes).
+static func events() -> Array:
+	return _events.duplicate(true)
+
+
 ## Agregados atuais (testes).
 static func snapshot() -> Dictionary:
 	return _agg.duplicate(true)

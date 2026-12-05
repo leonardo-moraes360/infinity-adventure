@@ -369,6 +369,48 @@ func rpc_debug_xp() -> void:
 		server_grant_xp(500)
 
 
+# --- Troca entre jogadores (economia §3.8) -------------------------------------------
+
+signal trade_viewed(view: Dictionary)
+
+
+## Pede troca ao jogador `peer`, ou age na troca aberta ("aceitar", "recusar", "oferta",
+## "travar", "confirmar", "cancelar"). `items` = [[slot, def, qty]]. Devolve "" ou o motivo.
+func server_trade(action: String, peer: int = 0, items: Array = [], gold: int = 0) -> String:
+	var world: World = World.find(self)
+	if world == null or world.trade_desk == null:
+		return "sem mesa"
+	var why: String = ""
+	if action == "pedir":
+		var other: Player = world.get_player(peer)
+		why = world.trade_desk.request(self, other, Time.get_ticks_msec() / 1000.0)
+		if why == "" and other:
+			other.notify("%s quer trocar com você." % Session.account_name(peer_id))
+		elif why != "":
+			notify(why)
+		return why
+	return world.trade_desk.act(self, action, items, gold)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_trade(action: String, peer: int, items: Array, gold: int) -> void:
+	if _from_owner():
+		server_trade(action, peer, items, gold)
+
+
+## Manda a vista da troca ao dono ({} = fechou).
+func send_trade_view(view: Dictionary) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		trade_viewed.emit(view)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_trade_view.rpc_id(peer_id, view)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_trade_view(view: Dictionary) -> void:
+	trade_viewed.emit(view)
+
+
 # --- RPCs: servidor → dono ----------------------------------------------------
 
 @rpc("authority", "call_local", "reliable")

@@ -32,6 +32,7 @@ var host_has_player: bool = false
 var quest_defenses: Dictionary = {}
 ## Servidor: eventos de área, alvos de passo e o Cinzento.
 var area_events: AreaEvents
+var trade_desk: TradeDesk
 @onready var loot: Node3D = $Loot
 ## Servidor: projéteis em voo (D7).
 var shots: ShotSystem
@@ -87,6 +88,10 @@ func _ready() -> void:
 		area_events.name = "AreaEvents"
 		area_events.world = self
 		add_child(area_events)
+		trade_desk = TradeDesk.new()  # trocas entre jogadores (economia §3.8)
+		trade_desk.name = "TradeDesk"
+		trade_desk.world = self
+		add_child(trade_desk)
 		# O personagem só nasce depois do login (Session, ADR 0002).
 		Session.authenticated.connect(spawn_player)
 		multiplayer.peer_disconnected.connect(despawn_player)
