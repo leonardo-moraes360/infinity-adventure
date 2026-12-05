@@ -972,6 +972,73 @@ def vida_baixa_pulso(rng):
     return fade(lowpass1(out, 400))
 
 
+# --- UI de madeira e latão (som.md §3.9): clique de trava e papel, nada de bipe.
+
+
+def trava_latao(rng, f=2200.0):
+    k = biquad(noise(rng, 0.02), "bandpass", f * rng.uniform(0.95, 1.05), 5.0)
+    k = mul(k, env_perc(len(k), 0.0003, 0.004))
+    ring = mul(osc(f * 1.9 * rng.uniform(0.98, 1.02), 0.12), env_perc(n_of(0.12), 0.001, 0.03))
+    return mix(k, mul(ring, 0.3))
+
+
+def madeira_toc(rng, f=700.0):
+    t = biquad(noise(rng, 0.05), "bandpass", f * rng.uniform(0.95, 1.05), 4.0)
+    return mul(t, env_perc(len(t), 0.0005, 0.012))
+
+
+def papel(rng, sec=0.18):
+    p = biquad(noise(rng, sec), "bandpass", rng.uniform(3000, 4500), 0.8)
+    return mul(p, curve([(0, 0), (0.2, 1), (1, 0)], len(p)))
+
+
+def ui_missao_concluida(rng):
+    out = silence(0.7)
+    place(out, papel(rng, 0.2), 0.0, 0.4)
+    for i, f in enumerate([392.0, 493.88, 587.33]):  # alaúde subindo, cansado
+        place(out, mul(pluck(rng, f, 0.45, 0.993, 0.6), env_perc(n_of(0.45), 0.001, 0.15)), 0.08 + i * 0.09, 0.8)
+    place(out, trava_latao(rng, 1800), 0.36, 0.5)
+    return fade(trim_tail(out), fout=0.05)
+
+
+def ui_livro_lido(rng):
+    out = silence(0.55)
+    for i in range(3):
+        place(out, papel(rng, 0.12), i * 0.08, 0.6)
+    place(out, madeira_toc(rng, 500), 0.3, 0.9)  # o livro fecha
+    return fade(trim_tail(out))
+
+
+def ui_pet_domado(rng):
+    out = silence(0.6)
+    for i, f in enumerate([523.25, 659.25]):
+        place(out, mul(pluck(rng, f, 0.4, 0.994, 0.5), env_perc(n_of(0.4), 0.001, 0.14)), i * 0.11, 0.8)
+    place(out, madeira_toc(rng, 900), 0.0, 0.5)
+    return fade(trim_tail(out))
+
+
+def ui_moeda(rng):
+    out = silence(0.3)
+    for i in range(rng.randint(2, 3)):
+        c = bell(rng.uniform(2600, 3400), 0.18, 0.15)
+        place(out, c, i * rng.uniform(0.04, 0.07), rng.uniform(0.35, 0.6))
+    return fade(trim_tail(out))
+
+
+def ui_equipar_metal(rng):
+    return fade(trim_tail(mix(trava_latao(rng, 2400), mul(trava_latao(rng, 1600), 0.7), at=[0.0, 0.05])))
+
+
+def ui_equipar_couro(rng):
+    creak = biquad(noise(rng, 0.14), "bandpass", sweep(380, 700, 0.14), 6.0)
+    creak = mul(creak, curve([(0, 0), (0.5, 1), (1, 0)], len(creak)))
+    return fade(trim_tail(mix(creak, mul(madeira_toc(rng, 600), 0.5), at=[0.0, 0.1])))
+
+
+def ui_equipar_tecido(rng):
+    return fade(trim_tail(mix(papel(rng, 0.2), mul(madeira_toc(rng, 450), 0.3), at=[0.0, 0.12])))
+
+
 # id: (categoria, receita, variações, volume_db, pitch_var, seed base[, extras])
 # extras (manifesto v2, som.md §3.4): prioridade 0–4, max_instancias, min_gap (s, por fonte),
 # vol_var (dB), sem_repetir. Sem extras: padrões do jogo (prioridade 2, 4 instâncias,
@@ -1021,6 +1088,13 @@ SFX = {
     "ui_fechar": ("ui", ui_fechar, 1, -10.0, 0.0, 520),
     "ui_erro": ("ui", ui_erro, 1, -10.0, 0.0, 530),
     "ui_notificacao": ("ui", ui_notificacao, 1, -10.0, 0.0, 540),
+    "ui_missao_concluida": ("ui", ui_missao_concluida, 2, -6.0, 0.03, 550),
+    "ui_livro_lido": ("ui", ui_livro_lido, 2, -8.0, 0.03, 560),
+    "ui_pet_domado": ("ui", ui_pet_domado, 2, -6.0, 0.03, 570),
+    "ui_moeda": ("ui", ui_moeda, 3, -10.0, 0.03, 580, {"min_gap": 0.08}),
+    "ui_equipar_metal": ("ui", ui_equipar_metal, 2, -9.0, 0.03, 590),
+    "ui_equipar_couro": ("ui", ui_equipar_couro, 2, -9.0, 0.03, 591),
+    "ui_equipar_tecido": ("ui", ui_equipar_tecido, 2, -10.0, 0.03, 592),
     # Graça × Carga (som.md §3.6)
     "graca_centelha": ("graca", graca_centelha, 2, -8.0, 0.03, 700, {"prioridade": 1}),
     "graca_alento": ("graca", graca_alento, 2, -7.0, 0.02, 710, {"prioridade": 1}),
