@@ -1,0 +1,61 @@
+{
+  "variant": "vagante_sem_graca_f",
+  "frameSize": [
+    88,
+    128
+  ],
+  "pivot": [
+    44,
+    119
+  ],
+  "durations_ms": [
+    145,
+    115,
+    135,
+    145,
+    115,
+    135
+  ],
+  "directions": {
+    "s": {
+      "tag": "andar_s",
+      "frames": 6,
+      "loop": true
+    },
+    "sl": {
+      "tag": "andar_sl",
+      "frames": 6,
+      "loop": true
+    },
+    "l": {
+      "tag": "andar_l",
+      "frames": 6,
+      "loop": true
+    },
+    "nl": {
+      "tag": "andar_nl",
+      "frames": 6,
+      "loop": true
+    },
+    "n": {
+      "tag": "andar_n",
+      "frames": 6,
+      "loop": true
+    },
+    "no": {
+      "tag": "andar_no",
+      "frames": 6,
+      "loop": true
+    },
+    "o": {
+      "tag": "andar_o",
+      "frames": 6,
+      "loop": true
+    },
+    "so": {
+      "tag": "andar_so",
+      "frames": 6,
+      "loop": true
+    }
+  }
+}
