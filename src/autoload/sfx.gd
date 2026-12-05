@@ -341,6 +341,51 @@ func _ensure_loaded() -> void:
 			_amb[StringName(id)] = {"stream": s, "volume_db": float(d["volume_db"])}
 
 
+# --- Vida baixa (som §3.8, §4) --------------------------------------------------------
+
+var _low_active: bool = false
+var _low_pulse_left: float = 0.0
+## Barramentos que ganham o passa-baixa da vida baixa.
+const LOW_HEALTH_BUSES: Array[StringName] = [&"Ambiente", &"Musica"]
+
+
+## Cliente: a fração de vida do jogador local, a cada quadro (`delta` s). Liga e desliga o
+## passa-baixa com histerese e toca o batimento a cada 0,9 s. Devolve se está ativa.
+func update_low_health(hp_ratio: float, delta: float) -> bool:
+	var was: bool = _low_active
+	_low_active = LowHealth.next_active(_low_active, hp_ratio)
+	if _low_active and not was:
+		_low_pulse_left = 0.0
+	if enabled():
+		_ensure_loaded()
+		var hz: float = LowHealth.cutoff(hp_ratio) if _low_active else LowHealth.MAX_HZ
+		for bus: StringName in LOW_HEALTH_BUSES:
+			var f: AudioEffectLowPassFilter = _low_pass(bus)
+			if f:
+				f.cutoff_hz = hz
+	if _low_active:
+		_low_pulse_left -= delta
+		if _low_pulse_left <= 0.0:
+			_low_pulse_left = LowHealth.PULSE_S
+			play(&"vida_baixa_pulso", null, 0.0, {"priority": 0})
+	return _low_active
+
+
+## O passa-baixa do barramento (cria na primeira vez).
+func _low_pass(bus: StringName) -> AudioEffectLowPassFilter:
+	var idx: int = AudioServer.get_bus_index(bus)
+	if idx < 0:
+		return null
+	for i: int in AudioServer.get_bus_effect_count(idx):
+		var e: AudioEffect = AudioServer.get_bus_effect(idx, i)
+		if e is AudioEffectLowPassFilter:
+			return e
+	var f := AudioEffectLowPassFilter.new()
+	f.cutoff_hz = LowHealth.MAX_HZ
+	AudioServer.add_bus_effect(idx, f)
+	return f
+
+
 func _ensure_buses() -> void:
 	for bus: StringName in [&"Musica", &"Ambiente", &"SFX", &"UI", &"SFX_Local", &"SFX_Outros"]:
 		if AudioServer.get_bus_index(bus) == -1:

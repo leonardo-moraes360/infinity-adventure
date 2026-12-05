@@ -962,6 +962,16 @@ def exposicao_tratar(rng):
     return fade(mix(pano, drops, mul(sigh, 0.6), grit(rng, 0.45, 0.25), at=[0.0, 0.0, 0.45, 0.0]))
 
 
+def vida_baixa_pulso(rng):
+    """Batimento de coração abafado (som §3.8): dois golpes graves, o segundo mais fraco."""
+    def beat(f):
+        return mul(osc(sweep(f, f * 0.6, 0.12), 0.12), env_perc(n_of(0.12), 0.003, 0.035))
+    out = silence(0.4)
+    place(out, beat(rng.uniform(58, 64)), 0.0, 1.0)
+    place(out, beat(rng.uniform(52, 58)), 0.2, 0.7)
+    return fade(lowpass1(out, 400))
+
+
 # id: (categoria, receita, variações, volume_db, pitch_var, seed base[, extras])
 # extras (manifesto v2, som.md §3.4): prioridade 0–4, max_instancias, min_gap (s, por fonte),
 # vol_var (dB), sem_repetir. Sem extras: padrões do jogo (prioridade 2, 4 instâncias,
@@ -993,6 +1003,7 @@ SFX = {
     "dano_jogador": ("jogador", dano_jogador, 4, -4.0, 0.05, 190, {"prioridade": 0}),
     "morte_jogador": ("jogador", morte_jogador, 1, -3.0, 0.0, 200, {"prioridade": 0}),
     "retorno_vila": ("jogador", retorno_vila, 1, -6.0, 0.0, 210),
+    "vida_baixa_pulso": ("jogador", vida_baixa_pulso, 2, -6.0, 0.02, 215, {"prioridade": 0, "min_gap": 0.5}),
     "lobo_uivo": ("lobo", lobo_uivo, 2, -6.0, 0.05, 300, {"prioridade": 4, "min_gap": 6.0}),
     "lobo_rosnado": ("lobo", lobo_rosnado, 2, -8.0, 0.06, 310, {"min_gap": 0.6}),
     "lobo_aviso": ("lobo", lobo_aviso, 3, -5.0, 0.05, 315, {"prioridade": 2}),
