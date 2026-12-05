@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/oficios-e-producao.md
 > **Architecture Module**: `src/shared/crafts.gd`, `src/shared/gathering.gd`, `src/entities/player.gd` (coleta, pesca, estações), `src/shared/circuits.gd` (forja)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories oficios-coleta-e-producao`
+> **Stories**: 7 stories (ver tabela)
 
 ## Overview
 
@@ -45,3 +45,15 @@ O TR registry está vazio (`docs/architecture/tr-registry.yaml`, `requirements: 
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Coleta e pesca vivas (inventário cheio, nível, achado, fisgada) | Integration | Ready | ADR-0002, ADR-0006 |
+| 002 | Ofícios de produção, XP de produção e trava do 50 | Logic | Ready | ADR-0002 |
+| 003 | Receitas em dados, estações e ação de produção | Integration | Ready | ADR-0006, ADR-0002 |
+| 004 | Qualidade do item feito, nome do artesão e ferramenta com grau | Logic | Ready | ADR-0002 |
+| 005 | Desmonte, refundir e produção na economia | Logic | Ready | ADR-0002, ADR-0006 |
+| 006 | Circuitos na forja: desencaixar, estudar e montar | Integration | Ready | ADR-0002, ADR-0006 |
+| 007 | Janela de ofício na estação e escolha do ramo | UI | Ready | N/A |
