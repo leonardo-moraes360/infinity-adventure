@@ -39,7 +39,7 @@ static func view(people_name: String) -> Dictionary:
 
 
 ## `peer` escolhe. Aplica a reputação em `story` (só de quem decidiu) e devolve "" ou o motivo.
-func decide(peer: int, choice: String, story: Dictionary, day: String) -> String:
+func decide(peer: int, choice: String, story: Dictionary, day: String, witness: bool = true) -> String:
 	if outcome != "":
 		return "Já decidido."
 	if not peer in hitters:
@@ -47,7 +47,7 @@ func decide(peer: int, choice: String, story: Dictionary, day: String) -> String
 	if choice == SPARE:
 		Reputation.spare(story, povo, day)
 	elif choice == EXECUTE:
-		Reputation.execute(story, povo, day)
+		Reputation.execute(story, povo, day, witness)
 	else:
 		return "?"
 	outcome = choice
