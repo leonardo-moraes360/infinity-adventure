@@ -9,7 +9,7 @@ extends Node3D
 const DATA_DIR: String = "res://data/npcs/"
 const PLACES: String = "res://data/npcs/lugares.json"
 const KIND_IDS: Array[String] = ["ferreiro", "camponesa", "mercador", "barbeira", "guarda", "curandeira", "crianca",
-	"herbolaria", "pescador", "carpinteiro", "viuva", "coveiro", "passante"]
+	"herbolaria", "pescador", "carpinteiro", "viuva", "coveiro", "passante", "bruxa"]
 static var KINDS: Dictionary = _load_kinds()
 ## Segura o NPC parado depois de um G (npcs §3.2).
 const HOLD_S: float = 6.0
@@ -49,6 +49,8 @@ const STOP_NEAR_PLAYER: float = 1.4
 @export var kind: String = "camponesa"
 @export var facing: int = Dir8.S
 @export var moving: bool = false
+## Fora do mundo neste período (âncora "ausente": a bruxa de dia, npcs §5). Não fala nem aparece.
+@export var absent: bool = false
 
 var home: Vector3 = Vector3.ZERO
 ## Patrulha (guarda): pontos visitados em ordem; vazio = passeio aleatório perto de home.
@@ -106,6 +108,7 @@ func next_line() -> String:
 func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		_server_tick(delta)
+	visible = not absent
 	if _sprite:
 		_update_visuals()
 
@@ -241,6 +244,7 @@ func _follow_routine() -> void:
 	_column = col  # mudou o período: anda até a nova âncora (npcs §3.2)
 	var a: Dictionary = profile(kind).get("ancoras", {}).get(col, {})
 	_patrol = String(a.get("lugar", "")) == "rota" and not route.is_empty()
+	absent = String(a.get("lugar", "")) == "ausente"
 	_anchor_radius = float(a.get("raio", RADIUS))
 	home = anchor_point(col)
 	_target = home
@@ -314,6 +318,9 @@ func _server_tick(delta: float) -> void:
 		_tick_escort(delta)
 		return
 	_follow_routine()
+	if absent:
+		moving = false
+		return
 	tick_barks(delta, Time.get_ticks_msec() / 1000.0)
 	if _hold_left > 0.0:  # alguém apertou G: fica parado olhando para ele
 		_hold_left -= delta

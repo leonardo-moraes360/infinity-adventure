@@ -9,7 +9,7 @@ func _have(_def: String) -> int:
 func test_as_cinco_do_d26_migradas_para_dados() -> void:
 	for id: String in ["lenha_forja", "ervas_feridos", "peixe_otavio", "galinheiro_marta", "rastros_cinzento"]:
 		check(Quests.DEFS.has(id), "%s em data/missoes" % id)
-	eq(Quests.DEFS["rastros_cinzento"]["after"], "galinheiro_marta")
+	eq(Quests.DEFS["rastros_cinzento"]["after"], "pelo_chamuscado", "depois do pelo do cap. 1 (historia §3.4)")
 	eq(Quests.DEFS["galinheiro_marta"]["reward"]["gold"], 30, "recompensa aprovada mantida")
 
 

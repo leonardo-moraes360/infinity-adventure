@@ -1,0 +1,107 @@
+{
+  "fonte": "historia §3.4 (cap. 2: rastros, 3 amuletos, posto abandonado); missoes §3.4 (escolha do amuleto); camada 2",
+  "id": "as_raizes",
+  "tipo": "historia",
+  "nome": "As raízes",
+  "doador": "guarda",
+  "nivel": 6,
+  "capitulo": 2,
+  "condicoes": {
+    "nivel_min": 5,
+    "missoes_feitas": [
+      "rastros_cinzento"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "seguir_rastro",
+      "alvo": "rastro",
+      "pontos": [
+        [
+          300,
+          225
+        ],
+        [
+          310,
+          222
+        ],
+        [
+          320,
+          219
+        ],
+        [
+          330,
+          216
+        ]
+      ],
+      "texto_rastreador": "Siga as pegadas grandes até a Floresta"
+    },
+    {
+      "objetivo": "coletar_pista",
+      "alvo": "amuleto",
+      "pontos": [
+        [
+          352,
+          210
+        ],
+        [
+          368,
+          236
+        ],
+        [
+          384,
+          206
+        ]
+      ],
+      "texto_rastreador": "Amuletos de galho amarrados nas árvores"
+    },
+    {
+      "objetivo": "ir",
+      "alvo": "posto_abandonado",
+      "texto_rastreador": "Vá ao posto de suprimento abandonado"
+    },
+    {
+      "objetivo": "escolher",
+      "alvo": "guarda",
+      "texto_rastreador": "Conte ao guarda o que achou"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "textos": {
+    "oferta": "Guarda: As pegadas grandes entram na Floresta das Bruxas. Siga, veja quem anda marcando as árvores e passe no posto de suprimento que largaram lá.",
+    "em_andamento": "Guarda: Ainda na Floresta? Volte antes que escureça.",
+    "entrega": "Guarda: Um lobo maior anda na frente dos outros. E alguém amarra galhos onde ele passa. Dizem que há gente na Clareira da Lua depois do sol."
+  },
+  "escolhas": {
+    "3": [
+      {
+        "texto": "\"Tome.\"",
+        "tipo": "escolha",
+        "define_flags": [
+          "amuleto_guarda"
+        ],
+        "rep": {
+          "vila": 50
+        }
+      },
+      {
+        "texto": "\"Isso não é do Império. Vou devolver a quem fez.\"",
+        "tipo": "escolha",
+        "define_flags": [
+          "amuleto_bruxa"
+        ],
+        "rep": {
+          "raizes": 50
+        }
+      },
+      {
+        "texto": "\"O que acontece com quem marca as árvores?\"",
+        "tipo": "sabor",
+        "fala": "Guarda: O capitão manda perguntar. Quem responde mal, some da Orla."
+      }
+    ]
+  }
+}

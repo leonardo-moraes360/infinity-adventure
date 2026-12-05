@@ -1,5 +1,5 @@
 {
-  "fonte": "missoes §3.2, §3.8 (D26: as 5 aprovadas mantêm a recompensa)",
+  "fonte": "missoes §3.2, §3.8 (D26: as 5 aprovadas mantêm a recompensa); historia §3.2: o texto não revela a camada 3 (revisão do arco)",
   "id": "rastros_cinzento",
   "tipo": "historia",
   "nome": "Rastros do Cinzento",
@@ -8,7 +8,7 @@
   "condicoes": {
     "nivel_min": 5,
     "missoes_feitas": [
-      "galinheiro_marta"
+      "pelo_chamuscado"
     ]
   },
   "passos": [
@@ -30,8 +30,8 @@
     ]
   },
   "textos": {
-    "oferta": "Guarda: As matilhas andam juntas demais. Dizem que algo veio do Campo de Cinzas e as comanda. Abata 8 lobos e veja o que encontra.",
-    "entrega": "Guarda: Pegadas grandes demais, pelo cinza queimado... O Cinzento existe. Fique com estes cristais."
+    "oferta": "Guarda: As matilhas andam juntas demais, e chegam mais perto da vila a cada semana. Abata 8 lobos e veja o que encontra.",
+    "entrega": "Guarda: Pegadas grandes demais no meio delas, e o mesmo pelo queimado. O povo já chama de o Cinzento. Fique com estes cristais."
   },
   "capitulo": 2,
   "ouve_nome": {

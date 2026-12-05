@@ -30,6 +30,8 @@ func test_disponiveis_respeitam_nivel_e_cadeia() -> void:
 	eq(Quests.available(q, "camponesa", 1), [], "galinheiro pede nível 2")
 	eq(Quests.available(q, "guarda", 9), [], "Cinzento pede o galinheiro antes")
 	q["galinheiro_marta"] = {"state": Quests.DONE, "count": 3}
+	eq(Quests.available(q, "guarda", 5), ["pelo_chamuscado"], "o pelo fecha o cap. 1 (historia §3.4)")
+	q["pelo_chamuscado"] = {"state": Quests.DONE, "count": 1}
 	eq(Quests.available(q, "guarda", 5), ["rastros_cinzento"])
 
 

@@ -72,7 +72,8 @@ static func parse_def(raw: Dictionary) -> Dictionary:
 			"ouro_fator": bool(r.get("ouro_fator", false))},
 		"text": String(raw["textos"]["oferta"]), "done_text": String(raw["textos"]["entrega"]),
 		"progress_text": String(raw["textos"].get("em_andamento", "")), "choices": raw.get("escolhas", {}),
-		"capitulo": int(raw.get("capitulo", 0)), "ouve_nome": raw.get("ouve_nome", {})}
+		"capitulo": int(raw.get("capitulo", 0)), "ouve_nome": raw.get("ouve_nome", {}),
+		"flags_fim": raw.get("define_flags", [])}
 	if d["reward"]["exposure"] == null:
 		d["reward"].erase("exposure")
 	return d

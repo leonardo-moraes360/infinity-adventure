@@ -1,0 +1,45 @@
+{
+  "fonte": "historia §3.4 (cap. 1: fecha com o Pelo chamuscado entregue ao guarda); camada 1",
+  "id": "pelo_chamuscado",
+  "tipo": "historia",
+  "nome": "Pelo chamuscado",
+  "doador": "guarda",
+  "nivel": 3,
+  "capitulo": 1,
+  "condicoes": {
+    "nivel_min": 3,
+    "missoes_feitas": [
+      "galinheiro_marta"
+    ]
+  },
+  "passos": [
+    {
+      "objetivo": "coletar_pista",
+      "alvo": "pelo",
+      "pontos": [
+        [
+          77,
+          206
+        ]
+      ],
+      "texto_rastreador": "Procure o que ficou no galinheiro"
+    },
+    {
+      "objetivo": "falar",
+      "alvo": "guarda",
+      "texto_rastreador": "Leve o que achou ao guarda"
+    }
+  ],
+  "recompensa": {
+    "xp_fator": true,
+    "ouro_fator": true
+  },
+  "define_flags": [
+    "pelo_entregue"
+  ],
+  "textos": {
+    "oferta": "Guarda: A Marta disse que um dos lobos do galinheiro tinha o pelo esquisito. Vá ver o que ficou por lá e me traga.",
+    "em_andamento": "Guarda: Já passou no galinheiro da Marta?",
+    "entrega": "Guarda: Pelo queimado. E não houve fogo na Orla este ano. Os lobos andam ousados demais, só isso. Fique de olho."
+  }
+}

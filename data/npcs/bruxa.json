@@ -1,0 +1,44 @@
+{
+  "nome": "Bruxa da Clareira",
+  "sheet": "aldeao_camponesa",
+  "servico": "missao",
+  "nasce_em": "clareira",
+  "voz": [
+    "fala da mata como de um corpo doente",
+    "diz Corrente, nunca Graça",
+    "não tem pressa e não pede nada"
+  ],
+  "ancoras": {
+    "manha": {
+      "lugar": "ausente",
+      "raio": 1.0
+    },
+    "tarde": {
+      "lugar": "ausente",
+      "raio": 1.0
+    },
+    "noite": {
+      "lugar": "clareira",
+      "raio": 2.0
+    },
+    "madrugada": {
+      "lugar": "clareira",
+      "raio": 1.5
+    }
+  },
+  "falas": [
+    "Bruxa: A lua aqui é mais clara. Não é a lua: é a mata que lembra dela.",
+    "Bruxa: Você pisa como quem veio do Império. Aqui, pise devagar.",
+    "Bruxa: A Corrente corre na seiva também. Só não grita."
+  ],
+  "barks": [
+    {
+      "texto": "Bruxa: Vieram seguindo os galhos? Então já sabem onde olhar.",
+      "cond": {},
+      "peso": 1,
+      "prio": 0
+    }
+  ],
+  "fonte": "historia-e-progressao §3.2 (camada 3), §3.4 (cap. 2); npcs §3.1, §5 (só de noite). Sem arte própria: usa a da camponesa até a arte chegar",
+  "arte_pendente": "aldeao_bruxa: sem arte própria ainda; usa a da camponesa como placeholder"
+}
