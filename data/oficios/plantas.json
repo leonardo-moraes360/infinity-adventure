@@ -1,0 +1,44 @@
+{
+  "fonte": "bestiário §3.10 (qualidade dominante) e oficios §3.5, §4.6 (potência P e B_mat)",
+  "plantas": {
+    "erva": {
+      "qualidade": "ardor",
+      "potencia": 1
+    },
+    "resina_pinheiro": {
+      "qualidade": "fixidez",
+      "potencia": 1
+    },
+    "raiz_de_bruxa": {
+      "qualidade": "fluidez",
+      "potencia": 1
+    },
+    "flor_da_lua": {
+      "qualidade": "fluidez",
+      "potencia": 2
+    },
+    "cardo_cinza": {
+      "qualidade": "ardor",
+      "potencia": 2
+    },
+    "musgo_de_veio": {
+      "qualidade": "fixidez",
+      "potencia": 3
+    },
+    "cogumelo_trincheira": {
+      "qualidade": "ardor",
+      "potencia": 3
+    }
+  },
+  "b_mat": {
+    "por_potencia": 5,
+    "especial": 15,
+    "avariado": -10,
+    "min": -10,
+    "max": 15
+  },
+  "especiais": [
+    "pele_urso"
+  ],
+  "obra_prima_bark_h": 24
+}

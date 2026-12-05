@@ -201,6 +201,8 @@ static func describe_lines(it: Array, has_grace: bool) -> Array:
 		UiKit.RARITY.get(rar, UiKit.TEXT_LIGHT) if Items.is_gear(def) else UiKit.TEXT_LIGHT]]
 	if not Items.is_gear(def):
 		out.append(["%s kg" % _kg(Items.instance_weight({"def": def, "data": data}) * qty), UiKit.TEXTO_MUDO])
+		if data.has("q"):  # ferramenta e consumível feitos também mostram grau e artesão (oficios §3.7)
+			out.append([Items.grade_of(int(data["q"])) + (" — feito por %s" % String(data["crafter"]) if data.has("crafter") else ""), UiKit.TEXT_LIGHT])
 		return out
 	var g: Dictionary = Items.gear(def)
 	var rnames: Dictionary = Items.feitios_data()["raridade"].get("nomes", {})

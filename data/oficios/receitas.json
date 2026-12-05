@@ -1,5 +1,5 @@
 {
-  "fonte": "oficios-e-producao §3.4 (números provisórios do GDD). Fora por enquanto: poção de estamina (raiz-de-bruxa), penacho de rastreio, poção de mana (flor-da-lua), couraça de pele (tier 2 sem item ainda), desmontar (story 005), estruturas de acampamento (construcoes.md).",
+  "fonte": "oficios-e-producao §3.4 (números provisórios do GDD). Fora por enquanto: poção de estamina (raiz-de-bruxa), penacho de rastreio, poção de mana (flor-da-lua), couraça de pele (tier 2 sem item ainda), desmontar (story 005), estruturas de acampamento (construcoes.md). Alquimia: 'nucleo' = qualquer planta da qualidade (§3.5; plantas.json).",
   "receitas": {
     "barra_ferro": {
       "produto": "barra_ferro",
@@ -229,17 +229,17 @@
       ],
       "insumos": [
         [
-          "erva",
-          3
-        ],
-        [
           "fruta_silvestre",
           1
         ]
       ],
       "t": 3,
       "xp": 8,
-      "de_campo": true
+      "de_campo": true,
+      "nucleo": {
+        "qualidade": "ardor",
+        "qtd": 3
+      }
     },
     "atadura_couro": {
       "produto": "atadura_couro",
@@ -253,15 +253,15 @@
         [
           "couro",
           1
-        ],
-        [
-          "erva",
-          2
         ]
       ],
       "t": 3,
       "xp": 10,
-      "de_campo": true
+      "de_campo": true,
+      "nucleo": {
+        "qualidade": "ardor",
+        "qtd": 2
+      }
     },
     "unguento_resina": {
       "produto": "unguento_resina",
@@ -273,17 +273,17 @@
       ],
       "insumos": [
         [
-          "resina_pinheiro",
-          2
-        ],
-        [
           "erva",
           1
         ]
       ],
       "t": 5,
       "xp": 20,
-      "de_campo": false
+      "de_campo": false,
+      "nucleo": {
+        "qualidade": "fixidez",
+        "qtd": 2
+      }
     },
     "tabua": {
       "produto": "tabua",

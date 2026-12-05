@@ -129,7 +129,7 @@ func tick_barks(delta: float, now: float) -> int:
 	_bark_tick = 0.0
 	if _bark_cd > 0.0:
 		return 0
-	var lines: Array = profile(kind).get("barks", [])
+	var lines: Array = profile(kind).get("barks", []) + news_lines(kind)
 	if lines.is_empty():
 		return 0
 	for p: Node in get_tree().get_nodes_in_group("players"):
@@ -149,6 +149,29 @@ func tick_barks(delta: float, now: float) -> int:
 		_bark_cd = randf_range(NpcLines.CD_NPC.x, NpcLines.CD_NPC.y)
 		return 1
 	return 0
+
+
+## Notícias do servidor por tipo de aldeão (a primeira Obra-prima de uma receita, oficios §3.7):
+## kind -> [[texto, até (unix)]]. Viram barks de peso alto até vencer.
+static var news: Dictionary = {}
+
+
+static func add_news(k: String, text: String, until_unix: float) -> void:
+	if k == "":
+		return
+	var list: Array = news.get(k, [])
+	list.append([text, until_unix])
+	news[k] = list
+
+
+## Barks de notícia ainda válidos deste tipo.
+static func news_lines(k: String, now_unix: float = -1.0) -> Array:
+	var now: float = now_unix if now_unix >= 0.0 else WorldClock.now()
+	var out: Array = []
+	for n: Array in news.get(k, []):
+		if float(n[1]) > now:
+			out.append({"texto": String(n[0]), "cond": {}, "peso": 5, "prio": 1})
+	return out
 
 
 ## Servidor: fala de conversa para o jogador (npcs §3.4): genéricas do perfil (ou do passante)
