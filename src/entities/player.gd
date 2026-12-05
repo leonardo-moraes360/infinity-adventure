@@ -285,6 +285,10 @@ func npc_offers(v: Villager) -> Array:
 			out.append("visual")
 	if v.kind in state.get("missao_npc", []):
 		out.append("missao")
+	for craft: String in Crafts.TRAINERS:  # escolha do ramo no 50 (oficios §3.1; D20, V37)
+		if String(Crafts.TRAINERS[craft]) == v.kind and Crafts.lock_reason(stats.crafts, craft) == Crafts.LOCK_BRANCH:
+			for branch: String in Crafts.BRANCHES[craft]:
+				out.append(["ramo:%s:%s" % [craft, branch], "Ramo de %s: %s (definitivo)" % [Crafts.NAMES[craft], branch.replace("_", " ")], true])
 	return out
 
 
@@ -615,6 +619,12 @@ func _publish_state() -> void:
 		d["missao_npc"] = givers
 		d["marcas"] = Quests.visible_marks(stats.quests)  # pistas, rastro e alvos (missoes §3.3)
 	d["canal"] = [_gather["label"], snappedf(1.0 - _gather["left"] / _gather["total"], 0.05)] if not _gather.is_empty() else []
+	var locks: Array = []
+	for craft: String in Crafts.PRODUCTION:  # trava do 50 no HUD (oficios §3.1)
+		var why: String = Crafts.lock_reason(stats.crafts, craft)
+		if why != "":
+			locks.append("%s 50: %s" % [Crafts.NAMES[craft], Crafts.lock_text(craft, why)])
+	d["trava"] = locks
 	d["fisgada"] = not _gather.is_empty() and float(_gather.get("bite", -1.0)) >= 0.0 and not _gather.get("pressed", false) \
 		and float(_gather["total"]) - float(_gather["left"]) >= float(_gather["bite"])  # a boia afundou (cliente: som e aviso)
 	if d != state:
@@ -2387,6 +2397,72 @@ func _announce_masterwork(id: String, prod: String) -> void:
 	var hours: float = float(Catalog.load_json(Recipes.PLANTS).get("obra_prima_bark_h", 24))
 	Villager.add_news(trainer, "Vi %s que %s fez. Coisa fina." % [Items.display_name(prod).to_lower(), _masterworks[id]],
 		WorldClock.now() + hours * 3600.0)
+
+
+## Vista da estação ao alcance para a janela de ofício (oficios §3.3): receitas com o que
+## falta, tempo, taxa e XP; as acima do nível ou do ramo vêm em cinza com o motivo; plantas do
+## núcleo que servem; e, na forja, o que dá para desmontar. {} longe de estação.
+func server_station_view() -> Dictionary:
+	var station: String = Recipes.station_near(position)
+	if station == "":
+		return {}
+	var have: Callable = inventory.count
+	var rows: Array = []
+	for id: String in Recipes.at_station(station):
+		var r: Dictionary = Recipes.get_def(id)
+		var craft: String = String(r["oficio"])
+		var lock: String = Crafts.can_make(stats.crafts, craft, int(r["nivel"]))
+		if lock == "" and r.has("ramo") and Crafts.branch_of(stats.crafts, craft) != String(r["ramo"]):
+			lock = "Só o %s." % String(r["ramo"]).replace("_", " ")
+		if lock == "" and bool(r.get("molde", false)) and not String(r["produto"]) in Crafts.molds(stats.crafts):
+			lock = "Falta o molde."
+		var ins: Array = []
+		for pair: Array in r["insumos"]:
+			ins.append([String(pair[0]), int(have.call(String(pair[0]))), int(pair[1])])
+		var core: Dictionary = {}
+		if r.has("nucleo"):
+			core = {"qualidade": String(r["nucleo"]["qualidade"]), "qtd": int(r["nucleo"]["qtd"]),
+				"opcoes": Recipes.core_options(id, have).map(func(d: String) -> Array: return [d, int(have.call(d))])}
+		rows.append({"id": id, "produto": String(r["produto"]), "oficio": craft, "nivel": int(r["nivel"]),
+			"insumos": ins, "nucleo": core, "t": float(r.get("t", 3)), "xp": Recipes.xp_for(id, Crafts.level_of(stats.crafts, craft)),
+			"cinza": lock != "", "motivo": lock,
+			"pode": lock == "" and Recipes.check(id, station, stats.crafts, have, stats.gold) == ""})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return [a["oficio"], a["nivel"]] < [b["oficio"], b["nivel"]])
+	var parts: Array = []
+	if station in Recipes.dismantle_cfg().get("estacoes", ["forja"]):
+		for i: int in inventory.slots.size():
+			var it: Variant = inventory.slots[i]
+			if it != null and Items.is_gear(String(it["def"])):
+				parts.append([i, Items.instance_name(String(it["def"]), it.get("data", {})),
+					Recipes.dismantle_return(it).map(func(p: Array) -> String: return "%d × %s" % [p[1], Items.display_name(p[0])])])
+	return {"estacao": station, "nome": String(Recipes.stations_cfg().get("estacoes", {}).get(station, {}).get("nome", station)),
+		"taxa": Recipes.village_fee() if Recipes.is_village(station) else 0, "ouro": stats.gold, "receitas": rows, "desmontar": parts}
+
+
+## Janela de ofício: "ver", "fazer" (receita, quantidade, plantas do núcleo) e "desmontar"
+## (slot); responde com a vista nova.
+@rpc("any_peer", "call_local", "reliable")
+func rpc_station(action: String, id: String, n: int, core: Array) -> void:
+	if not _from_owner():
+		return
+	match action:
+		"fazer":
+			server_craft(id, n, core)
+		"desmontar":
+			server_dismantle(id.to_int(), n > 0)
+	var view: Dictionary = server_station_view()
+	if peer_id == multiplayer.get_unique_id():
+		rpc_station_view(view)
+	elif multiplayer.get_peers().has(peer_id):
+		rpc_station_view.rpc_id(peer_id, view)
+
+
+signal station_viewed(view: Dictionary)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_station_view(view: Dictionary) -> void:
+	station_viewed.emit(view)
 
 
 @rpc("any_peer", "call_local", "reliable")
