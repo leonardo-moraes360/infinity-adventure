@@ -311,6 +311,56 @@ def passo_trilha(rng):
     return fade(trim_tail(out))
 
 
+# --- Foley de passos (som.md §3.7): 5 superfícies e a camada de armadura por corpo.
+
+
+def passo_folhas(rng):
+    out = passo_grama(rng)
+    crunch = silence(0.18)
+    for _ in range(rng.randint(6, 10)):
+        c = biquad(noise(rng, rng.uniform(0.006, 0.02)), "bandpass", rng.uniform(1800, 5000), 1.0)
+        place(crunch, mul(c, env_perc(len(c), 0.0008, 0.006)), rng.uniform(0.0, 0.1), rng.uniform(0.4, 0.9))
+    return fade(trim_tail(mix(mul(out, 0.6), crunch)))
+
+
+def passo_pedra(rng):
+    out = silence(0.14)
+    tap = biquad(noise(rng, 0.03), "bandpass", rng.uniform(900, 1400), 2.5)
+    place(out, mul(tap, env_perc(len(tap), 0.0005, 0.008)), 0.0, 1.2)
+    heel = biquad(noise(rng, 0.05), "lowpass", 500)
+    place(out, mul(heel, env_perc(len(heel), 0.002, 0.015)), 0.0, 0.7)
+    grit_s = biquad(noise(rng, 0.04), "highpass", 4000)
+    place(out, mul(grit_s, env_perc(len(grit_s), 0.001, 0.01)), rng.uniform(0.01, 0.03), 0.2)
+    return fade(trim_tail(out))
+
+
+def passo_agua(rng):
+    out = silence(0.3)
+    splash = biquad(noise(rng, 0.2), "bandpass", sweep(rng.uniform(600, 900), rng.uniform(1800, 2600), 0.2), 0.9)
+    place(out, mul(splash, curve([(0, 0), (0.1, 1), (1, 0)], len(splash))), 0.0, 1.0)
+    for _ in range(rng.randint(3, 6)):
+        d = rng.uniform(0.03, 0.07)
+        f0 = rng.uniform(500, 1000)
+        b = mul(osc(sweep(f0, f0 * 1.8, d), d), curve([(0, 0), (0.2, 1), (1, 0)], n_of(d)))
+        place(out, b, rng.uniform(0.04, 0.22), rng.uniform(0.15, 0.35))
+    return fade(trim_tail(out))
+
+
+def foley_placa(rng):
+    out = silence(0.2)
+    for _ in range(rng.randint(3, 5)):
+        c = biquad(noise(rng, 0.02), "bandpass", rng.uniform(2500, 4500), 4.0)
+        place(out, mul(c, env_perc(len(c), 0.0004, 0.01)), rng.uniform(0.0, 0.08), rng.uniform(0.4, 1.0))
+    ring = mul(osc(rng.uniform(1800, 2400), 0.12), env_perc(n_of(0.12), 0.001, 0.03))
+    place(out, ring, 0.01, 0.15)
+    return fade(trim_tail(out))
+
+
+def foley_tecido(rng):
+    rustle = biquad(noise(rng, 0.16), "bandpass", rng.uniform(1500, 2500), 0.7)
+    return fade(mul(rustle, curve([(0, 0), (0.3, 1), (1, 0)], len(rustle))))
+
+
 def whoosh(rng, sec, f0, f1, q=1.4):
     n = noise(rng, sec)
     n = biquad(n, "bandpass", sweep(f0, f1, sec), q)
@@ -921,7 +971,12 @@ def exposicao_tratar(rng):
 
 SFX = {
     "passo_grama": ("jogador", passo_grama, 4, -14.0, 0.08, 100, {"prioridade": 4}),
-    "passo_trilha": ("jogador", passo_trilha, 4, -12.0, 0.08, 110, {"prioridade": 4}),
+    "passo_terra": ("passos", passo_trilha, 4, -12.0, 0.08, 110, {"prioridade": 4}),
+    "passo_folhas": ("passos", passo_folhas, 4, -13.0, 0.08, 111, {"prioridade": 4}),
+    "passo_pedra": ("passos", passo_pedra, 4, -12.0, 0.07, 112, {"prioridade": 4}),
+    "passo_agua": ("passos", passo_agua, 4, -11.0, 0.08, 113, {"prioridade": 4}),
+    "foley_placa": ("passos", foley_placa, 4, -16.0, 0.08, 114, {"prioridade": 4}),
+    "foley_tecido": ("passos", foley_tecido, 4, -18.0, 0.08, 115, {"prioridade": 4}),
     "golpe_espada": ("jogador", golpe_espada, 3, -6.0, 0.06, 120, {"prioridade": 1}),
     "ataque_acerto": ("jogador", ataque_acerto, 3, -4.0, 0.06, 130, {"prioridade": 1}),
     "acerto_pelo": ("jogador", acerto_pelo, 4, -3.0, 0.06, 131, {"prioridade": 1}),
