@@ -46,6 +46,23 @@ func test_retratos_definitivos_todos_os_15_npcs() -> void:
 		vistos[tex] = kind
 
 
+func test_retratos_rendicao_ret02_e_cursores_ui27() -> void:
+	var sil: Texture2D = NpcDialog.portrait("npc_inexistente_para_teste")
+	var esp: Texture2D = NpcDialog.portrait("rendido:espinho")
+	var gob: Texture2D = NpcDialog.portrait("rendido:goblins")
+	var gob_sg: Texture2D = NpcDialog.portrait("rendido:goblin")
+	var orc: Texture2D = NpcDialog.portrait("rendido:orcs")
+	check(esp != null and esp != sil and esp.get_size() == Vector2(96, 96), "RET-02 espinho 96×96")
+	check(gob != null and gob != sil and gob.get_size() == Vector2(96, 96), "RET-02 goblins 96×96")
+	eq(gob_sg, gob, "alias singular rendido:goblin resolve para rendido_goblins")
+	check(orc != null and orc.get_size() == Vector2(96, 96), "rendido:orcs carrega sem erro (fallback RET-03)")
+	for f: String in ["cursor_padrao.png", "cursor_interacao.png"]:
+		check(ResourceLoader.exists(UiKit.ART + f), "UI-27 cursor existe: " + f)
+		var ctex: Texture2D = load(UiKit.ART + f) as Texture2D
+		check(ctex != null and ctex.get_size() == Vector2(32, 32), "UI-27 cursor 32×32: " + f)
+	UiKit.apply_cursors()
+
+
 func test_minimapa_aro_circular_clima_status_e_tooltip() -> void:
 	for f: String in ["minimapa_aro_inferior.png", "minimapa_medalhao.png", "clima_icones.png"]:
 		check(ResourceLoader.exists(Minimap.ART + f), "pixel art do aro existe: " + f)

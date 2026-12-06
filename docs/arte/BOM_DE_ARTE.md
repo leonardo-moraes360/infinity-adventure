@@ -111,9 +111,9 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 | NPC-18 | Treinadores das classes evoluídas (Vila de Cima) | 5 | região §4 | SEM | quantidade não definida (estimado 1 por classe evoluída) | P4 |
 | NPC-19 | Passantes: soldado dispensado, refugiado, mascate | 3 | #9; npcs §3.1 | SEM | só balão; troca de paleta e escala ±4% | P2 |
 | NPC-20 | Wenna | 1 | história §3.8 | SEM | depois do 15 | P4 |
-| RET-01 | Retratos dos NPCs com caixa (Bruno, Ilsa, Otávio, Rosa, Marta, Lia, Guarda, Mestre, Herbolária, Pescador, Carpinteiro, Sentinela, Viúva, Coveiro, Ex-soldado, Lenhador, Bruxa) | 17 | #9; ux §3.3 (V15) | SEM | 96×96; expressões a definir | P2 |
-| RET-02 | Retrato genérico por povo rendido (Espinho, goblins, orcs) | 3 | #13; missões §3.9 | SEM | caixa de rendição | P2 |
-| RET-03 | Silhueta carimbada de fallback | 1 | npcs §3.3; ux §3.3 | SEM | usada até cada NPC ter retrato | P2 |
+| RET-01 | Retratos dos NPCs com caixa (Bruno, Ilsa, Otávio, Rosa, Marta, Lia, Guarda, Mestre, Herbolária, Pescador, Carpinteiro, Sentinela, Viúva, Coveiro, Ex-soldado, Lenhador, Bruxa) | 17 | #9; ux §3.3 (V15) | PARC | 15/17 `DEF` (`assets/art/retratos/*.png`, 96×96 Síntese 5, todos os NPCs ativos); faltam Sentinela/Ex-soldado/Lenhador quando entrarem em `data/npcs/` | P2 |
+| RET-02 | Retrato genérico por povo rendido (Espinho, goblins, orcs) | 3 | #13; missões §3.9 | PARC | 2/3 `DEF` (`rendido_espinho.png`, `rendido_goblins.png` em 96×96 Síntese 5); `rendido_orcs.png` cai na silhueta `RET-03` até gerar após reset de cota | P2 |
+| RET-03 | Silhueta carimbada de fallback | 1 | npcs §3.3; ux §3.3 | DEF | `assets/art/retratos/_silhueta.png` (96×96) | P2 |
 
 ## 4. Fauna
 
@@ -389,33 +389,33 @@ reutilizáveis na biblioteca Paprika `Magicless · Biblioteca de Itens` (`jysbht
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| UI-01 | Fonte pixel de corpo (acentos do pt-BR) | 1 | #19; ux §3.1 (V14) | SEM | `assets/fonts/` só tem `.gitkeep`; licença livre; múltiplos inteiros | P0 |
-| UI-02 | Fonte serifada condensada de título (≥ 18 px) | 1 | #19 (V14) | SEM | | P3 |
-| UI-03 | Painel 9-slice de couro com costura e cantoneiras de latão | 1 | #19; ux §3.2 (V13) | ANT | `kit_painel` é madeira | P3 |
-| UI-04 | Plaquinha de título de latão rebitada | 1 | #19 | ANT | `kit_titulo` | P3 |
-| UI-05 | Botão e botão principal (5 estados) | 2 | #19 | ANT | `kit_botao` | P3 |
-| UI-06 | Slot e slot de equipamento (bolso de couro, aro de latão) | 2 | #19; #7 s006 | ANT | `kit_slot`, `kit_slot_equip`; slot 52, ícone 40 | P3 |
-| UI-07 | Aros de raridade + selo de cera da Relíquia | 4 | #7 s001, s006 (V17) | SEM | 4 aros + selo; rebites em ICE-11 | P2 |
-| UI-08 | Aba (marcador de pano, ativa/inativa) | 2 | #19 | SEM | | P3 |
-| UI-09 | Tooltip em papel de ofício (9-slice) com ▲/▼ | 1 | #7 s006 | SEM | hoje tema padrão | P2 |
-| UI-10 | Toast em tira de papel | 1 | #19 | SEM | | P3 |
-| UI-11 | Carimbos: RENDIDO, POUPADO, ABATIDO, CUMPRIDO, CONSERTADO, EFEITO, Definitivo, AVISO, RECEBIDO, ALERTA | 10 | #19; #10; #13 | SEM | desenhado × texto na serifada: decidir (§19) | P3 |
-| UI-12 | Seletor ‹ › (setas de latão) | 1 | #19 | SEM | | P3 |
-| UI-13 | Balão de fala (papel recortado, bico) | 1 | #9; ux §3.3 (V15) | SEM | 9-slice, largura máx. 240 | P2 |
-| UI-14 | Caixa de diálogo com moldura de retrato de latão 96×96 + plaquinha de nome | 1 | #9; #10 | SEM | hoje `StyleBoxFlat` | P2 |
-| UI-15 | Cartão de rendição (etiqueta + barbante-barra de tempo, lâmina, anel de segurar) | 1 | #13 (V5) | SEM | | P2 |
-| UI-16 | Plaquinha do indicador de clima | 1 | #5 s005 | SEM | ícones em ICE-03 | P1 |
-| UI-17 | Rastreador de missão (tira de papel, mini-barra) | 1 | #10 | SEM | hoje `Label` | P2 |
-| UI-18 | Inventário: alça de mochila (barra de peso 100/120 %), linha de ouro | 1 | #7; #8 | PROV | peso usa a barra de vida | P2 |
-| UI-19 | Livro de skills (caderneta 2 colunas, pips, cadeado, botão +) | 1 | #5 s003 | PROV | janela existe com kit de madeira | P1 |
-| UI-20 | Conserto (barra de durabilidade por linha) | 1 | #7 s004 | PROV | janela existe | P2 |
-| UI-21 | Criação: 2 cartões de nascimento, selo "Definitivo" | 2 | #4; ux §3.3 | PROV | janela existe | P3 |
-| UI-22 | Login (campos de papel) | 1 | #19 | PROV | `StyleBoxFlat` | P3 |
-| UI-23 | Loja (preço, ouro, avisos de cota) | 1 | #8 s003 | PROV | `shop_window.gd` com kit de madeira; ux sem layout | P2 |
-| UI-24 | Troca (6 slots por lado + ouro, travado/confirmado) | 1 | #16 | SEM | ux sem layout | P2 |
-| UI-25 | Registro de falas; opções | 2 | #19; V31 | SEM | painel padrão | P3 |
-| UI-26 | Número flutuante por tipo (dano, crítico, errou, cura, "!" da Brecha) | — | #19 s001 (slice) | MOTOR | depende da fonte UI-01 | P0 |
-| UI-27 | Cursores | 2 | — | SEM | nenhum documento especifica; estimado normal + interação | P3 |
+| UI-01 | Fonte pixel de corpo (acentos do pt-BR) | 1 | #19; ux §3.1 (V14) | DEF | `PixelOperator.ttf` + `PixelOperator-Bold.ttf` (CC0 1.0, 16 px, 1-bit sem AA/subpixel) | P0 |
+| UI-02 | Fonte de título (≥ 18 px) | 1 | #19 (V14) | DEF | `PixelOperatorHB.ttf` (CC0 1.0, 24/32 px, 1-bit sem AA/subpixel) | P3 |
+| UI-03 | Painel 9-slice de couro com costura e cantoneiras de latão | 1 | #19; ux §3.2 (V13) | DEF | `assets/art/ui/kit_painel.png` (`64×64`, `NEAREST` + `TILE`) | P3 |
+| UI-04 | Plaquinha de título de latão rebitada | 1 | #19 | DEF | `assets/art/ui/kit_titulo.png` (`40×14`, `NEAREST` + `TILE`) | P3 |
+| UI-05 | Botão e botão principal (5 estados) | 2 | #19 | DEF | `kit_botao.png`, `kit_botao_pri.png`, `kit_botao_perigo.png` (`32×12`) | P3 |
+| UI-06 | Slot e slot de equipamento (bolso de couro, aro de latão) | 2 | #19; #7 s006 | DEF | `kit_slot.png`, `kit_slot_equip.png` (`18×18`); slot 52, ícone 40 | P3 |
+| UI-07 | Aros de raridade + selo de cera da Relíquia | 4 | #7 s001, s006 (V17) | DEF | 4 aros de raridade + selo de cera em `UiKit` / `InventoryWindow` | P2 |
+| UI-08 | Aba (marcador de pano, ativa/inativa) | 2 | #19 | DEF | abas estilizadas em `UiKit` / janelas | P3 |
+| UI-09 | Tooltip em papel de ofício (9-slice) com ▲/▼ | 1 | #7 s006 | DEF | `kit_papel.png` (`48×48`, `NEAREST` + `TILE`) + `TooltipPanel` global | P2 |
+| UI-10 | Toast em tira de papel | 1 | #19 | DEF | tira em `kit_papel.png` com carimbo e duração F1 (`Hud`) | P3 |
+| UI-11 | Carimbos: RENDIDO, POUPADO, ABATIDO, CUMPRIDO, CONSERTADO, EFEITO, Definitivo, AVISO, RECEBIDO, ALERTA | 10 | #19; #10; #13 | DEF | `UiKit.stamp()` pixelado (`anti_aliasing=false`) com batida `UiAnim` | P3 |
+| UI-12 | Seletor ‹ › (setas de latão) | 1 | #19 | DEF | seletores estilizados em `CreationWindow` / `OptionsWindow` | P3 |
+| UI-13 | Balão de fala (papel recortado, bico) | 1 | #9; ux §3.3 (V15) | DEF | balões de papel em `Nameplates` (F4/F8/F9) | P2 |
+| UI-14 | Caixa de diálogo com moldura de retrato de latão 96×96 + plaquinha de nome | 1 | #9; #10 | DEF | `NpcDialog` + diálogo do Mestre em papel V15 com moldura 96×96 | P2 |
+| UI-15 | Cartão de rendição (etiqueta + barbante-barra de tempo, lâmina, anel de segurar) | 1 | #13 (V5) | DEF | `NpcDialog` (`rendido:*`) com carimbo RENDIDO e barra de segurar | P2 |
+| UI-16 | Plaquinha do indicador de clima | 1 | #5 s005 | DEF | aro circular integrado do minimapa (`120×120 @2×`: `minimapa_aro_inferior`, `minimapa_medalhao`, `clima_icones`) + tooltip Papel de Ofício | P1 |
+| UI-17 | Rastreador de missão (tira de papel, mini-barra) | 1 | #10 | DEF | `kit_papel.png` + tinta `TINTA_900` em `Hud` | P2 |
+| UI-18 | Inventário: alça de mochila (barra de peso 100/120 %), linha de ouro | 1 | #7; #8 | DEF | `InventoryWindow` Onda 4 (`barra_peso*`, drag/drop e raridade V17) | P2 |
+| UI-19 | Livro de skills (caderneta 2 colunas, pips, cadeado, botão +) | 1 | #5 s003 | DEF | `SkillBook` Onda 4 em 2 colunas com atualização no lugar | P1 |
+| UI-20 | Conserto (barra de durabilidade por linha) | 1 | #7 s004 | DEF | `RepairWindow` Onda 4 com carimbo CONSERTADO | P2 |
+| UI-21 | Criação: 2 cartões de nascimento, selo "Definitivo" | 2 | #4; ux §3.3 | DEF | `CreationWindow` Onda 4 (Nascimento + Barbeira) | P3 |
+| UI-22 | Login (campos de papel) | 1 | #19 | DEF | `LoginPanel` em `kit_painel` + `LineEdit` papel de ofício | P3 |
+| UI-23 | Loja (preço, ouro, avisos de cota) | 1 | #8 s003 | DEF | `ShopWindow` Onda 5 | P2 |
+| UI-24 | Troca (6 slots por lado + ouro, travado/confirmado) | 1 | #16 | DEF | `TradeWindow` Onda 5 | P2 |
+| UI-25 | Registro de falas; opções | 2 | #19; V31 | DEF | `SpeechLog` (V31) e `OptionsWindow` (Onda 3) | P3 |
+| UI-26 | Número flutuante por tipo (dano, crítico, errou, cura, "!" da Brecha) | — | #19 s001 (slice) | DEF | `FloatingText` com `PixelOperator` | P0 |
+| UI-27 | Cursores | 2 | — | DEF | `assets/art/ui/cursor_padrao.png` + `cursor_interacao.png` (`32×32`, nativo `16×16 @2×`, `UiKit.apply_cursors()`) | P3 |
 
 ---
 

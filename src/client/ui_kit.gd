@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Peças em 9-slice desenhadas em tools/art/ui_kit.py (assets/art/ui/kit_*.png),
 ## ampliadas SCALE vezes com nearest para manter o pixel. Fontes V14 em assets/fonts/
-## (Gupter para títulos, Pixelify Sans para corpo). Sem a arte, cada função devolve um
+## (família pixel Pixel Operator CC0). Sem a arte, cada função devolve um
 ## StyleBoxFlat com os mesmos tokens, para o jogo e testes headless nunca quebrarem.
 
 const ART: String = "res://assets/art/ui/"
@@ -227,7 +227,7 @@ static func stamp(text: String, bg: Color = LATAO_700, border: Color = LATAO_300
 	return plate
 
 
-## Rótulo de título já montado: plaquinha de latão com texto Gupter Bold escuro.
+## Rótulo de título já montado: plaquinha de latão com texto pixel forte escuro.
 static func title_label(text: String, font_size: int = FS_TITULO) -> PanelContainer:
 	var plate := PanelContainer.new()
 	plate.add_theme_stylebox_override(&"panel", title())
@@ -280,6 +280,7 @@ static func style_button(b: Button, variant: StringName = &"normal") -> void:
 		b.add_theme_color_override(&"font_focus_color", TEXT_LIGHT)
 	b.add_theme_color_override(&"font_disabled_color", TEXTO_MUDO)
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 ## Mapeia cores de texto de fundo escuro para tinta legível sobre papel de ofício (#e9dfc6).
@@ -381,8 +382,25 @@ static func theme() -> Theme:
 	return t
 
 
+## Aplica os cursores pixel art UI-27 (padrão e mão de interação) quando há janela gráfica.
+static func apply_cursors() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var arrow_path: String = ART + "cursor_padrao.png"
+	if ResourceLoader.exists(arrow_path):
+		var arrow: Texture2D = load(arrow_path) as Texture2D
+		if arrow != null:
+			Input.set_custom_mouse_cursor(arrow, Input.CURSOR_ARROW, Vector2(2, 2))
+	var hand_path: String = ART + "cursor_interacao.png"
+	if ResourceLoader.exists(hand_path):
+		var hand: Texture2D = load(hand_path) as Texture2D
+		if hand != null:
+			Input.set_custom_mouse_cursor(hand, Input.CURSOR_POINTING_HAND, Vector2(10, 2))
+
+
 ## Aplica o tema global V13 a um Control (ou aos filhos Control de um CanvasLayer).
 static func apply_theme(node: Node) -> void:
+	apply_cursors()
 	var t: Theme = theme()
 	if node is Control:
 		var ctrl := node as Control
