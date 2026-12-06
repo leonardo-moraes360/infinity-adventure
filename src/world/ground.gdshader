@@ -6,7 +6,8 @@ shader_type spatial;
 // 2) Camadas físicas reais (AGUA 0 < FLORESTA 1 < TRILHA 2 < GRAMA 3 < PEDRA 4) com
 //    8 vizinhos codificados em INSTANCE_CUSTOM (W, E, N, S) e COLOR (NW, NE, SW, SE):
 //      0.00 = mesma prioridade
-//      0.25 = vizinho SUPERIOR (projeta sombra direcional baixo-direita + atenua brilhos em MIM)
+//      0.25 = vizinho SUPERIOR mesmo nível (projeta sombra direcional baixo-direita + atenua brilhos)
+//      0.35 = paredão ELEVADO (sombra longa 2.5D de pé de paredão NW + oclusão de contato 360°)
 //      0.50 = vizinho de TERRA inferior (eu avanço sobre ele c/ máscara guiada pelo material)
 //      1.00 = vizinho de ÁGUA (eu avanço c/ barranco úmido 2.5D + parede vertical Sul em 3/4)
 // 3) Perspectiva 3/4 (Slynyrd Pixelblog #20): extensão arredondada por distância euclidiana +
@@ -86,16 +87,11 @@ vec2 inner_edge_info(vec2 local, vec4 s, vec4 c, float thresh) {
 	return vec2(d, kind);
 }
 
-float cast_shadow_from_nw(vec2 local, vec4 s, vec4 c, float cn, float reach) {
+float cast_shadow_band(vec2 local, vec4 s, vec4 c, float cn, float lo, float hi, float reach) {
 	float d = 9.0;
-	bool w_hi = s.x > 0.12 && s.x < 0.38;
-	bool n_hi = s.z > 0.12 && s.z < 0.38;
-	bool nw_hi = c.x > 0.12 && c.x < 0.38;
-	if (material_kind == 0) {
-		w_hi = s.x > 0.5;
-		n_hi = s.z > 0.5;
-		nw_hi = c.x > 0.5;
-	}
+	bool w_hi = s.x > lo && s.x < hi;
+	bool n_hi = s.z > lo && s.z < hi;
+	bool nw_hi = c.x > lo && c.x < hi;
 	if (w_hi) {
 		d = min(d, local.x + 0.5);
 	}
@@ -106,6 +102,27 @@ float cast_shadow_from_nw(vec2 local, vec4 s, vec4 c, float cn, float reach) {
 		d = min(d, length(local - vec2(-0.5, -0.5)));
 	}
 	float lim = reach * (0.60 + 0.40 * cn);
+	return d < lim ? 1.0 : 0.0;
+}
+
+float cast_shadow_from_nw(vec2 local, vec4 s, vec4 c, float cn, float reach) {
+	if (material_kind == 0) {
+		return cast_shadow_band(local, s, c, cn, 0.5, 1.5, reach);
+	}
+	return cast_shadow_band(local, s, c, cn, 0.12, 0.30, reach);
+}
+
+float cliff_contact_ao(vec2 local, vec4 s, vec4 c, float cn, float reach) {
+	float d = 9.0;
+	if (s.x > 0.30 && s.x < 0.38) { d = min(d, local.x + 0.5); }
+	if (s.y > 0.30 && s.y < 0.38) { d = min(d, 0.5 - local.x); }
+	if (s.z > 0.30 && s.z < 0.38) { d = min(d, local.y + 0.5); }
+	if (s.w > 0.30 && s.w < 0.38) { d = min(d, 0.5 - local.y); }
+	if (c.x > 0.30 && c.x < 0.38) { d = min(d, length(local - vec2(-0.5, -0.5))); }
+	if (c.y > 0.30 && c.y < 0.38) { d = min(d, length(local - vec2(0.5, -0.5))); }
+	if (c.z > 0.30 && c.z < 0.38) { d = min(d, length(local - vec2(-0.5, 0.5))); }
+	if (c.w > 0.30 && c.w < 0.38) { d = min(d, length(local - vec2(0.5, 0.5))); }
+	float lim = reach * (0.65 + 0.35 * cn);
 	return d < lim ? 1.0 : 0.0;
 }
 
@@ -263,8 +280,14 @@ void fragment() {
 			}
 		}
 
-		if (!outside && cast_shadow_from_nw(local, sides, corners, cn, 0.22) > 0.5) {
-			col = apply_cast_shadow(col, 0.74);
+		if (!outside) {
+			if (cast_shadow_band(local, sides, corners, cn, 0.30, 0.38, 0.40) > 0.5) {
+				col = apply_cast_shadow(col, 0.58);
+			} else if (cliff_contact_ao(local, sides, corners, cn, 0.15) > 0.5) {
+				col = apply_cast_shadow(col, 0.72);
+			} else if (cast_shadow_from_nw(local, sides, corners, cn, 0.22) > 0.5) {
+				col = apply_cast_shadow(col, 0.74);
+			}
 		}
 
 		ALBEDO = col;

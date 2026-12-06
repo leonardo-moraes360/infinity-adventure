@@ -49,9 +49,9 @@ func test_texturas_arquitetonicas_72_ppu() -> void:
 		var mat: StandardMaterial3D = PixelTextures.material(mat_name)
 		check(mat.normal_enabled and mat.normal_texture != null, "material %s sem normal map" % mat_name)
 		check(is_equal_approx(mat.uv1_scale.x, 0.5), "uv1_scale de %s deve ser 72/144 = 0.5" % mat_name)
-	# Preserva 64 ppu para terreno/relevo do cenário (compatibilidade com Cenário)
+	# ART_PX_PER_UNIT base permanece 64.0 para eventual fallback não migrado; relevo (paredao/beirada) agora opera a 72 ppu (Seção 4)
 	check(PixelTextures.ART_PX_PER_UNIT == 64.0, "ART_PX_PER_UNIT base deve permanecer 64.0")
-	check(not PixelTextures.ART_PPU_OVERRIDES.has("paredao"), "paredao deve manter 64 ppu")
+	eq(PixelTextures.px_per_unit("paredao"), 72.0, "paredao migrado para 72 ppu (Seção 4)")
 
 
 func test_props_via_a_72_ppu_com_normal_e_json() -> void:

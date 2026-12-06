@@ -55,3 +55,21 @@ Cada instância do `MultiMesh` carrega `INSTANCE_CUSTOM = Color(W, E, N, S)` e `
 - **`pixely v0.4.0`:** 19/19 tiles aprovados em `pixely checar --tipo tile --realismo realista --paleta docs/arte/itens_v2/paleta_itens.gpl --normal-map` (`fails=[]`, `fora_cores=0`, `normal_map.valido=true`) e `pixely revisar --realismo realista` (`0 defeitos confirmados`).
 - **Godot 4.7.2:** [test_cenario_sec3.gd](file:///home/leonardo/workspace/pessoal/infinity-adventure/tests/test_cenario_sec3.gd) valida os 19 pares (`72×72`, alfa 255, `_n` volumétrico), hierarquia `GROUND_PRIORITY`, `GROUND_TRANSITIONS`, `SHORE_TEXTURE` e compilação limpa de `ground.gdshader` com `MultiMesh` de 8 vizinhos.
 - **Pranchas:** [prancha_sec3_chao.png](file:///home/leonardo/workspace/pessoal/infinity-adventure/docs/arte/cenario/sec3/prancha_sec3_chao.png) e [prancha_sec3_transicoes.png](file:///home/leonardo/workspace/pessoal/infinity-adventure/docs/arte/cenario/sec3/prancha_sec3_transicoes.png).
+
+
+## 7. Extensão 2.5D de Relevo (Seção 4 — `paredao`, `beirada` e Sombra de Pé de Paredão)
+
+Para que o chão 2.5D se conecte volumetricamente aos desníveis do terreno (`WorldLayout.LEVEL_HEIGHT`), a Seção 4 estende o mesmo contrato de 8 vizinhos com **3 camadas integradas em `72 ppu`**:
+
+1. **Materiais Triplanares `144×144` (`2×2 m @ 72 ppu` + `_n.png` OpenGL):**
+   - `assets/art/cenario/paredao.{png,_n.png}`: barranco estratificado de terra úmida, raízes pendentes, pedras incrustadas e musgo em fendas (costura toroidal DP sem emenda).
+   - `assets/art/cenario/beirada.{png,_n.png}`: tufos salientes de grama e musgo com raízes e sombra inferior.
+   - Registrados em `PixelTextures.ART_PPU_OVERRIDES` (`"paredao": 72.0`, `"beirada": 72.0` → `uv1_scale = 0.5`).
+2. **Coroamento 3D Saliente com Sombra Real (`WorldVisuals._build_cliffs_and_stairs`):**
+   - `Beirada` usa `BoxMesh(1.0, 0.12, 0.18)` avançado `+0.045` sobre a face do paredão com `SHADOW_CASTING_SETTING_ON`, projetando sombra real sobre a faixa superior do `Paredao`.
+3. **Sombra de Pé de Paredão + AO 360° (`_edge_code = 0.35` em `ground.gdshader`):**
+   - Quando `WorldLayout.level(nx, nz) > WorldLayout.level(x, z)` (vizinho elevado sem escada), `_edge_code` retorna `0.35` em terra (ou `1.0` em água).
+   - No shader `ground.gdshader`:
+     - Bordas `W / N / NW` com código `0.35` projetam **sombra longa direcional 2.5D** (`reach = 0.40`, atenuação `0.58`) no pé do paredão;
+     - Todas as 8 direções com código `0.35` aplicam **oclusão ambiental de contato** (`reach = 0.15`, atenuação `0.72`), ancorando a parede vertical ao piso em qualquer orientação.
+- **Prancha 2.5D:** [prancha_sec4_relevo_25d.png](file:///home/leonardo/workspace/pessoal/infinity-adventure/docs/arte/cenario/sec4/prancha_sec4_relevo_25d.png).
