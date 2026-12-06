@@ -13,11 +13,14 @@ const PX_PER_UNIT: float = 720.0 / Iso.CAMERA_VIEW_HEIGHT
 ## Escala de pixel da arte de fundo (cada pixel vira 2×2 na tela).
 const ART_SCALE: float = 2.0
 
-## [arquivo, fator de parallax, altura do horizonte em fração da tela (base da camada)]
+## [arquivo, fator de parallax, altura do horizonte em fração da tela (base da camada), deriva px/s]
 const LAYERS: Array = [
-	["fundo_serra.png", 0.15, 0.42],
-	["fundo_mata.png", 0.35, 0.5],
+	["fundo_nuvens.png", 0.06, 0.34, 1.8],
+	["fundo_serra.png", 0.15, 0.44, 0.0],
+	["fundo_mata.png", 0.35, 0.52, 0.0],
 ]
+## Camada de horizonte do Front Leste / Campo de Cinzas (AMB-02 / AMB-04 · zonas >= 4).
+const FRONT_LAYER: Array = ["fundo_front.png", 0.30, 0.51, 0.0]
 
 ## Para onde a luz do sol aponta: vem da esquerda, baixa e um pouco de frente.
 const SUN_DIRECTION: Vector3 = Vector3(9, -8, -2)
@@ -33,6 +36,12 @@ var sun: DirectionalLight3D
 ## negativo = segue o relógio. --hora=0.3 na linha de comando.
 var fixed_phase: float = -1.0
 var _layers: Array[Dictionary] = []
+var _sky_rect: TextureRect
+var _fog_rect: TextureRect
+var _mata_layer: Dictionary = {}
+var _front_layer: Dictionary = {}
+var _front_blend: float = 0.0
+var _wind_time: float = 0.0
 
 
 static func setup(parent: Node3D, cam: Camera3D, env_node: WorldEnvironment, sun: DirectionalLight3D) -> Atmosphere:
@@ -113,47 +122,73 @@ func _ready() -> void:
 	follow_viewport_enabled = false
 	var sky := TextureRect.new()
 	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	sky.texture = _gradient([Color("#9fc4d8"), Color("#d8e4dc"), Color("#2a4a22"), Color("#1e3618")], [0.0, 0.45, 0.55, 1.0])
+	sky.texture = _gradient([Color("#94bed6"), Color("#d6e2de"), Color("#2a442c"), Color("#1b2e1e")], [0.0, 0.46, 0.56, 1.0])
 	sky.stretch_mode = TextureRect.STRETCH_SCALE
 	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(sky)
+	_sky_rect = sky
 	for spec: Array in LAYERS:
-		var path: String = FUNDO + spec[0]
-		if not ResourceLoader.exists(path):
-			continue
-		var sprite := Sprite2D.new()
-		sprite.texture = load(path)
-		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		sprite.region_enabled = true
-		sprite.centered = false
-		sprite.scale = Vector2(ART_SCALE, ART_SCALE)
-		add_child(sprite)
-		_layers.append({"sprite": sprite, "factor": spec[1], "horizon": spec[2]})
+		var entry: Dictionary = _add_parallax_layer(spec)
+		if not entry.is_empty():
+			_layers.append(entry)
+			if String(spec[0]) == "fundo_mata.png":
+				_mata_layer = entry
+	var front_entry: Dictionary = _add_parallax_layer(FRONT_LAYER)
+	if not front_entry.is_empty():
+		(front_entry["sprite"] as Sprite2D).modulate.a = 0.0
+		_layers.append(front_entry)
+		_front_layer = front_entry
 	var fog := TextureRect.new()
 	fog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fog.texture = _gradient([Color(0.85, 0.9, 0.92, 0.0), Color(0.85, 0.9, 0.92, 0.55), Color(0.85, 0.9, 0.92, 0.0)], [0.3, 0.5, 0.7])
+	fog.texture = _gradient([Color(0.85, 0.9, 0.92, 0.0), Color(0.85, 0.9, 0.92, 0.42), Color(0.85, 0.9, 0.92, 0.0)], [0.30, 0.48, 0.68])
 	fog.stretch_mode = TextureRect.STRETCH_SCALE
 	fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fog)
+	_fog_rect = fog
 
 
-func _process(_delta: float) -> void:
+func _add_parallax_layer(spec: Array) -> Dictionary:
+	var path: String = FUNDO + String(spec[0])
+	if not ResourceLoader.exists(path):
+		return {}
+	var sprite := Sprite2D.new()
+	sprite.name = String(spec[0]).get_basename()
+	sprite.texture = load(path)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	sprite.region_enabled = true
+	sprite.centered = false
+	sprite.scale = Vector2(ART_SCALE, ART_SCALE)
+	add_child(sprite)
+	return {
+		"sprite": sprite,
+		"factor": float(spec[1]),
+		"horizon": float(spec[2]),
+		"drift": float(spec[3]) if spec.size() > 3 else 0.0,
+	}
+
+
+func _process(delta: float) -> void:
 	if camera == null:
 		return
+	_wind_time += delta
+	var focus_pos: Vector3 = camera.global_position - camera.global_basis.z * Iso.camera_distance()
+	var zone_id: int = WorldLayout.zone(int(floorf(focus_pos.x)), int(floorf(focus_pos.z)))
+	var target_front: float = 1.0 if zone_id >= 4 else 0.0
+	_front_blend = move_toward(_front_blend, target_front, delta * 1.2)
 	if env and sun:
 		_apply_time_of_day(day_phase())
 	if motes:  # poeira e pólen acompanham o ponto que a câmera olha
-		motes.global_position = camera.global_position - camera.global_basis.z * Iso.camera_distance() + Vector3(0, 1.2, 0)
+		motes.global_position = focus_pos + Vector3(0, 1.2, 0)
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	var cam_x: float = camera.global_position.dot(Iso.SCREEN_RIGHT) * PX_PER_UNIT
 	var cam_y: float = -camera.global_position.dot(Iso.SCREEN_UP) * PX_PER_UNIT * 0.3
 	for l: Dictionary in _layers:
 		var sprite: Sprite2D = l["sprite"]
 		var tex_size: Vector2 = sprite.texture.get_size()
-		var scroll: float = cam_x * l["factor"] / ART_SCALE
+		var scroll: float = (cam_x * float(l["factor"]) / ART_SCALE) + _wind_time * float(l["drift"])
 		sprite.region_rect = Rect2(scroll, 0, view.x / ART_SCALE + 1, tex_size.y)
-		sprite.position = Vector2(0, view.y * l["horizon"] - tex_size.y * ART_SCALE - cam_y * l["factor"])
+		sprite.position = Vector2(0, view.y * float(l["horizon"]) - tex_size.y * ART_SCALE - cam_y * float(l["factor"]))
 
 
 static func _gradient(colors: Array, offsets: Array) -> GradientTexture2D:
@@ -248,6 +283,18 @@ const DAY_AMBIENT := Color(0.55, 0.62, 0.85)
 const NIGHT_AMBIENT := Color(0.22, 0.28, 0.55)
 const DAY_FOG := Color(0.75, 0.68, 0.5)
 const NIGHT_FOG := Color(0.12, 0.16, 0.3)
+const DAY_HORIZON_TINT := Color(1.0, 1.0, 1.0)
+const DUSK_HORIZON_TINT := Color(1.0, 0.78, 0.64)
+const NIGHT_HORIZON_TINT := Color(0.36, 0.46, 0.72)
+
+
+## Tonalidade do céu e das camadas parallax conforme hora do dia (0..1).
+static func horizon_tint_for_phase(phase: float) -> Color:
+	var height: float = sin(phase * TAU)
+	var day: float = smoothstep(-0.12, 0.22, height)
+	var dusk: float = 1.0 - smoothstep(0.0, 0.38, absf(height))
+	var base: Color = NIGHT_HORIZON_TINT.lerp(DAY_HORIZON_TINT, day)
+	return base.lerp(DUSK_HORIZON_TINT, dusk * 0.85)
 
 
 ## Sol (ou lua) cruzando da esquerda para a direita, cores, névoa, lanternas e janelas.
@@ -275,3 +322,16 @@ func _apply_time_of_day(phase: float) -> void:
 		var m := (motes.draw_pass_1 as QuadMesh).material as StandardMaterial3D
 		m.emission = Color(1.0, 0.9, 0.5).lerp(Color(0.7, 1.0, 0.35), 1.0 - day)
 		m.emission_energy_multiplier = lerpf(6.0, 3.0, day)
+	var htint: Color = horizon_tint_for_phase(phase)
+	if _sky_rect:
+		_sky_rect.modulate = htint
+	if _fog_rect:
+		_fog_rect.modulate = htint
+	for l: Dictionary in _layers:
+		var sp: Sprite2D = l["sprite"]
+		var col := htint
+		if not _mata_layer.is_empty() and sp == _mata_layer["sprite"]:
+			col.a = 1.0 - _front_blend
+		elif not _front_layer.is_empty() and sp == _front_layer["sprite"]:
+			col.a = _front_blend
+		sp.modulate = col
