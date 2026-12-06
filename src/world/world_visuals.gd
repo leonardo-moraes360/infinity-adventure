@@ -247,10 +247,17 @@ static func _ground_material(png: String, kind: int = WorldLayout.Ground.GRAMA) 
 
 
 ## Código de transição entre o tile (x, z) e o vizinho (nx, nz):
-##   Em água:  1.0 se vizinho é terra (margem + espuma + sombra), 0.0 se água.
-##   Em terra: 0.0 igual, 0.25 vizinho superior (projeta sombra), 0.50 terra inferior, 1.00 água.
+##   Em água:  1.0 se vizinho é terra ou paredão (margem + espuma + sombra), 0.0 se água.
+##   Em terra: 0.0 igual, 0.25 vizinho superior mesmo nível, 0.35 paredão elevado (sombra de pé + AO),
+##             0.50 terra inferior, 1.00 água.
 static func _edge_code(x: int, z: int, nx: int, nz: int, kind: int, prio: int) -> float:
-	if WorldLayout.level(nx, nz) != WorldLayout.level(x, z) or WorldLayout.is_stair(nx, nz):
+	if WorldLayout.is_stair(nx, nz):
+		return 0.0
+	var my_lv: int = WorldLayout.level(x, z)
+	var n_lv: int = WorldLayout.level(nx, nz)
+	if n_lv > my_lv:
+		return 1.0 if kind == WorldLayout.Ground.AGUA else 0.35
+	if n_lv < my_lv:
 		return 0.0
 	var nkind: int = ground_at(nx, nz)
 	if kind == WorldLayout.Ground.AGUA:
@@ -294,7 +301,7 @@ static func _build_cliffs_and_stairs(world: Node3D, tiles: Rect2i) -> void:
 				var edge := Vector3(x + 0.5 + d.x * 0.5, low * lh, z + 0.5 + d.y * 0.5)
 				var basis := Basis(Vector3.UP, atan2(float(d.x), float(d.y)))
 				faces.append(Transform3D(basis.scaled(Vector3(1.0, drop, 1.0)), edge + Vector3(0, drop * 0.5, 0)))
-				lips.append(Transform3D(basis, Vector3(edge.x, top * lh - 0.03, edge.z) + Vector3(d.x, 0, d.y) * 0.03))
+				lips.append(Transform3D(basis, Vector3(edge.x, top * lh - 0.04, edge.z) + Vector3(d.x, 0, d.y) * 0.045))
 				if in_map(x, z) and ground_at(x, z) == WorldLayout.Ground.GRAMA and WorldLayout.cell(x, z) == ".":
 					var at := Vector3(edge.x, top * lh, edge.z) - Vector3(d.x, 0, d.y) * 0.14
 					var along := basis
@@ -314,9 +321,9 @@ static func _build_cliffs_and_stairs(world: Node3D, tiles: Rect2i) -> void:
 							node.add_child(esp)
 	node.add_child(_multimesh("Paredao", _quad(Vector2.ONE), PixelTextures.material("paredao"), faces, true))
 	var lip := BoxMesh.new()
-	lip.size = Vector3(1.0, 0.08, 0.14)
+	lip.size = Vector3(1.0, 0.12, 0.18)
 	var grass_mat := PixelTextures.material("beirada")
-	node.add_child(_multimesh("Beirada", lip, grass_mat, lips, false))
+	node.add_child(_multimesh("Beirada", lip, grass_mat, lips, true))
 	var fence_parts: Array[Mesh] = Props3D.fence_mesh_parts()
 	var wood: Material = PixelTextures.material("madeira")
 	node.add_child(_multimesh("CercaPostes", fence_parts[0], wood, fence_posts, true))

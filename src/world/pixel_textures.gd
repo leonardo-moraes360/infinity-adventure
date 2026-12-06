@@ -10,11 +10,13 @@ extends RefCounted
 const ART_DIR: String = "res://assets/art/cenario/"
 ## Densidade das texturas finais em assets/art/cenario/ (px por unidade de mundo).
 const ART_PX_PER_UNIT: float = 64.0
-## Densidade específica para texturas migradas para Síntese 5 (72 ppu): flora e arquitetura (Via A).
+## Densidade específica para texturas migradas para Síntese 5 (72 ppu): flora, arquitetura e relevo.
 const ART_PPU_OVERRIDES: Dictionary = {
 	"capim": 72.0,
 	"capim_seco": 72.0,
 	"flores": 72.0,
+	"paredao": 72.0,
+	"beirada": 72.0,
 	"reboco": 72.0,
 	"madeira": 72.0,
 	"telha": 72.0,
