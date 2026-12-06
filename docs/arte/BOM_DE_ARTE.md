@@ -119,22 +119,22 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| FAU-01 | Corvo | 1 | PR #97; #6 | DEF | 144×208; `andar_*`, `voar_*`; pousar junto de carcaça | — (feito) |
-| FAU-02 | Coruja (bufo) | 1 | PR #97; #6 | DEF | 144×208; `andar_*`, `voar_*`; dormir de dia (motor/pose?) | — (feito) |
-| FAU-03 | Raposa | 1 | PR #97; #6 s005 | DEF | 192×192; só `andar_*` | — (feito) |
-| FAU-04 | Raposa: tags `atacar_*` (bote na caça) e `comer_*` (20 s na carcaça) | 1 | #6 s005; `especies.json` `caca:coelho` | SEM | adicionar à sheet definitiva | P1 |
-| FAU-05 | Lobo | 1 | #6 s001 (slice) | ANT | `monstros/lobo` 96×96 frame, `andar`+`atacar`; refazer a 128 ppu; agacha segurado até `windup_until` | P0 |
-| FAU-06 | Lobo: `parado_*` | 1 | personagens §3.4 | SEM | 1 quadro × 8; respiração ofegante 2,2 s no motor | P0 |
+| FAU-01 | Corvo | 1 | PR #203; #6 | DEF | 72×72 (72 ppu, 8 dir): `parado_*`, `andar_*`, `voar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-02 | Coruja (bufo) | 1 | PR #203; #6 | DEF | 72×72 (72 ppu, 8 dir): `parado_*`, `andar_*`, `voar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-03 | Raposa | 1 | PR #203; #6 s005 | DEF | 104×80 (72 ppu, 8 dir): `parado_*`, `andar_*`, `atacar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-04 | Raposa: tag `comer_*` (20 s na carcaça; `atacar_*` já feito em PR #203) | 1 | #6 s005; `especies.json` `caca:coelho` | PARC | adicionar tag `comer_*` à sheet definitiva | P1 |
+| FAU-05 | Lobo | 1 | PR #203; #6 s001 | DEF | `monstros/lobo` 120×96 (72 ppu, 8 dir): `parado_*`, `andar_*`, `atacar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-06 | Lobo: `parado_*` | 1 | PR #203; personagens §3.4 | DEF | 4 quadros × 8 dir em `monstros/lobo.png` (`0 px diff` em `SL`) | — (feito) |
 | FAU-07 | Lobo: `tranco`, `tomba`, `caído` (24 quadros) | 1 | #17 s003; V27 | SEM | único conjunto de quadros novos aprovado para o slice | P0 |
 | FAU-08 | Lobo: galope (4 × 8) e comer carcaça | 1 | personagens §3.4 fase C; bestiário §3.5 | SEM | | P3 |
-| FAU-09 | Coelho | 1 | #6 | ANT | 64×72, `andar`; fugir em saltos (squash), dormir | P1 |
-| FAU-10 | Esquilo | 1 | #6 | ANT | 64×72, `andar` | P1 |
-| FAU-11 | Pássaro | 1 | #6 | ANT | 64×96, `andar`+`voar`; levantar voo como alarme | P1 |
-| FAU-12 | Veado | 1 | #6 | ANT | 112×144, `andar`; pausa de alerta, fugir | P1 |
-| FAU-13 | Cobra | 1 | #6 s001 | ANT | 80×88, `andar`+`atacar`; aviso territorial 1,5 s, preparo 0,5 s | P1 |
-| FAU-14 | Javali | 1 | #6 s001 | ANT | 112×104, `andar`+`atacar`; investida com preparo 0,8 s | P1 |
-| FAU-15 | Urso | 1 | #6 s001 | ANT | 144×160, `andar`+`atacar`; rosnar, patada com preparo 1,0 s, dormir à noite | P1 |
-| FAU-16 | Galinha (Campos, neutra) | 1 | #6 s006; bestiário §3.5, §6 | SEM | parado, andar, fugir; falta também em `especies.json` | P1 |
+| FAU-09 | Coelho | 1 | PR #203; #6 | DEF | 64×64 (72 ppu, 8 dir): `parado_*`, `andar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-10 | Esquilo | 1 | PR #203; #6 | DEF | 64×64 (72 ppu, 8 dir): `parado_*`, `andar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-11 | Pássaro | 1 | PR #203; #6 | DEF | 64×64 (72 ppu, 8 dir): `parado_*`, `andar_*`, `voar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-12 | Veado | 1 | PR #203; #6 | DEF | 112×132 (72 ppu, 8 dir): `parado_*`, `andar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-13 | Cobra | 1 | PR #203; #6 s001 | DEF | 88×72 (72 ppu, 8 dir): `parado_*`, `andar_*`, `atacar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-14 | Javali | 1 | PR #203; #6 s001 | DEF | 108×88 (72 ppu, 8 dir): `parado_*`, `andar_*`, `atacar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-15 | Urso | 1 | PR #203; #6 s001 | DEF | 136×116 (72 ppu, 8 dir): `parado_*`, `andar_*`, `atacar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-16 | Galinha (Campos, neutra) | 1 | PR #203; #6 s006; bestiário §3.5, §6 | DEF | 64×64 (72 ppu, 8 dir): `parado_*`, `andar_*` + `_n.png` + cadastrada em `especies.json` e `drops.json` | — (feito) |
 | FAU-17 | Pose "dormir"/abrigado (urso, veado, diurnos) | 4 | #6 s004; bestiário §3.2 | SEM | quadro ou motor: indefinido (§19) | P1 |
 | FAU-18 | Fauna das regiões 15–40: cães de trincheira, sapo-boi, enguia-de-lodo, garça, cabra-das-pedras, águia, lodo vivo, pedra-eco | 8 | bestiário §3.9 | SEM | fora do brief | P4 |
 
@@ -142,19 +142,19 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| INI-01 | Lobo alfa (+30 % de vida) | 1 | bestiário §3.1 | PROV | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/lobo_alfa.png`; faltam 8 direções | P1 |
-| INI-02 | Lobo jovem (nv 2–3) | 1 | #6 s006; V21 | PROV | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/lobo_jovem.png`; faltam 8 direções | P1 |
-| INI-03 | Quebrado pelo Estilhaço (Grau 1 · antigo Marcado) | 3 | #13; bestiário §3.4 (V4) | SEM | escada seca/mumificada sem sangue: lobo, javali e corvo — conceitos 3/4 aprovados em `docs/arte/fauna/sintese5/*_quebrado.png` (72 ppu); andar travado, prostrado < 25 %, fissuras apagando 3 s; faltam 8 direções | P2 |
-| INI-04 | Estilhaçados (Grau 2): lobo, javali, corvo | 3 | #13; bestiário §3.4, §3.7 | SEM | semi-mumificados com ossos expostos + cristais cianos irrompendo; estouro na morte (aviso 0,8 s); conceitos 3/4 em `docs/arte/fauna/sintese5/*_estilhacado.png` (72 ppu); faltam 8 direções | P2 |
-| INI-05 | Cindidos (Grau 3): lobo, javali, corvo | 3 | #13; bestiário §3.4, §3.7 | SEM | carcaça esquelética/mumificada fendida com núcleo ciano no tórax oco (zero sangue/gore); conceitos 3/4 em `docs/arte/fauna/sintese5/*_cindido.png` (72 ppu); faltam 8 direções | P2 |
+| INI-01 | Lobo alfa (+30 % de vida) | 1 | PR #203; bestiário §3.1 | DEF | `monstros/lobo_alfa` 124×104 (72 ppu, 8 dir, 120q + `_n.png`); ligado em `wolf.gd` | — (feito) |
+| INI-02 | Lobo jovem (nv 2–3) | 1 | PR #203; #6 s006; V21 | DEF | `monstros/lobo_jovem` 92×80 (72 ppu, 8 dir, 120q + `_n.png`); ligado em `wolf.gd` | — (feito) |
+| INI-03 | Quebrado pelo Estilhaço (Grau 1 · antigo Marcado) | 3 | PR #203; #13; bestiário §3.4 (V4) | DEF | `monstros/{lobo,javali,corvo}_quebrado` (72 ppu, 8 dir + `_n.png`, seco/mumificado sem sangue); ligado em `wolf.gd` e `animal.gd` | — (feito) |
+| INI-04 | Estilhaçados (Grau 2): lobo, javali, corvo | 3 | PR #203; #13; bestiário §3.4, §3.7 | DEF | `monstros/{lobo,javali,corvo}_estilhacado` (72 ppu, 8 dir + `_n.png`, ossos secos + cristais cianos); ligado em `wolf.gd` e `animal.gd` | — (feito) |
+| INI-05 | Cindidos (Grau 3): lobo, javali, corvo | 3 | PR #203; #13; bestiário §3.4, §3.7 | DEF | `monstros/{lobo,javali,corvo}_cindido` (72 ppu, 8 dir + `_n.png`, esqueleto fendido + núcleo ciano); ligado em `wolf.gd` e `animal.gd` | — (feito) |
 | INI-06 | Rastejante de arame | 1 | #13; bestiário §3.6 | SEM | sair da cerca, andar, corte, runas acendendo | P2 |
 | INI-07 | Sentinela de trincheira | 1 | #13; bestiário §3.6, §8.11 | SEM | dormente, acordar, girar, runas 0,8 s, arpão (preparo 1,0 s) | P2 |
 | INI-08 | Andador de cerco (elite de grupo) | 1 | #13 | SEM | grande; investida; núcleo de cristal exposto 3 s | P2 |
 | INI-09 | Mula de carga (autômato de transporte) | 1 | #13; bestiário §3.6 | SEM | andar, fugir, largar carga | P2 |
 | INI-10 | Eco de trincheira | 1 | #13; bestiário §3.7 | SEM | padrão repetido; dispersar e voltar | P2 |
 | INI-11 | Enxame de estilhaços | 1 | #13; bestiário §3.7 | SEM | flutuar em grupo | P2 |
-| INI-12 | O Cinzento (chefe, nv 15) | 1 | #14; bestiário §3.5 | SEM | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/cinzento.png`; uivo a 70 % e 35 %; faltam 8 direções | P2 |
-| INI-13 | Lobo chamuscado (contorno de cinza) | 1 | #14; missões §3.6 | PROV | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/lobo_chamuscado.png`; faltam 8 direções | P2 |
+| INI-12 | O Cinzento (chefe, nv 15) | 1 | PR #203; #14; bestiário §3.5 | DEF | `monstros/cinzento` 168×128 (72 ppu, 8 dir, 120q + `_n.png`); ligado em `wolf.gd` | — (feito) |
+| INI-13 | Lobo chamuscado (contorno de cinza) | 1 | PR #203; #14; missões §3.6 | DEF | `monstros/lobo_chamuscado` 120×96 (72 ppu, 8 dir, 120q + `_n.png`); ligado em `wolf.gd` | — (feito) |
 | INI-14 | Goblins (pântano) | 1 | #13; bestiário §3.8 (V5) | SEM | parado, andar, atacar, **render-se** (ajoelha, larga a arma), fugir | P2 |
 | INI-15 | Orcs (montanha) | 1 | #13 (V5) | SEM | idem | P2 |
 | INI-16 | Bruxas hostis (Filhas do Espinho) | 1 | #13 (V5) | SEM | idem; só depois do 15 | P4 |

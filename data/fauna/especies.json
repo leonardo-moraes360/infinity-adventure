@@ -63,6 +63,26 @@
         "alarme"
       ]
     },
+    "galinha": {
+      "nome": "Galinha",
+      "temperamento": "foge",
+      "hp": 5,
+      "xp": 4,
+      "speed": 0.7,
+      "flee_speed": 3.2,
+      "fear_radius": 2.8,
+      "shadow": 0.35,
+      "nivel": [
+        1,
+        1
+      ],
+      "diel": "diurno",
+      "papel": "",
+      "tracos": [
+        "presa",
+        "alarme"
+      ]
+    },
     "veado": {
       "nome": "Veado",
       "temperamento": "foge",
@@ -401,6 +421,134 @@
       "tom": "#b9b4ad",
       "escala": 1.5,
       "fonte": "missoes §3.6 (nascimento e renascimento); a luta é do bestiário §3.5"
+    },
+    "lobo_alfa": {
+      "de": "lobo",
+      "nome": "Lobo Alfa",
+      "nivel": [
+        7,
+        12
+      ],
+      "vida_k": 1.3,
+      "dano_k": 1.15,
+      "xp_k": 1.5,
+      "fonte": "bestiário §3.1 (INI-01): líder da matilha (+30% de vida)"
+    },
+    "lobo_quebrado": {
+      "de": "lobo",
+      "nome": "Lobo Quebrado",
+      "nivel": [
+        10,
+        15
+      ],
+      "marcado": true,
+      "vida_k": 1.5,
+      "dano_k": 1.2,
+      "xp_k": 2.0,
+      "pausa_s": 0.6,
+      "prostrado_vida": 0.25,
+      "prostrado_s": 10.0,
+      "peregrino_noite": 0.3,
+      "fonte": "bestiário §3.4 (INI-03 · Grau 1 do Estilhaço, seco/fissurado)"
+    },
+    "lobo_cindido": {
+      "de": "lobo",
+      "nome": "Lobo Cindido",
+      "nivel": [
+        16,
+        20
+      ],
+      "marcado": true,
+      "estilhacado": true,
+      "vida_k": 1.8,
+      "dano_k": 1.4,
+      "xp_k": 2.5,
+      "estouro": {
+        "aviso_s": 0.8,
+        "raio": 1.8,
+        "dano": 24
+      },
+      "fonte": "bestiário §3.4 (INI-05 · Grau 3 do Estilhaço, carcaça esquelética fendida)"
+    },
+    "javali_quebrado": {
+      "de": "javali",
+      "nome": "Javali Quebrado",
+      "nivel": [
+        10,
+        14
+      ],
+      "marcado": true,
+      "vida_k": 1.4,
+      "dano_k": 1.2,
+      "xp_k": 1.8,
+      "fonte": "bestiário §3.4 (INI-03 · Grau 1 do Estilhaço)"
+    },
+    "javali_estilhacado": {
+      "de": "javali",
+      "nome": "Javali Estilhaçado",
+      "nivel": [
+        13,
+        17
+      ],
+      "estilhacado": true,
+      "vida_k": 1.6,
+      "dano_k": 1.3,
+      "xp_k": 2.2,
+      "fonte": "bestiário §3.4 (INI-04 · Grau 2 do Estilhaço)"
+    },
+    "javali_cindido": {
+      "de": "javali",
+      "nome": "Javali Cindido",
+      "nivel": [
+        16,
+        20
+      ],
+      "marcado": true,
+      "estilhacado": true,
+      "vida_k": 1.8,
+      "dano_k": 1.45,
+      "xp_k": 2.6,
+      "fonte": "bestiário §3.4 (INI-05 · Grau 3 do Estilhaço)"
+    },
+    "corvo_quebrado": {
+      "de": "corvo",
+      "nome": "Corvo Quebrado",
+      "nivel": [
+        10,
+        14
+      ],
+      "marcado": true,
+      "vida_k": 1.4,
+      "dano_k": 1.15,
+      "xp_k": 1.8,
+      "fonte": "bestiário §3.4 (INI-03 · Grau 1 do Estilhaço)"
+    },
+    "corvo_estilhacado": {
+      "de": "corvo",
+      "nome": "Corvo Estilhaçado",
+      "nivel": [
+        13,
+        17
+      ],
+      "estilhacado": true,
+      "vida_k": 1.6,
+      "dano_k": 1.25,
+      "xp_k": 2.2,
+      "fonte": "bestiário §3.4 (INI-04 · Grau 2 do Estilhaço)"
+    },
+    "corvo_cindido": {
+      "de": "corvo",
+      "nome": "Corvo Cindido",
+      "nivel": [
+        16,
+        20
+      ],
+      "marcado": true,
+      "estilhacado": true,
+      "vida_k": 1.8,
+      "dano_k": 1.35,
+      "xp_k": 2.5,
+      "fonte": "bestiário §3.4 (INI-05 · Grau 3 do Estilhaço)"
     }
   }
 }
