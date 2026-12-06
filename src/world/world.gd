@@ -52,6 +52,8 @@ var spawn_director: SpawnDirector
 var combat_feed: CombatFeed
 ## Servidor: cargas dos pontos de coleta e pesca, compartilhadas entre os jogadores (D11).
 var gathering: Gathering = Gathering.new()
+## Cliente: instante (s) em que cada tile coletável esgotado volta ao sprite cheio (COL-01).
+var _depleted_until: Dictionary = {}
 
 
 static func visuals_enabled() -> bool:
@@ -70,6 +72,7 @@ func _ready() -> void:
 	if visuals_enabled():
 		combat_feed.hit_confirmed.connect(_present_hit)
 	if visuals_enabled():
+		WorldVisuals.clear_depleted_tiles()
 		streamer = ChunkStreamer.new()
 		add_child(streamer)
 		_spawn_board()  # placa do quadro: só visual, em todo cliente
@@ -177,6 +180,41 @@ func _present_loot_picked(from_pos: Vector3, def: String, relic_id: String, coll
 	if not visuals_enabled():
 		return
 	LootFx.spawn_pickup(self, from_pos, def, relic_id, collector_peer_id)
+
+
+func _process(_delta: float) -> void:
+	if _depleted_until.is_empty():
+		return
+	var now: float = Time.get_ticks_msec() / 1000.0
+	for tile: Vector2i in _depleted_until.keys():
+		if now >= float(_depleted_until[tile]):
+			_depleted_until.erase(tile)
+			WorldVisuals.set_tile_depleted(tile, false)
+			if streamer:
+				streamer.refresh_prop_tile(tile, false)
+
+
+## Servidor: avisa clientes que um ponto de coleta esgotou para trocar o sprite (COL-01).
+func server_notify_gather_depleted(tile: Vector2i, respawn_s: float) -> void:
+	if host_has_player:
+		_present_gather_depleted(tile, respawn_s)
+	if multiplayer and multiplayer.multiplayer_peer != null:
+		for p: int in multiplayer.get_peers():
+			_rpc_gather_depleted.rpc_id(p, tile, respawn_s)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_gather_depleted(tile: Vector2i, respawn_s: float) -> void:
+	_present_gather_depleted(tile, respawn_s)
+
+
+func _present_gather_depleted(tile: Vector2i, respawn_s: float) -> void:
+	if not visuals_enabled():
+		return
+	WorldVisuals.set_tile_depleted(tile, true)
+	_depleted_until[tile] = Time.get_ticks_msec() / 1000.0 + maxf(respawn_s, 0.1)
+	if streamer:
+		streamer.refresh_prop_tile(tile, true)
 
 
 ## Item no chão mais próximo de `from` que `peer_id` pode pegar, ou null.

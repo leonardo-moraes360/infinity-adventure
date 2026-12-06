@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 84,
+		"h": 84
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 84,
+			"h": 84,
+			"duration": 140
+		}
+	],
+	"image": "arbusto_frutifero_esgotado.png",
+	"scale": 1,
+	"size": {
+		"w": 84,
+		"h": 84
+	},
+	"tags": [],
+	"pivot": {
+		"x": 42,
+		"y": 78
+	},
+	"pixelsPerUnit": 72
+}
