@@ -11,6 +11,7 @@ extends PanelContainer
 signal option_chosen(villager_kind: String, option: String)
 
 const PORTRAITS: String = "res://assets/art/retratos/%s.png"
+const SILHOUETTE_PATH: String = "res://assets/art/retratos/_silhueta.png"
 const LABELS: Dictionary = {
 	"conserto": "Consertar equipamento",
 	"tratamento": "Tratar a Exposição",
@@ -96,21 +97,24 @@ func _ready() -> void:
 	col.add_child(_options)
 
 
-## Retrato do NPC ou a silhueta carimbada em tinta escura (até haver arte 96×96).
+## Retrato do NPC ou a silhueta carimbada em tinta escura (RET-03, 96×96).
 static func portrait(kind: String) -> Texture2D:
 	var path: String = PORTRAITS % kind
 	if ResourceLoader.exists(path):
 		return load(path)
 	if _silhouette == null:
-		var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
-		var ink := UiKit.TINTA_900
-		for y: int in 24:
-			for x: int in 24:
-				var head: bool = Vector2(x - 11.5, y - 8.0).length() <= 5.0
-				var body: bool = y >= 14 and absf(x - 11.5) <= 4.0 + (y - 14) * 0.7
-				if head or body:
-					img.set_pixel(x, y, ink)
-		_silhouette = ImageTexture.create_from_image(img)
+		if ResourceLoader.exists(SILHOUETTE_PATH):
+			_silhouette = load(SILHOUETTE_PATH)
+		else:
+			var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+			var ink := UiKit.TINTA_900
+			for y: int in 24:
+				for x: int in 24:
+					var head: bool = Vector2(x - 11.5, y - 8.0).length() <= 5.0
+					var body: bool = y >= 14 and absf(x - 11.5) <= 4.0 + (y - 14) * 0.7
+					if head or body:
+						img.set_pixel(x, y, ink)
+			_silhouette = ImageTexture.create_from_image(img)
 	return _silhouette
 
 

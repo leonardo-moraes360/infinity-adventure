@@ -1,30 +1,32 @@
 #!/usr/bin/env python3
 """Gera as trilhas musicais do Infinity Adventure pela API local do ACE-Step 1.5.
 
-Só usa a biblioteca padrão do Python (e o `sox`, opcional, para converter em OGG).
+Segue design/gdd/som.md §3.1, §3.2, §3.8 e §3.10 + direção dieselpunk degradada
+(Opção A aprovada em 2026-12-06: folk industrial degradado com guitarra resonator,
+guitarra elétrica eventual, bateria seca abafada, harmônio gasto e textura de fita).
+
+Só usa a biblioteca padrão do Python (+ `sox` para conversão OGG via tools/audio/posproc.py).
 O ACE-Step roda fora do repositório (~/workspace/pessoal/ACE-Step-1.5); este script
-só conversa com a API HTTP dele.
+conversa com a API HTTP dele.
 
 Antes de rodar, suba a API (porta 8001 por padrão):
     cd ~/workspace/pessoal/ACE-Step-1.5 && uv run acestep-api
 
 Uso:
-    python3 tools/audio/musica.py                  # gera as trilhas que ainda não existem
-    python3 tools/audio/musica.py vila taverna     # só os ids pedidos
-    python3 tools/audio/musica.py --forcar vila    # regera mesmo se o arquivo existir
-    python3 tools/audio/musica.py --listar         # mostra as trilhas e sai
-    python3 tools/audio/musica.py --modelo acestep-v15-xl-sft --passos 50
+    python3 tools/audio/musica.py                                # gera as trilhas que faltam
+    python3 tools/audio/musica.py vila_dia taverna               # só os ids pedidos
+    python3 tools/audio/musica.py --forcar vila_dia              # regera mesmo se existir
+    python3 tools/audio/musica.py --listar                       # mostra as 17 trilhas e sai
+    python3 tools/audio/musica.py --modelo acestep-v15-xl-sft --passos 48
 
 Variáveis de ambiente:
     ACESTEP_URL      endereço da API (padrão http://127.0.0.1:8001)
     ACESTEP_API_KEY  chave, se a API foi iniciada com uma
+    ACESTEP_MODELO   modelo DiT padrão (ex.: acestep-v15-xl-sft)
 
 Saída:
-    assets/audio/musica/<id>.ogg        trilha (WAV se não houver sox)
-    assets/audio/musica_manifest.json   catálogo lido pelo jogo
-
-Cada trilha tem seed fixa e o manifest guarda seed, modelo e prompt. O resultado
-depende do modelo e da GPU, então "mesma seed" reproduz a ideia, não os bytes.
+    assets/audio/musica/<id>.ogg        trilha normalizada (-18 LUFS-I)
+    assets/audio/musica_manifest.json   catálogo lido pelo autoload Musica
 """
 
 from __future__ import annotations
@@ -33,11 +35,10 @@ import argparse
 import json
 import os
 import shutil
-import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -45,104 +46,256 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets" / "audio" / "musica"
 MANIFEST = ROOT / "assets" / "audio" / "musica_manifest.json"
 
-URL_PADRAO = "http://127.0.0.1:8001"
-INTERVALO_CONSULTA = 3.0  # segundos entre consultas de status
-TEMPO_MAXIMO = 20 * 60  # desiste de uma trilha depois disso
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import posproc  # noqa: E402
 
-# Estilo comum a todas as faixas, para a trilha soar como um só jogo.
+URL_PADRAO = "http://127.0.0.1:8001"
+INTERVALO_CONSULTA = 2.5  # segundos entre consultas de status
+TEMPO_MAXIMO = 20 * 60  # desiste de uma trilha depois disso
+ALVO_LUFS = -18.0
+CROSSFADE_LOOP_S = 2.5
+
+# Estilo global (Opção A — dieselpunk pós-guerra degradado / folk industrial).
 ESTILO = (
-    "medieval fantasy video game soundtrack, instrumental, no vocals, "
-    "acoustic period instruments, warm analog recording, seamless loop"
+    "gritty dieselpunk post-war folk soundtrack, instrumental, no vocals, "
+    "degraded dusty analog tape texture, subtle tape saturation and grit, "
+    "weathered acoustic and electric instruments, sparse rusty metallic percussion, "
+    "muted and worn out, seamless loop"
+)
+
+ESTILO_JINGLE = (
+    "gritty dieselpunk post-war folk soundtrack, instrumental, no vocals, "
+    "degraded dusty analog tape texture, subtle tape saturation, "
+    "weathered instruments, clean resonant ending"
 )
 
 # ---------------------------------------------------------------------------
-# Trilhas. Zonas seguem docs/design/regiao-inicial.md.
-# prompt: descrição em inglês (o modelo entende melhor); o resto vai como metadado.
+# 17 trilhas de design/gdd/som.md §3.10 + MusicDirector (src/shared/music_director.gd).
+# Prompts em inglês sem BPM/tom no texto (vão nos metadados dedicados).
 
 TRILHAS: list[dict] = [
     {
         "id": "menu",
         "zona": "menu",
-        "prompt": "slow heroic main theme, solo lute intro then soft strings and french horn, "
-        "nostalgic and adventurous",
-        "duracao": 90, "bpm": 76, "tom": "D minor", "compasso": "4", "seed": 1101, "loop": True,
+        "periodo": "qualquer",
+        "modo": "menu",
+        "guerra": "gradiente",
+        "prompt": (
+            "solemn post-war main theme, dusty resonator guitar opening then slow bowed cello, "
+            "weathered reed harmonium, occasional warm overdriven electric guitar swells, "
+            "distant muffled marching snare and muted brass horn, nostalgic and weary"
+        ),
+        "duracao": 90, "bpm": 72, "tom": "D minor", "compasso": "4", "seed": 1111, "loop": True,
     },
     {
-        "id": "vila_pedravale",
+        "id": "vila_dia",
         "zona": "Vila de Pedravale",
-        "prompt": "peaceful village theme, lute, recorder, hand drum, light fiddle, "
-        "cheerful and cozy, morning market",
-        "duracao": 120, "bpm": 96, "tom": "G major", "compasso": "3", "seed": 1201, "loop": True,
+        "periodo": "dia",
+        "modo": "exploracao",
+        "guerra": "90/10",
+        "prompt": (
+            "post-war survivor village theme, dusty resonator acoustic guitar and occasional warm "
+            "overdriven electric guitar notes, weathered reed harmonium, dry muffled brushed snare "
+            "drum and subtle rusty iron scrap percussion, low bowed cello, tired grounded frontier "
+            "town mood, dark industrial folk"
+        ),
+        "duracao": 120, "bpm": 88, "tom": "D minor", "compasso": "4", "seed": 1211, "loop": True,
+    },
+    {
+        "id": "vila_noite",
+        "zona": "Vila de Pedravale",
+        "periodo": "noite",
+        "modo": "exploracao",
+        "guerra": "90/10",
+        "prompt": (
+            "quiet night post-war village theme, sparse dusty acoustic resonator guitar picking, "
+            "soft wheezing reed harmonium drone, faint warm clean electric guitar harmonics, "
+            "very sparse low cello, distant soft iron rattle, safe and exhausted lullaby"
+        ),
+        "duracao": 120, "bpm": 64, "tom": "E minor", "compasso": "3", "seed": 1311, "loop": True,
     },
     {
         "id": "taverna",
         "zona": "Taverna de Pedravale",
-        "prompt": "lively tavern jig, fiddle, hurdy-gurdy, bodhran, tambourine, "
-        "warm crowd ambience, dance tune",
-        "duracao": 90, "bpm": 120, "tom": "D major", "compasso": "6", "seed": 1301, "loop": True,
+        "periodo": "qualquer",
+        "modo": "interior",
+        "guerra": "90/10",
+        "prompt": (
+            "rowdy gritty dieselpunk tavern jig, raspy fiddle, hurdy-gurdy, dusty resonator guitar "
+            "strumming, driving stomping drum kit with dry snare and tambourine, weathered accordion, "
+            "lively worn-out working class folk dance"
+        ),
+        "duracao": 90, "bpm": 118, "tom": "D major", "compasso": "6", "seed": 1411, "loop": True,
     },
     {
         "id": "campos_rio",
-        "zona": "Campos, moinho e Rio Claro",
-        "prompt": "pastoral fields theme, harp, wooden flute, soft strings, flowing river, "
-        "open sky, calm and hopeful",
-        "duracao": 120, "bpm": 84, "tom": "F major", "compasso": "4", "seed": 1401, "loop": True,
+        "zona": "Campos e Rio Claro",
+        "periodo": "dia",
+        "modo": "exploracao",
+        "guerra": "90/10",
+        "prompt": (
+            "weathered pastoral frontier fields theme, dusty acoustic guitar arpeggios, warm clean "
+            "slide electric guitar swells, soft cello and gentle reed harmonium, light brushed snare "
+            "pulse, open dusty sky, calm and quietly resilient"
+        ),
+        "duracao": 120, "bpm": 84, "tom": "F major", "compasso": "4", "seed": 1511, "loop": True,
     },
     {
-        "id": "orla_mata",
-        "zona": "Orla da Mata",
-        "prompt": "forest edge exploration theme, nylon guitar arpeggios, flute, light percussion, "
-        "curious and gentle, birdsong mood",
-        "duracao": 120, "bpm": 90, "tom": "A minor", "compasso": "4", "seed": 1501, "loop": True,
+        "id": "orla_raizes",
+        "zona": "Orla das Raízes",
+        "periodo": "dia",
+        "modo": "exploracao",
+        "guerra": "75/25",
+        "prompt": (
+            "gritty forest edge exploration theme, nylon and resonator guitar arpeggios, low bowed "
+            "cello, dry muffled snare and hollow wooden clicks, subtle rusty metallic chimes, "
+            "sparse gritty electric guitar echoes, curious and wary"
+        ),
+        "duracao": 120, "bpm": 88, "tom": "A minor", "compasso": "4", "seed": 1611, "loop": True,
     },
     {
-        "id": "mata_lobos",
-        "zona": "Mata dos Lobos",
-        "prompt": "dark forest theme, low cello ostinato, frame drum, distant horn, "
-        "tense and mysterious, wolves lurking",
-        "duracao": 120, "bpm": 80, "tom": "E minor", "compasso": "4", "seed": 1601, "loop": True,
+        "id": "floresta_bruxas",
+        "zona": "Floresta das Bruxas",
+        "periodo": "dia",
+        "modo": "exploracao",
+        "guerra": "60/40",
+        "prompt": (
+            "melodic dark folk forest exploration theme, rich rhythmic low bowed cello ostinato, "
+            "dusty fingerpicked resonator guitar, warm hurdy-gurdy drone, subtle dry frame drum "
+            "and muffled marching snare, occasional gritty overdriven electric guitar swells, "
+            "distant muted horn, mysterious and tense"
+        ),
+        "duracao": 120, "bpm": 78, "tom": "E minor", "compasso": "4", "seed": 1712, "loop": True,
     },
     {
-        "id": "pinheiral_velho",
-        "zona": "Pinheiral Velho",
-        "prompt": "ancient pine forest theme, deep strings, choir pads without words, "
-        "slow bells, cold and solemn, old magic",
-        "duracao": 120, "bpm": 70, "tom": "C minor", "compasso": "4", "seed": 1701, "loop": True,
+        "id": "floresta_bruxas_noite",
+        "zona": "Floresta das Bruxas",
+        "periodo": "noite",
+        "modo": "exploracao",
+        "guerra": "60/40",
+        "prompt": (
+            "eerie night dark dieselpunk forest theme, bowed metal and psaltery textures, distant "
+            "breathy wordless hum, low wheezing harmonium drone, sparse eerie clean electric guitar "
+            "notes with analog delay, very sparse, cold shadows"
+        ),
+        "duracao": 120, "bpm": 60, "tom": "E minor", "compasso": "4", "seed": 1811, "loop": True,
     },
     {
-        "id": "colinas_mina",
-        "zona": "Colinas do norte (pedreira, mina)",
-        "prompt": "highland hills and mine theme, bagpipe drone, low drums, anvils, "
-        "steady marching rhythm, rugged",
-        "duracao": 120, "bpm": 100, "tom": "B minor", "compasso": "4", "seed": 1801, "loop": True,
+        "id": "clareira_lua",
+        "zona": "Clareira da Lua",
+        "periodo": "qualquer",
+        "modo": "exploracao",
+        "guerra": "60/40",
+        "prompt": (
+            "ancient ruined ritual circle theme, haunting breathy low wood flute, slow heartbeat "
+            "frame drum, weathered harmonium and subtle wordless choir pads, sparse glassy electric "
+            "guitar harmonics, hypnotic and solemn"
+        ),
+        "duracao": 90, "bpm": 70, "tom": "D dorian", "compasso": "4", "seed": 1911, "loop": True,
     },
     {
-        "id": "combate",
-        "zona": "combate comum",
-        "prompt": "energetic battle theme, driving war drums, staccato strings, brass stabs, "
-        "fast and urgent",
-        "duracao": 90, "bpm": 150, "tom": "D minor", "compasso": "4", "seed": 1901, "loop": True,
+        "id": "pinheiral_cinzas",
+        "zona": "Pinheiral das Cinzas",
+        "periodo": "qualquer",
+        "modo": "exploracao",
+        "guerra": "40/60",
+        "prompt": (
+            "desolate burned forest trench aftermath theme, heavy low bowed cello, wheezing reed "
+            "harmonium drone, slow muffled war snare drum, sparse struck iron plates and distant "
+            "industrial clanks, gritty slow overdriven electric guitar chords, grief and ash"
+        ),
+        "duracao": 120, "bpm": 62, "tom": "C minor", "compasso": "4", "seed": 2011, "loop": True,
     },
     {
-        "id": "chefe",
-        "zona": "luta contra chefe",
-        "prompt": "epic boss battle theme, full orchestra, taiko and timpani, low brass, "
-        "dark choir pads without words, intense and heroic",
-        "duracao": 120, "bpm": 140, "tom": "C minor", "compasso": "4", "seed": 2001, "loop": True,
+        "id": "colinas_mirante",
+        "zona": "Colinas do Norte",
+        "periodo": "qualquer",
+        "modo": "exploracao",
+        "guerra": "40/60",
+        "prompt": (
+            "rugged highland hills and war lookout theme, gritty low drone, steady muffled marching "
+            "drums and iron anvil hits, dusty resonator guitar and gritty electric guitar riff, "
+            "distant weathered brass bugle echo, windswept industrial folk"
+        ),
+        "duracao": 120, "bpm": 96, "tom": "B minor", "compasso": "4", "seed": 2111, "loop": True,
+    },
+    {
+        "id": "combate_campos",
+        "zona": "combate oeste",
+        "periodo": "qualquer",
+        "modo": "combate",
+        "guerra": "90/10",
+        "prompt": (
+            "urgent dieselpunk skirmish battle theme, driving dry drum kit and frame drums, gritty "
+            "overdriven electric guitar rhythm, aggressive staccato fiddle and cello, short muted "
+            "brass stabs, raw and grounded"
+        ),
+        "duracao": 90, "bpm": 140, "tom": "D minor", "compasso": "4", "seed": 2211, "loop": True,
+    },
+    {
+        "id": "combate_leste",
+        "zona": "combate floresta/leste",
+        "periodo": "qualquer",
+        "modo": "combate",
+        "guerra": "40/60",
+        "prompt": (
+            "brutal trench warfare combat theme, pounding war drums and tight military snare, heavy "
+            "gritty distorted electric guitar chugs, aggressive staccato low strings, clanking "
+            "metallic percussion hits, fierce low brass horns"
+        ),
+        "duracao": 90, "bpm": 150, "tom": "E minor", "compasso": "4", "seed": 2311, "loop": True,
+    },
+    {
+        "id": "chefe_cinzento",
+        "zona": "O Cinzento",
+        "periodo": "qualquer",
+        "modo": "chefe",
+        "guerra": "40/60",
+        "prompt": (
+            "epic grim dieselpunk boss battle theme, thunderous timpani and industrial war drums, "
+            "heavy overdriven electric guitar and low brass, dissonant bowed strings, clanking heavy "
+            "iron chains and anvil impacts, relentless and terrifying"
+        ),
+        "duracao": 120, "bpm": 138, "tom": "C minor", "compasso": "4", "seed": 2411, "loop": True,
     },
     {
         "id": "vitoria",
         "zona": "jingle de vitória",
-        "prompt": "short victory fanfare, trumpets and timpani, triumphant ending",
-        "duracao": 12, "bpm": 120, "tom": "C major", "compasso": "4", "seed": 2101, "loop": False,
+        "periodo": "qualquer",
+        "modo": "stinger",
+        "guerra": "—",
+        "prompt": (
+            "short weary victory fanfare, weathered brass trumpets, dry snare roll and warm "
+            "overdriven electric guitar swell, resolving on a tired dignified major chord"
+        ),
+        "duracao": 12, "bpm": 116, "tom": "C major", "compasso": "4", "seed": 2511, "loop": False,
     },
     {
         "id": "derrota",
         "zona": "jingle de morte",
-        "prompt": "short sad defeat motif, solo cello and harp, somber ending",
-        "duracao": 12, "bpm": 66, "tom": "A minor", "compasso": "4", "seed": 2201, "loop": False,
+        "periodo": "qualquer",
+        "modo": "stinger",
+        "guerra": "—",
+        "prompt": (
+            "short dark defeat motif, mournful bowed solo cello, dusty resonator guitar note, "
+            "single rusty iron bell toll, fading into tape hiss"
+        ),
+        "duracao": 12, "bpm": 64, "tom": "A minor", "compasso": "4", "seed": 2611, "loop": False,
+    },
+    {
+        "id": "evolucao",
+        "zona": "jingle de evolução de classe",
+        "periodo": "qualquer",
+        "modo": "stinger",
+        "guerra": "—",
+        "prompt": (
+            "short rising triumphant post-war motif, warm bowed strings and harmonium swell, "
+            "clear brass horn call, clean electric guitar shimmer, hopeful and resolute"
+        ),
+        "duracao": 15, "bpm": 90, "tom": "D major", "compasso": "4", "seed": 2711, "loop": False,
     },
 ]
+
 
 # ---------------------------------------------------------------------------
 # Cliente HTTP
@@ -152,8 +305,13 @@ class ErroApi(RuntimeError):
     pass
 
 
-def _pedido(base: str, caminho: str, corpo: dict | None = None, chave: str | None = None,
-            tempo: float = 60.0) -> bytes:
+def _pedido(
+    base: str,
+    caminho: str,
+    corpo: dict | None = None,
+    chave: str | None = None,
+    tempo: float = 60.0,
+) -> bytes:
     url = base.rstrip("/") + caminho
     dados = None
     cabecalhos = {}
@@ -191,9 +349,12 @@ def checar_api(base: str, chave: str | None) -> None:
         )
 
 
-def gerar(base: str, chave: str | None, t: dict, modelo: str | None, passos: int) -> tuple[bytes, dict]:
-    corpo = {
-        "prompt": f"{t['prompt']}, {ESTILO}",
+def gerar(
+    base: str, chave: str | None, t: dict, modelo: str | None, passos: int
+) -> tuple[bytes, dict]:
+    estilo = ESTILO if t["loop"] else ESTILO_JINGLE
+    corpo: dict = {
+        "prompt": f"{t['prompt']}, {estilo}",
         "lyrics": "[Instrumental]",
         "thinking": True,
         "audio_duration": t["duracao"],
@@ -235,24 +396,30 @@ def gerar(base: str, chave: str | None, t: dict, modelo: str | None, passos: int
 
 
 # ---------------------------------------------------------------------------
-# Arquivos
+# Arquivos & pós-processamento
 
 
-def salvar(t: dict, wav: bytes) -> Path:
-    OUT.mkdir(parents=True, exist_ok=True)
-    destino_wav = OUT / f"{t['id']}.wav"
-    destino_wav.write_bytes(wav)
-    if shutil.which("sox"):
-        destino_ogg = OUT / f"{t['id']}.ogg"
-        subprocess.run(["sox", str(destino_wav), "-C", "6", str(destino_ogg)], check=True)
-        destino_wav.unlink()
-        return destino_ogg
-    return destino_wav
+def salvar(t: dict, wav_bytes: bytes, out_dir: Path = OUT) -> tuple[Path, dict]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ext = "ogg" if shutil.which("sox") else "wav"
+    destino = out_dir / f"{t['id']}.{ext}"
+    with tempfile.TemporaryDirectory() as td:
+        bruto = Path(td) / f"{t['id']}_raw.wav"
+        bruto.write_bytes(wav_bytes)
+        stats = posproc.process_track(
+            bruto,
+            destino,
+            target_lufs=ALVO_LUFS,
+            peak_ceiling_db=-1.0,
+            loop=bool(t["loop"]),
+            crossfade_s=CROSSFADE_LOOP_S,
+        )
+    return destino, stats
 
 
-def arquivo_existente(tid: str) -> Path | None:
+def arquivo_existente(tid: str, out_dir: Path = OUT) -> Path | None:
     for ext in ("ogg", "wav"):
-        p = OUT / f"{tid}.{ext}"
+        p = out_dir / f"{tid}.{ext}"
         if p.exists():
             return p
     return None
@@ -261,11 +428,14 @@ def arquivo_existente(tid: str) -> Path | None:
 def ler_manifest() -> dict:
     if MANIFEST.exists():
         return json.loads(MANIFEST.read_text(encoding="utf-8"))
-    return {"versao": 1, "musica": {}}
+    return {"versao": 2, "alvo_lufs": ALVO_LUFS, "musica": {}}
 
 
 def gravar_manifest(m: dict) -> None:
+    m["versao"] = 2
+    m["alvo_lufs"] = ALVO_LUFS
     m["musica"] = dict(sorted(m["musica"].items()))
+    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
@@ -276,19 +446,32 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("ids", nargs="*", help="ids das trilhas (padrão: todas)")
     ap.add_argument("--forcar", action="store_true", help="regera mesmo se o arquivo existir")
-    ap.add_argument("--listar", action="store_true", help="lista as trilhas e sai")
-    ap.add_argument("--modelo", default=os.environ.get("ACESTEP_MODELO"),
-                    help="DiT a usar (ex.: acestep-v15-xl-sft); padrão: o da API")
-    ap.add_argument("--passos", type=int, default=8,
-                    help="inference_steps (turbo: 8; sft/base: 32 a 64)")
+    ap.add_argument("--listar", action="store_true", help="lista as 17 trilhas e sai")
+    ap.add_argument(
+        "--modelo",
+        default=os.environ.get("ACESTEP_MODELO"),
+        help="DiT a usar (ex.: acestep-v15-xl-sft); padrão: o da API",
+    )
+    ap.add_argument(
+        "--passos",
+        type=int,
+        default=48,
+        help="inference_steps (turbo: 8; sft/xl-sft/base: 32 a 64; padrão 48)",
+    )
     ap.add_argument("--url", default=os.environ.get("ACESTEP_URL", URL_PADRAO))
+    ap.add_argument("--saida", type=Path, default=OUT, help="diretório de saída (padrão assets/audio/musica)")
+    ap.add_argument("--sem-manifest", action="store_true", help="não grava musica_manifest.json (útil em spikes)")
     args = ap.parse_args()
 
     por_id = {t["id"]: t for t in TRILHAS}
     if args.listar:
         for t in TRILHAS:
-            existe = "ok" if arquivo_existente(t["id"]) else "--"
-            print(f"[{existe}] {t['id']:16} {t['duracao']:>4}s {t['bpm']:>3} bpm  {t['zona']}")
+            existe = "ok" if arquivo_existente(t["id"], args.saida) else "--"
+            loop_s = "loop" if t["loop"] else "once"
+            print(
+                f"[{existe}] {t['id']:22} {t['duracao']:>4}s {t['bpm']:>3} bpm  "
+                f"{t['tom']:9} {loop_s:4}  ({t['guerra']:>5})  {t['zona']}"
+            )
         return
 
     desconhecidos = [i for i in args.ids if i not in por_id]
@@ -296,18 +479,18 @@ def main() -> None:
         sys.exit(f"ids desconhecidos: {', '.join(desconhecidos)} (veja --listar)")
     alvo = [por_id[i] for i in args.ids] if args.ids else TRILHAS
     if not args.forcar:
-        alvo = [t for t in alvo if not arquivo_existente(t["id"])]
+        alvo = [t for t in alvo if not arquivo_existente(t["id"], args.saida)]
     if not alvo:
         print("Nada a gerar (use --forcar para regerar).")
         return
 
     chave = os.environ.get("ACESTEP_API_KEY")
     checar_api(args.url, chave)
-    manifest = ler_manifest()
+    manifest = ler_manifest() if not args.sem_manifest else {}
 
     falhas = 0
     for n, t in enumerate(alvo, 1):
-        print(f"[{n}/{len(alvo)}] {t['id']} ({t['duracao']}s)...", flush=True)
+        print(f"[{n}/{len(alvo)}] {t['id']} ({t['duracao']}s, passos={args.passos})...", flush=True)
         inicio = time.monotonic()
         try:
             wav, info = gerar(args.url, chave, t, args.modelo, args.passos)
@@ -315,23 +498,36 @@ def main() -> None:
             print(f"  falhou: {e}", file=sys.stderr)
             falhas += 1
             continue
-        for antigo in (OUT / f"{t['id']}.ogg", OUT / f"{t['id']}.wav"):
+        for antigo in (args.saida / f"{t['id']}.ogg", args.saida / f"{t['id']}.wav"):
             antigo.unlink(missing_ok=True)
-        destino = salvar(t, wav)
-        manifest["musica"][t["id"]] = {
-            "arquivo": "res://" + destino.relative_to(ROOT).as_posix(),
-            "zona": t["zona"],
-            "loop": t["loop"],
-            "duracao": t["duracao"],
-            "bpm": t["bpm"],
-            "tom": t["tom"],
-            "seed": t["seed"],
-            "modelo": info.get("dit_model") or args.modelo or "",
-            "lm": info.get("lm_model") or "",
-            "prompt": t["prompt"],
-        }
-        gravar_manifest(manifest)
-        print(f"  {destino.relative_to(ROOT)} em {time.monotonic() - inicio:.0f}s")
+        destino, stats = salvar(t, wav, out_dir=args.saida)
+        lufs = stats["after"]["lufs_i"]
+        pico = stats["after"]["peak_dbfs"]
+        if not args.sem_manifest:
+            rel = destino.resolve().relative_to(ROOT.resolve()).as_posix()
+            manifest["musica"][t["id"]] = {
+                "arquivo": "res://" + rel,
+                "zona": t["zona"],
+                "periodo": t["periodo"],
+                "modo": t["modo"],
+                "guerra": t["guerra"],
+                "loop": t["loop"],
+                "duracao": stats["after"]["duration_s"],
+                "bpm": t["bpm"],
+                "tom": t["tom"],
+                "compasso": t["compasso"],
+                "seed": t["seed"],
+                "lufs_i": lufs,
+                "peak_dbfs": pico,
+                "modelo": info.get("dit_model") or args.modelo or "",
+                "lm": info.get("lm_model") or "",
+                "prompt": t["prompt"],
+            }
+            gravar_manifest(manifest)
+        print(
+            f"  {destino} em {time.monotonic() - inicio:.0f}s "
+            f"(LUFS-I={lufs}, pico={pico} dBFS)"
+        )
 
     if falhas:
         sys.exit(f"{falhas} trilha(s) falharam.")
