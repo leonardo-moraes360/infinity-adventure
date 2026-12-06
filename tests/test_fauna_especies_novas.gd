@@ -56,7 +56,7 @@ func test_drops_em_dados_soltam_so_itens_do_catalogo() -> void:
 		for d: Array in Items.DROPS[sp]:
 			check(Items.exists(String(d[0])), "%s solta %s, que existe" % [sp, d[0]])
 			check(float(d[2]) > 0.0 and float(d[2]) <= 1.0, "chance de %s em (0, 1]" % d[0])
-	eq(Items.DROPS["raposa"], [["pele_raposa", 1, 0.7]], "raposa: pele 70%")
+	eq(Items.DROPS["raposa"], [["pele_raposa", 1, 0.45]], "raposa: pele 45%")
 	eq(Items.GOLD_DROP["lobo_jovem"], [2, 5], "ouro do lobo jovem")
 	eq(Items.DROPS["lobo_jovem"], Items.DROPS["lobo"], "lobo jovem solta o do lobo")
 
@@ -64,8 +64,8 @@ func test_drops_em_dados_soltam_so_itens_do_catalogo() -> void:
 func test_pocao_so_no_lobo_ate_a_alquimia() -> void:
 	for sp: String in Fauna.SPECIES:
 		eq(Items.potion_chance(sp), 0.0, "%s não solta poção" % sp)
-	eq(Items.potion_chance("lobo"), 0.1, "lobo 10%")
-	eq(Items.potion_chance("lobo_jovem"), 0.1, "lobo jovem 10%")
+	eq(Items.potion_chance("lobo"), 0.06, "lobo 6%")
+	eq(Items.potion_chance("lobo_jovem"), 0.05, "lobo jovem 5%")
 
 
 func test_gradiente_da_guerra_nos_pesos() -> void:

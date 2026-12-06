@@ -28,11 +28,11 @@ func test_sem_classe_nao_tem_vies() -> void:
 
 
 func test_chances_por_criatura_e_zona() -> void:
-	eq(Items.gear_drop_chance("lobo", 3), 0.04)
-	eq(Items.gear_drop_chance("lobo", 4), 0.05)
-	eq(Items.gear_drop_chance("javali", 3), 0.05)
-	eq(Items.gear_drop_chance("javali", 4), 0.06)
-	eq(Items.gear_drop_chance("urso", 6), 0.15)
+	eq(Items.gear_drop_chance("lobo", 3), 0.03)
+	eq(Items.gear_drop_chance("lobo", 4), 0.04)
+	eq(Items.gear_drop_chance("javali", 3), 0.04)
+	eq(Items.gear_drop_chance("javali", 4), 0.05)
+	eq(Items.gear_drop_chance("urso", 6), 0.12)
 	eq(Items.gear_drop_chance("coelho", 2), 0.0, "bicho pequeno não solta")
 
 
