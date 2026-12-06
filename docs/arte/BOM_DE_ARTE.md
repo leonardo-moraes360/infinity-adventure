@@ -142,19 +142,19 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| INI-01 | Lobo alfa (+30 % de vida) | — | bestiário §3.1 | PROV | usa o lobo; marca visual não definida | P1 |
-| INI-02 | Lobo jovem (nv 2–3) | — | #6 s006; V21 | PROV | usa o lobo; escala menor (motor) não especificada | P1 |
-| INI-03 | Marcado pela Corrente (genérico) | — | #13; bestiário §3.4 (V4) | PROV | MVP: sprite base + tinta ciana e brilho; andar travado, prostrado < 25 %, veias apagando 3 s | P2 |
-| INI-04 | Lobo Marcado (elite) | 1 | #13; #14 | SEM | arte própria depois do MVP; sem horror de corpo | P2 |
-| INI-05 | Estilhaçados: corvo, lobo, javali | 3 | #13; bestiário §3.7 | SEM | cristais nascendo da carne; estouro na morte (aviso 0,8 s) | P2 |
+| INI-01 | Lobo alfa (+30 % de vida) | 1 | bestiário §3.1 | PROV | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/lobo_alfa.png`; faltam 8 direções | P1 |
+| INI-02 | Lobo jovem (nv 2–3) | 1 | #6 s006; V21 | PROV | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/lobo_jovem.png`; faltam 8 direções | P1 |
+| INI-03 | Quebrado pelo Estilhaço (Grau 1 · antigo Marcado) | 3 | #13; bestiário §3.4 (V4) | SEM | escada seca/mumificada sem sangue: lobo, javali e corvo — conceitos 3/4 aprovados em `docs/arte/fauna/sintese5/*_quebrado.png` (72 ppu); andar travado, prostrado < 25 %, fissuras apagando 3 s; faltam 8 direções | P2 |
+| INI-04 | Estilhaçados (Grau 2): lobo, javali, corvo | 3 | #13; bestiário §3.4, §3.7 | SEM | semi-mumificados com ossos expostos + cristais cianos irrompendo; estouro na morte (aviso 0,8 s); conceitos 3/4 em `docs/arte/fauna/sintese5/*_estilhacado.png` (72 ppu); faltam 8 direções | P2 |
+| INI-05 | Cindidos (Grau 3): lobo, javali, corvo | 3 | #13; bestiário §3.4, §3.7 | SEM | carcaça esquelética/mumificada fendida com núcleo ciano no tórax oco (zero sangue/gore); conceitos 3/4 em `docs/arte/fauna/sintese5/*_cindido.png` (72 ppu); faltam 8 direções | P2 |
 | INI-06 | Rastejante de arame | 1 | #13; bestiário §3.6 | SEM | sair da cerca, andar, corte, runas acendendo | P2 |
 | INI-07 | Sentinela de trincheira | 1 | #13; bestiário §3.6, §8.11 | SEM | dormente, acordar, girar, runas 0,8 s, arpão (preparo 1,0 s) | P2 |
 | INI-08 | Andador de cerco (elite de grupo) | 1 | #13 | SEM | grande; investida; núcleo de cristal exposto 3 s | P2 |
 | INI-09 | Mula de carga (autômato de transporte) | 1 | #13; bestiário §3.6 | SEM | andar, fugir, largar carga | P2 |
 | INI-10 | Eco de trincheira | 1 | #13; bestiário §3.7 | SEM | padrão repetido; dispersar e voltar | P2 |
 | INI-11 | Enxame de estilhaços | 1 | #13; bestiário §3.7 | SEM | flutuar em grupo | P2 |
-| INI-12 | O Cinzento (chefe, nv 15) | 1 | #14; bestiário §3.5 | SEM | base de lobo grande; uivo a 70 % e 35 %; preparo, dano, morte | P2 |
-| INI-13 | Lobo chamuscado (contorno de cinza) | — | #14; missões §3.6 | PROV | variante de paleta do lobo | P2 |
+| INI-12 | O Cinzento (chefe, nv 15) | 1 | #14; bestiário §3.5 | SEM | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/cinzento.png`; uivo a 70 % e 35 %; faltam 8 direções | P2 |
+| INI-13 | Lobo chamuscado (contorno de cinza) | 1 | #14; missões §3.6 | PROV | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/lobo_chamuscado.png`; faltam 8 direções | P2 |
 | INI-14 | Goblins (pântano) | 1 | #13; bestiário §3.8 (V5) | SEM | parado, andar, atacar, **render-se** (ajoelha, larga a arma), fugir | P2 |
 | INI-15 | Orcs (montanha) | 1 | #13 (V5) | SEM | idem | P2 |
 | INI-16 | Bruxas hostis (Filhas do Espinho) | 1 | #13 (V5) | SEM | idem; só depois do 15 | P4 |
