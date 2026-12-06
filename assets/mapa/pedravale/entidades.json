@@ -1,219 +1,175 @@
 {
-  "nascimento": [82, 214],
-  "mestre": [84, 213],
+  "nascimento": [44, 114],
+  "mestre": [46, 113],
   "escadas": [
     {
-      "tile": [81, 209],
+      "tile": [43, 109],
       "sobe": "n"
     },
     {
-      "tile": [82, 209],
+      "tile": [44, 109],
       "sobe": "n"
     },
     {
-      "tile": [83, 209],
+      "tile": [45, 109],
       "sobe": "n"
     }
   ],
   "casas": [
     {
-      "tile": [72, 207],
+      "tile": [34, 107],
       "fachada": "s"
     },
     {
-      "tile": [80, 207],
+      "tile": [42, 107],
       "fachada": "s"
     },
     {
-      "tile": [88, 207],
+      "tile": [50, 107],
       "fachada": "l"
     },
     {
-      "tile": [72, 218],
+      "tile": [34, 118],
       "fachada": "l"
     },
     {
-      "tile": [80, 218],
+      "tile": [42, 118],
       "fachada": "n"
     },
     {
-      "tile": [88, 218],
+      "tile": [50, 118],
       "fachada": "o"
     },
     {
-      "tile": [100, 191],
+      "tile": [59, 94],
       "fachada": "s"
     },
     {
-      "tile": [109, 191],
+      "tile": [65, 94],
       "fachada": "s"
     },
     {
-      "tile": [109, 200],
-      "fachada": "n"
-    },
-    {
-      "tile": [118, 191],
+      "tile": [71, 94],
       "fachada": "s"
     },
     {
-      "tile": [127, 191],
-      "fachada": "s"
-    },
-    {
-      "tile": [127, 200],
+      "tile": [60, 105],
       "fachada": "n"
     },
     {
-      "tile": [136, 191],
-      "fachada": "s"
-    },
-    {
-      "tile": [145, 191],
-      "fachada": "s"
-    },
-    {
-      "tile": [145, 200],
+      "tile": [69, 105],
       "fachada": "n"
     },
     {
-      "tile": [96, 222],
+      "tile": [58, 117],
       "fachada": "n"
     },
     {
-      "tile": [96, 236],
+      "tile": [59, 129],
       "fachada": "n"
     },
     {
-      "tile": [106, 222],
+      "tile": [66, 117],
       "fachada": "n"
     },
     {
-      "tile": [116, 222],
+      "tile": [67, 129],
       "fachada": "n"
     },
     {
-      "tile": [116, 236],
-      "fachada": "n"
-    },
-    {
-      "tile": [126, 222],
-      "fachada": "n"
-    },
-    {
-      "tile": [136, 222],
-      "fachada": "n"
-    },
-    {
-      "tile": [136, 236],
-      "fachada": "n"
-    },
-    {
-      "tile": [146, 222],
-      "fachada": "n"
-    },
-    {
-      "tile": [40, 230],
+      "tile": [22, 101],
       "fachada": "l"
     },
     {
-      "tile": [56, 230],
-      "fachada": "o"
-    },
-    {
-      "tile": [40, 242],
+      "tile": [22, 109],
       "fachada": "l"
     },
     {
-      "tile": [56, 242],
-      "fachada": "o"
-    },
-    {
-      "tile": [40, 254],
+      "tile": [22, 119],
       "fachada": "l"
     },
     {
-      "tile": [56, 254],
-      "fachada": "o"
-    },
-    {
-      "tile": [40, 266],
+      "tile": [22, 127],
       "fachada": "l"
     },
     {
-      "tile": [56, 266],
+      "tile": [39, 87],
+      "fachada": "l"
+    },
+    {
+      "tile": [52, 86],
       "fachada": "o"
     }
   ],
   "aldeoes": [
     {
       "tipo": "ferreiro",
-      "casa": [74, 210],
+      "casa": [60, 102],
       "rota": []
     },
     {
       "tipo": "camponesa",
-      "casa": [76, 208],
+      "casa": [46, 148],
       "rota": []
     },
     {
       "tipo": "mercador",
-      "casa": [86, 214],
+      "casa": [48, 114],
       "rota": []
     },
     {
       "tipo": "barbeira",
-      "casa": [78, 216],
+      "casa": [40, 116],
       "rota": []
     },
     {
       "tipo": "curandeira",
-      "casa": [80, 212],
+      "casa": [28, 113],
       "rota": []
     },
     {
       "tipo": "crianca",
-      "casa": [82, 216],
+      "casa": [44, 116],
       "rota": []
     },
     {
       "tipo": "guarda",
-      "casa": [156, 212],
+      "casa": [80, 112],
       "rota": [
-        [156, 212],
-        [156, 215],
-        [152, 215],
-        [152, 212]
+        [80, 112],
+        [80, 114],
+        [77, 114],
+        [77, 112]
       ]
     },
     {
       "tipo": "herbolaria",
-      "casa": [98, 225],
+      "casa": [70, 102],
       "rota": []
     },
     {
       "tipo": "pescador",
-      "casa": [85, 219],
+      "casa": [46, 120],
       "rota": []
     },
     {
       "tipo": "carpinteiro",
-      "casa": [108, 225],
+      "casa": [65, 103],
       "rota": []
     },
     {
       "tipo": "viuva",
-      "casa": [90, 221],
+      "casa": [59, 123],
       "rota": []
     },
     {
       "tipo": "coveiro",
-      "casa": [150, 213],
+      "casa": [77, 113],
       "rota": []
     },
     {
       "tipo": "passante",
-      "casa": [86, 212],
+      "casa": [48, 112],
       "rota": []
     }
   ],

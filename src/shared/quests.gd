@@ -126,16 +126,22 @@ static func state_of(quests: Dictionary, id: String) -> String:
 
 
 ## Missões que `giver` pode oferecer agora a quem está no nível e com essas missões.
+## Missões de história vêm antes das secundárias para não ficarem escondidas atrás de ofertas opcionais.
 static func available(quests: Dictionary, giver: String, level: int, story: Dictionary = {}, has_grace: Variant = null) -> Array[String]:
-	var out: Array[String] = []
+	var story_out: Array[String] = []
+	var side_out: Array[String] = []
 	for id: String in DEFS:
 		var d: Dictionary = DEFS[id]
 		if d["giver"] != giver or quests.has(id) or level < int(d["cond"].get("nivel_min", d["level"])):
 			continue
 		if not conditions_ok(d["cond"], quests, story, has_grace):
 			continue
-		out.append(id)
-	return out
+		if String(d["tipo"]) == "historia":
+			story_out.append(id)
+		else:
+			side_out.append(id)
+	story_out.append_array(side_out)
+	return story_out
 
 
 ## Condições de oferta (missoes §3.2): missões feitas, flags, sem_flags, nascimento.
@@ -372,11 +378,247 @@ static func visible_marks(quests: Dictionary) -> Array:
 			"escoltar":
 				if not pts.is_empty():  # o destino da escolta
 					out.append({"p": [pts[-1].x, pts[-1].y], "t": t, "g": false, "n": String(goal["label"])})
+			"ir":
+				var dest: Array = pts if not pts.is_empty() else _place_points(String(goal["what"]))
+				if int(quests[id]["count"]) < 1:
+					for p: Vector2 in dest:
+						out.append({"p": [p.x, p.y], "t": t, "g": false, "n": String(goal["label"])})
 			"usar_em", "estar_a_noite":
 				if int(quests[id]["count"]) < 1:
 					for p: Vector2 in pts:
 						out.append({"p": [p.x, p.y], "t": t, "g": t == "usar_em", "n": String(goal["label"])})
 	return out
+
+
+# --- Clareza de progressão (sinalização de NPC, rastreador rico e próximo passo) ---------
+
+## Ordem canônica da cadeia principal do arco do Cinzento.
+const MAIN_ARC: Array[String] = [
+	"galinheiro_marta",
+	"pelo_chamuscado",
+	"rastros_cinzento",
+	"as_raizes",
+	"clareira_da_lua",
+	"o_despacho",
+	"cinza_nos_pinheiros",
+	"preparar_o_rito",
+	"o_eco_do_campo",
+]
+
+const NPC_WHERE_HINT: Dictionary = {
+	"ferreiro": "Rua do Ofício",
+	"camponesa": "Campos (saída sul)",
+	"mercador": "Praça do Poço",
+	"barbeira": "Praça do Poço",
+	"curandeira": "Enfermaria (oeste da praça)",
+	"crianca": "Praça do Poço",
+	"guarda": "Portão Leste",
+	"herbolaria": "Rua do Ofício",
+	"pescador": "Lagoa / Rio Claro",
+	"carpinteiro": "Rua do Ofício",
+	"viuva": "Mercado (sul-leste)",
+	"coveiro": "Portão Leste",
+	"passante": "Praça / Taverna",
+	"bruxa": "Clareira da Lua (somente à noite)",
+}
+
+
+static func npc_display_name(kind: String) -> String:
+	return String(Villager.KINDS.get(kind, ["", kind.capitalize()])[1])
+
+
+## Mapa kind -> status ("entrega", "historia", "secundaria") para sinalizar ! e ? sobre os NPCs
+## e no minimapa. Inclui entrega pronta, escolha pendente e passos intermediários "falar".
+static func npc_quest_badges(quests: Dictionary, level: int, story: Dictionary, has_grace: Variant, have: Callable) -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in quests:
+		if state_of(quests, id) != ACTIVE or not DEFS.has(id):
+			continue
+		if is_complete(quests, id, have):
+			out[String(DEFS[id]["giver"])] = "entrega"
+		var g: Dictionary = goal_of(quests, id)
+		var t: String = String(g["type"])
+		if t == "falar" and String(g["what"]) != "":
+			out[String(g["what"])] = "entrega"
+		elif t == "escolher" and not choices_of(quests, id).is_empty():
+			out[String(g["what"])] = "entrega"
+	for kind: String in Villager.KIND_IDS:
+		if out.has(kind):
+			continue
+		var avail: Array[String] = available(quests, kind, level, story, has_grace)
+		if avail.is_empty():
+			continue
+		var has_story: bool = avail.any(func(qid: String) -> bool: return String(DEFS[qid]["tipo"]) == "historia")
+		out[kind] = "historia" if has_story else "secundaria"
+	return out
+
+
+## Ponto principal [x, z] do objetivo atual da missão (para a seta do minimapa), ou [].
+static func step_target_point(quests: Dictionary, id: String, have: Callable) -> Array:
+	if not DEFS.has(id) or state_of(quests, id) != ACTIVE:
+		return []
+	var d: Dictionary = DEFS[id]
+	if is_complete(quests, id, have):
+		return _npc_hint_point(String(d["giver"]))
+	var goal: Dictionary = goal_of(quests, id)
+	var t: String = String(goal["type"])
+	var pts: Array = step_points(goal)
+	match t:
+		"coletar_pista":
+			var got: Array = quests[id].get("marcas", [])
+			for i: int in pts.size():
+				if not i in got:
+					return [pts[i].x, pts[i].y]
+		"seguir_rastro":
+			var i: int = int(quests[id]["count"])
+			if i < pts.size():
+				return [pts[i].x, pts[i].y]
+		"ir", "estar_a_noite":
+			var dest: Array = pts if not pts.is_empty() else _place_points(String(goal["what"]))
+			if not dest.is_empty():
+				return [dest[0].x, dest[0].y]
+		"usar_em", "defender", "guiar":
+			if not pts.is_empty():
+				return [pts[0].x, pts[0].y]
+		"escoltar":
+			if not pts.is_empty():
+				return [pts[-1].x, pts[-1].y]
+		"falar", "escolher":
+			return _npc_hint_point(String(goal["what"]))
+	return []
+
+
+static func _npc_hint_point(kind: String) -> Array:
+	if kind == "bruxa":
+		var cp: Array = _place_points("clareira")
+		return [cp[0].x, cp[0].y] if not cp.is_empty() else []
+	for spec: Array in WorldLayout.villagers():
+		if String(spec[0]) == kind:
+			var c: Vector2i = spec[1]
+			return [float(c.x) + 0.5, float(c.y) + 0.5]
+	return []
+
+
+## Resumo estruturado das missões ativas (História primeiro) para HUD, Diário e seta do minimapa.
+static func active_summary(quests: Dictionary, have: Callable) -> Array:
+	var story_list: Array = []
+	var side_list: Array = []
+	for id: String in quests:
+		if state_of(quests, id) != ACTIVE or not DEFS.has(id):
+			continue
+		var d: Dictionary = DEFS[id]
+		var goal: Dictionary = goal_of(quests, id)
+		var ready: bool = is_complete(quests, id, have)
+		var giver: String = String(d["giver"])
+		var giver_name: String = npc_display_name(giver)
+		var step_text: String = ""
+		if ready:
+			step_text = "Volte a %s para entregar" % giver_name
+			if giver == "bruxa":
+				step_text += " (Clareira da Lua, à noite)"
+		elif String(goal["type"]) in ["falar", "ir", "escolher", "usar_em", "estar_a_noite", "escoltar", "guiar"]:
+			step_text = String(goal["label"])
+		else:
+			var what: String = String(goal["label"]) if String(goal["label"]) != "" else Items.display_name(goal["what"])
+			step_text = "%s (%d/%d)" % [what, progress(quests, id, have), int(goal["count"])]
+		var entry: Dictionary = {
+			"id": id,
+			"nome": String(d["name"]),
+			"tipo": String(d["tipo"]),
+			"capitulo": int(d["capitulo"]),
+			"nivel": int(d["level"]),
+			"doador": giver,
+			"doador_nome": giver_name,
+			"pronta": ready,
+			"passo": step_text,
+			"destino": step_target_point(quests, id, have),
+		}
+		if String(d["tipo"]) == "historia":
+			story_list.append(entry)
+		else:
+			side_list.append(entry)
+	story_list.append_array(side_list)
+	return story_list
+
+
+## Lista resumida de missões concluídas para o Diário.
+static func done_summary(quests: Dictionary) -> Array:
+	var out: Array = []
+	for id: String in quests:
+		if state_of(quests, id) == DONE and DEFS.has(id):
+			var d: Dictionary = DEFS[id]
+			out.append({"id": id, "nome": String(d["name"]), "tipo": String(d["tipo"]), "capitulo": int(d["capitulo"])})
+	return out
+
+
+## Próximo passo sugerido do arco principal quando o jogador não tem uma missão de história ativa.
+static func next_story_hint(quests: Dictionary, level: int, story: Dictionary, has_grace: Variant) -> Dictionary:
+	for id: String in quests:
+		if state_of(quests, id) == ACTIVE and DEFS.has(id) and String(DEFS[id]["tipo"]) == "historia":
+			return {}
+	# Antes do nível 2, sugere as 3 tarefas iniciais da vila caso ainda não tenham sido feitas
+	if level < 2:
+		var starters: Array[String] = []
+		for sid: String in ["lenha_forja", "ervas_feridos", "peixe_otavio"]:
+			if state_of(quests, sid) != DONE and DEFS.has(sid):
+				starters.append(npc_display_name(String(DEFS[sid]["giver"])))
+		if not starters.is_empty():
+			return {"titulo": "Primeiros passos na vila", "texto": "Fale com %s para se preparar e alcançar o nível 2." % ", ".join(starters), "destino": []}
+	for id: String in MAIN_ARC:
+		if not DEFS.has(id) or state_of(quests, id) == DONE:
+			continue
+		if id == "o_eco_do_campo":
+			if Story.ending(story).is_empty():
+				var p_uivo: Array = _place_points("pedra_do_uivo")
+				return {
+					"titulo": "Desfecho: A Pedra do Uivo",
+					"texto": "Vá à Pedra do Uivo (extremo leste do Pinheiral): enfrente o Cinzento em grupo ou use o Amuleto de seiva à noite para o rito.",
+					"destino": [p_uivo[0].x, p_uivo[0].y] if not p_uivo.is_empty() else [],
+				}
+			if not "evoluiu" in story.get("flags", []):
+				var m: Vector3 = WorldLayout.mestre_position()
+				return {
+					"titulo": "Evolução de classe (Nv 15)",
+					"texto": "Alcance o nível 15 e fale com o Mestre de Classes na Praça do Poço para evoluir." if level < Progression.EVOLUTION_LEVEL else "Fale com o Mestre de Classes na Praça do Poço para escolher sua classe definitiva.",
+					"destino": [m.x, m.z],
+				}
+		var d: Dictionary = DEFS[id]
+		var giver: String = String(d["giver"])
+		var giver_name: String = npc_display_name(giver)
+		var where: String = String(NPC_WHERE_HINT.get(giver, "Vila de Pedravale"))
+		var min_lv: int = int(d["cond"].get("nivel_min", d["level"]))
+		if level < min_lv:
+			return {
+				"titulo": "Próxima história: %s (Nv %d)" % [String(d["name"]), min_lv],
+				"texto": "Suba até o nível %d (contratos no quadro da praça ou caça) e fale com %s em %s." % [min_lv, giver_name, where],
+				"destino": [],
+			}
+		if conditions_ok(d["cond"], quests, story, has_grace):
+			return {
+				"titulo": "História disponível: %s" % String(d["name"]),
+				"texto": "Fale com %s em %s." % [giver_name, where],
+				"destino": _npc_hint_point(giver),
+			}
+	return {}
+
+
+## Linha legível das recompensas de uma missão para exibir na janela de oferta.
+static func reward_summary(id: String, player_level: int, has_grace: bool) -> String:
+	if not DEFS.has(id):
+		return ""
+	var r: Dictionary = DEFS[id]["reward"].duplicate()
+	r.merge(reward_for(id, player_level), true)
+	r = birth_reward(r, has_grace)
+	var parts: Array[String] = []
+	if int(r.get("xp", 0)) > 0:
+		parts.append("+%d XP" % int(r["xp"]))
+	if int(r.get("gold", 0)) > 0:
+		parts.append("+%d ouro" % int(r["gold"]))
+	for pair: Array in r.get("items", []):
+		parts.append("%d× %s" % [int(pair[1]), Items.display_name(String(pair[0]))])
+	if r.has("exposure"):
+		parts.append("-%d Exposição" % roundi(float(r["exposure"])))
+	return ", ".join(parts)
 
 
 # --- Recompensa por nascimento (missoes §3.7) --------------------------------------------

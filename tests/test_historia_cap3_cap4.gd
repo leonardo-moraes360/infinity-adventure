@@ -52,7 +52,8 @@ func test_o_despacho_abre_o_cap_3_com_a_camada_falsa() -> void:
 	eq(player.server_quest_talk("guarda"), "")
 	eq(Quests.state_of(player.stats.quests, "o_despacho"), Quests.ACTIVE)
 	eq(int(player.stats.story["chapter"]), 3)
-	var mark: Dictionary = Quests.mark_at(player.stats.quests, Vector3(302.5, 0, 56.5), 2.0, player.inventory.count)
+	var mir: Vector2 = Quests._place_points("mirante")[0]
+	var mark: Dictionary = Quests.mark_at(player.stats.quests, Vector3(mir.x, 0, mir.y), 2.0, player.inventory.count)
 	check(not mark.is_empty(), "o despacho no Mirante")
 	Quests.apply_mark(player.stats.quests, mark)
 	_near("guarda")

@@ -176,14 +176,41 @@ func update_state(state: Dictionary) -> void:
 	_level_label.text = str(lvl)
 	header.text = "%s · %s" % [GameClasses.display_name(class_id), "Com Graça" if has_grace else "Sem Graça"]
 
-	# Rastreador em papel de ofício
+	# Rastreador em papel de ofício (prioriza missões detalhadas e próximo passo da história)
+	var details: Array = state.get("missoes_detalhe", [])
+	var next_story: Dictionary = state.get("proxima_historia", {})
 	var quest_lines: Array = state.get("missoes", [])
-	if quest_lines.is_empty():
+	var formatted: Array[String] = []
+	if not details.is_empty():
+		for item: Dictionary in details:
+			var prefix: String = "[História]" if String(item.get("tipo", "")) == "historia" else "[Sec.]"
+			var mark_ok: String = "✓ " if bool(item.get("pronta", false)) else ""
+			formatted.append("%s %s\n  %s%s" % [prefix, String(item.get("nome", "")), mark_ok, String(item.get("passo", ""))])
+	elif not quest_lines.is_empty():
+		for ql: Variant in quest_lines:
+			formatted.append(String(ql))
+	if not next_story.is_empty() and String(next_story.get("texto", "")) != "":
+		formatted.append("▸ %s\n  %s" % [String(next_story.get("titulo", "História")), String(next_story.get("texto", ""))])
+	if formatted.is_empty():
 		quest_tracker.text = ""
 		_quest_panel.visible = false
 	else:
-		quest_tracker.text = "\n".join(quest_lines)
+		quest_tracker.text = "\n".join(formatted)
 		_quest_panel.visible = true
+	if minimap:
+		minimap.quest_badges = state.get("missao_badges", {})
+		minimap.quest_marks = state.get("marcas", [])
+		var targets: Array = []
+		for item: Dictionary in details:
+			var dest: Array = item.get("destino", [])
+			if dest.size() >= 2:
+				targets.append({"p": dest, "historia": String(item.get("tipo", "")) == "historia"})
+				break  # seta principal aponta para o objetivo mais prioritário (História primeiro)
+		if targets.is_empty() and not next_story.is_empty():
+			var ndest: Array = next_story.get("destino", [])
+			if ndest.size() >= 2:
+				targets.append({"p": ndest, "historia": true})
+		minimap.quest_targets = targets
 
 	# Mostradores dedicados Sem Graça (Carga + Exposição)
 	_sem_graca_box.visible = not has_grace

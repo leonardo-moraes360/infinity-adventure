@@ -27,8 +27,8 @@
       "id": "carroca_lenhadores",
       "nome": "Carroça dos lenhadores",
       "pontos": [
-        171,
-        203
+        96,
+        110
       ],
       "nivel": 3,
       "raio": 6,
@@ -47,8 +47,8 @@
   "cinzento": {
     "variante": "cinzento",
     "pontos": [
-      540,
-      230
+      282,
+      116
     ],
     "renasce_s": 1800,
     "perto_tiles": 40,

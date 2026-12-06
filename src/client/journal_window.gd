@@ -36,13 +36,30 @@ func _ready() -> void:
 	box.add_child(close)
 
 
-## Mostra o diário (state["diario"]).
+## Mostra o diário (state["diario"]): missões (próximo passo, ativas, concluídas), nomes do
+## Cinzento, sonhos e títulos.
 func show_journal(d: Dictionary) -> void:
 	visible = true
 	var c: int = int(d.get("capitulo", 0))
 	_title.text = "Diário · Capítulo %d: %s" % [c, String(d.get("capitulo_nome", ""))] if c > 0 else "Diário"
 	for n: Node in _body.get_children():
 		n.queue_free()
+	var proxima: Dictionary = d.get("proxima", {})
+	var ativas: Array = d.get("ativas", [])
+	var concluidas: Array = d.get("concluidas", [])
+	if not proxima.is_empty() or not ativas.is_empty() or not concluidas.is_empty():
+		_section("Missões e progressão")
+		if not proxima.is_empty():
+			_line("▸ %s — %s" % [String(proxima.get("titulo", "")), String(proxima.get("texto", ""))])
+		for q: Dictionary in ativas:
+			var tag: String = "História" if String(q.get("tipo", "")) == "historia" else "Secundária"
+			var st: String = "✓ %s" % String(q.get("passo", "")) if bool(q.get("pronta", false)) else String(q.get("passo", ""))
+			_line("[%s · Nv %d] %s — %s" % [tag, int(q.get("nivel", 1)), String(q.get("nome", "")), st])
+		if not concluidas.is_empty():
+			var names_done: Array[String] = []
+			for q: Dictionary in concluidas:
+				names_done.append(String(q.get("nome", "")))
+			_line("Concluídas (%d): %s" % [concluidas.size(), ", ".join(names_done)], true)
 	_section("Os nomes do Cinzento")
 	for pair: Array in d.get("nomes", []):
 		_line("%s — %s" % [String(pair[0]), String(pair[1])], pair[0] == "???")

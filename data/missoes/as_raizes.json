@@ -17,22 +17,10 @@
       "objetivo": "seguir_rastro",
       "alvo": "rastro",
       "pontos": [
-        [
-          300,
-          225
-        ],
-        [
-          310,
-          222
-        ],
-        [
-          320,
-          219
-        ],
-        [
-          330,
-          216
-        ]
+        [146, 117],
+        [152, 117],
+        [158, 118],
+        [164, 120]
       ],
       "texto_rastreador": "Siga as pegadas grandes até a Floresta"
     },
@@ -40,18 +28,9 @@
       "objetivo": "coletar_pista",
       "alvo": "amuleto",
       "pontos": [
-        [
-          352,
-          210
-        ],
-        [
-          368,
-          236
-        ],
-        [
-          384,
-          206
-        ]
+        [178, 116],
+        [188, 124],
+        [194, 110]
       ],
       "texto_rastreador": "Amuletos de galho amarrados nas árvores"
     },
@@ -73,7 +52,7 @@
   "textos": {
     "oferta": "Guarda: As pegadas grandes entram na Floresta das Bruxas. Siga, veja quem anda marcando as árvores e passe no posto de suprimento que largaram lá.",
     "em_andamento": "Guarda: Ainda na Floresta? Volte antes que escureça.",
-    "entrega": "Guarda: Um lobo maior anda na frente dos outros. E alguém amarra galhos onde ele passa. Dizem que há gente na Clareira da Lua depois do sol."
+    "entrega": "Guarda: Um lobo maior anda na frente dos outros. E alguém amarra galhos onde ele passa. Dizem que há uma bruxa na Clareira da Lua, mas ela só aparece à noite."
   },
   "escolhas": {
     "3": [

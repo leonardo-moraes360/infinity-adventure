@@ -3,9 +3,9 @@ extends TestCase
 
 
 func test_formula_da_cicatriz() -> void:
-	eq(Biomes.scar_base(300), 0.0, "a oeste de X0: 0")
-	check(absf(Biomes.scar_base(440) - 0.3536) < 0.001, "x 440 → 0,5^1,5 ≈ 0,35")
-	eq(Biomes.scar_base(700), 1.0, "a leste de X1: 1")
+	eq(Biomes.scar_base(156), 0.0, "a oeste de X0: 0")
+	check(absf(Biomes.scar_base(230) - 0.3536) < 0.001, "x 230 → 0,5^1,5 ≈ 0,35")
+	eq(Biomes.scar_base(320), 1.0, "a leste de X1: 1")
 	eq(float(Biomes.of_zone(4)["cicatriz_min"]), 0.55, "pinheiral: mínimo 0,55")
 	eq(Biomes.of_zone(99), Biomes.of_zone(0), "zona desconhecida usa a padrão")
 
@@ -35,18 +35,18 @@ func test_cicatriz_cresce_pela_trilha_central() -> void:
 	var best: int = 0
 	for z: int in m.size.y:
 		var c: int = 0
-		for x: int in range(80, 580):
+		for x: int in range(44, 304):
 			if String.chr(m.cells[m.index(x, z)]) == "=":
 				c += 1
 		if c > best:
 			best = c
 			best_z = z
 	var last: float = -1.0
-	for x: int in range(80, 581):
+	for x: int in range(44, 305):
 		var v: float = m.scar_at(x, best_z)
 		check(v >= last - 0.001, "monotônica em x %d (%.3f < %.3f)" % [x, v, last])
 		last = v
-	check(m.scar_at(80, best_z) < 0.05 and m.scar_at(580, best_z) > 0.8, "da vila ao front")
+	check(m.scar_at(44, best_z) < 0.05 and m.scar_at(304, best_z) > 0.8, "da vila ao front")
 	eq(m.tint.size(), m.size.x * m.size.y * 3, "tinta por tile no MapData")
 
 

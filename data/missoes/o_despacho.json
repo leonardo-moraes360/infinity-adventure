@@ -17,10 +17,7 @@
       "objetivo": "coletar_pista",
       "alvo": "despacho",
       "pontos": [
-        [
-          302,
-          56
-        ]
+        "mirante"
       ],
       "texto_rastreador": "Pegue o despacho no Mirante"
     },

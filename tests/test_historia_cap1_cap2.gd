@@ -75,7 +75,8 @@ func test_cap_1_fecha_com_o_pelo_entregue_ao_guarda() -> void:
 	eq(player.server_quest_talk("guarda"), "", "o guarda oferece")
 	eq(Quests.state_of(player.stats.quests, "pelo_chamuscado"), Quests.ACTIVE)
 	eq(int(player.stats.story["chapter"]), 1)
-	var mark: Dictionary = Quests.mark_at(player.stats.quests, Vector3(77.5, 0, 206.5), 2.0, player.inventory.count)
+	var gal: Vector2 = Quests._place_points("galinheiro")[0]
+	var mark: Dictionary = Quests.mark_at(player.stats.quests, Vector3(gal.x, 0, gal.y), 2.0, player.inventory.count)
 	check(not mark.is_empty(), "pista no galinheiro")
 	Quests.apply_mark(player.stats.quests, mark)
 	_near("guarda")
