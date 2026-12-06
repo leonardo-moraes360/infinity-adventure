@@ -1,0 +1,35 @@
+{
+  "format": "paprika",
+  "image": "forja_bigorna.png",
+  "scale": 1,
+  "size": {
+    "w": 84,
+    "h": 72
+  },
+  "frameSize": {
+    "w": 84,
+    "h": 72
+  },
+  "pivot": {
+    "x": 42,
+    "y": 65
+  },
+  "pixelsPerUnit": 72,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 84,
+      "h": 72,
+      "duration": 100
+    }
+  ],
+  "tags": [
+    {
+      "name": "idle",
+      "from": 0,
+      "to": 0
+    }
+  ]
+}

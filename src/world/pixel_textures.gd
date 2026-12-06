@@ -10,6 +10,23 @@ extends RefCounted
 const ART_DIR: String = "res://assets/art/cenario/"
 ## Densidade das texturas finais em assets/art/cenario/ (px por unidade de mundo).
 const ART_PX_PER_UNIT: float = 64.0
+## Densidade específica para texturas migradas para Síntese 5 (72 ppu): flora e arquitetura (Via A).
+const ART_PPU_OVERRIDES: Dictionary = {
+	"capim": 72.0,
+	"capim_seco": 72.0,
+	"flores": 72.0,
+	"reboco": 72.0,
+	"madeira": 72.0,
+	"telha": 72.0,
+	"pedra": 72.0,
+	"pedra_lavrada": 72.0,
+	"pedra_seca": 72.0,
+	"ardosia": 72.0,
+	"chapa_ferro": 72.0,
+	"metal_pinho": 72.0,
+	"lona": 72.0,
+	"vidro_estufa": 72.0,
+}
 ## Densidade das texturas provisórias geradas aqui.
 const GENERATED_PX_PER_UNIT: float = 32.0
 
@@ -32,7 +49,9 @@ static func get_texture(name: String) -> Texture2D:
 
 ## px por unidade de mundo da textura `name` (final da arte ou provisória).
 static func px_per_unit(name: String) -> float:
-	return ART_PX_PER_UNIT if ResourceLoader.exists(ART_DIR + name + ".png") else GENERATED_PX_PER_UNIT
+	if ResourceLoader.exists(ART_DIR + name + ".png"):
+		return float(ART_PPU_OVERRIDES.get(name, ART_PX_PER_UNIT))
+	return GENERATED_PX_PER_UNIT
 
 
 ## Normal map do material, se a arte final trouxer <nome>_n.png.
@@ -79,6 +98,8 @@ static func _generate(name: String) -> Texture2D:
 			return load("res://assets/art/tiles/grama.png")
 		"capim":
 			return _blades(false, 11)
+		"capim_seco":
+			return _blades(false, 13)
 		"flores":
 			return _blades(true, 12)
 	return _plaster()

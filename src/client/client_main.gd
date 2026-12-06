@@ -27,6 +27,7 @@ var _build_kind: String = ""
 var _build_ghost: Node3D
 var _build_ok: bool = false
 var journal_window: JournalWindow
+var world_map_window: WorldMapWindow
 var speech_log: SpeechLog
 var options_window: OptionsWindow
 var _had_pet: bool = true
@@ -122,6 +123,8 @@ func _ready() -> void:
 			_bound_player.rpc_trade.rpc_id(1, action, 0, items, gold))
 	journal_window = JournalWindow.new()  # diário do arco (historia §3.3)
 	hud.add_child(journal_window)
+	world_map_window = WorldMapWindow.new()  # mapa completo da região (M)
+	hud.add_child(world_map_window)
 	speech_log = SpeechLog.new()  # registro de falas (ux V31)
 	hud.add_child(speech_log)
 	options_window = OptionsWindow.new()  # opções e acessibilidade (ux §3.4)
@@ -178,7 +181,7 @@ func _ready() -> void:
 			hud.show_message("Não foi possível abrir o servidor local.")
 			return
 		world = main.add_world(true)
-		hud.show_message("Pedravale, periferia do Império. WASD move, Espaço ataca, G interage, Q/E/R/F skills (K livro), 1/2/3 poções, I inventário.")
+		hud.show_message("Pedravale, periferia do Império. WASD move, Espaço ataca, G interage, M mapa, L diário, Q/E/R/F skills (K livro), 1/2/3 poções, I inventário.")
 	else:
 		Network.connection_failed.connect(func() -> void:
 			hud.show_message("Falha ao conectar em %s." % address)
@@ -205,7 +208,12 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.update_state(player.state)
+	if world_map_window:
+		world_map_window.update_quests(player.state)
 	_update_build_ghost(player)
+	_update_music(player, delta)
+	if player.state.has("max_hp"):  # vida baixa no som (som §3.8)
+		Sfx.update_low_health(float(player.state.get("hp", 0)) / maxf(1.0, float(player.state["max_hp"])), delta)
 	var has_pet: bool = player.state.has("pet_painel")
 	if has_pet and not _had_pet:  # acabou de domar: caixa de nome com o sugerido (pets §3.1)
 		pet_panel.show_pet(player.state["pet_painel"], true)
@@ -213,6 +221,7 @@ func _process(delta: float) -> void:
 		pet_panel.show_pet(player.state.get("pet_painel", {}))
 	_had_pet = has_pet or player.state.is_empty()
 	_update_quest_marks(player)
+	_update_villager_badges(player)
 	hud.set_weather(Weather.hud_line(player.position))
 	skill_bar_view.update(player.state, Input.is_key_pressed(KEY_SHIFT))
 	skill_book.update(player.state, player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS)
@@ -226,7 +235,8 @@ func _process(delta: float) -> void:
 	camera.position = camera.position.lerp(player.position + Iso.camera_offset(), minf(1.0, delta * 8.0))
 	Sfx.set_listener(player.position, camera.global_transform.basis)
 	var zone: int = WorldLayout.zone(floori(player.position.x), floori(player.position.z))
-	Sfx.set_ambience(&"amb_floresta" if zone >= 2 else &"amb_vila")  # pela zona do tile (cenario §3.1)
+	_update_ambience(player, zone, delta)  # cama, eventos soltos e guerra (som §3.3)
+	_update_weather_sound(player, zone, delta)  # camada, aviso e legibilidade do clima (som §3.11)
 	var near_mestre: bool = player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS
 	var villager: Villager = _near_villager(player) if not near_mestre else null
 	if repair_window.visible:  # afastou do ferreiro: fecha
@@ -301,6 +311,16 @@ func _update_quest_marks(player: Player) -> void:
 		quest_marks.name = "QuestMarks"
 		w.add_child(quest_marks)
 	quest_marks.show_marks(player.state.get("marcas", []))
+
+
+## Sinalização visual (! / ?) sobre a cabeça de cada aldeão visível.
+func _update_villager_badges(player: Player) -> void:
+	if world == null:
+		return
+	var badges: Dictionary = player.state.get("missao_badges", {})
+	for v: Node in world.villagers.get_children():
+		if v is Villager:
+			(v as Villager).set_quest_badge(String(badges.get((v as Villager).kind, "")))
 
 
 ## O pet deste jogador está caído ao alcance do socorro?
@@ -415,6 +435,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if journal_window.visible and event.is_action_pressed(&"ui_cancel"):
 		journal_window.close_window()
 		return
+	if world_map_window.visible and event.is_action_pressed(&"ui_cancel"):
+		world_map_window.close_window()
+		return
 	if pet_wheel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_wheel.visible = false
 		return
@@ -452,6 +475,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			journal_window.close_window()
 		else:
 			journal_window.show_journal(_bound_player.state["diario"])
+	elif event.is_action_pressed(&"world_map"):
+		world_map_window.toggle()
 	elif event.is_action_pressed(&"speech_log"):
 		speech_log.toggle()
 	elif event.is_action_pressed(&"pet_panel") and _bound_player.state.has("pet_painel"):
@@ -671,6 +696,8 @@ func _bind(player: Player) -> void:
 		_bound_player.inventory_changed.disconnect(_on_inventory_changed)
 	_bound_player = player
 	hud.set_minimap_focus(player)
+	if world_map_window:
+		world_map_window.focus = player
 	if world and world.streamer:
 		world.streamer.focus = player
 	if player == null:
@@ -897,3 +924,88 @@ func _update_build_ghost(p: Player) -> void:
 	_build_ok = ok
 	_build_ghost.position = Vector3(o.x, WorldLayout.height_at(Vector3(o.x + 0.5, 0, o.y + 0.5)), o.y)
 	hud.set_hint("G — montar %s aqui" % String(PlacedRules.def_of(_build_kind).get("nome", "")) if ok else "Aqui não dá para montar")
+
+
+# --- Música (som §3.2) ------------------------------------------------------------------
+
+var _music_hp: int = -1
+var _music_zone: int = -1
+var _music_zone_from: Vector3 = Vector3.ZERO
+
+
+## Entradas do diretor de música: zona (com o quanto andou desde que mudou), período, algum
+## inimigo em aggro por perto, dano recebido e o Cinzento por perto.
+func _update_music(p: Player, delta: float) -> void:
+	var z: int = WorldLayout.zone(floori(p.position.x), floori(p.position.z))
+	if z != _music_zone:
+		_music_zone = z
+		_music_zone_from = p.position
+	var aggro: bool = false
+	var boss: bool = false
+	for n: Node in get_tree().get_nodes_in_group("targets"):
+		var n3: Node3D = n as Node3D
+		if n3 == null or n3.position.distance_to(p.position) > 14.0:
+			continue
+		if bool(n3.get("aggro")) or bool(n3.get("warning")):
+			aggro = true
+		if n3 is Wolf and (n3 as Wolf).variant == "cinzento" and not (n3 as Wolf).is_dead():
+			boss = true
+	var hp: int = int(p.state.get("hp", 0))
+	var hurt: bool = _music_hp >= 0 and hp < _music_hp
+	_music_hp = hp
+	Musica.update(delta, {"zone": z, "moved_m": p.position.distance_to(_music_zone_from),
+		"period": WorldClock.period(WorldClock.day_phase()), "aggro": aggro, "hurt": hurt, "boss": boss})
+
+
+# --- Ambiência (som §3.3) -----------------------------------------------------------------
+
+var _amb_zone: int = -1
+var _amb_cand: int = -1
+var _amb_cand_t: float = 0.0
+var _amb_period: StringName = &""
+var _amb_event_in: float = 3.0
+var _amb_last_event: StringName = &""
+var _amb_rng := RandomNumberGenerator.new()
+
+
+## Cama da zona e do período (histerese de 1,5 s na troca de zona; crossfade de 3 s na zona e
+## 20 s no período), eventos soltos a 8–20 m a cada U(6, 18) s e a camada de guerra.
+func _update_ambience(p: Player, zone: int, delta: float) -> void:
+	if zone != _amb_zone:
+		if zone != _amb_cand:
+			_amb_cand = zone
+			_amb_cand_t = 0.0
+		_amb_cand_t += delta
+		if _amb_zone < 0 or _amb_cand_t >= MusicDirector.ZONE_HOLD_S:
+			var first: bool = _amb_zone < 0
+			_amb_zone = zone
+			_amb_period = WorldClock.period(WorldClock.day_phase())
+			Sfx.set_ambience(Ambience.bed(_amb_zone, _amb_period), 0.5 if first else Ambience.FADE_ZONE_S)
+	else:
+		_amb_cand = -1
+		var per: StringName = WorldClock.period(WorldClock.day_phase())
+		if per != _amb_period:
+			_amb_period = per
+			Sfx.set_ambience(Ambience.bed(_amb_zone, per), Ambience.FADE_PERIOD_S)
+	_amb_event_in -= delta
+	if _amb_event_in <= 0.0:
+		_amb_event_in = Ambience.next_gap(_amb_rng)
+		_amb_last_event = Ambience.pick_event(_amb_zone, _amb_last_event, _amb_rng)
+		if _amb_last_event != &"":
+			Sfx.play(_amb_last_event, Ambience.event_position(p.position, _amb_rng), 0.0, {"priority": 4})
+	var scar: float = WorldLayout.data().scar_at(floori(p.position.x), floori(p.position.z))
+	Sfx.set_war_layer(Ambience.war_db(_amb_zone, scar))
+
+
+# --- Clima no som (som §3.11) -------------------------------------------------------------
+
+var _weather_warned: int = -1
+
+
+func _update_weather_sound(p: Player, zone: int, delta: float) -> void:
+	var now: float = WorldClock.now()
+	Sfx.update_weather(Weather.felt_state(p.position, now), p.position, delta)
+	var w: StringName = WeatherSound.warning(zone, now, _weather_warned)
+	if w != &"":
+		_weather_warned = Weather.window_of(Weather.next_change(now) + 1.0)
+		Sfx.play(w, p.position + Vector3(25, 0, -25), 0.0, {"priority": 2})  # distante, diegético

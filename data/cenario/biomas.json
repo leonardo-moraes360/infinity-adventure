@@ -1,7 +1,7 @@
 {
   "fonte": "design/gdd/cenario-e-mapa.md §3.1 (valores provisórios), §4.1, §4.2",
   "r_mistura": 6,
-  "cicatriz": {"x0": 300, "x1": 580, "gama": 1.5},
+  "cicatriz": {"x0": 156, "x1": 304, "gama": 1.5},
   "zonas": {
     "0": {"nome": "fora", "tinta_chao": "#7a8a5a", "densidade_capim": 2.0, "chance_flor": 0.1,
           "mistura_arvores": {"carvalho": 50, "pinheiro": 50}, "particulas": [], "cicatriz_min": 0.0, "clima_base": "limpo"},

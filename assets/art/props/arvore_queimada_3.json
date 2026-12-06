@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 148,
+		"h": 196
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 148,
+			"h": 196,
+			"duration": 140
+		}
+	],
+	"image": "arvore_queimada_3.png",
+	"scale": 1,
+	"size": {
+		"w": 148,
+		"h": 196
+	},
+	"tags": [],
+	"pivot": {
+		"x": 74,
+		"y": 188
+	},
+	"pixelsPerUnit": 72
+}

@@ -71,6 +71,22 @@ func test_camadas_modulares_compoem_armadura_substituivel_nos_dois_sexos() -> vo
 		var comp_u: Dictionary = SpriteSheet.compose_layers(unarmed)
 		check(comp_u["normal"] != null, "desarmado %s tem normal map composto" % sex)
 		eq((comp_u["normal"] as Texture2D).get_size(), (comp_u["texture"] as Texture2D).get_size(), "desarmado %s normal == albedo" % sex)
+		# Composição direcional por quadro (`SpriteSheet.compose_directional_layers`): 291q e 6 ações × 8 direções
+		var mix_slots: Dictionary = Player.vagante_modular_slot_paths(
+			GameClasses.Id.VAGANTE, sex, "cajado",
+			{"cabeca": "trincheira", "torso": "academia", "bracos": "trincheira", "calcas": "base", "sapatos": "academia"},
+		)
+		var comp_dir: Dictionary = SpriteSheet.compose_directional_layers(
+			mix_slots, Player.VAGANTE_LAYER_ORDER_BY_DIR, Player.VAGANTE_LAYER_ORDER_BY_DIR[Dir8.SL]
+		)
+		var df: SpriteFrames = comp_dir["frames"]
+		eq((comp_dir["meta"].get("frames", []) as Array).size(), 291, "mix direcional %s tem 291 quadros" % sex)
+		check(comp_dir["normal"] != null, "mix direcional %s tem normal map composto" % sex)
+		for act_name: String in ["idle_1", "andar", "corrida", "ataque", "defesa", "esquiva"]:
+			check(DirAnim.has_eight_directions(df, act_name), "mix direcional %s cumpre Dir8 em '%s'" % [sex, act_name])
+		eq(Player.vagante_anim_action(df, false, false, &"ataque", &"idle_1", Dir8.NO), &"ataque_no")
+		eq(Player.vagante_anim_action(df, false, false, &"defesa", &"idle_1", Dir8.N), &"defesa_n")
+		eq(Player.vagante_anim_action(df, true, true, &"esquiva", &"idle_1", Dir8.L), &"esquiva_l")
 
 
 func test_normal_maps_dos_vagantes_batem_exatamente_com_albedo() -> void:
@@ -122,24 +138,28 @@ func test_nenhum_quadro_dos_vagantes_corta_na_borda_88x128() -> void:
 	check(paths.size() >= 46, "valida 4 sheets compostas + 42 camadas modulares (%d)" % paths.size())
 	for png: String in paths:
 		var img: Image = (load(png) as Texture2D).get_image()
-		var n_frames: int = img.get_width() / 88
-		check(n_frames >= 51 and img.get_width() == n_frames * 88, "%s múltiplo exato de 88 px (%dq)" % [png.get_file(), n_frames])
+		var meta: Dictionary = SpriteSheet.read_meta(png)
+		var f_list: Array = meta.get("frames", [])
+		check(f_list.size() >= 51, "%s declara pelo menos 51 quadros no JSON (%dq)" % [png.get_file(), f_list.size()])
 		var clipped: int = 0
-		for fi: int in n_frames:
-			var x0: int = fi * 88
+		for fd: Dictionary in f_list:
+			var x0: int = int(fd["x"])
+			var y0: int = int(fd["y"])
+			var fw: int = int(fd["w"])
+			var fh: int = int(fd["h"])
 			var touches: bool = false
-			for y: int in 128:
-				if img.get_pixel(x0, y).a > 0.5 or img.get_pixel(x0 + 87, y).a > 0.5:
+			for y: int in fh:
+				if img.get_pixel(x0, y0 + y).a > 0.5 or img.get_pixel(x0 + fw - 1, y0 + y).a > 0.5:
 					touches = true
 					break
 			if not touches:
-				for x: int in 88:
-					if img.get_pixel(x0 + x, 0).a > 0.5 or img.get_pixel(x0 + x, 127).a > 0.5:
+				for x: int in fw:
+					if img.get_pixel(x0 + x, y0).a > 0.5 or img.get_pixel(x0 + x, y0 + fh - 1).a > 0.5:
 						touches = true
 						break
 			if touches:
 				clipped += 1
-		eq(clipped, 0, "%s nenhum dos %d quadros encosta na borda 88x128" % [png.get_file(), n_frames])
+		eq(clipped, 0, "%s nenhum dos %d quadros encosta na borda 88x128" % [png.get_file(), f_list.size()])
 
 
 func test_layers_for_usa_sheet_composta_no_kit_inicial() -> void:
@@ -163,53 +183,85 @@ func test_nenhuma_camada_bones_exportada_para_assets() -> void:
 
 func test_selecao_das_10_animacoes_do_vagante() -> void:
 	var frames: SpriteFrames = SpriteSheet.load_frames(Player.SHEET)
-	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_1"), &"idle_1")
-	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_2"), &"idle_2")
-	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_3"), &"idle_3")
-	# Os 4 Vagantes já possuem caminhada em 8 direções (`andar_<dir>`), priorizada sobre `caminhada`
-	eq(Player.vagante_anim_action(frames, true, false), &"andar_s")
-	eq(Player.vagante_anim_action(frames, true, true), &"corrida")
-	eq(Player.vagante_anim_action(frames, false, false, &"ataque"), &"ataque")
-	eq(Player.vagante_anim_action(frames, false, false, &"interacao_npc"), &"interacao_npc")
-	eq(Player.vagante_anim_action(frames, false, false, &"interacao_coleta"), &"interacao_coleta")
-	eq(Player.vagante_anim_action(frames, false, false, &"defesa"), &"defesa")
-	eq(Player.vagante_anim_action(frames, true, true, &"esquiva"), &"esquiva")
-	# Fallback para sheet sem tags direcionais (ex.: composição modular de 51q) segue usando `caminhada`
-	var mod_paths: Array = Player.vagante_modular_layers(GameClasses.Id.VAGANTE, "f", "", {})
-	var mod_frames: SpriteFrames = SpriteSheet.compose_layers(mod_paths)["frames"]
-	eq(Player.vagante_anim_action(mod_frames, true, false, &"", &"idle_1", Dir8.S), &"caminhada")
+	# Os 4 Vagantes possuem 6 ações completas em 8 direções (`idle_1`, `andar`, `corrida`, `ataque`, `defesa`, `esquiva`)
+	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_1", Dir8.S), &"idle_1_s")
+	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_2", Dir8.SL), &"idle_2")
+	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_3", Dir8.SL), &"idle_3")
+	# Ao parar olhando para N, mantém `idle_1_n` (não vira de frente no ciclo idle_2/idle_3!)
+	eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_2", Dir8.N), &"idle_1_n")
+	eq(Player.vagante_anim_action(frames, true, false, &"", &"idle_1", Dir8.S), &"andar_s")
+	eq(Player.vagante_anim_action(frames, true, true, &"", &"idle_1", Dir8.S), &"corrida_s")
+	eq(Player.vagante_anim_action(frames, false, false, &"ataque", &"idle_1", Dir8.S), &"ataque_s")
+	eq(Player.vagante_anim_action(frames, false, false, &"interacao_npc", &"idle_1", Dir8.S), &"interacao_npc")
+	eq(Player.vagante_anim_action(frames, false, false, &"interacao_coleta", &"idle_1", Dir8.S), &"interacao_coleta")
+	eq(Player.vagante_anim_action(frames, false, false, &"defesa", &"idle_1", Dir8.S), &"defesa_s")
+	eq(Player.vagante_anim_action(frames, true, true, &"esquiva", &"idle_1", Dir8.S), &"esquiva_s")
+	# Composição modular agora também entrega as 6 ações em 8 direções (`andar_s`, `corrida_s`, ...)
+	var mod_slots: Dictionary = Player.vagante_modular_slot_paths(GameClasses.Id.VAGANTE, "f", "", {})
+	var mod_frames: SpriteFrames = SpriteSheet.compose_directional_layers(
+		mod_slots, Player.VAGANTE_LAYER_ORDER_BY_DIR, Player.VAGANTE_LAYER_ORDER_BY_DIR[Dir8.SL]
+	)["frames"]
+	eq(Player.vagante_anim_action(mod_frames, true, false, &"", &"idle_1", Dir8.S), &"andar_s")
+	eq(Player.vagante_anim_action(mod_frames, true, true, &"", &"idle_1", Dir8.S), &"corrida_s")
+	# Fallback para sheet sem tags direcionais segue usando tags 1-dir
+	var sf_1dir := SpriteFrames.new()
+	sf_1dir.add_animation(&"idle_1")
+	sf_1dir.add_animation(&"caminhada")
+	sf_1dir.add_animation(&"corrida")
+	eq(Player.vagante_anim_action(sf_1dir, true, false, &"", &"idle_1", Dir8.S), &"caminhada")
+	eq(Player.vagante_anim_action(sf_1dir, true, true, &"", &"idle_1", Dir8.S), &"corrida")
 
 
-func test_quatro_vagantes_caminhada_8_direcoes_completa() -> void:
+func test_quatro_vagantes_acoes_8_direcoes_completas() -> void:
+	var dir_actions: Dictionary = {
+		"idle_1": {"frames": 4, "loop": true},
+		"andar": {"frames": 6, "loop": true},
+		"corrida": {"frames": 6, "loop": true},
+		"ataque": {"frames": 5, "loop": false},
+		"defesa": {"frames": 4, "loop": false},
+		"esquiva": {"frames": 5, "loop": false},
+	}
 	for base: String in ["vagante_m", "vagante_f", "vagante_graca_m", "vagante_graca_f"]:
 		var png: String = Player.LAYER_DIR + "corpo/%s.png" % base
 		var nrm: String = SpriteSheet.normal_map_path(png)
 		var meta: Dictionary = SpriteSheet.read_meta(png)
-		eq((meta.get("frames", []) as Array).size(), 99, "%s tem 51 + 48 = 99 quadros" % base)
+		var f_list: Array = meta.get("frames", [])
+		eq(f_list.size(), 291, "%s tem 51 + 240 = 291 quadros (atlas 2D)" % base)
 		var a_img: Image = (load(png) as Texture2D).get_image()
 		var n_img: Image = (load(nrm) as Texture2D).get_image()
-		eq(a_img.get_size(), Vector2i(88 * 99, 128), "%s tem 8712x128" % base)
+		eq(a_img.get_size(), Vector2i(int(meta["size"]["w"]), int(meta["size"]["h"])), "%s tamanho bate com JSON" % base)
 		eq(n_img.get_size(), a_img.get_size(), "%s_n tem exatamente o mesmo tamanho que %s" % [base, base])
 		var frames: SpriteFrames = SpriteSheet.load_frames(png)
-		check(DirAnim.has_eight_directions(frames, "andar"), "%s cumpre DirAnim.has_eight_directions('andar')" % base)
+		for act_name: String in dir_actions:
+			check(DirAnim.has_eight_directions(frames, act_name), "%s cumpre DirAnim.has_eight_directions('%s')" % [base, act_name])
+			var spec: Dictionary = dir_actions[act_name]
+			for dir_id: int in range(Dir8.NAMES.size()):
+				var tag := StringName("%s_%s" % [act_name, Dir8.name_of(dir_id)])
+				check(frames.has_animation(tag), "%s tem %s" % [base, tag])
+				eq(frames.get_frame_count(tag), int(spec["frames"]), "%s:%s quadros" % [base, tag])
+				eq(frames.get_animation_loop(tag), bool(spec["loop"]), "%s:%s loop" % [base, tag])
+		# Confirma seleção em `Player.vagante_anim_action` nas 8 direções para todas as 6 ações
 		for dir_id: int in range(Dir8.NAMES.size()):
-			var tag := StringName("andar_" + Dir8.name_of(dir_id))
-			check(frames.has_animation(tag), "%s tem %s" % [base, tag])
-			eq(frames.get_frame_count(tag), 6, "%s:%s tem 6 quadros" % [base, tag])
-			eq(frames.get_animation_loop(tag), true, "%s:%s em loop" % [base, tag])
-			eq(Player.vagante_anim_action(frames, true, false, &"", &"idle_1", dir_id), tag,
-				"Player.vagante_anim_action(%s) seleciona %s para Dir8=%d" % [base, tag, dir_id])
-		# Confirma normal map volumétrico válido também no primeiro quadro de cada uma das 8 direções (51..98)
-		for di: int in 8:
-			var x0: int = (51 + di * 6) * 88
+			var dn: String = Dir8.name_of(dir_id)
+			eq(Player.vagante_anim_action(frames, false, false, &"", &"idle_1", dir_id), StringName("idle_1_" + dn))
+			eq(Player.vagante_anim_action(frames, true, false, &"", &"idle_1", dir_id), StringName("andar_" + dn))
+			eq(Player.vagante_anim_action(frames, true, true, &"", &"idle_1", dir_id), StringName("corrida_" + dn))
+			eq(Player.vagante_anim_action(frames, false, false, &"ataque", &"idle_1", dir_id), StringName("ataque_" + dn))
+			eq(Player.vagante_anim_action(frames, false, false, &"defesa", &"idle_1", dir_id), StringName("defesa_" + dn))
+			eq(Player.vagante_anim_action(frames, true, true, &"esquiva", &"idle_1", dir_id), StringName("esquiva_" + dn))
+		# Confirma normal map volumétrico válido em amostras espalhadas pelo atlas 2D (quadros 51, 100, 150, 200, 250)
+		for fi: int in [51, 100, 150, 200, 250]:
+			var fd: Dictionary = f_list[fi]
+			var x0: int = int(fd["x"])
+			var y0: int = int(fd["y"])
 			var checked: int = 0
 			for y: int in range(8, 120, 6):
 				for x: int in range(16, 72, 6):
-					if a_img.get_pixel(x0 + x, y).a > 0.5:
-						var nc: Color = n_img.get_pixel(x0 + x, y)
-						check(nc.a > 0.5 and nc.b > 0.6, "%s_n dir %d normal Z válido em (%d,%d)" % [base, di, x, y])
+					if a_img.get_pixel(x0 + x, y0 + y).a > 0.5:
+						var nc: Color = n_img.get_pixel(x0 + x, y0 + y)
+						check(nc.a > 0.5 and nc.b > 0.6, "%s_n q%d normal Z válido" % [base, fi])
 						checked += 1
-			check(checked > 10, "%s_n dir %d validou %d amostras" % [base, di, checked])
+			check(checked > 10, "%s_n q%d validou %d amostras" % [base, fi, checked])
 
 
 func test_todas_skills_jogaveis_tem_icone() -> void:
@@ -345,8 +397,37 @@ func test_todos_npcs_de_data_tem_spritesheet_normal_e_json() -> void:
 		fname = dir.get_next()
 	dir.list_dir_end()
 	check(checked >= 13, "validou todos os NPCs declarados em data/npcs (%d)" % checked)
-	# Mestre de Classes é estático (1 quadro, 88×128, 72 ppu)
+	# Mestre de Classes é estático (1 quadro, 88×128, 72 ppu) com normal map volumétrico OpenGL (+Y up)
 	var mestre_png: String = "res://assets/art/personagens/mestre_de_classes.png"
-	check(SpriteSheet.exists(mestre_png) and SpriteSheet.exists(SpriteSheet.normal_map_path(mestre_png)), "mestre_de_classes tem PNG e _n.png")
+	var mestre_nrm: String = SpriteSheet.normal_map_path(mestre_png)
+	check(SpriteSheet.exists(mestre_png) and SpriteSheet.exists(mestre_nrm), "mestre_de_classes tem PNG e _n.png")
 	eq(SpriteSheet.frame_size(mestre_png), Vector2(88, 128), "mestre_de_classes 88x128")
 	eq((SpriteSheet.read_meta(mestre_png).get("frames", []) as Array).size(), 1, "mestre_de_classes estático tem 1 quadro")
+	# Verifica volumetria OpenGL (+Y up) e ligação real no SpriteSheet (`material_override` com `normal_tex`) nos 14 NPCs
+	var npc_pngs: Array[String] = [mestre_png]
+	for k: String in Villager.KINDS:
+		var sheet_name: String = str(Villager.KINDS[k][0])
+		var p: String = "res://assets/art/personagens/%s.png" % sheet_name
+		if p not in npc_pngs:
+			npc_pngs.append(p)
+	check(npc_pngs.size() >= 14, "valida volumetria e shader de luz nos 14 NPCs (%d)" % npc_pngs.size())
+	for np: String in npc_pngs:
+		var nn: String = SpriteSheet.normal_map_path(np)
+		var a_im: Image = (load(np) as Texture2D).get_image()
+		var n_im: Image = (load(nn) as Texture2D).get_image()
+		eq(n_im.get_size(), a_im.get_size(), "%s normal == albedo" % np.get_file())
+		var non_flat: int = 0
+		var valid_z: int = 0
+		for y: int in range(6, 122, 4):
+			for x: int in range(12, 76, 4):
+				if a_im.get_pixel(x, y).a > 0.5:
+					var nc: Color = n_im.get_pixel(x, y)
+					check(nc.a > 0.5 and nc.b > 0.6, "%s normal Z válido em (%d,%d)" % [np.get_file(), x, y])
+					if absf(nc.r - 0.5) > 0.04 or absf(nc.g - 0.5) > 0.04:
+						non_flat += 1
+					valid_z += 1
+		check(valid_z > 15 and non_flat > 10, "%s normal map volumétrico (%d/%d amostras não-chapadas)" % [np.get_file(), non_flat, valid_z])
+		var sp: SpriteBase3D = SpriteSheet.make_billboard(np) if np == mestre_png else SpriteSheet.make_animated(np)
+		var mat: ShaderMaterial = sp.material_override as ShaderMaterial
+		check(mat != null and mat.get_shader_parameter(&"normal_tex") != null, "%s ligado em runtime com sprite_lit.gdshader + normal_tex" % np.get_file())
+		sp.free()

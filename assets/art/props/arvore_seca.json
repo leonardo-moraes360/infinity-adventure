@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 184,
+		"h": 188
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 184,
+			"h": 188,
+			"duration": 140
+		}
+	],
+	"image": "arvore_seca.png",
+	"scale": 1,
+	"size": {
+		"w": 184,
+		"h": 188
+	},
+	"tags": [],
+	"pivot": {
+		"x": 92,
+		"y": 180
+	},
+	"pixelsPerUnit": 72
+}

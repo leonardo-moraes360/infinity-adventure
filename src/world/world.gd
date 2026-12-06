@@ -52,6 +52,8 @@ var spawn_director: SpawnDirector
 var combat_feed: CombatFeed
 ## Servidor: cargas dos pontos de coleta e pesca, compartilhadas entre os jogadores (D11).
 var gathering: Gathering = Gathering.new()
+## Cliente: instante (s) em que cada tile coletável esgotado volta ao sprite cheio (COL-01).
+var _depleted_until: Dictionary = {}
 
 
 static func visuals_enabled() -> bool:
@@ -70,9 +72,11 @@ func _ready() -> void:
 	if visuals_enabled():
 		combat_feed.hit_confirmed.connect(_present_hit)
 	if visuals_enabled():
+		WorldVisuals.clear_depleted_tiles()
 		streamer = ChunkStreamer.new()
 		add_child(streamer)
 		_spawn_board()  # placa do quadro: só visual, em todo cliente
+		_spawn_stations()  # estações interativas e portão leste (Via A): só visual
 		_spawn_flora_marks()  # nós de flora (bestiário §3.10): só visual
 	if multiplayer.is_server():
 		shots = ShotSystem.new()
@@ -176,6 +180,41 @@ func _present_loot_picked(from_pos: Vector3, def: String, relic_id: String, coll
 	if not visuals_enabled():
 		return
 	LootFx.spawn_pickup(self, from_pos, def, relic_id, collector_peer_id)
+
+
+func _process(_delta: float) -> void:
+	if _depleted_until.is_empty():
+		return
+	var now: float = Time.get_ticks_msec() / 1000.0
+	for tile: Vector2i in _depleted_until.keys():
+		if now >= float(_depleted_until[tile]):
+			_depleted_until.erase(tile)
+			WorldVisuals.set_tile_depleted(tile, false)
+			if streamer:
+				streamer.refresh_prop_tile(tile, false)
+
+
+## Servidor: avisa clientes que um ponto de coleta esgotou para trocar o sprite (COL-01).
+func server_notify_gather_depleted(tile: Vector2i, respawn_s: float) -> void:
+	if host_has_player:
+		_present_gather_depleted(tile, respawn_s)
+	if multiplayer and multiplayer.multiplayer_peer != null:
+		for p: int in multiplayer.get_peers():
+			_rpc_gather_depleted.rpc_id(p, tile, respawn_s)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_gather_depleted(tile: Vector2i, respawn_s: float) -> void:
+	_present_gather_depleted(tile, respawn_s)
+
+
+func _present_gather_depleted(tile: Vector2i, respawn_s: float) -> void:
+	if not visuals_enabled():
+		return
+	WorldVisuals.set_tile_depleted(tile, true)
+	_depleted_until[tile] = Time.get_ticks_msec() / 1000.0 + maxf(respawn_s, 0.1)
+	if streamer:
+		streamer.refresh_prop_tile(tile, true)
 
 
 ## Item no chão mais próximo de `from` que `peer_id` pode pegar, ou null.
@@ -299,20 +338,43 @@ func _spawn_wolves() -> void:
 		i += 1
 
 
-## Quadro de avisos na Praça do Poço (missoes §3.5): placa com nome (o visual definitivo vem
-## com a arquitetura da vila).
-## Nós de flora fora do mapa de caracteres: um tufo com o ícone do item em cada tile (até a
-## arte dos nós). A coleta é a mesma de qualquer fonte (Gathering.node_at).
+## Sprites dos nós de coleta botânica em assets/art/props/no_<item>.png (COL-02 / COL-03 / vila).
+const FLORA_NODE_SPRITES: Dictionary = {
+	"raiz_de_bruxa": "res://assets/art/props/no_raiz_de_bruxa.png",
+	"flor_da_lua": "res://assets/art/props/no_flor_da_lua.png",
+	"musgo_de_veio": "res://assets/art/props/no_musgo_de_veio.png",
+	"trigo": "res://assets/art/props/no_trigo.png",
+	"cardo_cinza": "res://assets/art/props/no_cardo_cinza.png",
+	"junco": "res://assets/art/props/no_junco.png",
+}
+
+
+## Caminho do sprite de prop do nó de coleta botânica, ou "" se o item ainda usa ícone provisório.
+static func flora_node_sprite_path(item: String) -> String:
+	var path: String = FLORA_NODE_SPRITES.get(item, "")
+	return path if not path.is_empty() and SpriteSheet.exists(path) else ""
+
+
+## Nós de flora fora do mapa de caracteres (data/oficios/nos.json): billboard definitivo no chão
+## quando existe sprite dedicado (no_<item>.png), com fallback para o ícone do item.
 func _spawn_flora_marks() -> void:
 	for tile: Vector2i in Gathering.nodes():
 		var n: Dictionary = Gathering.nodes()[tile]
+		var item: String = String(n["item"])
+		var at: Vector3 = WorldLayout.cell_center(tile.x, tile.y)
+		var ground_y: float = WorldLayout.height_at(at)
+		var png: String = flora_node_sprite_path(item)
+		if not png.is_empty():
+			var sprite: Sprite3D = SpriteSheet.make_billboard(png)
+			sprite.position = Vector3(at.x, ground_y, at.z)
+			add_child(sprite)
+			continue
 		var s := Sprite3D.new()
-		s.texture = Items.icon(String(n["item"]))
+		s.texture = Items.icon(item)
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		s.pixel_size = 0.02
-		var at: Vector3 = WorldLayout.cell_center(tile.x, tile.y)
-		s.position = Vector3(at.x, WorldLayout.height_at(at) + 0.5, at.z)
+		s.position = Vector3(at.x, ground_y + 0.5, at.z)
 		add_child(s)
 
 
@@ -322,35 +384,38 @@ func _spawn_board() -> void:
 	var t: Array = Contracts.cfg().get("quadro", [0, 0])
 	if int(t[0]) >= WorldLayout.width() or int(t[1]) >= WorldLayout.height():
 		return
-	var root := Node3D.new()
-	root.name = "QuadroDeAvisos"
+	var root: Node3D = Stations3D.quadro_avisos()
 	root.position = WorldLayout.cell_center(int(t[0]), int(t[1]))
 	root.position.y = WorldLayout.height_at(root.position)
-	var board := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.0, 0.7, 0.08)
-	board.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#7a5230")
-	board.material_override = mat
-	board.position = Vector3(0, 1.1, 0)
-	root.add_child(board)
-	var post := MeshInstance3D.new()
-	var pm := BoxMesh.new()
-	pm.size = Vector3(0.1, 1.1, 0.1)
-	post.mesh = pm
-	post.material_override = mat
-	post.position = Vector3(0, 0.55, 0)
-	root.add_child(post)
-	var label := Label3D.new()
-	label.text = "Quadro de avisos"
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.pixel_size = 0.006
-	label.font_size = 24
-	label.outline_size = 8
-	label.position = Vector3(0, 1.7, 0)
-	root.add_child(label)
 	add_child(root)
+
+
+## Estações interativas da vila (estacoes.json) e Portão Leste (lugares.json) em 3D+2.5D.
+func _spawn_stations() -> void:
+	if not visuals_enabled():
+		return
+	var container := Node3D.new()
+	container.name = "Estacoes"
+	var w: int = WorldLayout.width()
+	var h: int = WorldLayout.height()
+	for id: String in Recipes.stations_cfg().get("estacoes", {}):
+		var pt: Vector2 = Recipes.station_point(id)
+		if pt.x < 0.0 or pt.y < 0.0 or int(pt.x) >= w or int(pt.y) >= h:
+			continue
+		var station: Node3D = Stations3D.build(id)
+		if station == null:
+			continue
+		var pos := Vector3(pt.x, 0.0, pt.y)
+		pos.y = WorldLayout.height_at(pos)
+		station.position = pos
+		container.add_child(station)
+	var gate: Variant = Catalog.load_json(Villager.PLACES).get("lugares", {}).get("portao")
+	if gate is Array and gate.size() >= 2 and int(gate[0]) < w and int(gate[1]) < h:
+		var node: Node3D = Stations3D.portao_leste()
+		node.position = WorldLayout.cell_center(int(gate[0]), int(gate[1]))
+		node.position.y = WorldLayout.height_at(node.position)
+		container.add_child(node)
+	add_child(container)
 
 
 func _spawn_villagers() -> void:

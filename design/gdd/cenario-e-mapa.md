@@ -228,12 +228,12 @@ só o espaço.
 Faixa: `peso_z` em [0, 1], Σ_z = 1. Ex.: R = 6 → 169 tiles; 120 de Bruxas e 49 de Pinheiral →
 peso 0,71 e 0,29; tinta = 0,71·tinta_3 + 0,29·tinta_4.
 
-**4.2 Cicatriz.** Com `x` em tiles, `X0` = 300, `X1` = 580, `GAMA` = 1,5 *(provisório)*:
+**4.2 Cicatriz.** Com `x` em tiles, `X0` = 156, `X1` = 304, `GAMA` = 1,5 *(recalibrado em 2026-12-06 para a escala 320 × 240; antes 300 e 580)*:
 `base(t) = clamp((x − X0) / (X1 − X0), 0, 1) ^ GAMA`;
 `cicatriz(t) = max(base(t), Σ_z peso_z(t) · cicatriz_min_z)`, e se `marcas.png` força valor
 `m`, `cicatriz(t) = m`. `cicatriz_min`: vila 0, orla 0, bruxas 0,1, pinheiral 0,55, campos 0,
 colinas 0,05 (o lado leste das colinas recebe `base`).
-Faixa: `cicatriz` em [0, 1] (0 com x ≤ X0, 1 com x ≥ X1). Ex.: x = 440 → (440 − 300)/280 = 0,5;
+Faixa: `cicatriz` em [0, 1] (0 com x ≤ X0, 1 com x ≥ X1). Ex.: x = 230 → (230 − 156)/148 = 0,5;
 0,5^1,5 = 0,35; no pinheiral, max(0,35; 0,55) = 0,55.
 
 **4.3 Manchas.** `n(t)` = ruído de valor com período `P_MANCHA` = 24 tiles, 0–1, semente fixa
@@ -323,7 +323,7 @@ perto → 34 > 30 → aviso; a 28 tiles → sem aviso.
 | Knob | Padrão | Faixa segura | Onde | Afeta |
 | --- | --- | --- | --- | --- |
 | `R_MISTURA` | 6 | 3–12 | compilador | largura da transição de cor entre zonas |
-| `X0`, `X1`, `GAMA` | 300, 580, 1,5 | X0 260–340; X1 540–620 (X1 − X0 ≥ 200); GAMA 1,0–2,5 | `biomas.tres` | onde a guerra começa a aparecer e quão rápido piora para o leste |
+| `X0`, `X1`, `GAMA` | 156, 304, 1,5 | X0 130–180; X1 280–320 (X1 − X0 ≥ 110); GAMA 1,0–2,5 | `data/cenario/biomas.json` | onde a guerra começa a aparecer e quão rápido piora para o leste |
 | `cicatriz_min` por zona | ver 4.2 | 0–1 | `biomas.tres` | piso de destruição visível por zona |
 | `P_MANCHA`, `LIMIAR_CLAREIRA` | 24, 0,3 | 12–48, 0,1–0,5 | `biomas.tres` | tamanho e frequência das clareiras |
 | `densidade_capim`, `chance_flor` | tabela 3.1 | 0–4, 0–0,4 | `biomas.tres` | densidade visual do chão e custo de render |
@@ -340,7 +340,7 @@ perto → 34 > 30 → aviso; a 28 tiles → sem aviso.
 1. Capturas com `--hora=0.3` na praça, na Floresta das Bruxas e no Pinheiral mostram paletas
    distintas: saturação média dos pixels de chão do Pinheiral ≤ 0,15 e da vila ≥ 0,22
    (medida por script em `production/qa/evidence/`).
-2. Andando da vila (x 80) até x 580 pela trilha central, a cicatriz aumenta de forma
+2. Andando da vila (x 44) até x 304 pela trilha central, a cicatriz aumenta de forma
    monotônica e aparecem, nessa ordem, estacas, carroças, crateras e trincheiras.
 3. Nenhum tile andável fora da vila fica a mais de 30 tiles de um elemento alto (relatório do
    compilador sem avisos).

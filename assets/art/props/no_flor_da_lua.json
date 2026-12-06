@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 60,
+		"h": 64
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 60,
+			"h": 64,
+			"duration": 140
+		}
+	],
+	"image": "no_flor_da_lua.png",
+	"scale": 1,
+	"size": {
+		"w": 60,
+		"h": 64
+	},
+	"tags": [],
+	"pivot": {
+		"x": 30,
+		"y": 59
+	},
+	"pixelsPerUnit": 72
+}

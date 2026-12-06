@@ -1,0 +1,51 @@
+{
+	"frameSize": {
+		"w": 80,
+		"h": 56
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 80,
+			"h": 56,
+			"duration": 200
+		},
+		{
+			"frame": 1,
+			"x": 80,
+			"y": 0,
+			"w": 80,
+			"h": 56,
+			"duration": 200
+		}
+	],
+	"image": "armadilha.png",
+	"scale": 1,
+	"size": {
+		"w": 160,
+		"h": 56
+	},
+	"tags": [
+		{
+			"name": "armada",
+			"from": 0,
+			"to": 0,
+			"direction": "forward",
+			"loop": true
+		},
+		{
+			"name": "disparada",
+			"from": 1,
+			"to": 1,
+			"direction": "forward",
+			"loop": true
+		}
+	],
+	"pivot": {
+		"x": 40,
+		"y": 42
+	},
+	"pixelsPerUnit": 72
+}

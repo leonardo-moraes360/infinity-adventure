@@ -1,28 +1,28 @@
 {
 	"frameSize": {
-		"w": 40,
-		"h": 224
+		"w": 76,
+		"h": 256
 	},
 	"frames": [
 		{
 			"frame": 0,
 			"x": 0,
 			"y": 0,
-			"w": 40,
-			"h": 224,
+			"w": 76,
+			"h": 256,
 			"duration": 140
 		}
 	],
 	"image": "marca_estandarte.png",
 	"scale": 1,
 	"size": {
-		"w": 40,
-		"h": 224
+		"w": 76,
+		"h": 256
 	},
 	"tags": [],
 	"pivot": {
-		"x": 20,
-		"y": 221
+		"x": 38,
+		"y": 246
 	},
-	"pixelsPerUnit": 64
+	"pixelsPerUnit": 72
 }

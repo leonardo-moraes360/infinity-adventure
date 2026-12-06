@@ -692,7 +692,9 @@ func _show_faro() -> void:
 ## Cliente: gestos de motor do humor e das reações (pets §3.2; limites de squash/stretch de
 ## personagens-e-animacao §3.1: sustentado 3%, ação 8%).
 const REACT_S: Dictionary = {"saudacao": 0.6, "sacode": 0.4, "espirra": 0.3, "luz": 0.5, "eriça": 0.5, "fareja": 1.0}
-const SOUNDS: Dictionary = {"saudacao": "saudacao", "eriça": "rosnado"}
+## Reação -> som do pet (som §3.4): `pet_<espécie>_alegre|alerta|dor`.
+const SOUNDS: Dictionary = {"saudacao": "alegre", "eriça": "alerta"}
+var _last_alert_seq: int = 0
 var _react_t: float = -1.0
 var _react_k: String = ""
 var _last_react_seq: int = 0
@@ -760,15 +762,18 @@ func _pose(delta: float) -> void:
 		_react_t = 0.0
 		if SOUNDS.has(_react_k):
 			_play_species(String(SOUNDS[_react_k]))
+	if alert_seq != _last_alert_seq:  # Sentinela avisou
+		_last_alert_seq = alert_seq
+		_play_species("alerta")
 	if mood != _last_mood:
 		if mood == "medo":
-			_play_species("rosnado")
+			_play_species("alerta")
 		_last_mood = mood
 	if mood == "luto":
 		_whine_left -= delta
 		if _whine_left <= 0.0:
 			_whine_left = 6.0
-			_play_species("ganido")
+			_play_species("dor")
 	if _react_t >= 0.0:
 		_react_t += delta
 		if _react_t > float(REACT_S.get(_react_k, 0.5)):
@@ -778,12 +783,13 @@ func _pose(delta: float) -> void:
 	_sprite.position = _sprite_base + Vector3(float(p[2]), float(p[3]), 0.0)
 
 
-## Som da espécie (`pet_<espécie>_<som>`, pedido ao manifesto de som); sem ele, o do lobo.
+## Som da espécie (`pet_<espécie>_<som>`); sem ele, o rosnado do lobo para o alerta.
 func _play_species(what: String) -> void:
 	var id := StringName("pet_%s_%s" % [species, what])
-	if Sfx.has_sound(id):
-		Sfx.play(id, position)
-	elif what == "rosnado" and Sfx.has_sound(&"lobo_rosnado"):
+	var mine: bool = owner_peer == multiplayer.get_unique_id()
+	if Sfx.has_sound(id):  # prioridade 1 para o dono, 3 para os outros (som §3.8)
+		Sfx.play(id, position, 0.0, {"priority": 1 if mine else 3, "others": not mine, "source": self})
+	elif what == "alerta" and Sfx.has_sound(&"lobo_rosnado"):
 		Sfx.play(&"lobo_rosnado", position)
 
 

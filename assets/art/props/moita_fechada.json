@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 120,
+		"h": 88
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 120,
+			"h": 88,
+			"duration": 140
+		}
+	],
+	"image": "moita_fechada.png",
+	"scale": 1,
+	"size": {
+		"w": 120,
+		"h": 88
+	},
+	"tags": [],
+	"pivot": {
+		"x": 60,
+		"y": 82
+	},
+	"pixelsPerUnit": 72
+}

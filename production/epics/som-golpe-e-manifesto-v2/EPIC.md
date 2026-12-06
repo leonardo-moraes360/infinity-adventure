@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/som.md
 > **Architecture Module**: `src/autoload/sfx.gd`, `assets/audio/sfx_manifest.json`, chamadas de `Sfx` nas entidades
 > **Status**: Ready — combate entra no **primeiro slice**
-> **Stories**: 3 (só o recorte do slice 1; resto do épico ainda sem stories)
+> **Stories**: 8 (001–003 do slice 1; 004–008 o resto do épico)
 
 ## Overview
 
@@ -55,3 +55,13 @@ Recorte do slice 1 "o golpe que pesa" (ordem em `production/epics/index.md`, "Sl
 - Stories de Logic e Integration com testes passando em `tests/unit/` / `tests/integration/`
 - Stories Visual/Feel e UI com captura retida em `production/qa/evidence/` (Visual/Feel com sign-off do lead)
 - Nenhuma regressão no servidor autoritativo: regra nova roda no servidor; cliente só apresenta
+
+## Stories do resto do épico (2026-12-05)
+
+| # | Story | Type | Status |
+|---|-------|------|--------|
+| 004 | Graça limpa, Carga suja: sons e ganchos | Integration | Ready |
+| 005 | Foley de passos por superfície, armadura e cadência | Logic | Ready |
+| 006 | Mix: ducking, vida baixa e níveis | Integration | Ready |
+| 007 | Sons próprios de UI e eventos (sem empréstimo) | Integration | Ready |
+| 008 | Vozes da fauna e dos pets | Integration | Ready |

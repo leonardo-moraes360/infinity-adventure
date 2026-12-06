@@ -15,14 +15,14 @@
     {
       "objetivo": "seguir_rastro",
       "alvo": "corrente",
-      "pontos": [[159, 210], [162, 208], [165, 206], [168, 204], [171, 203]],
+      "pontos": [[84, 111], [87, 110], [90, 109], [93, 109], [96, 110]],
       "texto_rastreador": "Siga os sulcos da corrente a leste do portão"
     },
     {
       "objetivo": "usar_em",
       "alvo": "couro",
       "quantidade": 2,
-      "pontos": [[156, 212]],
+      "pontos": ["portao"],
       "texto_rastreador": "Prenda a corrente na roldana do portão com 2 couros"
     },
     {

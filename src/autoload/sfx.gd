@@ -14,7 +14,7 @@ const MANIFEST: String = "res://assets/audio/sfx_manifest.json"
 ## Barramentos (som.md §3.8): nome -> barramento de destino.
 const BUSES: Dictionary = {
 	&"Musica": &"Master", &"Ambiente": &"Master", &"SFX": &"Master", &"UI": &"Master",
-	&"SFX_Local": &"SFX", &"SFX_Outros": &"SFX",
+	&"SFX_Local": &"SFX", &"SFX_Outros": &"SFX", &"Clima": &"Ambiente",
 }
 const MAX_VOICES_3D: int = 32
 const MAX_VOICES_2D: int = 8
@@ -86,7 +86,13 @@ func has_sound(id: StringName) -> bool:
 ## `opts`: priority (0–4, sobrepõe o manifesto), source (Object: min_gap por fonte),
 ## others (true: vai para SFX_Outros), pitch (soma ao pitch sorteado).
 ## Devolve o player usado, ou null se não tocou.
+## Todo pedido de som (antes de saber se toca): testes e telemetria leem os ganchos sem
+## precisar de AudioServer (som §8 critério 10).
+signal played(id: StringName, opts: Dictionary)
+
+
 func play(id: StringName, at: Variant = null, volume_offset_db: float = 0.0, opts: Dictionary = {}) -> Node:
+	played.emit(id, opts)
 	if not enabled():
 		return null
 	_ensure_loaded()
@@ -100,6 +106,13 @@ func play(id: StringName, at: Variant = null, volume_offset_db: float = 0.0, opt
 	if now - float(_last_play.get(gap_key, -100.0)) < float(def["min_gap"]):
 		return null
 	var priority: int = int(opts.get("priority", def["prioridade"]))
+	if at is Vector3 and weather_state != &"" and priority > 2:  # o clima nunca mexe em prioridade 0–2
+		var alert: bool = String(id).ends_with("_aviso")
+		var adj: Vector2 = WeatherSound.mix_for(weather_state, bool(opts.get("others", false)), alert,
+			(at as Vector3).distance_to(_listener_pos))
+		volume_offset_db += adj.x
+	elif at is Vector3 and weather_state == &"neblina" and String(id).ends_with("_aviso"):
+		volume_offset_db += WeatherSound.FOG_ALERT_DB  # alerta de inimigo realçado na neblina
 	var stream: AudioStream = def["streams"][next_file(id)]
 	var vari: Vector2 = variation(id)
 	var volume: float = vari.y + volume_offset_db
@@ -122,6 +135,8 @@ func play(id: StringName, at: Variant = null, volume_offset_db: float = 0.0, opt
 		p.volume_db = volume
 		p.pitch_scale = pitch
 		p.global_position = at
+		var fog_alert: bool = weather_state == &"neblina" and String(id).ends_with("_aviso")
+		p.max_distance = MAX_DISTANCE * (WeatherSound.FOG_RANGE_K if fog_alert else 1.0)  # na neblina o ouvido compensa
 		p.play()
 		player = p
 	else:
@@ -208,6 +223,10 @@ const MUFFLE_DB: float = -14.0
 
 
 func _duck() -> void:
+	var clima: int = AudioServer.get_bus_index(&"Clima")  # a camada de clima cede −6 dB por 0,3 s
+	if clima >= 0:
+		AudioServer.set_bus_volume_db(clima, WeatherSound.DUCK_DB)
+		create_tween().tween_callback(func() -> void: AudioServer.set_bus_volume_db(clima, 0.0)).set_delay(WeatherSound.DUCK_S)
 	for bus: StringName in [&"Musica", &"SFX_Outros"]:
 		var idx: int = AudioServer.get_bus_index(bus)
 		if idx >= 0:
@@ -235,7 +254,7 @@ func set_listener(at: Vector3, camera_basis: Basis) -> void:
 
 
 ## Troca o ambiente de fundo com crossfade. &"" silencia.
-func set_ambience(id: StringName) -> void:
+func set_ambience(id: StringName, fade_s: float = AMBIENCE_FADE) -> void:
 	if not enabled() or id == _amb_current:
 		return
 	_ensure_loaded()
@@ -245,7 +264,7 @@ func set_ambience(id: StringName) -> void:
 	if _amb_players.has(_amb_current):
 		var old: AudioStreamPlayer = _amb_players[_amb_current]
 		var out: Tween = old.create_tween()
-		out.tween_property(old, "volume_db", MUTED_DB, AMBIENCE_FADE)
+		out.tween_property(old, "volume_db", MUTED_DB, fade_s)
 		out.tween_callback(old.stop)
 	_amb_current = id
 	if id == &"":
@@ -261,7 +280,28 @@ func set_ambience(id: StringName) -> void:
 	if not p.playing:
 		p.play(randf() * p.stream.get_length())
 	var fade_in: Tween = p.create_tween()
-	fade_in.tween_property(p, "volume_db", float(_amb[id]["volume_db"]), AMBIENCE_FADE)
+	fade_in.tween_property(p, "volume_db", float(_amb[id]["volume_db"]), fade_s)
+
+
+## Camada de guerra (som §3.1, §4): loop `amb_guerra` sempre tocando por baixo, no volume
+## que a cicatriz do tile pede.
+func set_war_layer(volume_db: float) -> void:
+	if not enabled():
+		return
+	_ensure_loaded()
+	if not _amb.has(&"amb_guerra"):
+		return
+	if _war == null:
+		_war = AudioStreamPlayer.new()
+		_war.stream = _amb[&"amb_guerra"]["stream"]
+		_war.bus = &"Ambiente"
+		_war.volume_db = MUTED_DB
+		add_child(_war)
+		_war.play(randf() * _war.stream.get_length())
+	_war.volume_db = lerpf(_war.volume_db, volume_db, 0.05)  # anda devagar, sem degrau
+
+
+var _war: AudioStreamPlayer
 
 
 func current_ambience() -> StringName:
@@ -335,8 +375,101 @@ func _ensure_loaded() -> void:
 			_amb[StringName(id)] = {"stream": s, "volume_db": float(d["volume_db"])}
 
 
+# --- Clima (som §3.11) ---------------------------------------------------------------
+
+## Estado do clima onde o ouvinte está (o cliente atualiza).
+var weather_state: StringName = &""
+var _listener_pos: Vector3 = Vector3.ZERO
+var _weather_layer: StringName = &""
+var _weather_players: Dictionary = {}
+var _thunder_in: float = 30.0
+
+
+## Cliente, a cada quadro: o clima sentido pelo ouvinte. Troca a camada com crossfade de
+## `fade_s` e solta trovão U(20, 60) s na chuva.
+func update_weather(state: StringName, at: Vector3, delta: float, fade_s: float = 60.0) -> void:
+	weather_state = state
+	_listener_pos = at
+	if state == &"chuva":  # trovão solto a cada U(20, 60) s
+		_thunder_in -= delta
+		if _thunder_in <= 0.0:
+			_thunder_in = randf_range(WeatherSound.THUNDER_MIN_S, WeatherSound.THUNDER_MAX_S)
+			play(&"trovao", at + Vector3(randf_range(-30, 30), 0, randf_range(-30, 30)), 0.0, {"priority": 4})
+	if not enabled():
+		return
+	_ensure_loaded()
+	var want: StringName = WeatherSound.LAYERS.get(state, &"")
+	if want != _weather_layer:
+		if _weather_players.has(_weather_layer):
+			var old: AudioStreamPlayer = _weather_players[_weather_layer]
+			var t: Tween = old.create_tween()
+			t.tween_property(old, "volume_db", MUTED_DB, fade_s)
+			t.tween_callback(old.stop)
+		_weather_layer = want
+		if want != &"" and _amb.has(want):
+			var p: AudioStreamPlayer = _weather_players.get(want)
+			if p == null:
+				p = AudioStreamPlayer.new()
+				p.stream = _amb[want]["stream"]
+				p.bus = &"Clima"
+				add_child(p)
+				_weather_players[want] = p
+			p.volume_db = MUTED_DB
+			if not p.playing:
+				p.play(randf() * p.stream.get_length())
+			p.create_tween().tween_property(p, "volume_db", float(_amb[want]["volume_db"]), fade_s)
+	var f: AudioEffectLowPassFilter = _low_pass(&"Musica")
+	if f and not _low_active:
+		f.cutoff_hz = WeatherSound.music_cutoff(state)
+
+
+# --- Vida baixa (som §3.8, §4) --------------------------------------------------------
+
+var _low_active: bool = false
+var _low_pulse_left: float = 0.0
+## Barramentos que ganham o passa-baixa da vida baixa.
+const LOW_HEALTH_BUSES: Array[StringName] = [&"Ambiente", &"Musica"]
+
+
+## Cliente: a fração de vida do jogador local, a cada quadro (`delta` s). Liga e desliga o
+## passa-baixa com histerese e toca o batimento a cada 0,9 s. Devolve se está ativa.
+func update_low_health(hp_ratio: float, delta: float) -> bool:
+	var was: bool = _low_active
+	_low_active = LowHealth.next_active(_low_active, hp_ratio)
+	if _low_active and not was:
+		_low_pulse_left = 0.0
+	if enabled():
+		_ensure_loaded()
+		var hz: float = LowHealth.cutoff(hp_ratio) if _low_active else LowHealth.MAX_HZ
+		for bus: StringName in LOW_HEALTH_BUSES:
+			var f: AudioEffectLowPassFilter = _low_pass(bus)
+			if f:
+				f.cutoff_hz = hz
+	if _low_active:
+		_low_pulse_left -= delta
+		if _low_pulse_left <= 0.0:
+			_low_pulse_left = LowHealth.PULSE_S
+			play(&"vida_baixa_pulso", null, 0.0, {"priority": 0})
+	return _low_active
+
+
+## O passa-baixa do barramento (cria na primeira vez).
+func _low_pass(bus: StringName) -> AudioEffectLowPassFilter:
+	var idx: int = AudioServer.get_bus_index(bus)
+	if idx < 0:
+		return null
+	for i: int in AudioServer.get_bus_effect_count(idx):
+		var e: AudioEffect = AudioServer.get_bus_effect(idx, i)
+		if e is AudioEffectLowPassFilter:
+			return e
+	var f := AudioEffectLowPassFilter.new()
+	f.cutoff_hz = LowHealth.MAX_HZ
+	AudioServer.add_bus_effect(idx, f)
+	return f
+
+
 func _ensure_buses() -> void:
-	for bus: StringName in [&"Musica", &"Ambiente", &"SFX", &"UI", &"SFX_Local", &"SFX_Outros"]:
+	for bus: StringName in [&"Musica", &"Ambiente", &"SFX", &"UI", &"SFX_Local", &"SFX_Outros", &"Clima"]:
 		if AudioServer.get_bus_index(bus) == -1:
 			AudioServer.add_bus()
 			var i: int = AudioServer.bus_count - 1

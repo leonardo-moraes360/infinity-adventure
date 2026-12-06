@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 88,
+		"h": 56
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 88,
+			"h": 56,
+			"duration": 140
+		}
+	],
+	"image": "beira_raizes.png",
+	"scale": 1,
+	"size": {
+		"w": 88,
+		"h": 56
+	},
+	"tags": [],
+	"pivot": {
+		"x": 44,
+		"y": 50
+	},
+	"pixelsPerUnit": 72
+}

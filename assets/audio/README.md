@@ -66,7 +66,7 @@ deduzido no cliente do estado replicado (vida, nível, XP, classe, poções, `at
 
 | Id | Quando |
 | --- | --- |
-| `passo_grama`, `passo_trilha` | passo do jogador, conforme o tile sob os pés |
+| `passo_grama`, `passo_folhas`, `passo_terra`, `passo_pedra`, `passo_agua` | passo do jogador, conforme o tile sob os pés (som §3.7); `foley_placa` / `foley_tecido` a cada 2 passos |
 | `golpe_espada` | ataque do Vagante e do Guerreiro |
 | `disparo_flecha` | ataque do Arqueiro |
 | `magia_fogo` / `magia_luz` / `magia_sombra` | ataque do Mago / Curador / Invocador |

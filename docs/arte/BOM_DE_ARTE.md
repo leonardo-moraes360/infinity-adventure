@@ -142,19 +142,19 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| INI-01 | Lobo alfa (+30 % de vida) | — | bestiário §3.1 | PROV | usa o lobo; marca visual não definida | P1 |
-| INI-02 | Lobo jovem (nv 2–3) | — | #6 s006; V21 | PROV | usa o lobo; escala menor (motor) não especificada | P1 |
-| INI-03 | Marcado pela Corrente (genérico) | — | #13; bestiário §3.4 (V4) | PROV | MVP: sprite base + tinta ciana e brilho; andar travado, prostrado < 25 %, veias apagando 3 s | P2 |
-| INI-04 | Lobo Marcado (elite) | 1 | #13; #14 | SEM | arte própria depois do MVP; sem horror de corpo | P2 |
-| INI-05 | Estilhaçados: corvo, lobo, javali | 3 | #13; bestiário §3.7 | SEM | cristais nascendo da carne; estouro na morte (aviso 0,8 s) | P2 |
+| INI-01 | Lobo alfa (+30 % de vida) | 1 | bestiário §3.1 | PROV | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/lobo_alfa.png`; faltam 8 direções | P1 |
+| INI-02 | Lobo jovem (nv 2–3) | 1 | #6 s006; V21 | PROV | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/lobo_jovem.png`; faltam 8 direções | P1 |
+| INI-03 | Quebrado pelo Estilhaço (Grau 1 · antigo Marcado) | 3 | #13; bestiário §3.4 (V4) | SEM | escada seca/mumificada sem sangue: lobo, javali e corvo — conceitos 3/4 aprovados em `docs/arte/fauna/sintese5/*_quebrado.png` (72 ppu); andar travado, prostrado < 25 %, fissuras apagando 3 s; faltam 8 direções | P2 |
+| INI-04 | Estilhaçados (Grau 2): lobo, javali, corvo | 3 | #13; bestiário §3.4, §3.7 | SEM | semi-mumificados com ossos expostos + cristais cianos irrompendo; estouro na morte (aviso 0,8 s); conceitos 3/4 em `docs/arte/fauna/sintese5/*_estilhacado.png` (72 ppu); faltam 8 direções | P2 |
+| INI-05 | Cindidos (Grau 3): lobo, javali, corvo | 3 | #13; bestiário §3.4, §3.7 | SEM | carcaça esquelética/mumificada fendida com núcleo ciano no tórax oco (zero sangue/gore); conceitos 3/4 em `docs/arte/fauna/sintese5/*_cindido.png` (72 ppu); faltam 8 direções | P2 |
 | INI-06 | Rastejante de arame | 1 | #13; bestiário §3.6 | SEM | sair da cerca, andar, corte, runas acendendo | P2 |
 | INI-07 | Sentinela de trincheira | 1 | #13; bestiário §3.6, §8.11 | SEM | dormente, acordar, girar, runas 0,8 s, arpão (preparo 1,0 s) | P2 |
 | INI-08 | Andador de cerco (elite de grupo) | 1 | #13 | SEM | grande; investida; núcleo de cristal exposto 3 s | P2 |
 | INI-09 | Mula de carga (autômato de transporte) | 1 | #13; bestiário §3.6 | SEM | andar, fugir, largar carga | P2 |
 | INI-10 | Eco de trincheira | 1 | #13; bestiário §3.7 | SEM | padrão repetido; dispersar e voltar | P2 |
 | INI-11 | Enxame de estilhaços | 1 | #13; bestiário §3.7 | SEM | flutuar em grupo | P2 |
-| INI-12 | O Cinzento (chefe, nv 15) | 1 | #14; bestiário §3.5 | SEM | base de lobo grande; uivo a 70 % e 35 %; preparo, dano, morte | P2 |
-| INI-13 | Lobo chamuscado (contorno de cinza) | — | #14; missões §3.6 | PROV | variante de paleta do lobo | P2 |
+| INI-12 | O Cinzento (chefe, nv 15) | 1 | #14; bestiário §3.5 | SEM | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/cinzento.png`; uivo a 70 % e 35 %; faltam 8 direções | P2 |
+| INI-13 | Lobo chamuscado (contorno de cinza) | 1 | #14; missões §3.6 | PROV | conceito 3/4 Síntese 5 (72 ppu) em `docs/arte/fauna/sintese5/lobo_chamuscado.png`; faltam 8 direções | P2 |
 | INI-14 | Goblins (pântano) | 1 | #13; bestiário §3.8 (V5) | SEM | parado, andar, atacar, **render-se** (ajoelha, larga a arma), fugir | P2 |
 | INI-15 | Orcs (montanha) | 1 | #13 (V5) | SEM | idem | P2 |
 | INI-16 | Bruxas hostis (Filhas do Espinho) | 1 | #13 (V5) | SEM | idem; só depois do 15 | P4 |
@@ -174,19 +174,19 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| FLO-01 | Carvalho | 3 | #20; cenário §3.4 | ANT | 1 variação hoje; pede 3; escala 0,85–1,2 por hash | P3 |
-| FLO-02 | Pinheiro | 3 | #20 | ANT | idem | P3 |
-| FLO-03 | Frutífera (maçã) | 3 | #20; #11 | ANT | idem; estado colhido (§11) | P3 |
-| FLO-04 | Árvore seca | 3 | #2 s003; #20; `biomas.json` | SEM | o código desenha carvalho no lugar | P3 |
-| FLO-05 | Árvore queimada | 3 | #2 s003; #20 | SEM | zona 4 | P3 |
-| FLO-06 | Salgueiro | 3 | #20; `biomas.json` zona 5 | SEM | | P3 |
-| FLO-07 | Pinheiro gigante (marco) | 1 | #2 s004; cenário §3.3 | ANT | `marca_pinheiro_gigante`; visível a ≥ 20 tiles | P3 |
-| FLO-08 | Arbusto | 3 | #20; #11 | ANT | 1 variação; estado esgotado | P3 |
-| FLO-09 | Arbusto frutífero | 2 | #11 | ANT | com e sem fruto | P2 |
-| FLO-10 | Moita fechada | 1 | #20; cenário §3.4 | SEM | massas densas | P3 |
-| FLO-11 | Capim (tufo) | 2 | #20 | ANT | `cenario/capim` 48×32 + tufo seco/cinza (zonas 4 e 6) | P3 |
-| FLO-12 | Flores (tufo) | 1 | #20 | ANT | `cenario/flores` | P3 |
-| FLO-13 | Raízes e pedras na beira do paredão (fora da vila) | 2 | #20; cenário §3.4 | SEM | substituem a cerca no mato | P3 |
+| FLO-01 | Carvalho | 3 | #20; cenário §3.4 | DEF | 3/3 Síntese 5 72 ppu em jogo (`props/arvore_carvalho{,_2,_3}.png`) | P3 |
+| FLO-02 | Pinheiro | 3 | #20 | DEF | 3/3 Síntese 5 72 ppu em jogo (`props/arvore_pinheiro{,_2,_3}.png`) | P3 |
+| FLO-03 | Frutífera (maçã) | 3 | #20; #11 | DEF | 3/3 Síntese 5 72 ppu + estado colhido em jogo (`props/arvore_frutifera{,_2,_3,_esgotado}.png`) | P3 |
+| FLO-04 | Árvore seca | 3 | #2 s003; #20; `biomas.json` | DEF | 3/3 Síntese 5 72 ppu em jogo (`props/arvore_seca{,_2,_3}.png`, ligado em `Biomes`/`WorldVisuals`) | P3 |
+| FLO-05 | Árvore queimada | 3 | #2 s003; #20 | DEF | 3/3 Síntese 5 72 ppu em jogo (`props/arvore_queimada{,_2,_3}.png`, zona 4) | P3 |
+| FLO-06 | Salgueiro | 3 | #20; `biomas.json` zona 5 | DEF | 3/3 Síntese 5 72 ppu em jogo (`props/arvore_salgueiro{,_2,_3}.png`, zona 5) | P3 |
+| FLO-07 | Pinheiro gigante (marco) | 1 | #2 s004; cenário §3.3 | DEF | Síntese 5 72 ppu em jogo (`props/marca_pinheiro_gigante.png`, 224×340); visível a ≥ 20 tiles | P3 |
+| FLO-08 | Arbusto | 3 | #20; #11 | DEF | 3/3 Síntese 5 72 ppu + estado esgotado em jogo (`props/arbusto{,_2,_3,_esgotado}.png`) | P3 |
+| FLO-09 | Arbusto frutífero | 2 | #11 | DEF | 2/2 Síntese 5 72 ppu em jogo (`props/arbusto_frutifero{,_esgotado}.png`) | P2 |
+| FLO-10 | Moita fechada | 1 | #20; cenário §3.4 | DEF | Síntese 5 72 ppu em jogo (`props/moita_fechada.png`, orla da mata em `WorldVisuals`) | P3 |
+| FLO-11 | Capim (tufo) | 2 | #20 | DEF | 2/2 Síntese 5 72 ppu em jogo (`cenario/capim.png` e `cenario/capim_seco.png` nas zonas 4 e 6) | P3 |
+| FLO-12 | Flores (tufo) | 1 | #20 | DEF | Síntese 5 72 ppu em jogo (`cenario/flores.png`) | P3 |
+| FLO-13 | Raízes e pedras na beira do paredão (fora da vila) | 2 | #20; cenário §3.4 | DEF | 2/2 Síntese 5 72 ppu em jogo (`props/beira_raizes.png` e `props/beira_pedras.png`, substituem cerca no mato) | P3 |
 
 ## 8. Chão, texturas de material e decalques
 
@@ -272,9 +272,9 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| COL-01 | Estado cortado/esgotado de árvore e arbusto (3 cargas, recarga 90 s) | 5 | #11; ofícios §3.2 | SEM | hoje só texto; nenhum GDD especifica o visual (§19) | P2 |
-| COL-02 | Raiz-de-bruxa, flor-da-lua (brilho noturno), musgo-de-veio (ciano) | 3 | #11; bestiário §3.10 | SEM | ficam no slice de ofícios | P2 |
-| COL-03 | Cardo-cinza, junco | 2 | bestiário §3.10 | SEM | fora do slice | P4 |
+| COL-01 | Estado cortado/esgotado de árvore e arbusto (3 cargas, recarga 90 s) | 5 | #11; ofícios §3.2 | DEF | Síntese 5 72 ppu em jogo (`props/toco_cortado.png`, `props/arvore_frutifera_esgotado.png`, `props/arbusto_esgotado.png`, `props/arbusto_frutifero_esgotado.png`, troca dinâmica em `World`/`ChunkStreamer`/`WorldVisuals`) | P2 |
+| COL-02 | Raiz-de-bruxa, flor-da-lua (brilho noturno), musgo-de-veio (ciano), trigo | 4 | #11; bestiário §3.10; `nos.json` | DEF | Síntese 5 72 ppu em jogo (`props/no_raiz_de_bruxa.png`, `props/no_flor_da_lua.png`, `props/no_musgo_de_veio.png`, `props/no_trigo.png`, ligados em `World._spawn_flora_marks`) | P2 |
+| COL-03 | Cardo-cinza, junco | 2 | bestiário §3.10 | DEF | Síntese 5 72 ppu prontos e ligados em `World.FLORA_NODE_SPRITES` (`props/no_cardo_cinza.png`, `props/no_junco.png`); fora do slice | P4 |
 | COL-04 | Nós de pedra e minério (ferro, cobre) | 3 | região §4 | SEM | pedreira e mina | P4 |
 | COL-05 | Pesca: boia e fisgada | 2 | #11; ofícios §3.2.4 (V36) | SEM | boia afunda; feedback de peixe graúdo | P2 |
 | COL-06 | Pontos de interação das estações (forja, oficina, estufa, serraria) | — | #11 | SEM | cobertos por CON-05/06/08/09 | P2 |
@@ -432,18 +432,18 @@ arte). "Itens" = linhas da BOM; "Arquivos" = soma de Qtd.
 | Fauna | 3 (3) | 8 (8) | 0 (0) | 7 (17) | 18 (28) |
 | Inimigos, autômatos, chefes e variantes | 0 (0) | 0 (0) | 4 (0) | 13 (17) | 17 (17) |
 | Pets | 0 (0) | 3 (0) | 0 (0) | 1 (2) | 4 (2) |
-| Flora e árvores | 0 (0) | 8 (18) | 0 (0) | 5 (12) | 13 (30) |
+| Flora e árvores | 10 (26) | 1 (1) | 0 (0) | 2 (3) | 13 (30) |
 | Chão, texturas de material e decalques | 0 (0) | 6 (21) | 2 (2) | 7 (17) | 15 (40) |
 | Construções (geometria 3D) | 0 (0) | 0 (0) | 5 (12) | 20 (29) | 25 (41) |
 | Props (vila, guerra, missão e marcos) | 0 (0) | 4 (5) | 5 (13) | 16 (30) | 25 (48) |
-| Coleta, produção e acampamento | 0 (0) | 0 (0) | 0 (0) | 13 (25) | 13 (25) |
+| Coleta, produção e acampamento | 1 (3) | 0 (0) | 0 (0) | 12 (22) | 13 (25) |
 | Céu, fundos e ambiente | 0 (0) | 2 (3) | 4 (7) | 6 (14) | 12 (24) |
 | VFX de combate, projéteis e telegrafia | 0 (0) | 0 (0) | 6 (19) | 8 (18) | 14 (37) |
 | Ícones de item | 16 (100) | 0 (0) | 0 (0) | 0 (0) | 16 (100) |
 | Ícones de skill | 0 (0) | 7 (24) | 0 (0) | 3 (15) | 10 (39) |
 | Ícones de estado, clima e HUD | 0 (0) | 2 (16) | 0 (0) | 9 (41) | 11 (57) |
 | UI e tema (couro, latão e papel de ofício) | 0 (0) | 4 (6) | 6 (7) | 16 (31) | 26 (44) |
-| **Total** | **22 (149)** | **51 (108)** | **34 (64)** | **151 (474)** | **258 (795)** |
+| **Total** | **33 (178)** | **44 (91)** | **34 (64)** | **147 (462)** | **258 (795)** |
 
 Células: itens (arquivos). Linhas `MOTOR` fora da conta: 12.
 
@@ -453,8 +453,8 @@ Trabalho pendente por prioridade (tudo que não é `DEF`):
 |---|---|---|
 | P0 | 7 | 12 |
 | P1 | 45 | 112 |
-| P2 | 90 | 236 |
-| P3 | 82 | 246 |
+| P2 | 88 | 231 |
+| P3 | 73 | 222 |
 | P4 | 11 | 39 |
 
 Leitura rápida:

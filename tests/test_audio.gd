@@ -4,7 +4,7 @@ extends TestCase
 const WorldScene: PackedScene = preload("res://scenes/world/world.tscn")
 ## Ids que o código toca; todos precisam existir no catálogo.
 const USED_IDS: Array[StringName] = [
-	&"passo_grama", &"passo_trilha", &"golpe_espada", &"disparo_flecha", &"magia_fogo",
+	&"passo_grama", &"passo_terra", &"golpe_espada", &"disparo_flecha", &"magia_fogo",
 	&"magia_luz", &"magia_sombra", &"ataque_acerto", &"ataque_erro", &"dano_jogador",
 	&"morte_jogador", &"retorno_vila", &"lobo_uivo", &"lobo_rosnado", &"lobo_mordida",
 	&"lobo_dano", &"lobo_morte", &"pocao_beber", &"pocao_vazia", &"item_drop", &"xp_ganho",

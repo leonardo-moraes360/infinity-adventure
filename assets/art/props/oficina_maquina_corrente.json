@@ -1,0 +1,35 @@
+{
+  "format": "paprika",
+  "image": "oficina_maquina_corrente.png",
+  "scale": 1,
+  "size": {
+    "w": 116,
+    "h": 128
+  },
+  "frameSize": {
+    "w": 116,
+    "h": 128
+  },
+  "pivot": {
+    "x": 58,
+    "y": 121
+  },
+  "pixelsPerUnit": 72,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 116,
+      "h": 128,
+      "duration": 100
+    }
+  ],
+  "tags": [
+    {
+      "name": "idle",
+      "from": 0,
+      "to": 0
+    }
+  ]
+}

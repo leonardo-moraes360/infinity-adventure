@@ -553,6 +553,8 @@ func _update_visuals() -> void:
 		_sprite.frame = 0  # parado: pose em pé, não congelado no meio do passo
 	if hp < _last_hp:
 		Sfx.play(&"lobo_morte" if hp <= 0 else &"lobo_dano", position)
+		if hp <= 0 and variant == "cinzento":
+			Musica.stinger("vitoria")  # o Cinzento caiu (som §3.2)
 	_last_hp = hp
 	if aggro and not _last_aggro and not is_dead():
 		Sfx.play(&"lobo_rosnado", position)

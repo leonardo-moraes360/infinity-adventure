@@ -1,28 +1,28 @@
 {
 	"frameSize": {
-		"w": 24,
-		"h": 56
+		"w": 40,
+		"h": 72
 	},
 	"frames": [
 		{
 			"frame": 0,
 			"x": 0,
 			"y": 0,
-			"w": 24,
-			"h": 56,
+			"w": 40,
+			"h": 72,
 			"duration": 140
 		}
 	],
 	"image": "marca_estaca.png",
 	"scale": 1,
 	"size": {
-		"w": 24,
-		"h": 56
+		"w": 40,
+		"h": 72
 	},
 	"tags": [],
 	"pivot": {
-		"x": 12,
-		"y": 53
+		"x": 20,
+		"y": 65
 	},
-	"pixelsPerUnit": 64
+	"pixelsPerUnit": 72
 }

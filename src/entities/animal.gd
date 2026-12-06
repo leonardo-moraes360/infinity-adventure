@@ -24,6 +24,7 @@ const FLEE_DETOURS: Array[float] = [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0
 @export var flying: bool = false
 ## Avisando quem entrou no território (rosna/bufa; bestiário §3.1).
 @export var warning: bool = false
+var _last_warning: bool = false
 var _warn_left: float = 0.0
 ## Golpe corrente com preparo (ADR-0004 decisão 3).
 @export var action: PackedInt32Array = PackedInt32Array()
@@ -456,6 +457,16 @@ func _build_visuals() -> void:
 	add_child(_status_view)
 
 
+## Voz da espécie (som §3.4): dano e morte quando a vida cai, aviso quando começa a avisar.
+func _update_visuals_sound_only() -> void:
+	if hp < _last_hp:
+		Sfx.play(StringName("%s_%s" % [species, "morte" if hp <= 0 else "dano"]), position, 0.0, {"source": self})
+	if warning and not _last_warning and hp > 0:
+		Sfx.play(StringName("%s_aviso" % species), position, 0.0, {"source": self})
+	_last_warning = warning
+	_last_hp = hp
+
+
 func _update_visuals() -> void:
 	visible = not is_dead() or (anim != null and anim.dying())
 	_update_anim_motion()
@@ -466,7 +477,7 @@ func _update_visuals() -> void:
 		_sprite.modulate = status_tint(status_mask)
 		if anim:
 			anim.rest_modulate = status_tint(status_mask)
-	_last_hp = hp
+	_update_visuals_sound_only()
 	var seen: Dictionary = _view.on_action(action)
 	if seen.get("event") == "start":
 		_bite_in = float(seen["fire_in"])

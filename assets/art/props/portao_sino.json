@@ -1,0 +1,35 @@
+{
+  "format": "paprika",
+  "image": "portao_sino.png",
+  "scale": 1,
+  "size": {
+    "w": 68,
+    "h": 132
+  },
+  "frameSize": {
+    "w": 68,
+    "h": 132
+  },
+  "pivot": {
+    "x": 34,
+    "y": 125
+  },
+  "pixelsPerUnit": 72,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 68,
+      "h": 132,
+      "duration": 100
+    }
+  ],
+  "tags": [
+    {
+      "name": "idle",
+      "from": 0,
+      "to": 0
+    }
+  ]
+}

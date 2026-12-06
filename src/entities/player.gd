@@ -30,10 +30,10 @@ const ATTACK_SOUNDS: Dictionary = {
 	GameClasses.Id.VAGANTE: &"golpe_espada",
 	GameClasses.Id.GUERREIRO: &"golpe_espada",
 	GameClasses.Id.ARQUEIRO: &"disparo_flecha",
-	GameClasses.Id.MAGO: &"magia_fogo",
-	GameClasses.Id.CURADOR: &"magia_luz",
-	GameClasses.Id.INVOCADOR: &"magia_sombra",
-	GameClasses.Id.VAGANTE_GRACA: &"magia_luz",
+	GameClasses.Id.MAGO: &"graca_fogo",  # Graça soa limpa (som §3.6)
+	GameClasses.Id.CURADOR: &"graca_luz",
+	GameClasses.Id.INVOCADOR: &"graca_sombra",
+	GameClasses.Id.VAGANTE_GRACA: &"graca_centelha",
 }
 ## Família de som por tipo de arma (som §3.5): antecipa_<família> e ataque_<família>.
 const WEAPON_SOUND_FAMILY: Dictionary = {"porrete": "contundente"}
@@ -96,6 +96,7 @@ var _oneshot_left: float = 0.0
 var _idle_var_idx: int = 0
 var _idle_var_timer: float = VAGANTE_IDLE_SWITCH_SEC
 var _step_left: float = 0.0
+var _steps: int = 0
 var _last_sound_state: Dictionary = {}
 
 
@@ -466,8 +467,10 @@ func rpc_inventory(view: Array, equip_view: Array, weight: float, max_weight: fl
 
 ## Som que só o dono do personagem ouve (ação recusada, ataque sem alvo...).
 @rpc("authority", "call_local", "reliable")
-func rpc_cue(id: StringName) -> void:
-	Sfx.play(id)
+func rpc_cue(id: StringName, pitch: float = 0.0) -> void:
+	Sfx.play(id, null, 0.0, {"pitch": pitch} if pitch != 0.0 else {})
+	if id == &"queima_zumbido":  # Queimado levando dano: o mundo abafa por um instante (som §3.6)
+		Sfx.muffle(1.5)
 	if id == &"ataque_erro" and _sprite:  # golpe sem alvo: "errou" só para o dono
 		FloatingText.pop(FloatingText.Kind.ERROU, 0, 0.0, self)
 	if id == &"ataque_erro" or id == &"ui_erro":
@@ -538,13 +541,30 @@ func notify(text: String) -> void:
 		rpc_notify.rpc_id(peer_id, text)
 
 
-func cue(id: StringName) -> void:
+func cue(id: StringName, pitch: float = 0.0) -> void:
 	if not multiplayer.is_server():
 		return
 	if peer_id == multiplayer.get_unique_id():
-		rpc_cue(id)
+		rpc_cue(id, pitch)
 	elif multiplayer.get_peers().has(peer_id):
-		rpc_cue.rpc_id(peer_id, id)
+		rpc_cue.rpc_id(peer_id, id, pitch)
+
+
+## Carga ganha (som §3.6, §4): estalo seco com a altura subindo com o nível; ao cruzar 20, 35
+## e 100 (custos de D24), o clique de acumulador.
+func _cue_charge(before: float) -> void:
+	var now_c: float = stats.charge
+	if now_c <= before:
+		return
+	cue(&"carga_ganho", 0.8 + 0.4 * clampf(now_c / 100.0, 0.0, 1.0) - 1.0)
+	for mark: float in CHARGE_MARKS:
+		if before < mark and now_c >= mark:
+			cue(&"carga_pronta")
+			break
+
+
+## Níveis de Carga que avisam com o clique de acumulador (custos dos circuitos, D24).
+const CHARGE_MARKS: Array[float] = [20.0, 35.0, 100.0]
 
 
 # --- Regras (servidor) --------------------------------------------------------
@@ -694,21 +714,23 @@ func _publish_state() -> void:
 	if inventory:
 		var have: Callable = inventory.count
 		var lines: Array = []
-		var givers: Array = []
 		for id: String in stats.quests:
-			if Quests.state_of(stats.quests, id) == Quests.ACTIVE:
+			if Quests.state_of(stats.quests, id) == Quests.ACTIVE and Quests.DEFS.has(id):
 				lines.append(Quests.tracker_line(stats.quests, id, have))
-				if Quests.is_complete(stats.quests, id, have):
-					givers.append(Quests.DEFS[id]["giver"])
-				var g: Dictionary = Quests.goal_of(stats.quests, id)
-				if g["type"] == "escolher" and not Quests.choices_of(stats.quests, id).is_empty():
-					givers.append(String(g["what"]))  # escolha no meio da cadeia (missoes §3.3)
-		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca", "bruxa", "coveiro", "viuva", "herbolaria"]:
-			if not Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace()).is_empty():
-				givers.append(kind)
+		var badges: Dictionary = Quests.npc_quest_badges(stats.quests, stats.level, stats.story, stats.has_grace(), have)
+		var givers: Array = badges.keys()
+		var details: Array = Quests.active_summary(stats.quests, have)
+		var next_story: Dictionary = Quests.next_story_hint(stats.quests, stats.level, stats.story, stats.has_grace())
 		d["missoes"] = lines
 		d["missao_npc"] = givers
-		d["diario"] = Story.journal(stats.story)  # diário do arco (historia §3.3; story arco/008)
+		d["missao_badges"] = badges
+		d["missoes_detalhe"] = details
+		d["proxima_historia"] = next_story
+		var diario: Dictionary = Story.journal(stats.story)  # diário do arco (historia §3.3; story arco/008)
+		diario["ativas"] = details
+		diario["concluidas"] = Quests.done_summary(stats.quests)
+		diario["proxima"] = next_story
+		d["diario"] = diario
 		d["marcas"] = Quests.visible_marks(stats.quests) + _rite_marks()  # pistas, rastro e alvos (missoes §3.3)
 	d["canal"] = [_gather["label"], snappedf(1.0 - _gather["left"] / _gather["total"], 0.05)] if not _gather.is_empty() else []
 	var locks: Array = []
@@ -980,7 +1002,7 @@ func _server_cast(slot: int, dir: Vector2) -> String:
 			_invuln_left = Ticks.to_s(invuln_ticks)
 			# O i-frame vale desde o tick que o cliente via (limitado a 150 ms; decisão 6).
 			dodge.add_roll(_roll_view_tick if _roll_view_tick > 0 else actions.tick, actions.tick, invuln_ticks)
-			cue(&"passo_trilha")
+			cue(&"passo_terra")
 		"recupera":
 			_pay(def)
 			var amount: float = _sv(id, "amount", rank)
@@ -1179,7 +1201,7 @@ func _cast_class_skill(id: String, rank: int, def: Dictionary, dir: Vector2) -> 
 					p.stats.heal(amount)
 				p._publish_state()
 			_show_fx(&"cura", position, float(def["radius"]))
-			cue(&"pocao_beber")
+			cue(&"graca_alento" if stats.has_grace() else &"pocao_beber")
 		"purificar":
 			_pay(def)
 			var amount: float = _sv(id, "amount", rank)
@@ -1294,6 +1316,9 @@ func _pay(def: Dictionary) -> void:
 	if def.get("circuit", false):
 		var before: float = stats.exposure
 		stats.spend_charge(float(def["carga"]), String(def.get("book", "")))
+		if String(def.get("book", "")).begins_with("circuito_"):  # o circuito e o pulso de Exposição (som §3.6)
+			cue(StringName(String(def["book"])))
+			cue(&"exposicao_pulso_exposto" if stats.exposure >= Exposure.WEAKENED_AT else &"exposicao_pulso")
 		_unguento_refund(before)
 		_circuit_seen_by_guard()
 		return
@@ -1429,7 +1454,10 @@ func server_dot_hit(target: Node3D, amount: int) -> void:
 ## Recompensa por abater um lobo ou animal (qualquer nó do grupo "targets").
 func server_on_kill(target: Node3D) -> void:
 	server_grant_xp(target.xp_reward)
+	var charge_before: float = stats.charge
 	stats.add_charge(Circuits.KILL_CHARGE + int(stats.gear_bonus.get("charge_per_kill", 0)))  # D24; Absorvente
+	if not stats.has_grace():
+		_cue_charge(charge_before)
 	var relic_stamina: float = Items.relic_trait(equipment.slots, "abate_estamina") if equipment else 0.0
 	if relic_stamina > 0.0 and stats.max_stamina() > 0:  # Baioneta do 3º Batalhão (itens §3.7)
 		stats.stamina = minf(stats.max_stamina(), stats.stamina + relic_stamina)
@@ -1545,7 +1573,7 @@ func server_equip(inv_slot: int) -> String:
 	if not Session.commit_items(self, PackedInt32Array([inv_slot]), PackedInt32Array([eq]), inv_snap, eq_snap):
 		send_inventory()
 		return "erro"
-	cue(&"ui_clique")
+	cue(UiSounds.equip(String(it["def"])))  # metal, couro ou tecido (som §3.9)
 	refresh_look()
 	send_inventory()
 	return ""
@@ -1855,7 +1883,8 @@ func server_board_action(action: String, id: String) -> String:
 				stats.add_gold(int(r["gold"]), "missao")
 				notify("Aviso cumprido: %s (+%d XP, +%d de ouro, Vila +%d)." % [String(t["remetente"]), int(r["xp"]), int(r["gold"]), int(r["vila"])])
 				server_grant_xp(int(r["xp"]))
-				cue(&"level_up")
+				cue(UiSounds.QUEST_DONE)
+				cue(UiSounds.COIN)
 				send_inventory()
 		"trocar":
 			var cost: int = Contracts.swap_cost(c)
@@ -1924,7 +1953,14 @@ func server_quest_view(kind: String) -> Dictionary:
 		return {"texto": pt if pt != "" else Quests.tracker_line(stats.quests, active, have), "opcoes": []}
 	var offer: Array[String] = Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace())
 	if not offer.is_empty():
-		return {"texto": Quests.DEFS[offer[0]]["text"], "opcoes": [["aceitar:" + offer[0], "Aceitar", false], ["recusar", "Agora não", false]]}
+		var qid: String = offer[0]
+		var def: Dictionary = Quests.DEFS[qid]
+		var tag: String = "História" if String(def["tipo"]) == "historia" else "Secundária"
+		var rew: String = Quests.reward_summary(qid, stats.level, stats.has_grace())
+		var txt: String = "[%s · Nv %d] %s\n%s" % [tag, int(def["level"]), String(def["name"]), String(def["text"])]
+		if rew != "":
+			txt += "\nRecompensa: %s" % rew
+		return {"texto": txt, "opcoes": [["aceitar:" + qid, "Aceitar", false], ["recusar", "Agora não", false]]}
 	return {}
 
 
@@ -2046,7 +2082,9 @@ func _finish_quest(id: String) -> String:
 	notify("Missão concluída: %s (+%d XP, +%d de ouro)." % [d["name"], int(reward.get("xp", 0)), int(reward.get("gold", 0))])
 	server_grant_xp(int(reward.get("xp", 0)))
 	stats.progressed.emit()
-	cue(&"level_up")
+	cue(UiSounds.QUEST_DONE)  # som próprio (som §3.9)
+	if int(reward.get("gold", 0)) > 0:
+		cue(UiSounds.COIN)
 	send_inventory()
 	_publish_state()
 	return ""
@@ -2074,7 +2112,7 @@ func server_treat_exposure() -> String:
 		return "sem ouro"
 	notify("Curandeira: Pronto, tirei %d de Exposição (%d de ouro). Restam %d." \
 		% [points, points * Exposure.TREAT_PRICE_PER_POINT, ceili(stats.exposure)])
-	cue(&"pocao_beber")
+	cue(&"exposicao_tratar")  # pano molhado e suspiro, nunca a poção (som §3.6)
 	_publish_state()
 	send_inventory()  # o ouro aparece no inventário
 	return ""
@@ -2182,10 +2220,13 @@ func _tick_gather(delta: float) -> void:
 		cue(&"ui_erro")
 		_publish_state()
 		return
-	if not World.find(self).gathering.take(tile, _now()):
+	var w: World = World.find(self)
+	if not w.gathering.take(tile, _now()):
 		notify("Alguém chegou antes: o ponto se esgotou.")
 		cue(&"ui_erro")
 		return
+	if w.gathering.charges(tile, _now()) <= 0:
+		w.server_notify_gather_depleted(tile, w.gathering.respawn_in(tile, _now()))
 	var craft: String = src["craft"]
 	var level: int = Crafts.level_of(stats.crafts, craft)
 	var zone: int = WorldLayout.zone(tile.x, tile.y)
@@ -2500,7 +2541,7 @@ func server_study_circuit(slot: int) -> String:
 		send_inventory()
 		return "erro"
 	notify("Molde aprendido: %s." % Skills.display_name(def))
-	cue(&"level_up")
+	cue(UiSounds.BOOK_READ)  # livro lido (som §3.9)
 	send_inventory()
 	_publish_state()
 	return ""
@@ -3015,7 +3056,7 @@ func server_read_book(slot: int, skill_id: String) -> String:
 		send_inventory()
 		return "erro"
 	notify("Você aprendeu %s!" % Skills.display_name(skill_id))
-	cue(&"level_up")
+	cue(UiSounds.BOOK_READ)  # livro lido (som §3.9)
 	_publish_state()
 	send_inventory()
 	return ""
@@ -3057,7 +3098,7 @@ func server_sell(def: String, qty: int, confirm_zero: bool = false) -> String:
 	if int(deal["over"][def]) > 0:
 		notify("Otávio: Disso já tenho bastante hoje. (%d acima da cota)" % int(deal["over"][def]))
 	notify("Vendeu %d × %s por %d de ouro." % [qty, Items.display_name(def), int(deal["gold"])])
-	cue(&"item_drop")
+	cue(UiSounds.COIN if int(deal["gold"]) > 0 else &"item_drop")
 	send_inventory()
 	_publish_state()
 	return ""
@@ -3388,7 +3429,7 @@ func server_use_food(slot: int) -> String:
 	stats.progressed.emit()
 	server_spawn_pet()
 	notify("Você domou um %s! %s vai segui-lo e lutar ao seu lado." % [String(Pets.DEFS[species]["name"]).to_lower(), Pets.display_name(stats.pet)])
-	cue(&"level_up")
+	cue(UiSounds.PET_TAMED)
 	send_inventory()  # a carga máxima cresce com o pet
 	_publish_state()
 	return ""
@@ -3641,10 +3682,12 @@ func server_use_crystal(slot: int) -> String:
 	if not Session.commit_inventory(self, inventory.remove_at(slot, 1), snap):
 		send_inventory()
 		return "erro"
+	var charge_before: float = stats.charge
 	var got: float = stats.add_charge(Circuits.CRYSTAL_CHARGE)
 	stats.progressed.emit()
 	notify("+%d de Carga." % roundi(got))
-	cue(&"pocao_beber")
+	cue(&"cristal_absorver")  # vidro trincando e zumbido que entra no corpo (som §3.6)
+	_cue_charge(charge_before)
 	_publish_state()
 	send_inventory()
 	return ""
@@ -3934,6 +3977,8 @@ func server_take_damage(amount: float, checked_at_e: bool = false, from: Variant
 	if shielded and not status.has(StatusEffects.Kind.ESCUDO):
 		_shield_break()
 	var applied: int = hp_before - stats.hp
+	if applied > 0 and stats.burned:
+		cue(&"queima_zumbido")  # Queimado: zumbido de ouvido ao levar dano (som §3.6)
 	wear(Items.Slot.CABECA, 1)
 	wear(Items.Slot.CORPO, 1)
 	if stats.is_dead():
@@ -4014,12 +4059,55 @@ static func vagante_anim_action(
 	var dir_tag := StringName(str(base) + suffix)
 	if frames.has_animation(dir_tag):
 		return dir_tag
+	# Em direções diferentes de SL (3/4 frente-dir), mantém `idle_1_<dir>` ao invés de girar para `idle_2`/`idle_3` frontal
+	if not is_moving and oneshot == &"" and dir != Dir8.SL:
+		var idle_dir := StringName("idle_1" + suffix)
+		if frames.has_animation(idle_dir):
+			return idle_dir
 	if frames.has_animation(base):
 		return base
 	return &"idle_1"
 
 
-## Camadas modulares 88×128 (51 quadros) para Vagantes com armadura substituível por slot
+## Mapa `{slot -> png_path}` das camadas modulares 88×128 (291 quadros · 8 direções) de um Vagante.
+static func vagante_modular_slot_paths(
+	id: int,
+	sex: String = "m",
+	weapon: String = "",
+	armor: Dictionary = {},
+) -> Dictionary:
+	var is_grace: bool = (id == GameClasses.Id.VAGANTE_GRACA)
+	var def_set: String = "academia" if is_grace else "trincheira"
+	var cab_set: String = str(armor.get("cabeca", def_set))
+	var tor_set: String = str(armor.get("torso", def_set))
+	var bra_set: String = str(armor.get("bracos", def_set))
+	var cal_set: String = str(armor.get("calcas", def_set))
+	var sap_set: String = str(armor.get("sapatos", def_set))
+	var eff_wpn: String = weapon
+	if eff_wpn == "cajado_carvalho":
+		eff_wpn = "cajado"
+	var base: String = VAGANTE_MOD_DIR + "%s/" % sex
+	var wpn_path: String = ""
+	if eff_wpn == "porrete":
+		wpn_path = base + ("arma_porrete_alto.png" if bra_set == "academia" else "arma_porrete.png")
+	elif eff_wpn == "cajado":
+		wpn_path = base + ("arma_cajado.png" if bra_set == "academia" else "arma_cajado_baixo.png")
+	var fx_path: String = ""
+	if eff_wpn != "":
+		var grace_fx: bool = (eff_wpn == "cajado") or (eff_wpn != "porrete" and is_grace)
+		fx_path = base + ("fx_com_graca.png" if grace_fx else "fx_sem_graca.png")
+	return {
+		"calcas": base + "calcas_%s.png" % cal_set,
+		"sapatos": base + "sapatos_%s.png" % sap_set,
+		"arma": wpn_path,
+		"torso": base + "torso_%s.png" % tor_set,
+		"cabeca": base + "cabeca_%s.png" % cab_set,
+		"bracos": base + "bracos_%s.png" % bra_set,
+		"fx": fx_path,
+	}
+
+
+## Camadas modulares 88×128 (291 quadros · 8 direções) para Vagantes com armadura substituível por slot
 ## (Cabeça, Torso, Braços, Calças, Sapatos e Arma) em ambos os sexos (`m` / `f`), respeitando
 ## a ordem de profundidade por direção `dir` (Dir8).
 static func vagante_modular_layers(
@@ -4048,25 +4136,7 @@ static func vagante_modular_layers(
 	if is_default_armor and eff_wpn == default_wpn and dir == Dir8.S:
 		var cls_name: String = "vagante_graca" if is_grace else "vagante"
 		return [LAYER_DIR + "corpo/%s_%s.png" % [cls_name, sex]]
-	var base: String = VAGANTE_MOD_DIR + "%s/" % sex
-	var wpn_path: String = ""
-	if eff_wpn == "porrete":
-		wpn_path = base + ("arma_porrete_alto.png" if bra_set == "academia" else "arma_porrete.png")
-	elif eff_wpn == "cajado":
-		wpn_path = base + ("arma_cajado.png" if bra_set == "academia" else "arma_cajado_baixo.png")
-	var fx_path: String = ""
-	if eff_wpn != "":
-		var grace_fx: bool = (eff_wpn == "cajado") or (eff_wpn != "porrete" and is_grace)
-		fx_path = base + ("fx_com_graca.png" if grace_fx else "fx_sem_graca.png")
-	var slot_paths: Dictionary = {
-		"calcas": base + "calcas_%s.png" % cal_set,
-		"sapatos": base + "sapatos_%s.png" % sap_set,
-		"arma": wpn_path,
-		"torso": base + "torso_%s.png" % tor_set,
-		"cabeca": base + "cabeca_%s.png" % cab_set,
-		"bracos": base + "bracos_%s.png" % bra_set,
-		"fx": fx_path,
-	}
+	var slot_paths: Dictionary = vagante_modular_slot_paths(id, sex, weapon, armor)
 	var order: Array = VAGANTE_LAYER_ORDER_BY_DIR.get(dir, VAGANTE_LAYER_ORDER_BY_DIR[Dir8.S])
 	var out: Array = []
 	for slot_name: String in order:
@@ -4111,9 +4181,13 @@ func _apply_class_sprite() -> void:
 		paths[0] = SHEET
 	var is_vagante: bool = class_id() == GameClasses.Id.VAGANTE or class_id() == GameClasses.Id.VAGANTE_GRACA
 	# Vagantes Síntese 5 já usam a paleta definitiva; recolor legado só nas demais classes
-	var recolor: Dictionary = {} if is_vagante else Appearance.recolor_map(app)
-	var recolor_key: String = "" if is_vagante else Appearance.key(app)
-	SpriteSheet.apply_layers(_sprite, paths, recolor, recolor_key)
+	if is_vagante and paths.size() > 1:
+		var slot_paths: Dictionary = vagante_modular_slot_paths(class_id(), sex, weapon, armor)
+		SpriteSheet.apply_directional_layers(_sprite, slot_paths, VAGANTE_LAYER_ORDER_BY_DIR, VAGANTE_LAYER_ORDER_BY_DIR[Dir8.SL])
+	else:
+		var recolor: Dictionary = {} if is_vagante else Appearance.recolor_map(app)
+		var recolor_key: String = "" if is_vagante else Appearance.key(app)
+		SpriteSheet.apply_layers(_sprite, paths, recolor, recolor_key)
 
 
 func _build_visuals() -> void:
@@ -4167,15 +4241,17 @@ func _play_oneshot_anim(anim_name: StringName, min_duration: float = 0.0) -> voi
 	if _sprite == null or _sprite.sprite_frames == null:
 		return
 	var frames: SpriteFrames = _sprite.sprite_frames
-	if not frames.has_animation(anim_name):
+	var dir_tag := StringName(str(anim_name) + "_" + Dir8.name_of(facing))
+	var play_tag: StringName = dir_tag if frames.has_animation(dir_tag) else anim_name
+	if not frames.has_animation(play_tag):
 		return
 	var total: float = 0.0
-	var spd: float = maxf(frames.get_animation_speed(anim_name), 0.001)
-	for i: int in frames.get_frame_count(anim_name):
-		total += frames.get_frame_duration(anim_name, i) / spd
+	var spd: float = maxf(frames.get_animation_speed(play_tag), 0.001)
+	for i: int in frames.get_frame_count(play_tag):
+		total += frames.get_frame_duration(play_tag, i) / spd
 	_oneshot_anim = anim_name
 	_oneshot_left = maxf(total, min_duration)
-	_sprite.play(anim_name)
+	_sprite.play(play_tag)
 	_sprite.frame = 0
 
 
@@ -4279,8 +4355,15 @@ func _update_sounds() -> void:
 	if moving and not is_dead():
 		_step_left -= get_physics_process_delta_time()
 		if _step_left <= 0.0:
-			_step_left = STEP_INTERVAL
-			Sfx.play(_step_sound(), position, 0.0 if is_local() else -4.0)
+			var v_base: float = float(GameClasses.get_def(class_id())["speed"])
+			var load: float = carry.x / carry.y if is_local() and carry.y > 0.0 else 0.0
+			_step_left = Footsteps.interval(v_base, _anim_speed if _anim_speed > 0.05 else v_base, load)
+			var opts: Dictionary = {} if is_local() else {"priority": Footsteps.OTHERS_PRIORITY, "others": true, "source": self}
+			var db: float = 0.0 if is_local() else Footsteps.OTHERS_DB
+			Sfx.play(Footsteps.sound_at(position), position, db, opts)
+			_steps += 1
+			if _steps % Footsteps.ARMOR_EVERY == 0:  # placas e fivelas (ou tecido, com Graça) a cada 2 passos
+				Sfx.play(Footsteps.armor_sound(GameClasses.has_grace(class_id())), position, db, opts)
 	else:
 		_step_left = STEP_INTERVAL * 0.5
 	if state.is_empty():
@@ -4294,6 +4377,8 @@ func _update_sounds() -> void:
 	if hp < hp_before:
 		Sfx.play(&"morte_jogador" if hp <= 0 else &"dano_jogador", position, 0.0,
 			{"priority": 0 if is_local() else 3, "others": not is_local(), "source": self})
+		if hp <= 0 and is_local():
+			Musica.stinger("derrota")  # som §3.2
 	if not is_local():
 		return
 	# Daqui para baixo, só o próprio jogador ouve (progressão e inventário).
@@ -4301,19 +4386,12 @@ func _update_sounds() -> void:
 		Sfx.play(&"retorno_vila")
 	if int(state.get("class_id", 0)) != int(before.get("class_id", 0)):
 		Sfx.play(&"classe_escolhida")
+		Musica.stinger("evolucao")  # som §3.2
 	elif int(state.get("level", 1)) > int(before.get("level", 1)):
 		Sfx.play(&"level_up")
 	elif int(state.get("xp", 0)) > int(before.get("xp", 0)):
 		Sfx.play(&"xp_ganho")
 	# Sons de poção e item vêm do servidor (cue), junto com a mudança no inventário.
-
-
-func _step_sound() -> StringName:
-	var ch: String = WorldLayout.cell(floori(position.x), floori(position.z))
-	match WorldLayout.ground(ch):
-		WorldLayout.Ground.GRAMA, WorldLayout.Ground.FLORESTA:
-			return &"passo_grama"
-	return &"passo_trilha"
 
 
 ## Cliente: reage ao campo `action` (início, cancelamento) e à predição do dono.

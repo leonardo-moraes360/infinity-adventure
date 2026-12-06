@@ -27,7 +27,7 @@ Fonte: os GDDs "aprovados em visão" de `design/gdd/` e `design/ux/interface-e-c
 | 19 | [interface-tema-e-componentes](interface-tema-e-componentes/EPIC.md) | Presentation | 29, 31 | ux/interface-e-componentes | 1 story (slice 1) | Ready |
 | 20 | [cenario-visual-e-clima](cenario-visual-e-clima/EPIC.md) | Presentation | 28 | cenario-e-mapa (visual) | Not yet created | Ready |
 | 21 | [arquitetura-da-vila](arquitetura-da-vila/EPIC.md) | Presentation | — (construções A) | construcoes (bloco A) | Not yet created | Ready |
-| 22 | [musica-e-ambiencia](musica-e-ambiencia/EPIC.md) | Presentation | 30 | som §3.1–3.3, 3.10–3.11 | Not yet created | Ready |
+| 22 | [musica-e-ambiencia](musica-e-ambiencia/EPIC.md) | Presentation | 30 | som §3.1–3.3, 3.10–3.11 | 4 | Ready |
 
 Sem épico próprio: sistemas 1 (rede), 4 (movimento/câmera) e 32 (qualidade gráfica) — já "implementados" e sem pedido de mudança nos GDDs além do que os épicos acima tocam. Sprites das 6 classes: frente do PR #59, sem épico.
 

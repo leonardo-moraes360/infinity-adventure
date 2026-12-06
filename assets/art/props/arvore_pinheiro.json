@@ -1,28 +1,28 @@
 {
 	"frameSize": {
-		"w": 96,
-		"h": 160
+		"w": 168,
+		"h": 224
 	},
 	"frames": [
 		{
 			"frame": 0,
 			"x": 0,
 			"y": 0,
-			"w": 96,
-			"h": 160,
+			"w": 168,
+			"h": 224,
 			"duration": 140
 		}
 	],
 	"image": "arvore_pinheiro.png",
 	"scale": 1,
 	"size": {
-		"w": 96,
-		"h": 160
+		"w": 168,
+		"h": 224
 	},
 	"tags": [],
 	"pivot": {
-		"x": 48,
-		"y": 149
+		"x": 84,
+		"y": 216
 	},
-	"pixelsPerUnit": 64
+	"pixelsPerUnit": 72
 }

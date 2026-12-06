@@ -121,3 +121,22 @@ func test_estado_v2_ida_e_volta() -> void:
 	back.apply_save(s.to_save())
 	eq(back.quests, s.quests)
 	eq(back.story, s.story)
+
+
+func test_badges_marcas_ir_e_proximo_passo() -> void:
+	var q: Dictionary = {"carta_filho_marta": {"state": Quests.ACTIVE, "passo": 0, "count": 0, "escolhas": {}}}
+	var have: Callable = func(_d: String) -> int: return 0
+	var badges: Dictionary = Quests.npc_quest_badges(q, 3, Quests.fresh_story(), false, have)
+	eq(badges.get("coveiro"), "entrega", "passo intermediário 'falar' acende o NPC")
+	q["carta_filho_marta"]["passo"] = 1  # objetivo 'ir' ao portao
+	var marks: Array = Quests.visible_marks(q)
+	check(marks.size() == 1 and marks[0]["t"] == "ir", "passo 'ir' gera marca visível no chão")
+	var hint_lv1: Dictionary = Quests.next_story_hint({}, 1, Quests.fresh_story(), false)
+	check(not hint_lv1.is_empty(), "nível 1 orienta primeiros passos na vila")
+	var q_done_cap1: Dictionary = {
+		"galinheiro_marta": {"state": Quests.DONE, "passo": 0, "count": 3, "escolhas": {}},
+		"pelo_chamuscado": {"state": Quests.DONE, "passo": 1, "count": 1, "escolhas": {}},
+	}
+	var hint_lv4: Dictionary = Quests.next_story_hint(q_done_cap1, 4, Quests.fresh_story(), false)
+	check(String(hint_lv4.get("texto", "")).contains("nível 5"), "nível 4 explica que o próximo capítulo abre no 5")
+	eq(Quests.DEFS["galinheiro_marta"]["tipo"], "historia", "galinheiro da Marta é missão de história")

@@ -1,0 +1,91 @@
+{
+	"frameSize": {
+		"w": 56,
+		"h": 56
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 56,
+			"h": 56,
+			"duration": 220
+		},
+		{
+			"frame": 1,
+			"x": 56,
+			"y": 0,
+			"w": 56,
+			"h": 56,
+			"duration": 200
+		},
+		{
+			"frame": 2,
+			"x": 112,
+			"y": 0,
+			"w": 56,
+			"h": 56,
+			"duration": 240
+		},
+		{
+			"frame": 3,
+			"x": 168,
+			"y": 0,
+			"w": 56,
+			"h": 56,
+			"duration": 200
+		},
+		{
+			"frame": 4,
+			"x": 224,
+			"y": 0,
+			"w": 56,
+			"h": 56,
+			"duration": 110
+		},
+		{
+			"frame": 5,
+			"x": 280,
+			"y": 0,
+			"w": 56,
+			"h": 56,
+			"duration": 130
+		},
+		{
+			"frame": 6,
+			"x": 336,
+			"y": 0,
+			"w": 56,
+			"h": 56,
+			"duration": 150
+		}
+	],
+	"image": "pesca_boia.png",
+	"scale": 1,
+	"size": {
+		"w": 392,
+		"h": 56
+	},
+	"tags": [
+		{
+			"name": "boia",
+			"from": 0,
+			"to": 3,
+			"direction": "forward",
+			"loop": true
+		},
+		{
+			"name": "fisgada",
+			"from": 4,
+			"to": 6,
+			"direction": "forward",
+			"loop": false
+		}
+	],
+	"pivot": {
+		"x": 28,
+		"y": 38
+	},
+	"pixelsPerUnit": 72
+}

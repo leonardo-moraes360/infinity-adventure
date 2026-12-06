@@ -1,28 +1,28 @@
 {
 	"frameSize": {
-		"w": 128,
-		"h": 160
+		"w": 196,
+		"h": 204
 	},
 	"frames": [
 		{
 			"frame": 0,
 			"x": 0,
 			"y": 0,
-			"w": 128,
-			"h": 160,
+			"w": 196,
+			"h": 204,
 			"duration": 140
 		}
 	],
 	"image": "arvore_carvalho.png",
 	"scale": 1,
 	"size": {
-		"w": 128,
-		"h": 160
+		"w": 196,
+		"h": 204
 	},
 	"tags": [],
 	"pivot": {
-		"x": 64,
-		"y": 149
+		"x": 98,
+		"y": 196
 	},
-	"pixelsPerUnit": 64
+	"pixelsPerUnit": 72
 }

@@ -585,10 +585,130 @@ def _segment_view(im: Image.Image, dir_id: str, spec: dict) -> tuple[dict[str, I
     return parts, joints
 
 
+def _npc_subpart_normal(im: Image.Image, kind: str) -> Image.Image:
+    """Normal map volumétrico OpenGL (+Y up) dedicado por subparte de NPC (inclui dobras reais em saia/manto)."""
+    if kind in ("skirt", "robe"):
+        return R._subpart_normal(im, "coat_l")
+    return R._subpart_normal(im, kind)
+
+
+def _blend_albedo_relief(comp: Image.Image, comp_n: Image.Image, strength: float = 0.22) -> Image.Image:
+    """Adiciona micro-relevo escultórico derivado do albedo (dobras, cintos, aventais, barbas, chapéus)
+    ao normal map volumétrico por subparte, mantendo convenção OpenGL (+Y up) e Z > 0.48."""
+    w, h = comp.size
+    apx = comp.load()
+    npx = comp_n.load()
+    lum = [[0.0] * w for _ in range(h)]
+    alpha = [[0] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = apx[x, y]
+            if a > 0:
+                alpha[y][x] = 1
+                lum[y][x] = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    opx = out.load()
+    for y in range(h):
+        for x in range(w):
+            if not alpha[y][x]:
+                continue
+            nr, ng, nb, na = npx[x, y]
+            if na == 0:
+                nx, ny, nz = 0.0, 0.10, 0.995
+            else:
+                nx = (nr / 255.0) * 2.0 - 1.0
+                ny = (ng / 255.0) * 2.0 - 1.0
+                nz = max(0.30, (nb / 255.0) * 2.0 - 1.0)
+            # Evita distorcer contorno escuro #17100f ou bordas da silhueta
+            r, g, b, _ = apx[x, y]
+            is_outline = (r < 32 and g < 26 and b < 26)
+            if not is_outline and 1 <= x < w - 1 and 1 <= y < h - 1:
+                if alpha[y][x - 1] and alpha[y][x + 1] and alpha[y - 1][x] and alpha[y + 1][x]:
+                    # Gradiente de luminância suave (Sobel 3x3)
+                    tl = lum[y - 1][x - 1] if alpha[y - 1][x - 1] else lum[y][x]
+                    tc = lum[y - 1][x]
+                    tr = lum[y - 1][x + 1] if alpha[y - 1][x + 1] else lum[y][x]
+                    ml = lum[y][x - 1]
+                    mr = lum[y][x + 1]
+                    bl = lum[y + 1][x - 1] if alpha[y + 1][x - 1] else lum[y][x]
+                    bc = lum[y + 1][x]
+                    br = lum[y + 1][x + 1] if alpha[y + 1][x + 1] else lum[y][x]
+                    gx = ((tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl)) * 0.25
+                    gy = ((bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr)) * 0.25
+                    # OpenGL: +X direita, +Y PARA CIMA (topo mais claro -> ny positivo)
+                    nx = max(-0.78, min(0.78, nx - gx * strength))
+                    ny = max(-0.68, min(0.72, ny + gy * strength))
+            nz = math.sqrt(max(0.24, 1.0 - nx * nx - ny * ny))
+            inv = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
+            nx, ny, nz = nx * inv, ny * inv, nz * inv
+            opx[x, y] = (
+                int(round((nx * 0.5 + 0.5) * 255)),
+                int(round((ny * 0.5 + 0.5) * 255)),
+                int(round((nz * 0.5 + 0.5) * 255)),
+                255,
+            )
+    return out
+
+
+def _build_static_volumetric_normal(im: Image.Image) -> Image.Image:
+    """Gera normal map volumétrico segmentado para NPC estático (`mestre_de_classes`):
+    domo esférico no capuz/cabeça, cilindro anatômico no torso/ombros, dobras verticais no manto e cajado."""
+    bb = im.getbbox()
+    if not bb:
+        return Image.new("RGBA", im.size, (0, 0, 0, 0))
+    px = im.load()
+    x0, y0, x1, y1 = bb
+    bh = float(y1 - y0)
+    neck_y = int(round(y0 + bh * 0.24))
+    waist_y = int(round(y0 + bh * 0.48))
+
+    parts = {k: Image.new("RGBA", (W, H), (0, 0, 0, 0)) for k in ("cabeca", "torso", "robe", "weapon")}
+    ppx = {k: v.load() for k, v in parts.items()}
+    # Detecta centro do tronco em y=neck_y..waist_y para separar cajado lateral (se houver)
+    txs = [x for y in range(neck_y, waist_y) for x in range(x0, x1) if px[x, y][3] > 0]
+    cx = (min(txs) + max(txs)) * 0.5 if txs else (x0 + x1) * 0.5
+    for y in range(y0, y1):
+        xs = [x for x in range(x0, x1) if px[x, y][3] > 0]
+        if not xs:
+            continue
+        for x in xs:
+            rgba = px[x, y]
+            # Haste fina isolada na borda externa (cajado/báculo do Mestre de Classes)
+            if y < y1 - 8 and abs(x - cx) > 16 and (x - 1 < 0 or px[x - 1, y][3] == 0 or x + 1 >= W or px[x + 1, y][3] == 0):
+                # Verifica se está separado do corpo central por um vão transparente na linha
+                step = -1 if x > cx else 1
+                has_gap = any(px[xx, y][3] == 0 for xx in range(x + step, int(cx), step)) if abs(x - cx) > 16 else False
+                if has_gap:
+                    ppx["weapon"][x, y] = rgba
+                    continue
+            if y < neck_y:
+                ppx["cabeca"][x, y] = rgba
+            elif y < waist_y:
+                ppx["torso"][x, y] = rgba
+            else:
+                ppx["robe"][x, y] = rgba
+
+    comp_n = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    cnpx = comp_n.load()
+    for kind in ("robe", "torso", "cabeca", "weapon"):
+        sub_n = _npc_subpart_normal(parts[kind], kind)
+        spx = sub_n.load()
+        lpx = parts[kind].load()
+        sbb = parts[kind].getbbox()
+        if not sbb:
+            continue
+        for y in range(sbb[1], sbb[3]):
+            for x in range(sbb[0], sbb[2]):
+                if lpx[x, y][3] > 0:
+                    cnpx[x, y] = spx[x, y]
+    return _blend_albedo_relief(im, comp_n, strength=0.22)
+
+
 def _compose_parts(
     stack: list[tuple[str, Image.Image]],
 ) -> tuple[Image.Image, Image.Image]:
-    """Compõe lista (kind, img) de trás para frente com normal map volumétrico OpenGL por peça."""
+    """Compõe lista (kind, img) de trás para frente com normal map volumétrico OpenGL por peça + micro-relevo."""
     comp = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     comp_n = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     cpx = comp.load()
@@ -597,7 +717,7 @@ def _compose_parts(
         bb = im.getbbox()
         if not bb:
             continue
-        im_n = R._subpart_normal(im, kind)
+        im_n = _npc_subpart_normal(im, kind)
         lpx = im.load()
         npx = im_n.load()
         for y in range(bb[1], bb[3]):
@@ -607,7 +727,7 @@ def _compose_parts(
                     cpx[x, y] = (rgba[0], rgba[1], rgba[2], 255)
                     cnpx[x, y] = npx[x, y]
     _clean_alpha_holes(comp)
-    # Garante paridade estrita alfa do normal map == albedo
+    # Garante paridade estrita alfa do normal map == albedo + micro-relevo escultórico
     apx = comp.load()
     npx = comp_n.load()
     for y in range(H):
@@ -616,6 +736,7 @@ def _compose_parts(
                 npx[x, y] = (0, 0, 0, 0)
             elif npx[x, y][3] == 0:
                 npx[x, y] = (128, 138, 252, 255)
+    comp_n = _blend_albedo_relief(comp, comp_n, strength=0.22)
     return _clamp_margin(comp, comp_n)
 
 
@@ -819,7 +940,7 @@ def build_npc(npc_id: str) -> dict:
         assert bb is not None
         fig = clean.crop(bb)
         im = normalize_median(fig, W, H, target_h=spec["target_h"], foot_y=PIVOT[1])
-        nrm = R._subpart_normal(im, "torso")
+        nrm = _build_static_volumetric_normal(im)
         im, nrm = _clamp_margin(im, nrm)
         out_png = npc_dir / f"{npc_id}.png"
         out_n = npc_dir / f"{npc_id}_n.png"
@@ -1027,8 +1148,8 @@ def paprika_push_piloto(ids: list[str]) -> None:
         p.call("import_sprite", args)
         print(f"  [paprika sec10] atualizado {npc_id}")
 
-    # 2. Seção 11 · PILOTO NPCS SÍNTESE 5 (Comparativo + 8 Direções + Animações ao vivo)
-    y0 = 12440
+    # 2. Seção 11 · PILOTO NPCS SÍNTESE 5 (posicionado abaixo da Seção 10 — zero sobreposição!)
+    y0 = 16500
     sec11_nodes = [
         {
             "type": "frame",
@@ -1254,6 +1375,338 @@ def paprika_push_all(ids: list[str]) -> None:
     print("Paprika Seção 10 atualizada para 14/14 NPCs Síntese 5!")
 
 
+def _simular_sprite_lit_godot(
+    albedo: Image.Image,
+    normal: Image.Image,
+    light_dir: tuple[float, float, float],
+    light_color: tuple[float, float, float],
+    ambient_color: tuple[float, float, float],
+    rim_color: tuple[float, float, float] = (0.0, 0.0, 0.0),
+) -> Image.Image:
+    """Reproduz exatamente a equação de luz de `src/client/sprite_lit.gdshader` (Godot):
+      wrap = 0.5, terminator_softness = 0.6, terminator_tint = (0.55, 0.28, 0.12), terminator_strength = 0.35.
+    """
+    lx, ly, lz = light_dir
+    ln = math.sqrt(lx * lx + ly * ly + lz * lz)
+    lx, ly, lz = lx / ln, ly / ln, lz / ln
+    wrap = 0.5
+    term_soft = 0.6
+    term_str = 0.35
+    tt_r, tt_g, tt_b = 0.55, 0.28, 0.12
+    lr, lg, lb = light_color
+    ar, ag, ab = ambient_color
+    rr_c, rg_c, rb_c = rim_color
+
+    def smoothstep(e0: float, e1: float, x: float) -> float:
+        t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+        return t * t * (3.0 - 2.0 * t)
+
+    w, h = albedo.size
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    apx = albedo.load()
+    npx = normal.load()
+    opx = out.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = apx[x, y]
+            if a == 0:
+                continue
+            nr, ng, nb, na = npx[x, y]
+            if na == 0:
+                opx[x, y] = (r, g, b, 255)
+                continue
+            nx = (nr / 255.0) * 2.0 - 1.0
+            ny = (ng / 255.0) * 2.0 - 1.0
+            nz = (nb / 255.0) * 2.0 - 1.0
+            ndl = nx * lx + ny * ly + nz * lz
+            wv = max(0.0, min(1.0, (ndl + wrap) / (1.0 + wrap)))
+            sm = smoothstep(0.0, term_soft, wv)
+            d = sm * (1.0 - 0.35 + 0.35 * wv)
+            band = wv * (1.0 - sm) * 4.0
+            # Rim suave nas bordas laterais para luar/contraluz
+            rim = ((1.0 - max(0.0, nz)) ** 1.8) * 0.55
+            fr = ar + lr * (d + band * term_str * tt_r) + rim * rr_c
+            fg = ag + lg * (d + band * term_str * tt_g) + rim * rg_c
+            fb = ab + lb * (d + band * term_str * tt_b) + rim * rb_c
+            opx[x, y] = (
+                max(0, min(255, int(round(r * fr)))),
+                max(0, min(255, int(round(g * fg)))),
+                max(0, min(255, int(round(b * fb)))),
+                255,
+            )
+    return out
+
+
+def rebuild_volumetria_all(ids: list[str] | None = None) -> int:
+    """Reconstrói os normal maps volumétricos (`_n.png`) de todos os 14 NPCs direto das referências
+    normalizadas em `docs/arte/personagens/npcs/<id>/`, exporta para `assets/art/personagens/`,
+    audita 14/14 com `pixely v0.4.0 --normal-map` e gera as pranchas de simulação de luz 2.5D."""
+    import subprocess
+    targets = ids or list(NPC_SPECS.keys())
+    fails = 0
+    for npc_id in targets:
+        spec = NPC_SPECS[npc_id]
+        npc_dir = OUT_ROOT / npc_id
+        if spec["mode"] == "static":
+            im = Image.open(npc_dir / f"{npc_id}.png").convert("RGBA")
+            nrm = _build_static_volumetric_normal(im)
+            im, nrm = _clamp_margin(im, nrm)
+            im.save(npc_dir / f"{npc_id}.png")
+            nrm.save(npc_dir / f"{npc_id}_n.png")
+        else:
+            views8 = {d: Image.open(npc_dir / f"ref_{d}.png").convert("RGBA") for d in DIR8_ORDER}
+            seg_cache = {d: _segment_view(views8[d], d, spec) for d in DIR8_ORDER}
+            all_n: list[Image.Image] = []
+            all_a: list[Image.Image] = []
+            for d in DIR8_ORDER:
+                for im, nrm in _animate_idle(seg_cache[d][0], seg_cache[d][1], d, spec):
+                    all_a.append(im)
+                    all_n.append(nrm)
+            for d in DIR8_ORDER:
+                for im, nrm in _animate_walk(seg_cache[d][0], seg_cache[d][1], d, spec):
+                    all_a.append(im)
+                    all_n.append(nrm)
+            for im, nrm in _animate_talk(seg_cache["s"][0], seg_cache["s"][1], spec):
+                all_a.append(im)
+                all_n.append(nrm)
+            n_total = len(all_a)
+            sheet = Image.new("RGBA", (W * n_total, H), (0, 0, 0, 0))
+            sheet_n = Image.new("RGBA", (W * n_total, H), (0, 0, 0, 0))
+            for idx, (im, nrm) in enumerate(zip(all_a, all_n)):
+                sheet.paste(im, (idx * W, 0))
+                sheet_n.paste(nrm, (idx * W, 0))
+            sheet.save(npc_dir / f"{npc_id}.png")
+            sheet_n.save(npc_dir / f"{npc_id}_n.png")
+
+        # Exporta imediatamente para o jogo
+        export_to_game([npc_id])
+        p_game = GAME_DIR / f"{npc_id}.png"
+        n_game = GAME_DIR / f"{npc_id}_n.png"
+        chk = subprocess.run(
+            [
+                "pixely", "checar", str(p_game),
+                "--realismo", "realista",
+                "--paleta", str(L.PALETTE_GPL),
+                "--sheet", f"{W}x{H}",
+                "--normal-map", str(n_game),
+            ],
+            capture_output=True, text=True, check=False,
+        )
+        nm = json.loads(chk.stdout).get("normal_map", {}) if chk.stdout.strip().startswith("{") else {}
+        if chk.returncode != 0 or not nm.get("valido", False):
+            fails += 1
+            print(f"[FAIL] {npc_id}: rc={chk.returncode} nm={nm}")
+        else:
+            print(f"[OK]   {npc_id:20s} | pixely v0.4 normal_map valido=True | b={nm.get('b_medio')} | dxy={nm.get('desvio_xy')}")
+
+    gerar_pranchas_luz_npcs()
+    print(f"Volumetria & luz dos {len(targets)} NPCs concluída | falhas={fails}")
+    return fails
+
+
+def gerar_pranchas_luz_npcs() -> tuple[Path, Path]:
+    """Gera duas pranchas de Simulação de Luz 2.5D (`sprite_lit.gdshader`) e Volumetria (`_n.png`):
+      1) `prancha_luz_destaque_npcs.png`: 4 NPCs em destaque @ 2× com 5 passes de iluminação.
+      2) `prancha_luz_todos_14_npcs.png`: Todos os 14 NPCs (Albedo + Normal `_n` + Sol + Lanterna Noturna).
+    """
+    SUN_DAY = ((-0.62, 0.52, 0.58), (1.08, 1.00, 0.88), (0.34, 0.32, 0.30), (0.0, 0.0, 0.0))
+    LANTERN = ((0.76, 0.14, 0.63), (1.30, 0.82, 0.36), (0.16, 0.17, 0.24), (0.12, 0.18, 0.30))
+    MOONLIT = ((-0.52, 0.62, 0.58), (0.62, 0.78, 1.06), (0.18, 0.21, 0.30), (0.28, 0.45, 0.65))
+
+    def load_frame0(npc_id: str) -> tuple[Image.Image, Image.Image]:
+        a = Image.open(GAME_DIR / f"{npc_id}.png").convert("RGBA").crop((0, 0, W, H))
+        n = Image.open(GAME_DIR / f"{npc_id}_n.png").convert("RGBA").crop((0, 0, W, H))
+        return a, n
+
+    # --- Prancha 12A: 4 NPCs em destaque @ 2× (5 colunas: Albedo, Normal _n, Sol Manhã, Lanterna Noturna, Luar Frio) ---
+    featured = ["mestre_de_classes", "aldeao_ferreiro", "aldeao_curandeira", "aldeao_guarda"]
+    sc = 2
+    cw, ch = W * sc, H * sc  # 176 x 256
+    pad = 12
+    lbl_w = 210
+    bw_a = lbl_w + 5 * (cw + pad) + pad
+    bh_a = 48 + len(featured) * (ch + 16) + 12
+    board_a = Image.new("RGBA", (bw_a, bh_a), (26, 21, 18, 255))
+    da = ImageDraw.Draw(board_a)
+    da.text(
+        (14, 10),
+        "SIMULACAO DE LUZ 2.5D (SHADER REAL sprite_lit.gdshader) & VOLUMETRIA _n.png - DESTAQUE 2x (4 NPCS-CHAVE)",
+        fill=(126, 240, 224, 255),
+    )
+    hdrs_a = ["1. Albedo (Base)", "2. Normal OpenGL (_n)", "3. Sol Manha (Alto-Esq)", "4. Lanterna Noturna (Dir)", "5. Luar Frio + Rim"]
+    for ci, h_txt in enumerate(hdrs_a):
+        da.text((lbl_w + pad + ci * (cw + pad) + 4, 28), h_txt, fill=(216, 188, 124, 255))
+
+    def _ascii(txt: str) -> str:
+        import unicodedata
+        return "".join(c for c in unicodedata.normalize("NFKD", txt) if not unicodedata.combining(c))
+
+    for ri, nid in enumerate(featured):
+        spec = NPC_SPECS[nid]
+        ry = 48 + ri * (ch + 16)
+        da.rectangle([12, ry, lbl_w - 6, ry + ch - 1], fill=(34, 28, 24, 255), outline=(47, 184, 180, 255))
+        da.text((22, ry + 86), _ascii(spec["nome"]), fill=(244, 236, 220, 255))
+        da.text((22, ry + 106), f"id: {nid}", fill=(126, 240, 224, 255))
+        da.text((22, ry + 124), f"outfit: {spec['outfit']}", fill=(216, 188, 124, 255))
+        da.text((22, ry + 142), "OpenGL +Y up + relevo", fill=(180, 168, 148, 255))
+        a, n = load_frame0(nid)
+        passes = [
+            (a, (38, 32, 28, 255)),
+            (n, (30, 26, 24, 255)),
+            (_simular_sprite_lit_godot(a, n, *SUN_DAY), (44, 38, 32, 255)),
+            (_simular_sprite_lit_godot(a, n, *LANTERN), (24, 20, 22, 255)),
+            (_simular_sprite_lit_godot(a, n, *MOONLIT), (18, 22, 32, 255)),
+        ]
+        for ci, (pim, bg_c) in enumerate(passes):
+            x0 = lbl_w + pad + ci * (cw + pad)
+            da.rectangle([x0, ry, x0 + cw - 1, ry + ch - 1], fill=bg_c, outline=(82, 66, 48, 255))
+            board_a.alpha_composite(pim.resize((cw, ch), Image.Resampling.NEAREST), (x0, ry))
+
+    out_a = OUT_ROOT / "prancha_luz_destaque_npcs.png"
+    board_a.save(out_a)
+    print(f"prancha luz destaque salva: {out_a.relative_to(ROOT)} ({bw_a}x{bh_a})")
+
+    # --- Prancha 12B: Matriz completa dos 14 NPCs (2 colunas de 7 NPCs × 4 passes @ 1×: Albedo, _n, Sol, Lanterna) ---
+    all_ids = list(NPC_SPECS.keys())
+    col_lbl_w = 178
+    slot_w = col_lbl_w + 4 * (W + 6) + 12  # 566 px por NPC
+    bw_b = 2 * slot_w + 3 * 16  # 1180 px
+    bh_b = 48 + 7 * (H + 12) + 14
+    board_b = Image.new("RGBA", (bw_b, bh_b), (26, 21, 18, 255))
+    db = ImageDraw.Draw(board_b)
+    db.text(
+        (16, 10),
+        "MATRIZ COMPLETA 14/14 NPCS - VOLUMETRIA _n.png (OPENGL +Y UP + MICRO-RELEVO) & SIMULACAO SOL / LANTERNA",
+        fill=(216, 188, 124, 255),
+    )
+    for half in range(2):
+        hx = 16 + half * (slot_w + 16)
+        for ci, lbl in enumerate(("Albedo", "Normal _n", "Sol 2.5D", "Lanterna")):
+            db.text((hx + col_lbl_w + ci * (W + 6) + 6, 28), lbl, fill=(126, 240, 224, 255))
+
+    for idx, nid in enumerate(all_ids):
+        spec = NPC_SPECS[nid]
+        half = idx // 7
+        row = idx % 7
+        hx = 16 + half * (slot_w + 16)
+        ry = 48 + row * (H + 12)
+        db.rectangle([hx, ry, hx + col_lbl_w - 8, ry + H - 1], fill=(34, 28, 24, 255), outline=(74, 58, 44, 255))
+        db.text((hx + 8, ry + 34), _ascii(spec["nome"]), fill=(244, 236, 220, 255))
+        db.text((hx + 8, ry + 54), nid, fill=(126, 240, 224, 255))
+        db.text((hx + 8, ry + 72), f"{spec['outfit']} - {'1q' if spec['mode'] == 'static' else '85q'}", fill=(190, 178, 158, 255))
+        a, n = load_frame0(nid)
+        passes = [
+            (a, (38, 32, 28, 255)),
+            (n, (30, 26, 24, 255)),
+            (_simular_sprite_lit_godot(a, n, *SUN_DAY), (44, 38, 32, 255)),
+            (_simular_sprite_lit_godot(a, n, *LANTERN), (24, 20, 22, 255)),
+        ]
+        for ci, (pim, bg_c) in enumerate(passes):
+            x0 = hx + col_lbl_w + ci * (W + 6)
+            db.rectangle([x0, ry, x0 + W - 1, ry + H - 1], fill=bg_c, outline=(72, 56, 42, 255))
+            board_b.alpha_composite(pim, (x0, ry))
+
+    out_b = OUT_ROOT / "prancha_luz_todos_14_npcs.png"
+    board_b.save(out_b)
+    print(f"prancha luz 14 NPCs salva: {out_b.relative_to(ROOT)} ({bw_b}x{bh_b})")
+    return out_a, out_b
+
+
+def paprika_push_luz() -> None:
+    """Publica a Seção 12 (Simulação de Luz 2.5D & Volumetria dos 14 NPCs) abaixo da Seção 11 no Paprika."""
+    p = L.PaprikaClient()
+    ws_id = "2q7vet1rhb"
+    page_id = "xr1dnrpqo8"
+
+    # Remove nós anteriores da Seção 12 para idempotência
+    got = p.call("get_nodes", {"workspaceId": ws_id, "ids": [page_id]})
+    page_node = got.get("structuredContent", {}).get("nodes", [{}])[0]
+    kids = [c if isinstance(c, str) else c["id"] for c in page_node.get("children", [])]
+    if kids:
+        kinfo = p.call("get_nodes", {"workspaceId": ws_id, "ids": kids}).get("structuredContent", {}).get("nodes", [])
+        to_del = [
+            n["id"] for n in kinfo
+            if any(n.get("name", "").startswith(pref) for pref in ("sec12_npc_luz", "NpcLuz ·"))
+        ]
+        if to_del:
+            p.call("delete_nodes", {"workspaceId": ws_id, "ids": to_del, "batch": "npcs-luz-reset"})
+
+    out_a = OUT_ROOT / "prancha_luz_destaque_npcs.png"
+    out_b = OUT_ROOT / "prancha_luz_todos_14_npcs.png"
+    if not out_a.exists() or not out_b.exists():
+        gerar_pranchas_luz_npcs()
+    im_a = Image.open(out_a)
+    im_b = Image.open(out_b)
+
+    batch = "npcs-luz-volumetria-v1"
+    y0 = 19560  # abaixo da Seção 11 (que termina em y=19494)
+
+    p.call("create_nodes", {
+        "workspaceId": ws_id,
+        "parentId": page_id,
+        "batch": batch,
+        "nodes": [{
+            "type": "frame",
+            "name": "sec12_npc_luz_hdr",
+            "x": 40,
+            "y": y0,
+            "width": 1520,
+            "height": 98,
+            "fill": "#281d17",
+            "radius": 10,
+            "stroke": {"color": "#7ef0e0", "width": 2},
+            "layout": {"mode": "column", "gap": 6, "padding": [14, 24]},
+            "children": [
+                {"type": "text", "name": "t", "text": "12 · SIMULAÇÃO DE LUZ 2.5D & VOLUMETRIA DOS 14 NPCS (`_n.png` · OPENGL +Y UP · SHADER `sprite_lit.gdshader`)", "fontSize": 19, "fontWeight": 700, "color": "#7ef0e0"},
+                {"type": "text", "name": "s", "width": 1472, "text": "Normal maps volumétricos por subparte (domo esférico na cabeça, torso cilíndrico, dobras verticais em saias/mantos, membros independentes + micro-relevo escultórico do albedo) ligados em runtime nos 14 NPCs · 14/14 válidos no pixely v0.4.0 --normal-map.", "fontSize": 12, "color": "#e9dfc6"},
+            ],
+        }],
+    })
+
+    ya = y0 + 118
+    res_a = p.call("import_image", {
+        "workspaceId": ws_id,
+        "parentId": page_id,
+        "src": _png_data_url(out_a),
+        "x": 40,
+        "y": ya,
+        "width": im_a.width,
+        "rendering": "pixelated",
+        "place": "none",
+        "label": "NpcLuz · Destaque 2x (4 NPCs · 5 Passes de Luz)",
+        "batch": batch,
+    })
+    id_a = res_a["structuredContent"]["roots"][0]["id"]
+    p.call("update_nodes", {
+        "workspaceId": ws_id,
+        "updates": [{"id": id_a, "props": {"name": "NpcLuz · Destaque 2x (4 NPCs · 5 Passes de Luz)"}}],
+        "batch": batch,
+    })
+
+    yb = ya + im_a.height + 28
+    res_b = p.call("import_image", {
+        "workspaceId": ws_id,
+        "parentId": page_id,
+        "src": _png_data_url(out_b),
+        "x": 40,
+        "y": yb,
+        "width": im_b.width,
+        "rendering": "pixelated",
+        "place": "none",
+        "label": "NpcLuz · Matriz Completa 14/14 NPCs (Albedo · _n · Sol · Lanterna)",
+        "batch": batch,
+    })
+    id_b = res_b["structuredContent"]["roots"][0]["id"]
+    p.call("update_nodes", {
+        "workspaceId": ws_id,
+        "updates": [{"id": id_b, "props": {"name": "NpcLuz · Matriz Completa 14/14 NPCs (Albedo · _n · Sol · Lanterna)"}}],
+        "batch": batch,
+    })
+
+    p.call("release_nodes", {})
+    print(f"Paprika Seção 12 (Simulação de Luz 2.5D & Volumetria dos 14 NPCs) publicada em y={y0}..{yb + im_b.height}!")
+
+
 def main(argv: list[str]) -> None:
     cmd = argv[0] if argv else "piloto"
     if cmd == "piloto":
@@ -1273,6 +1726,13 @@ def main(argv: list[str]) -> None:
     elif cmd == "exportar":
         ids = list(NPC_SPECS.keys()) if (len(argv) < 2 or argv[1] == "all") else (PILOTO_IDS if argv[1] == "piloto" else argv[1:])
         export_to_game(ids)
+    elif cmd == "volumetria":
+        ids = None if len(argv) < 2 or argv[1] == "all" else argv[1:]
+        rc = rebuild_volumetria_all(ids)
+        if rc != 0:
+            raise SystemExit(1)
+    elif cmd == "paprika-luz":
+        paprika_push_luz()
     elif cmd == "paprika":
         if len(argv) >= 2 and argv[1] == "all":
             paprika_push_all(list(NPC_SPECS.keys()))
@@ -1282,7 +1742,7 @@ def main(argv: list[str]) -> None:
             ids = PILOTO_IDS if (len(argv) < 2 or argv[1] == "piloto") else argv[1:]
             paprika_push_piloto(ids)
     else:
-        print("Uso: python3 tools/art/npcs_sintese.py [piloto|build all|lote_a|lote_b|exportar all|paprika all|restantes]")
+        print("Uso: python3 tools/art/npcs_sintese.py [piloto|build all|exportar all|volumetria|paprika-luz|paprika all]")
 
 
 if __name__ == "__main__":

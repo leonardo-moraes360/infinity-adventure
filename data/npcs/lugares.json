@@ -1,61 +1,19 @@
 {
-  "fonte": "npcs §3.2: pontos nomeados da vila (tiles de pedravale); marcos do arco (historia §3.4): clareiras de tools/mapa/gerar_pedravale.py",
+  "fonte": "npcs §3.2: pontos nomeados da vila (tiles de pedravale 320×240); marcos do arco (historia §3.4): clareiras de tools/mapa/gerar_pedravale.py",
   "lugares": {
-    "praca": [
-      84,
-      214
-    ],
-    "taverna": [
-      87,
-      209
-    ],
-    "forja": [
-      74,
-      211
-    ],
-    "campos": [
-      72,
-      206
-    ],
-    "galinheiro": [
-      77,
-      206
-    ],
-    "enfermaria": [
-      80,
-      213
-    ],
-    "poco": [
-      83,
-      216
-    ],
-    "portao": [
-      156,
-      213
-    ],
-    "lagoa": [
-      84,
-      219
-    ],
-    "clareira": [
-      395,
-      214
-    ],
-    "posto_abandonado": [
-      342,
-      228
-    ],
-    "mirante": [
-      300,
-      50
-    ],
-    "pedra_do_uivo": [
-      540,
-      230
-    ],
-    "curral": [
-      66,
-      206
-    ]
+    "praca": [46, 114],
+    "taverna": [49, 109],
+    "forja": [60, 101],
+    "campos": [44, 152],
+    "galinheiro": [50, 150],
+    "enfermaria": [28, 112],
+    "poco": [45, 116],
+    "portao": [80, 112],
+    "lagoa": [46, 119],
+    "clareira": [202, 112],
+    "posto_abandonado": [172, 122],
+    "mirante": [160, 26],
+    "pedra_do_uivo": [282, 116],
+    "curral": [34, 154]
   }
 }

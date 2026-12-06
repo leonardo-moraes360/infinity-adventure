@@ -9,8 +9,8 @@ enum Cat { PEQUENO, MEDIO, NINHO, GRANDE }
 const CATEGORIES: Dictionary = {
 	Cat.PEQUENO: {"radius": 6.0, "cooldown": [30.0, 45.0]},
 	Cat.MEDIO: {"radius": 10.0, "cooldown": [60.0, 90.0]},
-	Cat.NINHO: {"radius": 24.0, "cooldown": [150.0, 210.0]},
-	Cat.GRANDE: {"radius": 40.0, "cooldown": [300.0, 420.0]},
+	Cat.NINHO: {"radius": 16.0, "cooldown": [150.0, 210.0]},
+	Cat.GRANDE: {"radius": 26.0, "cooldown": [300.0, 420.0]},
 }
 
 ## Categoria de âncora de cada espécie ("lobo" e variantes = cena do lobo; o resto, Animal).
@@ -28,8 +28,8 @@ const SPECIES_CAT: Dictionary = {
 ## Por zona (id de MapPalette.ZONAS): mobs por chunk 32 × 32 cheio, pesos e bandos [mín, máx].
 ## Zona sem entrada aqui não tem âncoras (a vila, por exemplo).
 const ZONES: Dictionary = {
-## Bestiário §3.5: lobo jovem com peso 5% na zona 2 (só em âncora de borda com a 3; regras na
-## variante, em especies.json); raposa nas 2 e 3; coruja na 3; corvo na 4.
+## Bestiário §3.5: lobo jovem na zona 2 (peso 10% para a missão do galinheiro fluir na Orla);
+## raposa nas 2 e 3; coruja na 3; corvo na 4; Campos (5) e Colinas (6) com fauna própria.
 	2: {"budget": 8, "weights": {"coelho": 28, "esquilo": 26, "passaro": 22, "veado": 13, "raposa": 6, "lobo_jovem": 5},
 		"packs": {"lobo_jovem": [1, 2]}},
 	3: {"budget": 7, "weights": {"lobo": 32, "cobra": 18, "javali": 18, "veado": 13, "coelho": 9, "raposa": 5, "coruja": 5},
@@ -38,6 +38,10 @@ const ZONES: Dictionary = {
 			"rastejante": 4, "sentinela": 3, "caixa": 3, "mula": 2, "andador": 1},
 		"packs": {"lobo": [3, 5], "javali": [1, 2], "rastejante": [3, 5]},
 		"max_per_chunk": {"urso": 1, "andador": 1, "sentinela": 2}},
+	5: {"budget": 5, "weights": {"coelho": 34, "passaro": 26, "esquilo": 18, "veado": 14, "cobra": 8},
+		"packs": {}},
+	6: {"budget": 5, "weights": {"javali": 32, "veado": 22, "raposa": 18, "corvo": 16, "lobo_jovem": 12},
+		"packs": {"javali": [1, 2], "lobo_jovem": [1, 2]}},
 }
 
 ## Multiplicador de peso à noite (fase 0,55 a 0,95 do ciclo).
