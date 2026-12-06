@@ -786,11 +786,13 @@ func _build_quest_tracker() -> void:
 	box.add_child(title)
 	quest_tracker = Label.new()
 	quest_tracker.add_theme_font_size_override(&"font_size", UiKit.FS_CORPO)
-	quest_tracker.add_theme_color_override(&"font_color", UiKit.TINTA_SUAVE)
+	quest_tracker.add_theme_color_override(&"font_color", UiKit.TINTA_900)
+	quest_tracker.add_theme_constant_override(&"line_spacing", 3)
 	quest_tracker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	quest_tracker.custom_minimum_size = Vector2(240, 0)
 	quest_tracker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(quest_tracker)
+	_quest_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_quest_panel)
 
 

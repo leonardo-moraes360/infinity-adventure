@@ -134,9 +134,13 @@ func _ready() -> void:
 	_label.position = Vector2(0, rim_bottom + 2)
 	_label.size = Vector2(W * SCALE, 22)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.add_theme_font_size_override(&"font_size", 15)
-	_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.9))
-	_label.add_theme_constant_override(&"outline_size", 4)
+	var cf: Font = UiKit.font_body_bold()
+	if cf:
+		_label.add_theme_font_override(&"font", cf)
+	_label.add_theme_font_size_override(&"font_size", UiKit.FS_CORPO)
+	_label.add_theme_color_override(&"font_color", UiKit.TEXT_LIGHT)
+	_label.add_theme_color_override(&"font_outline_color", Color("#17100f"))
+	_label.add_theme_constant_override(&"outline_size", 3)
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_label)
 	_arrow = _load("minimapa_seta.png")
@@ -241,7 +245,7 @@ func _build_hover_tooltip() -> void:
 	var tf: Font = UiKit.font_title()
 	if tf:
 		_tip_title.add_theme_font_override(&"font", tf)
-	_tip_title.add_theme_font_size_override(&"font_size", 16)
+	_tip_title.add_theme_font_size_override(&"font_size", UiKit.FS_DESTAQUE)
 	_tip_title.add_theme_color_override(&"font_color", UiKit.TINTA_900)
 	_tip_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(_tip_title)
