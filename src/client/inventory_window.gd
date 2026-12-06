@@ -267,7 +267,7 @@ static func _raw_protection(inst: Dictionary, state: String) -> float:
 	return p
 
 
-## Tooltip montado em papel de ofício V13 (RichTextLabel com tinta escura, título Gupter e selo na Relíquia).
+## Tooltip montado em papel de ofício V13 (RichTextLabel com tinta escura, título pixel e selo na Relíquia).
 static func make_tooltip(it: Array, has_grace: bool) -> Control:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override(&"panel", UiKit.paper(10.0))

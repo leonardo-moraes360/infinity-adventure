@@ -97,9 +97,17 @@ func _ready() -> void:
 	col.add_child(_options)
 
 
-## Retrato do NPC ou a silhueta carimbada em tinta escura (RET-03, 96×96).
+## Retrato do NPC ou povo rendido (RET-01/RET-02), ou silhueta carimbada (RET-03, 96×96).
 static func portrait(kind: String) -> Texture2D:
-	var path: String = PORTRAITS % kind
+	var key: String = kind
+	if key.begins_with("rendido:"):
+		var povo: String = key.trim_prefix("rendido:")
+		if povo == "goblin":
+			povo = "goblins"
+		elif povo == "orc":
+			povo = "orcs"
+		key = "rendido_" + povo
+	var path: String = PORTRAITS % key
 	if ResourceLoader.exists(path):
 		return load(path)
 	if _silhouette == null:
