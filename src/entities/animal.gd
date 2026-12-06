@@ -4,6 +4,16 @@ extends Node3D
 ## Entra no mesmo grupo "targets" do lobo: pode ser atacado e dá XP.
 
 const ART: String = "res://assets/art/animais/%s.png"
+const MONSTER_ART: String = "res://assets/art/monstros/%s.png"
+
+
+## Resolve a spritesheet definitiva para a espécie ou variante do Estilhaço (72 ppu).
+static func sheet_for(sp: String, variant_id: String = "") -> String:
+	if variant_id != "":
+		var dedicated: String = MONSTER_ART % variant_id
+		if SpriteSheet.exists(dedicated):
+			return dedicated
+	return ART % sp
 const RADIUS: float = 0.25
 ## Agressivo só percebe quem alcança andando em até tantos tiles.
 const AGGRO_PATH: int = 8
@@ -18,6 +28,8 @@ const FLEE_DETOURS: Array[float] = [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0
 
 ## Replicados.
 @export var species: String = "coelho"
+## Variante da espécie (ex.: javali_quebrado, javali_estilhacado, javali_cindido, corvo_*).
+@export var variant: String = ""
 @export var hp: int = 1
 @export var facing: int = Dir8.SL
 @export var moving: bool = false
@@ -102,6 +114,8 @@ func _ready() -> void:
 
 
 func display_name() -> String:
+	if variant != "":
+		return String(Fauna.variant(variant).get("nome", _def["name"]))
 	return _def["name"]
 
 
@@ -442,11 +456,16 @@ func _move(motion: Vector3, fly: bool = false) -> bool:
 
 # --- Visual (cliente) ---------------------------------------------------------
 
+var _sheet_path: String = ""
+var _styled_variant: String = ""
+
+
 func _build_visuals() -> void:
-	var png: String = ART % species
-	if not SpriteSheet.exists(png):
+	_sheet_path = sheet_for(species, variant)
+	_styled_variant = variant
+	if not SpriteSheet.exists(_sheet_path):
 		return
-	_sprite = SpriteSheet.make_animated(png)
+	_sprite = SpriteSheet.make_animated(_sheet_path)
 	add_child(_sprite)
 	_shadow = SpriteSheet.make_shadow(_def["shadow"])
 	add_child(_shadow)
@@ -470,10 +489,20 @@ func _update_visuals_sound_only() -> void:
 func _update_visuals() -> void:
 	visible = not is_dead() or (anim != null and anim.dying())
 	_update_anim_motion()
+	if variant != _styled_variant:
+		_styled_variant = variant
+		var target: String = sheet_for(species, variant)
+		if target != _sheet_path and SpriteSheet.exists(target):
+			_sheet_path = target
+			_sprite.sprite_frames = SpriteSheet.load_frames(_sheet_path)
+			SpriteSheet.configure(_sprite, _sheet_path)
+			if anim:
+				anim._base_scale = _sprite.scale
+			_shown_mask = -1
 	if status_mask != _shown_mask:  # cor e ícones do estado (habilidades §3.5)
 		_shown_mask = status_mask
 		if _status_view:
-			_status_view.show_mask(status_mask, SpriteSheet.frame_size(ART % species).y * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE * 0.75)
+			_status_view.show_mask(status_mask, SpriteSheet.world_height(_sheet_path) * 0.75)
 		_sprite.modulate = status_tint(status_mask)
 		if anim:
 			anim.rest_modulate = status_tint(status_mask)

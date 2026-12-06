@@ -20,6 +20,7 @@ var _confirm_slot: int = -1
 
 func _ready() -> void:
 	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_theme_stylebox_override(&"panel", UiKit.panel())
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -39,12 +40,12 @@ func _ready() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	_list = VBoxContainer.new()
-	_list.add_theme_constant_override(&"separation", 6)
+	_list.add_theme_constant_override(&"separation", 8)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 	var close := Button.new()
 	close.text = "Fechar (Esc)"
-	close.pressed.connect(func() -> void: visible = false)
+	close.pressed.connect(close_window)
 	UiKit.style_button(close)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
@@ -52,12 +53,22 @@ func _ready() -> void:
 	box.add_child(row)
 
 
+func close_window() -> void:
+	if not visible:
+		return
+	Sfx.play(&"ui_fechar")
+	UiAnim.fechar(self)
+
+
 ## Mostra a vista que o servidor mandou ({} = longe de estação: fecha).
 func show_view(view: Dictionary) -> void:
 	if view.is_empty():
 		visible = false
 		return
-	visible = true
+	var opening: bool = not visible
+	if opening:
+		Sfx.play(&"ui_abrir")
+		UiAnim.abrir(self)
 	_title.text = String(view.get("nome", "Ofício"))
 	var fee: int = int(view.get("taxa", 0))
 	_info.text = "Ouro: %d%s" % [int(view.get("ouro", 0)), " · taxa da estação: %d por produção" % fee if fee > 0 else ""]
@@ -77,12 +88,18 @@ func show_view(view: Dictionary) -> void:
 
 func _recipe_row(r: Dictionary) -> Control:
 	var card := VBoxContainer.new()
+	card.add_theme_constant_override(&"separation", 4)
+	var head_row := HBoxContainer.new()
+	head_row.add_theme_constant_override(&"separation", 6)
+	var prod: String = String(r["produto"])
+	head_row.add_child(UiKit.item_icon(prod, 24))
 	var head := Label.new()
 	var gray: bool = bool(r.get("cinza", false))
-	head.text = "%s  ·  %s %d  ·  %.0f s  ·  +%d XP" % [Items.display_name(String(r["produto"])),
+	head.text = "%s  ·  %s %d  ·  %.0f s  ·  +%d XP" % [Items.display_name(prod),
 		Crafts.NAMES.get(String(r["oficio"]), r["oficio"]), int(r["nivel"]), float(r["t"]), int(r["xp"])]
 	head.add_theme_color_override(&"font_color", UiKit.TEXTO_MUDO if gray else UiKit.TEXT_GOLD)
-	card.add_child(head)
+	head_row.add_child(head)
+	card.add_child(head_row)
 	var need: PackedStringArray = []
 	for ins: Array in r.get("insumos", []):
 		need.append("%s %d/%d" % [Items.display_name(String(ins[0])), mini(int(ins[1]), int(ins[2])), int(ins[2])])
@@ -98,6 +115,7 @@ func _recipe_row(r: Dictionary) -> Control:
 	if gray:
 		return card
 	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override(&"separation", 6)
 	var id: String = String(r["id"])
 	if not core.is_empty():  # só as plantas da qualidade certa aparecem (oficios §5)
 		var pick := OptionButton.new()
@@ -113,9 +131,10 @@ func _recipe_row(r: Dictionary) -> Control:
 		b.text = "Fazer %d" % n
 		b.disabled = not bool(r.get("pode", false))
 		b.pressed.connect(func() -> void:
+			Sfx.play(&"ui_clique")
 			var chosen: String = String(_core_pick.get(id, ""))
 			craft_requested.emit(id, n, [chosen] if chosen != "" else []))
-		UiKit.style_button(b)
+		UiKit.style_button(b, &"primary" if n == 1 else &"normal")
 		buttons.add_child(b)
 	card.add_child(buttons)
 	return card
@@ -123,17 +142,20 @@ func _recipe_row(r: Dictionary) -> Control:
 
 func _dismantle_row(p: Array) -> Control:
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 6)
 	var name := Label.new()
 	name.text = "%s → %s" % [String(p[1]), ", ".join(PackedStringArray(p[2]))]
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name)
 	var b := Button.new()
 	var slot: int = int(p[0])
-	b.text = "Confirmar" if _confirm_slot == slot else "Desmontar"
+	var confirming: bool = _confirm_slot == slot
+	b.text = "Confirmar" if confirming else "Desmontar"
 	b.pressed.connect(func() -> void:
+		Sfx.play(&"ui_clique")
 		var again: bool = _confirm_slot == slot  # Relíquia pede a segunda confirmação no servidor
 		_confirm_slot = slot
 		dismantle_requested.emit(slot, again))
-	UiKit.style_button(b)
+	UiKit.style_button(b, &"danger" if confirming else &"normal")
 	row.add_child(b)
 	return row

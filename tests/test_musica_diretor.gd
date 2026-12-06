@@ -95,3 +95,13 @@ func test_chefe_tem_prioridade() -> void:
 	var d := _d()
 	d.tick(0.1, 0.0, _in(4))
 	eq(d.tick(0.1, 0.1, _in(4, &"tarde", {"hurt": true, "boss": true}))[0]["play"], "chefe_cinzento")
+
+
+func test_manifesto_musica_carrega_todas_as_faixas() -> void:
+	check(FileAccess.file_exists(Musica.MANIFEST), "musica_manifest.json existe")
+	var m: Dictionary = Catalog.load_json(Musica.MANIFEST)
+	var tracks: Dictionary = m.get("musica", {})
+	check(tracks.size() >= 17, "17 faixas no manifesto (%d)" % tracks.size())
+	for id: String in tracks:
+		var path: String = String(tracks[id].get("arquivo", ""))
+		check(ResourceLoader.exists(path), "faixa '%s' importada em %s" % [id, path])

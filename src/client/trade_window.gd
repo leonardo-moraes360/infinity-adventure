@@ -29,6 +29,7 @@ var _gold_have: int = 0
 
 func _ready() -> void:
 	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_theme_stylebox_override(&"panel", UiKit.panel())
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -45,8 +46,9 @@ func _ready() -> void:
 	box.add_child(_status)
 	_accept_row = HBoxContainer.new()
 	_accept_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_accept_row.add_child(_button("Aceitar", func() -> void: action_requested.emit("aceitar", [], 0)))
-	_accept_row.add_child(_button("Recusar", func() -> void: action_requested.emit("recusar", [], 0)))
+	_accept_row.add_theme_constant_override(&"separation", 8)
+	_accept_row.add_child(_button("Aceitar", func() -> void: action_requested.emit("aceitar", [], 0), &"primary"))
+	_accept_row.add_child(_button("Recusar", func() -> void: action_requested.emit("recusar", [], 0), &"normal"))
 	box.add_child(_accept_row)
 	_main = VBoxContainer.new()
 	_main.add_theme_constant_override(&"separation", 8)
@@ -55,8 +57,14 @@ func _ready() -> void:
 	cols.add_theme_constant_override(&"separation", 16)
 	_main.add_child(cols)
 	_mine = _column(cols, "Você oferece")
+	var sep := ColorRect.new()
+	sep.color = UiKit.COURO_500
+	sep.custom_minimum_size = Vector2(1, 0)
+	cols.add_child(sep)
 	_theirs = _column(cols, "Você recebe")
 	var gold_row := HBoxContainer.new()
+	gold_row.add_theme_constant_override(&"separation", 6)
+	gold_row.add_child(UiKit.item_icon("ouro", 22))
 	var gl := Label.new()
 	gl.text = "Ouro oferecido:"
 	gold_row.add_child(gl)
@@ -72,38 +80,48 @@ func _ready() -> void:
 	_main.add_child(il)
 	_inv = GridContainer.new()
 	_inv.columns = 3
+	_inv.add_theme_constant_override(&"h_separation", 6)
+	_inv.add_theme_constant_override(&"v_separation", 6)
 	_main.add_child(_inv)
 	_warn = Label.new()
-	_warn.add_theme_color_override(&"font_color", Color("#e0a050"))
+	_warn.add_theme_color_override(&"font_color", UiKit.CARIMBO)
 	_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_warn.custom_minimum_size = Vector2(720, 0)
 	_main.add_child(_warn)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
-	_lock = _button("Travar", func() -> void: action_requested.emit("travar", [], 0))
-	_confirm = _button("Confirmar", func() -> void: action_requested.emit("confirmar", [], 0))
+	row.add_theme_constant_override(&"separation", 8)
+	_lock = _button("Travar", func() -> void: action_requested.emit("travar", [], 0), &"normal")
+	_confirm = _button("Confirmar", func() -> void: action_requested.emit("confirmar", [], 0), &"primary")
 	row.add_child(_lock)
 	row.add_child(_confirm)
-	row.add_child(_button("Cancelar (Esc)", func() -> void: action_requested.emit("cancelar", [], 0)))
+	row.add_child(_button("Cancelar (Esc)", func() -> void: action_requested.emit("cancelar", [], 0), &"danger"))
 	_main.add_child(row)
 
 
-func _button(text: String, cb: Callable) -> Button:
+func _button(text: String, cb: Callable, variant: StringName = &"normal") -> Button:
 	var b := Button.new()
 	b.text = text
-	b.pressed.connect(cb)
-	UiKit.style_button(b)
+	b.pressed.connect(func() -> void:
+		Sfx.play(&"ui_clique")
+		cb.call())
+	UiKit.style_button(b, variant)
 	return b
 
 
 func _column(parent: Control, title: String) -> VBoxContainer:
 	var col := VBoxContainer.new()
-	col.custom_minimum_size = Vector2(360, 180)
+	col.custom_minimum_size = Vector2(350, 180)
 	var t := Label.new()
 	t.text = title
+	var ft: Font = UiKit.font_title()
+	if ft:
+		t.add_theme_font_override(&"font", ft)
+	t.add_theme_font_size_override(&"font_size", UiKit.FS_DESTAQUE)
 	t.add_theme_color_override(&"font_color", UiKit.TEXT_GOLD)
 	col.add_child(t)
 	var list := VBoxContainer.new()
+	list.add_theme_constant_override(&"separation", 4)
 	col.add_child(list)
 	parent.add_child(col)
 	return list
@@ -124,7 +142,9 @@ func show_view(view: Dictionary) -> void:
 		_view = {}
 		return
 	_view = view
-	visible = true
+	if not visible:
+		Sfx.play(&"ui_abrir")
+		UiAnim.abrir(self)
 	var pending: bool = String(view.get("estado", "")) == Trade.PEDIDO
 	_title.text = "Troca com %s" % String(view.get("com", "?"))
 	_accept_row.visible = pending and not bool(view.get("pedi", false))
@@ -160,6 +180,8 @@ func _fill_offer(list: VBoxContainer, offer: Dictionary, mine: bool) -> void:
 		c.queue_free()
 	for it: Array in offer.get("itens", []):
 		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 6)
+		row.add_child(UiKit.item_icon(String(it[1]), 22))
 		var l := Label.new()
 		l.text = "%d × %s" % [int(it[2]), Items.display_name(String(it[1]))]
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -170,6 +192,7 @@ func _fill_offer(list: VBoxContainer, offer: Dictionary, mine: bool) -> void:
 		list.add_child(row)
 	var g := Label.new()
 	g.text = "Ouro: %d" % int(offer.get("ouro", 0))
+	g.add_theme_color_override(&"font_color", UiKit.TEXT_GOLD)
 	list.add_child(g)
 
 

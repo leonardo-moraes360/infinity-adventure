@@ -3,6 +3,27 @@ extends Node3D
 ## Lobo da Floresta das Bruxas e do Pinheiral das Cinzas. IA e combate rodam no servidor; o cliente desenha.
 
 const SHEET: String = "res://assets/art/monstros/lobo.png"
+const MONSTER_ART: String = "res://assets/art/monstros/%s.png"
+## Mapeia variantes legadas para a arte definitiva 8-dir (72 ppu).
+const VARIANT_SHEET_ALIAS: Dictionary = {"lobo_marcado": "lobo_quebrado"}
+
+
+## Resolve a spritesheet definitiva para a variante / contaminação do lobo.
+static func sheet_for(variant_id: String, is_marcado: bool = false, is_estilhacado: bool = false) -> String:
+	var key: String = String(VARIANT_SHEET_ALIAS.get(variant_id, variant_id))
+	if key != "":
+		var dedicated: String = MONSTER_ART % key
+		if SpriteSheet.exists(dedicated):
+			return dedicated
+	if is_estilhacado:
+		var est: String = MONSTER_ART % "lobo_estilhacado"
+		if SpriteSheet.exists(est):
+			return est
+	if is_marcado:
+		var qbr: String = MONSTER_ART % "lobo_quebrado"
+		if SpriteSheet.exists(qbr):
+			return qbr
+	return SHEET
 ## Números do lobo vêm de data/fauna/especies.json (ADR-0006). MAX_HP/DAMAGE = no nível base.
 static var MAX_HP: int = Fauna.scaled("lobo", int(Fauna.WOLF["nivel"][0]))["hp"]
 static var DAMAGE: int = Fauna.scaled("lobo", int(Fauna.WOLF["nivel"][0]))["damage"]
@@ -456,12 +477,16 @@ func _move(motion: Vector3) -> bool:
 
 # --- Visual (cliente) ---------------------------------------------------------
 
+var _sheet_path: String = SHEET
+
+
 func _build_visuals() -> void:
-	_sprite = SpriteSheet.make_animated(SHEET)
+	_sheet_path = sheet_for(variant, marcado, estilhacado)
+	_sprite = SpriteSheet.make_animated(_sheet_path)
 	add_child(_sprite)
 	add_child(SpriteSheet.make_shadow(1.0))
 	_bar = Node3D.new()
-	_bar.position = Vector3(0, SpriteSheet.frame_size(SHEET).y * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE + 0.35, 0)
+	_bar.position = Vector3(0, SpriteSheet.world_height(_sheet_path) + 0.35, 0)
 	add_child(_bar)
 	_bar.add_child(_bar_quad(Color(0.1, 0.08, 0.12), 0.0))
 	_bar_fill = _bar_quad(Color(0.85, 0.2, 0.2), 0.001)
@@ -494,11 +519,28 @@ var _styled: String = ""
 var _shown_prostrado: bool = false
 
 
-## Cor e tamanho da variante (cinza no pelo do chamuscado, porte do Cinzento; dados "tom" e
-## "escala" em especies.json).
+## Cor da variante: sheets dedicadas já trazem cor e porte pintados a 72 ppu; só aplica
+## "tom" legado se cair na sheet base `lobo.png`.
 func _variant_tint() -> Color:
-	var c: Color = Color(String(Fauna.variant(variant).get("tom", "#ffffff"))) if variant != "" else Color.WHITE
+	var c: Color = Color.WHITE
+	if _sheet_path == SHEET and variant != "":
+		c = Color(String(Fauna.variant(variant).get("tom", "#ffffff")))
 	return c.darkened(0.35) if prostrado else c  # prostrado: deitado, apagado (V4)
+
+
+func _apply_variant_visuals() -> void:
+	var target: String = sheet_for(variant, marcado, estilhacado)
+	if target != _sheet_path:
+		_sheet_path = target
+		_sprite.sprite_frames = SpriteSheet.load_frames(_sheet_path)
+		SpriteSheet.configure(_sprite, _sheet_path)
+		if _bar:
+			_bar.position = Vector3(0, SpriteSheet.world_height(_sheet_path) + 0.35, 0)
+	var sc: float = 1.0 if _sheet_path != SHEET else float(Fauna.variant(variant).get("escala", 1.0))
+	_sprite.scale = Vector3(sc, Iso.BILLBOARD_Y_SCALE * sc, sc)
+	if anim:
+		anim._base_scale = _sprite.scale  # a animação respira em cima do porte
+	_shown_mask = -1  # reaplica a cor com o tom da variante
 
 
 func _update_visuals() -> void:
@@ -507,16 +549,14 @@ func _update_visuals() -> void:
 	if prostrado != _shown_prostrado:
 		_shown_prostrado = prostrado
 		_shown_mask = -1
-	if variant != _styled:
-		_styled = variant
-		_sprite.scale = Vector3.ONE * float(Fauna.variant(variant).get("escala", 1.0))
-		if anim:
-			anim._base_scale = _sprite.scale  # a animação respira em cima do porte
-		_shown_mask = -1  # reaplica a cor com o tom da variante
+	var style_key: String = "%s|%d|%d" % [variant, int(marcado), int(estilhacado)]
+	if style_key != _styled:
+		_styled = style_key
+		_apply_variant_visuals()
 	if status_mask != _shown_mask:  # cor e ícones do estado (habilidades §3.5)
 		_shown_mask = status_mask
 		if _status_view:
-			_status_view.show_mask(status_mask, SpriteSheet.frame_size(SHEET).y * Iso.PIXEL_SIZE * Iso.BILLBOARD_Y_SCALE * 0.75)
+			_status_view.show_mask(status_mask, SpriteSheet.world_height(_sheet_path) * 0.75)
 		_sprite.modulate = status_tint(status_mask) * _variant_tint()
 		if anim:
 			anim.rest_modulate = status_tint(status_mask) * _variant_tint()

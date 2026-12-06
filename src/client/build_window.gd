@@ -11,6 +11,7 @@ var _list: VBoxContainer
 
 func _ready() -> void:
 	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_theme_stylebox_override(&"panel", UiKit.panel())
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -27,11 +28,28 @@ func _ready() -> void:
 	hint.text = "Escolha, ande até o lugar e aperte G. Esc cancela."
 	hint.add_theme_color_override(&"font_color", UiKit.TEXTO_MUDO)
 	box.add_child(hint)
+	var close := Button.new()
+	close.text = "Fechar (Esc)"
+	close.pressed.connect(close_window)
+	UiKit.style_button(close)
+	var footer := HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_END
+	footer.add_child(close)
+	box.add_child(footer)
+
+
+func close_window() -> void:
+	if not visible:
+		return
+	Sfx.play(&"ui_fechar")
+	UiAnim.fechar(self)
 
 
 ## Abre com o nível de Construção do jogador.
 func open(level: int) -> void:
-	visible = true
+	if not visible:
+		Sfx.play(&"ui_abrir")
+		UiAnim.abrir(self)
 	for c: Node in _list.get_children():
 		c.queue_free()
 	for kind: String in PlacedRules.cfg().get("tipos", {}):
@@ -47,14 +65,18 @@ func _row(kind: String, level: int) -> Control:
 	var b := Button.new()
 	b.text = "%s  ·  %s  ·  %d min" % [String(d.get("nome", kind)), ", ".join(cost), roundi(float(d.get("duracao_s", 0)) / 60.0)]
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	UiKit.style_button(b)
+	UiKit.style_button(b, &"normal" if level < need else &"primary")
 	if level < need:
 		b.disabled = true
+		var lock_path: String = UiKit.ART + "ic_cadeado.png"
+		if ResourceLoader.exists(lock_path):
+			b.icon = load(lock_path)
 		b.tooltip_text = "Precisa de Construção %d." % need
 		b.text += "  (Construção %d)" % need
 	else:
 		b.pressed.connect(func() -> void:
-			visible = false
+			Sfx.play(&"ui_clique")
+			close_window()
 			kind_chosen.emit(kind))
 	return b
 
