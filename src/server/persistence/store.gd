@@ -117,6 +117,10 @@ const MIGRATIONS: Array = [
 	[
 		"ALTER TABLE item ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0",
 	],
+	# 14: região compacta 320 × 240: posições salvas do mapa 600 × 480 voltam à praça
+	[
+		"UPDATE character SET pos_x = -1, pos_z = -1",
+	],
 ]
 
 ## Contêineres de item do personagem.
@@ -339,11 +343,12 @@ func move_chest_to_stash(character_id: int, now: int = -1) -> int:
 	var next_slot: int = int(top[0]["m"]) + 1 if not top.is_empty() else 0
 	var expires: int = now + STASH_DAYS * 86400
 	var ok: bool = transaction(func() -> bool:
+		var slot: int = next_slot
 		for r: Dictionary in rows:
 			if not _db.query_with_bindings("UPDATE item SET container = ?, slot = ?, expires_at = ? WHERE id = ?",
-					[STASH, next_slot, expires, int(r["id"])]):
+					[STASH, slot, expires, int(r["id"])]):
 				return _fail("UPDATE item (guarda-volumes)")
-			next_slot += 1
+			slot += 1
 		return true)
 	return rows.size() if ok else -1
 

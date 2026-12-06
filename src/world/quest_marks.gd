@@ -7,8 +7,8 @@ extends Node3D
 ## Cor por objetivo: pista e alvo em ouro (pedem G), rastro em palha clara (lê sobre terra e
 ## grama), noite em azul, posto de defesa em vermelho, marco de guiar em verde.
 const COLORS: Dictionary = {"coletar_pista": Color("#e8c15a"), "usar_em": Color("#e8c15a"),
-	"seguir_rastro": Color("#f3e2b0"), "estar_a_noite": Color("#7fa6e0"), "defender": Color("#d9634a"),
-	"guiar": Color("#8fc46a"), "escoltar": Color("#e8c15a")}
+	"seguir_rastro": Color("#f3e2b0"), "ir": Color("#f0cf6a"), "estar_a_noite": Color("#7fa6e0"),
+	"defender": Color("#d9634a"), "guiar": Color("#8fc46a"), "escoltar": Color("#e8c15a")}
 
 var _shown: Array = []
 var _t: float = 0.0

@@ -1,12 +1,12 @@
 {
-  "fonte": "bestiário §3.10 (flora) e oficios §3.2; posições provisórias até cenario-e-mapa marcar os nós (Clareira da Lua, amuletos, veios). Cardo-cinza, mel, junco e cogumelo-de-trincheira não nascem no slice (bestiário §3.11). Trigo nos campos da vila (missoes §3.8, o trigo da viúva).",
+  "fonte": "bestiário §3.10 (flora) e oficios §3.2; posições na região compacta de Pedravale (320×240). Trigo nos Campos da Marta ao sul da vila.",
   "nos": [
     {
       "nome": "raiz-de-bruxa",
       "item": "raiz_de_bruxa",
       "tile": [
-        380,
-        199
+        192,
+        104
       ],
       "ferramenta": "foice",
       "tempo": 2.0,
@@ -16,8 +16,8 @@
       "nome": "raiz-de-bruxa",
       "item": "raiz_de_bruxa",
       "tile": [
-        420,
-        280
+        210,
+        142
       ],
       "ferramenta": "foice",
       "tempo": 2.0,
@@ -27,8 +27,8 @@
       "nome": "flor-da-lua",
       "item": "flor_da_lua",
       "tile": [
-        440,
-        180
+        208,
+        98
       ],
       "ferramenta": "foice",
       "tempo": 2.0,
@@ -39,8 +39,8 @@
       "nome": "musgo-de-veio",
       "item": "musgo_de_veio",
       "tile": [
-        520,
-        220
+        258,
+        118
       ],
       "ferramenta": "foice",
       "tempo": 2.0,
@@ -50,8 +50,8 @@
       "nome": "musgo-de-veio",
       "item": "musgo_de_veio",
       "tile": [
-        550,
-        260
+        270,
+        134
       ],
       "ferramenta": "foice",
       "tempo": 2.0,
@@ -61,8 +61,8 @@
       "nome": "trigo",
       "item": "trigo",
       "tile": [
-        70,
-        204
+        42,
+        154
       ],
       "ferramenta": "foice",
       "tempo": 1.5,
@@ -72,8 +72,8 @@
       "nome": "trigo",
       "item": "trigo",
       "tile": [
-        74,
-        204
+        46,
+        156
       ],
       "ferramenta": "foice",
       "tempo": 1.5,

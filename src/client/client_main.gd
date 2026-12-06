@@ -27,6 +27,7 @@ var _build_kind: String = ""
 var _build_ghost: Node3D
 var _build_ok: bool = false
 var journal_window: JournalWindow
+var world_map_window: WorldMapWindow
 var speech_log: SpeechLog
 var options_window: OptionsWindow
 var _had_pet: bool = true
@@ -122,6 +123,8 @@ func _ready() -> void:
 			_bound_player.rpc_trade.rpc_id(1, action, 0, items, gold))
 	journal_window = JournalWindow.new()  # diário do arco (historia §3.3)
 	hud.add_child(journal_window)
+	world_map_window = WorldMapWindow.new()  # mapa completo da região (M)
+	hud.add_child(world_map_window)
 	speech_log = SpeechLog.new()  # registro de falas (ux V31)
 	hud.add_child(speech_log)
 	options_window = OptionsWindow.new()  # opções e acessibilidade (ux §3.4)
@@ -178,7 +181,7 @@ func _ready() -> void:
 			hud.show_message("Não foi possível abrir o servidor local.")
 			return
 		world = main.add_world(true)
-		hud.show_message("Pedravale, periferia do Império. WASD move, Espaço ataca, G interage, Q/E/R/F skills (K livro), 1/2/3 poções, I inventário.")
+		hud.show_message("Pedravale, periferia do Império. WASD move, Espaço ataca, G interage, M mapa, L diário, Q/E/R/F skills (K livro), 1/2/3 poções, I inventário.")
 	else:
 		Network.connection_failed.connect(func() -> void:
 			hud.show_message("Falha ao conectar em %s." % address)
@@ -205,6 +208,8 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.update_state(player.state)
+	if world_map_window:
+		world_map_window.update_quests(player.state)
 	_update_build_ghost(player)
 	_update_music(player, delta)
 	if player.state.has("max_hp"):  # vida baixa no som (som §3.8)
@@ -216,6 +221,7 @@ func _process(delta: float) -> void:
 		pet_panel.show_pet(player.state.get("pet_painel", {}))
 	_had_pet = has_pet or player.state.is_empty()
 	_update_quest_marks(player)
+	_update_villager_badges(player)
 	hud.set_weather(Weather.hud_line(player.position))
 	skill_bar_view.update(player.state, Input.is_key_pressed(KEY_SHIFT))
 	skill_book.update(player.state, player.position.distance_to(WorldLayout.mestre_position()) <= WorldLayout.INTERACT_RADIUS)
@@ -305,6 +311,16 @@ func _update_quest_marks(player: Player) -> void:
 		quest_marks.name = "QuestMarks"
 		w.add_child(quest_marks)
 	quest_marks.show_marks(player.state.get("marcas", []))
+
+
+## Sinalização visual (! / ?) sobre a cabeça de cada aldeão visível.
+func _update_villager_badges(player: Player) -> void:
+	if world == null:
+		return
+	var badges: Dictionary = player.state.get("missao_badges", {})
+	for v: Node in world.villagers.get_children():
+		if v is Villager:
+			(v as Villager).set_quest_badge(String(badges.get((v as Villager).kind, "")))
 
 
 ## O pet deste jogador está caído ao alcance do socorro?
@@ -419,6 +435,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if journal_window.visible and event.is_action_pressed(&"ui_cancel"):
 		journal_window.visible = false
 		return
+	if world_map_window.visible and event.is_action_pressed(&"ui_cancel"):
+		world_map_window.close_window()
+		return
 	if pet_wheel.visible and event.is_action_pressed(&"ui_cancel"):
 		pet_wheel.visible = false
 		return
@@ -456,6 +475,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			journal_window.visible = false
 		else:
 			journal_window.show_journal(_bound_player.state["diario"])
+	elif event.is_action_pressed(&"world_map"):
+		world_map_window.toggle()
 	elif event.is_action_pressed(&"speech_log"):
 		speech_log.toggle()
 	elif event.is_action_pressed(&"pet_panel") and _bound_player.state.has("pet_painel"):
@@ -675,6 +696,8 @@ func _bind(player: Player) -> void:
 		_bound_player.inventory_changed.disconnect(_on_inventory_changed)
 	_bound_player = player
 	hud.set_minimap_focus(player)
+	if world_map_window:
+		world_map_window.focus = player
 	if world and world.streamer:
 		world.streamer.focus = player
 	if player == null:

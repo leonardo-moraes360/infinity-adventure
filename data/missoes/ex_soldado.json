@@ -16,26 +16,10 @@
       "objetivo": "escoltar",
       "alvo": "passante",
       "pontos": [
-        [
-          158,
-          213
-        ],
-        [
-          175,
-          214
-        ],
-        [
-          195,
-          215
-        ],
-        [
-          212,
-          216
-        ],
-        [
-          225,
-          216
-        ]
+        [84, 112],
+        [94, 112],
+        [104, 113],
+        [114, 114]
       ],
       "texto_rastreador": "Escolte o ex-soldado até o Toco Grande"
     }

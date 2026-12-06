@@ -23,6 +23,7 @@ const BINDINGS: Dictionary = {
 	&"trade": [KEY_Y],  # pedir troca a quem está perto, na Vila (economia §3.8)
 	&"build": [KEY_B],  # menu de construção do acampamento (construcoes §3.6)
 	&"journal": [KEY_L],  # diário do arco do Cinzento (historia §3.3)
+	&"world_map": [KEY_M],  # mapa completo da região
 	&"speech_log": [KEY_H],  # registro de falas de NPCs (ux V31)
 	&"debug_xp": [KEY_F9],
 }

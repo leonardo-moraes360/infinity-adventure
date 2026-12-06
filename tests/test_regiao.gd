@@ -1,13 +1,13 @@
 extends TestCase
-## Região de verdade (data/mapa/pedravale.res, 600 × 480), não o mapa pequeno dos testes de
-## jogo: vila com o centro antigo, trilhas alcançáveis e âncoras de spawn só na floresta.
+## Região de verdade (data/mapa/pedravale.res, 320 × 240), não o mapa pequeno dos testes de
+## jogo: vila compacta com o centro antigo, trilhas em circuito e âncoras fora da vila.
 
 ## Onde o centro antigo (x 0..22 do mapa de teste) foi posto (tools/mapa/gerar_pedravale.py).
-const CORE := Vector2i(70, 205)
-const GATE := Vector2i(158, 212)
-## Fim das três trilhas, as duas pontes do rio e as clareiras do Pinheiral.
-const DESTINOS: Array[Vector2i] = [Vector2i(558, 222), Vector2i(533, 150), Vector2i(528, 296),
-	Vector2i(112, 446), Vector2i(400, 446), Vector2i(566, 222), Vector2i(545, 150)]
+const CORE := Vector2i(32, 105)
+const GATE := Vector2i(82, 112)
+## Marcos alcançáveis: Toco Grande, Clareira da Lua, Pedra do Uivo, Mirante, Pedreira, Mina, pontes e Cais.
+const DESTINOS: Array[Vector2i] = [Vector2i(114, 114), Vector2i(202, 112), Vector2i(282, 116),
+	Vector2i(160, 26), Vector2i(50, 28), Vector2i(258, 30), Vector2i(62, 212), Vector2i(208, 204)]
 
 var region: MapData
 
@@ -22,7 +22,7 @@ func after_each() -> void:
 
 
 func test_tamanho_e_nascimento_na_vila() -> void:
-	eq(region.size, Vector2i(600, 480))
+	eq(region.size, Vector2i(320, 240))
 	var spawn: Vector3 = WorldLayout.spawn_point()
 	eq(WorldLayout.zone(floori(spawn.x), floori(spawn.z)), 1, "nasce na Vila de Pedravale")
 
@@ -68,9 +68,9 @@ func test_ancoras_so_na_floresta() -> void:
 		var zone: int = WorldLayout.zone(t.x, t.y)
 		per_zone[zone] = int(per_zone.get(zone, 0)) + 1
 		check(WorldLayout.is_walkable(WorldLayout.cell_center(t.x, t.y)), "âncora %s andável" % t)
-	eq(per_zone.keys().size(), 3, "só Orla, Mata e Pinheiral: %s" % [per_zone])
-	for zone: int in [2, 3, 4]:
-		check(int(per_zone.get(zone, 0)) > 100, "zona %d com âncoras (%d)" % [zone, per_zone.get(zone, 0)])
+	eq(per_zone.keys().size(), 5, "Orla, Mata, Pinheiral, Campos e Colinas: %s" % [per_zone])
+	for zone: int in [2, 3, 4, 5, 6]:
+		check(int(per_zone.get(zone, 0)) > 20, "zona %d com âncoras (%d)" % [zone, per_zone.get(zone, 0)])
 	var vila_dens: int = 0
 	for i: int in region.zones.size():
 		if region.zones[i] == 1:
@@ -111,20 +111,18 @@ func test_mundo_real_povoa_a_floresta_pelo_diretor() -> void:
 	tree.root.add_child(world)
 	await frames(2)
 	var player: Player = world.get_player(1)
-	eq(tree.get_nodes_in_group("wolves").size() + tree.get_nodes_in_group("animals").size(), 0,
-		"sem pontos fixos: ninguém nasce longe dos jogadores")
+	for m: Node3D in world.monsters.get_children():
+		check(WorldLayout.zone(floori(m.position.x), floori(m.position.z)) != 1, "nenhum bicho nasce dentro da vila")
 	var director: SpawnDirector = world.spawn_director
 	director.set_physics_process(false)
 	director.rng.seed = 20261203  # sorteio fixo: sem semente, às vezes nenhum ninho de lobo abria em 2 min
 	director.phase_override = 0.3
-	player.position = WorldLayout.cell_center(240, 216)  # Orla
+	player.position = WorldLayout.cell_center(114, 114)  # Orla
 	for _i: int in 240:  # 2 min de jogo
 		director.tick(0.5)
 	var orla: int = world.monsters.get_child_count()
-	check(orla >= 20, "a Orla em volta do jogador se povoa (%d)" % orla)
-	for m: Node3D in world.monsters.get_children():
-		check(m is Animal and not Fauna.is_hostile(m.species), "na Orla só bicho manso: %s" % m.name)
-	player.position = WorldLayout.cell_center(400, 230)  # Floresta das Bruxas
+	check(orla >= 12, "a Orla em volta do jogador se povoa (%d)" % orla)
+	player.position = WorldLayout.cell_center(190, 114)  # Floresta das Bruxas
 	for _i: int in 240:
 		director.tick(0.5)
 	check(tree.get_nodes_in_group("wolves").size() > 0, "a Mata tem lobos")

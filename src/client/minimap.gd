@@ -34,6 +34,10 @@ var data: MinimapData = MinimapData.new()
 ## Nó cuja posição centraliza o mapa (o jogador local) e a direção da seta (Dir8).
 var focus: Node3D
 var facing: int = Dir8.S
+## Sinais de missão para o minimapa (badges por tipo de aldeão, marcas no chão e destinos).
+var quest_badges: Dictionary = {}
+var quest_marks: Array = []
+var quest_targets: Array = []
 
 var _chunks: Dictionary = {}  ## Vector2i -> ImageTexture
 var _canvas: Control
@@ -179,7 +183,13 @@ func clear_cache() -> void:
 func _draw_markers() -> void:
 	var tree: SceneTree = get_tree()
 	for v: Node3D in tree.get_nodes_in_group("villagers"):
+		if "absent" in v and bool(v.get("absent")):
+			continue
 		_icon(v.position, ICON_ALDEAO)
+		var kind: String = String(v.get("kind")) if "kind" in v else ""
+		var badge: String = String(quest_badges.get(kind, ""))
+		if badge != "":
+			_quest_dot(v.position, Color("#f7d560") if badge != "secundaria" else Color("#8fd3ff"), badge == "entrega")
 	for a: Node3D in tree.get_nodes_in_group("animals"):
 		if not a.is_dead():
 			_icon(a.position, ICON_BRAVO if Fauna.is_hostile(a.species) else ICON_MANSO)
@@ -189,14 +199,54 @@ func _draw_markers() -> void:
 	for p: Node3D in tree.get_nodes_in_group("players"):
 		if p != focus:
 			_icon(p.position, ICON_JOGADOR)
-	var m: Vector2 = world_to_map(WorldLayout.mestre_position())
-	_canvas.draw_rect(Rect2(m - Vector2(SCALE, SCALE) * 1.5, Vector2(SCALE, SCALE) * 3), Color.BLACK)
-	_canvas.draw_rect(Rect2(m - Vector2(SCALE, SCALE) * 0.5, Vector2(SCALE, SCALE)), MESTRE_COLOR)
+	for m: Dictionary in quest_marks:
+		var mp: Array = m.get("p", [])
+		if mp.size() >= 2:
+			_quest_waypoint(Vector3(float(mp[0]), 0.0, float(mp[1])), Color("#f7d560"), false)
+	for tgt: Dictionary in quest_targets:
+		var tp: Array = tgt.get("p", [])
+		if tp.size() >= 2:
+			var col: Color = Color("#f7d560") if bool(tgt.get("historia", true)) else Color("#8fd3ff")
+			_quest_waypoint(Vector3(float(tp[0]), 0.0, float(tp[1])), col, true)
+	var m_pos: Vector2 = world_to_map(WorldLayout.mestre_position())
+	if m_pos.distance_to(CENTER * SCALE) <= (MAP_RADIUS - 2.0) * SCALE:
+		_canvas.draw_rect(Rect2(m_pos - Vector2(SCALE, SCALE) * 1.5, Vector2(SCALE, SCALE) * 3), Color.BLACK)
+		_canvas.draw_rect(Rect2(m_pos - Vector2(SCALE, SCALE) * 0.5, Vector2(SCALE, SCALE)), MESTRE_COLOR)
 	if _arrow:
 		var dir: int = int(focus.get("facing")) if "facing" in focus else facing
 		var region := Rect2(9 * dir, 0, 9, 9)
 		var at: Vector2 = CENTER * SCALE - Vector2(9, 9) * SCALE / 2.0
 		_canvas.draw_texture_rect_region(_arrow, Rect2(at.round(), Vector2(9, 9) * SCALE), region)
+
+
+func _quest_dot(pos: Vector3, color: Color, ring: bool) -> void:
+	var p: Vector2 = world_to_map(pos)
+	if p.distance_to(CENTER * SCALE) > (MAP_RADIUS - 2.0) * SCALE:
+		return
+	var r: float = 3.2 * SCALE if ring else 2.4 * SCALE
+	_canvas.draw_circle(p, r + 1.5, Color(0.08, 0.06, 0.04, 0.9))
+	_canvas.draw_circle(p, r, color)
+
+
+## Ponto de objetivo no minimapa; quando fora do raio, fixa uma seta direcional na borda.
+func _quest_waypoint(pos: Vector3, color: Color, edge_arrow: bool) -> void:
+	var center_px: Vector2 = CENTER * SCALE
+	var p: Vector2 = world_to_map(pos)
+	var diff: Vector2 = p - center_px
+	var max_r: float = (MAP_RADIUS - 3.0) * SCALE
+	if diff.length() <= max_r:
+		var s: float = 2.6 * SCALE
+		var diamond := PackedVector2Array([p + Vector2(0, -s), p + Vector2(s, 0), p + Vector2(0, s), p + Vector2(-s, 0)])
+		_canvas.draw_colored_polygon(diamond, color)
+		_canvas.draw_polyline(PackedVector2Array([diamond[0], diamond[1], diamond[2], diamond[3], diamond[0]]), Color(0.1, 0.08, 0.05), 1.5)
+	elif edge_arrow:
+		var dir: Vector2 = diff.normalized()
+		var tip: Vector2 = center_px + dir * max_r
+		var perp := Vector2(-dir.y, dir.x)
+		var base: Vector2 = tip - dir * (4.0 * SCALE)
+		var tri := PackedVector2Array([tip, base + perp * (2.6 * SCALE), base - perp * (2.6 * SCALE)])
+		_canvas.draw_colored_polygon(tri, color)
+		_canvas.draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), Color(0.1, 0.08, 0.05), 1.5)
 
 
 func _icon(pos: Vector3, frame: int) -> void:

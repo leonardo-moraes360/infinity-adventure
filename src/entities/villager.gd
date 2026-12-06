@@ -192,9 +192,46 @@ func talk_line(pl: Player) -> String:
 	return text
 
 
-## Cliente: balão do bark sobre o NPC por 3,5 s.
+## Cliente: balão do bark sobre o NPC por 3,5 s e marcador de missão (! / ?).
 var _bubble: Label3D
 var _bubble_left: float = 0.0
+var _quest_badge: Label3D
+var _quest_badge_state: String = ""
+
+
+## Sinalização visual de missão sobre o NPC ("entrega" = ? dourado, "historia" = ! dourado,
+## "secundaria" = ! azul-claro, "" = oculto). Só no cliente.
+func set_quest_badge(status: String) -> void:
+	if status == _quest_badge_state:
+		return
+	_quest_badge_state = status
+	if not World.visuals_enabled():
+		return
+	if status == "":
+		if _quest_badge:
+			_quest_badge.visible = false
+		return
+	if _quest_badge == null:
+		_quest_badge = Label3D.new()
+		_quest_badge.name = "QuestBadge"
+		_quest_badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_quest_badge.position = Vector3(0, 2.05, 0)
+		_quest_badge.pixel_size = 0.009
+		_quest_badge.font_size = 34
+		_quest_badge.outline_size = 10
+		_quest_badge.no_depth_test = true
+		add_child(_quest_badge)
+	match status:
+		"entrega":
+			_quest_badge.text = "?"
+			_quest_badge.modulate = Color("#f7d560")
+		"historia":
+			_quest_badge.text = "!"
+			_quest_badge.modulate = Color("#f7d560")
+		_:
+			_quest_badge.text = "!"
+			_quest_badge.modulate = Color("#8fd3ff")
+	_quest_badge.visible = not absent
 
 
 func show_bark(text: String, seconds: float = NpcLines.BARK_S) -> void:
@@ -393,6 +430,8 @@ func _build_visuals() -> void:
 
 
 func _update_visuals() -> void:
+	if _quest_badge:
+		_quest_badge.visible = _quest_badge_state != "" and not absent
 	if _bubble and _bubble.visible:
 		_bubble_left -= get_physics_process_delta_time()
 		_bubble.visible = _bubble_left > 0.0

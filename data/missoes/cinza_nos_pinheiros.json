@@ -17,14 +17,8 @@
       "objetivo": "coletar_pista",
       "alvo": "trincheira",
       "pontos": [
-        [
-          500,
-          215
-        ],
-        [
-          520,
-          244
-        ]
+        [254, 114],
+        [262, 124]
       ],
       "texto_rastreador": "Trincheira rasa e cristal partido no Pinheiral"
     },
@@ -32,18 +26,9 @@
       "objetivo": "escoltar",
       "alvo": "carpinteiro",
       "pontos": [
-        [
-          490,
-          225
-        ],
-        [
-          504,
-          228
-        ],
-        [
-          520,
-          231
-        ]
+        [246, 114],
+        [254, 114],
+        [264, 115]
       ],
       "texto_rastreador": "Escolte o lenhador pelo Pinheiral"
     },

@@ -16,10 +16,7 @@
       "objetivo": "guiar",
       "alvo": "javali",
       "pontos": [
-        [
-          66,
-          206
-        ]
+        "curral"
       ],
       "raio": 2,
       "texto_rastreador": "Guie um javali ao curral com isca"

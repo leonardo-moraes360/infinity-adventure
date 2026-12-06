@@ -251,7 +251,7 @@ func test_item_v2_feitios_qualidade_e_artesao() -> void:
 ## Baú e guarda-volumes (story estado-persistente-v2/005; construcoes §3.6).
 func test_bau_vai_para_o_guarda_volumes_e_vence() -> void:
 	var s: Store = _open()
-	eq(s.schema_version(), 13, "migração 13")
+	eq(s.schema_version(), Store.MIGRATIONS.size(), "migração mais recente")
 	var acc: int = s.create_account("Tito", PackedByteArray([1]), PackedByteArray([2]), 10)
 	var id: int = s.create_character(acc, "Tito", _sample())
 	var a: Dictionary = Items.new_instance("madeira", 5)

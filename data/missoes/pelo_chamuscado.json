@@ -17,10 +17,7 @@
       "objetivo": "coletar_pista",
       "alvo": "pelo",
       "pontos": [
-        [
-          77,
-          206
-        ]
+        "galinheiro"
       ],
       "texto_rastreador": "Procure o que ficou no galinheiro"
     },

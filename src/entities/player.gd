@@ -714,21 +714,23 @@ func _publish_state() -> void:
 	if inventory:
 		var have: Callable = inventory.count
 		var lines: Array = []
-		var givers: Array = []
 		for id: String in stats.quests:
-			if Quests.state_of(stats.quests, id) == Quests.ACTIVE:
+			if Quests.state_of(stats.quests, id) == Quests.ACTIVE and Quests.DEFS.has(id):
 				lines.append(Quests.tracker_line(stats.quests, id, have))
-				if Quests.is_complete(stats.quests, id, have):
-					givers.append(Quests.DEFS[id]["giver"])
-				var g: Dictionary = Quests.goal_of(stats.quests, id)
-				if g["type"] == "escolher" and not Quests.choices_of(stats.quests, id).is_empty():
-					givers.append(String(g["what"]))  # escolha no meio da cadeia (missoes §3.3)
-		for kind: String in ["ferreiro", "curandeira", "mercador", "camponesa", "guarda", "barbeira", "crianca", "bruxa", "coveiro", "viuva", "herbolaria"]:
-			if not Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace()).is_empty():
-				givers.append(kind)
+		var badges: Dictionary = Quests.npc_quest_badges(stats.quests, stats.level, stats.story, stats.has_grace(), have)
+		var givers: Array = badges.keys()
+		var details: Array = Quests.active_summary(stats.quests, have)
+		var next_story: Dictionary = Quests.next_story_hint(stats.quests, stats.level, stats.story, stats.has_grace())
 		d["missoes"] = lines
 		d["missao_npc"] = givers
-		d["diario"] = Story.journal(stats.story)  # diário do arco (historia §3.3; story arco/008)
+		d["missao_badges"] = badges
+		d["missoes_detalhe"] = details
+		d["proxima_historia"] = next_story
+		var diario: Dictionary = Story.journal(stats.story)  # diário do arco (historia §3.3; story arco/008)
+		diario["ativas"] = details
+		diario["concluidas"] = Quests.done_summary(stats.quests)
+		diario["proxima"] = next_story
+		d["diario"] = diario
 		d["marcas"] = Quests.visible_marks(stats.quests) + _rite_marks()  # pistas, rastro e alvos (missoes §3.3)
 	d["canal"] = [_gather["label"], snappedf(1.0 - _gather["left"] / _gather["total"], 0.05)] if not _gather.is_empty() else []
 	var locks: Array = []
@@ -1951,7 +1953,14 @@ func server_quest_view(kind: String) -> Dictionary:
 		return {"texto": pt if pt != "" else Quests.tracker_line(stats.quests, active, have), "opcoes": []}
 	var offer: Array[String] = Quests.available(stats.quests, kind, stats.level, stats.story, stats.has_grace())
 	if not offer.is_empty():
-		return {"texto": Quests.DEFS[offer[0]]["text"], "opcoes": [["aceitar:" + offer[0], "Aceitar", false], ["recusar", "Agora não", false]]}
+		var qid: String = offer[0]
+		var def: Dictionary = Quests.DEFS[qid]
+		var tag: String = "História" if String(def["tipo"]) == "historia" else "Secundária"
+		var rew: String = Quests.reward_summary(qid, stats.level, stats.has_grace())
+		var txt: String = "[%s · Nv %d] %s\n%s" % [tag, int(def["level"]), String(def["name"]), String(def["text"])]
+		if rew != "":
+			txt += "\nRecompensa: %s" % rew
+		return {"texto": txt, "opcoes": [["aceitar:" + qid, "Aceitar", false], ["recusar", "Agora não", false]]}
 	return {}
 
 

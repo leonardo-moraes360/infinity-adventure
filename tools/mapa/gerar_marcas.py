@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DIR = ROOT / "assets/mapa/pedravale"
 SEED = 20261203
 # Fórmula 4.2 (cenario-e-mapa); os valores ficam em data/cenario/biomas.json.
-X0, X1, GAMA = 300, 580, 1.5
+X0, X1, GAMA = 156, 304, 1.5
 CIC_MIN = {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.1, 4: 0.55, 5: 0.0, 6: 0.05}
 ZONAS = {"000000": 0, "e0c060": 1, "90d070": 2, "407030": 3, "204030": 4, "d0b070": 5, "a09080": 6}
 CORES = {
@@ -28,7 +28,7 @@ CORES = {
 }
 TRILHA = (0xC8, 0xA0, 0x64)
 AGUA = (0x4A, 0x86, 0xC8)
-GRADE = 40
+GRADE = 36
 
 
 def rgb(h):

@@ -13,26 +13,11 @@
       "objetivo": "seguir_rastro",
       "alvo": "lia",
       "pontos": [
-        [
-          84,
-          214
-        ],
-        [
-          88,
-          212
-        ],
-        [
-          86,
-          209
-        ],
-        [
-          80,
-          210
-        ],
-        [
-          78,
-          213
-        ]
+        [46, 114],
+        [50, 112],
+        [48, 109],
+        [42, 110],
+        [40, 113]
       ],
       "texto_rastreador": "Siga as pegadinhas da Lia pela vila"
     },
