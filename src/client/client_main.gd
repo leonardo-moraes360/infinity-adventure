@@ -43,6 +43,7 @@ var _creation_offered: bool = false
 var world: World
 var _last_dir: Vector2 = Vector2.ZERO
 var _resend_left: float = 0.0
+var _window_focused: bool = true
 var _bound_player: Player
 var atmosphere: Atmosphere
 var _smoke_left: float = SMOKE_TIMEOUT
@@ -372,10 +373,26 @@ func _gather_hint(player: Player) -> String:
 	return "G — coletar %s (%s)" % [Items.display_name(Gathering.item_at(tile)).to_lower(), src["name"]]
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_window_focused = false
+		_clear_movement_input()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_window_focused = true
+		_clear_movement_input()
+
+
+func _clear_movement_input() -> void:
+	_last_dir = Vector2.ZERO
+	_resend_left = 0.0
+	if _bound_player != null:
+		_bound_player.rpc_input.rpc_id(1, Vector2.ZERO)
+
+
 func _physics_process(delta: float) -> void:
 	if _bound_player == null:
 		return
-	var dir: Vector2 = Controls.move_vector() if not hud.dialog.visible else Vector2.ZERO
+	var dir: Vector2 = Controls.move_vector() if (_window_focused and not hud.dialog.visible) else Vector2.ZERO
 	_resend_left -= delta
 	if dir != _last_dir or (_resend_left <= 0.0 and dir != Vector2.ZERO):
 		_last_dir = dir

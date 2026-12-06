@@ -32,6 +32,10 @@ var _hold: bool = false
 var _off: Vector3 = Vector3.ZERO
 var _off_v: Vector3 = Vector3.ZERO
 var _off_target: Vector3 = Vector3.ZERO
+var _off_hold_left: float = 0.0
+## Passo máximo do integrador da mola (s) e teto de delta por frame (evita explosão ao perder foco).
+const SPRING_MAX_STEP: float = 1.0 / 120.0
+const MAX_FRAME_DELTA: float = 0.1
 ## Hit-stop e vibração.
 var _hitstop_left: float = 0.0
 var _shake_px: float = 0.0
@@ -101,7 +105,7 @@ func strike(dir: Vector3 = Vector3.ZERO) -> void:
 	if dir.length() > 0.01:
 		var d := Vector3(dir.x, 0, dir.z).normalized() * profile.lunge_m
 		_off_target = d
-		get_tree().create_timer(profile.strike_in_s + 0.06).timeout.connect(func() -> void: _off_target = Vector3.ZERO)
+		_off_hold_left = profile.strike_in_s + 0.06
 
 
 ## Cancelou (flag ou recusa): corta a pose na hora.
@@ -112,6 +116,7 @@ func cancel() -> void:
 	_k = 0.0
 	_kv = 0.0
 	_off_target = Vector3.ZERO
+	_off_hold_left = 0.0
 
 
 ## Acerto confirmado neste personagem como atacante: congela pelo hit-stop.
@@ -145,6 +150,14 @@ func pickup_pulse() -> void:
 	if _death_t >= 0.0 or _hitstop_left > 0.0 or _hold:
 		return
 	_set_ramp(-0.62, 0.05, 1)
+
+
+## Pulso de conjuração/skill (stretch breve para cima em curas, buffs, invocações e fôlego).
+func cast_pulse() -> void:
+	if _death_t >= 0.0 or _hitstop_left > 0.0:
+		return
+	_hold = false
+	_set_ramp(0.85, 0.07, 1)
 
 
 ## O próprio Rolamento encerra o hit-stop deste personagem na hora (habilidades §3.1 r6).
@@ -203,12 +216,13 @@ func _set_ramp(to: float, seconds: float, band: int) -> void:
 # --- Quadro a quadro -----------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	step(delta)
+	step(minf(maxf(delta, 0.0), MAX_FRAME_DELTA))
 
 
-## Avança `delta` s (separado para os testes).
+## Avança `delta` s (separado para os testes). Subpassos garantem estabilidade da mola
+## mesmo em picos de delta (ex.: janela sem foco ou travamento do compositor).
 func step(delta: float) -> void:
-	if _sprite == null:
+	if _sprite == null or delta < 0.0:
 		return
 	_t += delta
 	if _death_t >= 0.0:
@@ -233,21 +247,71 @@ func step(delta: float) -> void:
 		_strike_in -= delta
 		if _strike_in < 0.0:
 			strike(_strike_dir)
+	if _off_hold_left > 0.0:
+		_off_hold_left -= delta
+		if _off_hold_left <= 0.0:
+			_off_hold_left = 0.0
+			_off_target = Vector3.ZERO
 	if _ramp_left > 0.0:
 		_ramp_left -= delta
 		var f: float = 1.0 - clampf(_ramp_left / _ramp_total, 0.0, 1.0)
 		_k = lerpf(_ramp_from, _ramp_to, f)
 		_kv = 0.0
-	elif not _hold:
-		_kv += (-profile.env_omega * profile.env_omega * _k - 2.0 * profile.env_zeta * profile.env_omega * _kv) * delta
-		_k += _kv * delta
-		if absf(_k) < 0.002 and absf(_kv) < 0.01:
-			_k = 0.0
-			_band = 0
-	_off_v += (profile.env_omega * profile.env_omega * (_off_target - _off) - 2.0 * profile.env_zeta * profile.env_omega * _off_v) * delta
-	_off += _off_v * delta
+		_step_off_spring(delta)
+	else:
+		_step_springs(delta, not _hold)
 	_tick_flash(delta)
 	_apply(Vector3.ZERO)
+
+
+func _step_springs(delta: float, step_k: bool) -> void:
+	var rem: float = delta
+	var w2: float = profile.env_omega * profile.env_omega
+	var damp: float = 2.0 * profile.env_zeta * profile.env_omega
+	var max_off: float = maxf(maxf(profile.lunge_m, px(profile.hit_recoil_px.z)) * 2.5, 0.5)
+	while rem > 0.000001:
+		var dt: float = minf(rem, SPRING_MAX_STEP)
+		rem -= dt
+		if step_k:
+			_kv += (-w2 * _k - damp * _kv) * dt
+			_k += _kv * dt
+		_off_v += (w2 * (_off_target - _off) - damp * _off_v) * dt
+		_off += _off_v * dt
+	if step_k:
+		if not is_finite(_k) or not is_finite(_kv) or (absf(_k) < 0.002 and absf(_kv) < 0.01):
+			_k = 0.0
+			_kv = 0.0
+			_band = 0
+		else:
+			_k = clampf(_k, -2.0, 2.0)
+	_clamp_off(max_off)
+
+
+func _step_off_spring(delta: float) -> void:
+	var rem: float = delta
+	var w2: float = profile.env_omega * profile.env_omega
+	var damp: float = 2.0 * profile.env_zeta * profile.env_omega
+	var max_off: float = maxf(maxf(profile.lunge_m, px(profile.hit_recoil_px.z)) * 2.5, 0.5)
+	while rem > 0.000001:
+		var dt: float = minf(rem, SPRING_MAX_STEP)
+		rem -= dt
+		_off_v += (w2 * (_off_target - _off) - damp * _off_v) * dt
+		_off += _off_v * dt
+	_clamp_off(max_off)
+
+
+func _clamp_off(max_off: float) -> void:
+	if not _off.is_finite() or not _off_v.is_finite():
+		_off = _off_target
+		_off_v = Vector3.ZERO
+		return
+	if (_off - _off_target).length_squared() < 0.000004 and _off_v.length_squared() < 0.0001:
+		_off = _off_target
+		_off_v = Vector3.ZERO
+		return
+	if _off.length() > max_off:
+		_off = _off.normalized() * max_off
+		_off_v = Vector3.ZERO
 
 
 func _tick_flash(delta: float) -> void:

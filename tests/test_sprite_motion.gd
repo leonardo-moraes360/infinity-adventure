@@ -151,6 +151,30 @@ func test_morte_dura_mais_de_1_s_sem_girar() -> void:
 	check(m.max_squash_seen <= 0.1501, "queda no limite de pico")
 
 
+func test_pico_de_delta_sem_foco_nao_explode_posicao() -> void:
+	var m: SpriteMotion = _make()
+	m.profile.breath_px = 0.0
+	m.strike(Vector3(1, 0, 0))
+	m.step(DT)
+	# Simula janela perdendo foco com picos altos de delta (0,3 s .. 2,5 s)
+	for big_dt: float in [0.3, 0.5, 1.0, 2.5, 0.8]:
+		m.step(big_dt)
+		check(m._sprite.position.is_finite(), "posição finita após delta=%.1f" % big_dt)
+		check(m._sprite.position.length() <= 1.0, "sprite não foge para o limite do mapa (%.3f)" % m._sprite.position.length())
+	_run(m, 0.8)
+	check(m._sprite.position.length() < 0.04, "volta suavemente para a origem (%.3f)" % m._sprite.position.length())
+
+
+func test_cast_pulse_alonga_e_volta() -> void:
+	var m: SpriteMotion = _make()
+	m.profile.breath_px = 0.0
+	m.cast_pulse()
+	_run(m, 0.08)
+	check(m._sprite.scale.y > 1.2, "pulso de conjuração alonga o sprite")
+	_run(m, 0.8)
+	check(absf(m._sprite.scale.y - 1.2) < 0.02, "volta ao normal após conjuração")
+
+
 func test_servidor_sem_sprite_motion() -> void:
 	Session.start_server(":memory:")
 	var world: World = load("res://scenes/world/world.tscn").instantiate()
