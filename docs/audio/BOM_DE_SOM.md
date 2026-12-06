@@ -33,9 +33,9 @@ O código de runtime do áudio (**`src/autoload/musica.gd`**, **`src/shared/musi
 | **A. Música** (zonas, combate, chefe, stingers) | `#22` | **17** | **17 OGG** (~27 min) | **17/17 `DEF` ✅** (`assets/audio/musica/` + `musica_manifest.json`, `niveis.py` 0 falhas) | **ACE-Step 1.5** (`xl-sft` + `lm-4B`) |
 | **B. Ambiência & Clima (camas)** | `#22` | **20** | **20 OGG** | **20/20 `DEF` ✅** (`assets/audio/amb/`, ~30 s loop −26 LUFS-I) | **EzAudio `s3_xl`** (MIT) |
 | **B2. Eventos Soltos 3D & Avisos de Clima** | `#22` | **21** (16 amb + 5 clima) | **42 WAV** | **21/21 `DEF` ✅** (`assets/audio/sfx/{ambiente,clima}/`, pico ≤ −1 dBTP) | **EzAudio `s3_xl`** (MIT) |
-| **C. Combate, Jogador, Rendição & Autômatos** | `#18` | **18+** (cat. `jogador`) + novos V5/V6 | ~90 WAV | 18 IDs procedurais (`PROV` via `sfx.py`) | **Plano B** (Text-to-SFX + envelope cirúrgico) |
-| **D. Graça × Carga, Circuitos & Exposição** | `#18` | **16** (5 `graca` + 11 `carga`) | ~45 WAV | 16 IDs procedurais (`PROV` via `sfx.py`) | **Híbrido:** ACE-Step (stems `graca_*`) + **Plano B** (`carga_*`) |
-| **E. Foley de Passos & Armadura** | `#18` | **7** (`passo_*` + `foley_*`) | 28 WAV | 7 IDs procedurais (`PROV` via `sfx.py`) | **Plano B** (Text-to-SFX na RTX 5090) |
+| **C. Combate, Jogador, Rendição & Autômatos** | `#18` | **18** (cat. `jogador`) | **46 WAV** | **18/18 `DEF` ✅** (`assets/audio/sfx/jogador/`, pico ≤ −1 dBTP) | **EzAudio `s3_xl`** (MIT) |
+| **D. Graça × Carga, Circuitos & Exposição** | `#18` | **16** (5 `graca` + 11 `carga`) | **36 WAV** | **16/16 `DEF` ✅** (`checar_graca_carga.py` = **0 falhas**) | **Híbrido:** ACE-Step (`graca_*`) + EzAudio (`carga_*`) |
+| **E. Foley de Passos & Armadura** | `#18` | **6** (+ `passo_grama`) | **24 WAV** | **6/6 `DEF` ✅** (`assets/audio/sfx/passos/`, 5 pisos + placa/tecido) | **EzAudio `s3_xl`** (MIT) |
 | **F. Fauna, Lobo & Pets** | `#18`, `#6`, `#12`, `#13` | **45** (30 `fauna` + 6 `lobo` + 9 `pets`) | ~110 WAV | 45 IDs procedurais (`PROV` via `sfx.py`) | **Plano B** (Text-to-SFX na RTX 5090) |
 | **G. UI, Itens & Progresso** | `#18`, `#7`, `#10`, `#11` | **18** (12 `ui` + 6 `itens`) + ofícios | ~45 WAV | 18 IDs procedurais (`PROV` via `sfx.py`) | **Híbrido:** ACE-Step (stingers) + **Plano B** (cliques madeira/latão) |
 | **Total** | **`#18` + `#22`** | **162 IDs ativos** (+ lacunas de ofícios/V5/V6) | **~400 arquivos** | **0 músicas · 144 IDs (289 arq.) procedurais** | — |
@@ -89,8 +89,9 @@ O código de runtime do áudio (**`src/autoload/musica.gd`**, **`src/shared/musi
 3. **Fase 2 — Modelo Text-to-Audio/SFX (`EzAudio s3_xl` MIT) & Ambiência + Clima (41 IDs / 62 arquivos) ✅ CONCLUÍDA (2026-12-06):**
    - `EzAudio s3_xl` (licença MIT, sem gate de token) instalado em `~/workspace/pessoal/EzAudio` (CUDA 12.8 / RTX 5090) e validado em spike (`production/qa/evidence/audio-spike-f2/`).
    - Criado `tools/audio/gerar_ambiencia.py` e regeradas todas as **20 camas de ambiência/clima** (`assets/audio/amb/*.ogg`, 4 takes costurados em loop sem emenda de ~30 s a −26 LUFS-I) e os **21 eventos soltos 3D e avisos de clima** (42 WAVs mono 44,1 kHz 16 bits, pico ≤ −1 dBTP) na direção dieselpunk degradada, validados com `tools/audio/niveis.py` (**0 falhas**). Épico `#22` (`musica-e-ambiencia`) com **100% dos assets finais gerados na GPU**.
-4. **Fase 3 — Combate, Foley de Passos & Graça × Carga (41 IDs):**
-   - Regerar famílias de arma, acertos, passos/armadura e `carga_*` via Plano B + `graca_*` com stems cristalinos do ACE-Step 1.5, validando todos com `tools/audio/checar_graca_carga.py` e `tools/audio/niveis.py`.
+4. **Fase 3 — Combate, Foley de Passos & Graça × Carga (40 IDs / 106 WAVs) ✅ CONCLUÍDA (2026-12-06):**
+   - Criado `tools/audio/gerar_sfx_f3.py` e regerados todos os **35 IDs (96 WAVs)** de `jogador`, `passos` e `carga` via `EzAudio s3_xl` (MIT) + os **5 IDs (10 WAVs)** limpos de `graca` via `ACE-Step 1.5` (`acestep-v15-xl-sft`).
+   - Validados com `tools/audio/checar_graca_carga.py` (**0 falhas**) e `tools/audio/niveis.py` (**0 falhas**).
 5. **Fase 4 — Fauna, Bestiário, Pets, Rendição (V5) & Autômatos (V6) (~54 IDs):**
    - Regerar os 45 IDs de fauna/lobo/pets + completar eventuais IDs pendentes de rendição/autômatos.
 6. **Fase 5 — UI, Itens, Ofícios & QA Final (`som.md` §8):**
