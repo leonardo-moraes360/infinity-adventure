@@ -2,7 +2,10 @@
 
 - **Status:** aprovado em 2026-12-03; blockout no jogo desde 2026-12-03 (ADR 0003, etapa 5).
   Reambientado no universo Magicless em 2026-12-03 (seção 0, *provisória*: nomes e marcos
-  aguardam o Leonardo). Onde a seção 0 e as seções 1 a 8 divergem, vale a seção 0.
+  aguardam o Leonardo). **Revisado em 2026-12-06** (PR #205): escala compactada para
+  **320 × 240 tiles**, vila coesa (`66 × 62`), estradas em circuito, fauna em Campos/Colinas,
+  sinalização de quests (`!`/`?`, rastreador e Diário) e Mapa da Região (`M`). Onde a seção 0
+  e as seções 1 a 8 divergem, vale a seção 0.
 - **Base:** mapa atual em `src/shared/world_layout.gd` (main, 126177b), fauna em `src/shared/fauna.gd`,
   sistemas em `docs/design/sistemas-de-personagem.md`
 
@@ -86,90 +89,90 @@ Substitui "os uivos" (seção 5) mantendo os mesmos marcos:
 Problemas: tudo cabe em uma tela e meia, não há faixas de dificuldade (o urso fica a 15 tiles do
 spawn), e os sistemas aprovados (ofícios, pesca, treinadores, missões, pets) não têm lugar no mapa.
 
-## 2. Escala (decidida em 2026-12-03)
+## 2. Escala (revisada em 2026-12-06; antes 600 × 480)
 
-- Região inicial de **600 × 480 tiles** (15× em X, ~27× em Z; ~400× a área atual de 40 × 18).
-- A 4 tiles/s: cruzar de leste a oeste leva ~2,5 min; do spawn à Pedra do Uivo, ~2 min.
+- Região inicial compacta de **320 × 240 tiles** (76,8 mil tiles; ~27% da área do blockout
+  anterior de 600 × 480, ainda ~106× a área original de 40 × 18).
+- A 4 tiles/s: cruzar de leste a oeste leva ~75 s; da praça (`44, 114`) ao Portão Leste
+  (`82, 112`), ~9 s; à Clareira da Lua (`202, 112`), ~39 s; à Pedra do Uivo (`282, 116`), ~59 s.
 - Divisão aproximada (X = oeste→leste, Z = norte→sul):
 
 | Zona | Área aprox. | Faixa |
 | --- | --- | --- |
-| Vila de Pedravale (muralha/paliçada) | 140 × 120 | x 20–160, z 160–280 |
-| Campos, moinho e Rio Claro (sul, rio cruza o mapa) | 600 × 120 | z 360–480 |
-| Orla da Mata (níveis 1–3) | 160 × 360 | x 160–320 |
-| Mata dos Lobos (3–7) | 150 × 360 | x 320–470 |
-| Pinheiral Velho (7–10) | 130 × 360 | x 470–600 |
-| Colinas do norte (pedreira, mina rasa, mirante) | 600 × 100 | z 0–100 |
+| Vila de Pedravale (cerca viva, 3 portões) | 66 × 62 | x 18–84, z 82–144 (CORE em 32, 105) |
+| Campos, Galinheiro e Rio Claro (sul e oeste da vila) | 320 × 64 + oeste | z 176–240 e x 0–84 (fora da vila) |
+| Orla das Raízes (níveis 1–4) | 72 × 128 | x 84–156, z 48–176 |
+| Floresta das Bruxas (níveis 4–10) | 78 × 128 | x 156–234, z 48–176 |
+| Pinheiral das Cinzas (níveis 10–15) | 86 × 128 | x 234–320, z 48–176 |
+| Colinas do Norte (pedreira, mirante, mina rasa) | 320 × 48 | z 0–48 |
 
-- Com essa área, cada faixa precisa de **subzonas e marcos a cada ~40–60 tiles** (10–15 s de
-  caminhada) para não haver espaço vazio. Proposta: 3 a 4 marcos por faixa (seção 4).
-- Implicações técnicas (decidir em ADR, fora deste roteiro):
-  - O mapa em strings ASCII deixa de ser viável (288 mil tiles): precisa de chunks
-    (ex.: 32 × 32) em arquivo, carregados sob demanda no cliente.
-  - O servidor passa a replicar só o que está perto de cada jogador (área de interesse).
-  - Altura, colisão e spawns de fauna passam a ser por chunk.
-  - Viagem rápida ou montaria podem ser necessárias mais adiante.
+- Com essa área, cada marco fica a ~25–40 tiles (6–10 s de caminhada) e **todas as zonas fora
+  da vila** (inclusive Campos e Colinas) têm fauna própria em `SpawnTables`.
+- Implicações técnicas (ADR 0003):
+  - Mapa compilado em camadas PNG (`320 × 240`) e carregado em chunks de `32 × 32` (`10 × 8`).
+  - O servidor replica só a área de interesse em volta de cada jogador.
+  - Mapa da Região acessível pela tecla `M` (`WorldMapWindow`) exibindo zonas, marcos, aldeões
+    com `!`/`?` e objetivos de missão.
 
-## 3. Esboço macro (600 × 480)
+## 3. Esboço macro (320 × 240)
 
-A floresta é feita de **faixas em sequência** de oeste para leste,
-cada uma atravessada por **três trilhas** que saem do Portão Leste (norte, central e do rio). A
-dificuldade cresce para leste; a trilha escolhida muda o caminho e os marcos, não o nível.
+A floresta segue em **três faixas de dificuldade** de oeste para leste, mas todas as zonas
+são ligadas por **estradas em circuito** (sem becos sem saída), com trilhas transversais N–S
+e pontes de pedra sobre o Rio Claro (`x = 62` e `x = 208`) e sobre o riacho (`x ≈ 224`):
 
 ```
-x:  0        160          320          470        600
-z:0 +--------------------------------------------------+
-    |  Colinas do Norte: pedreira, mina rasa, mirante  |
-100 |--------+------------+------------+---------------|
-    |        | Orla 1–3   | Mata dos   | Pinheiral     |
-    | Vila   |  trilha N ---- Lobos -------- Velho     |
-    | de     |            |  3–7       |  7–10         |
-160 | Pedra- |  trilha C ---- (acamp.) ----- Toca  ->  |
-    | vale  [P]----------- |            |  Pedra do Uivo|
-280 |        |  trilha R ---- riacho -------            |
-360 |--------+------------+------------+---------------|
-    | Campos, moinho, galinheiro      ponte    cais    |
-480 | ~~~~~~~~~~~~~~~~~~~ Rio Claro ~~~~~~~~~~~~~~~~~~~ |
-    +--------------------------------------------------+
-    [P] = Portão Leste
+x:  0       84          156          234        320
+z:0 +---------------------------------------------+
+    | Colinas do Norte: Pedreira — Mirante — Mina |
+ 48 |-------+-----------+------------+------------|
+    |       | Orla 1–4  | Floresta   | Pinheiral  |
+    | Vila  |  Bosque ------ (trilha N) --- Toca  |
+ 82 | de    |     |     |       |         |       |
+    | Pedra-|   Toco -- Posto - Clareira - Pedra  |
+144 | vale [P]----|-----|-------|---------|-------|
+    | Campos|     |     |  (trilha S) ----+       |
+176 |-------+-----+-----+-------+-----------------|
+    | Campos/Galinheiro    ponte     Cais         |
+240 | ~~~~~~~~~~~~~~ Rio Claro (2 pontes) ~~~~~~~ |
+    +---------------------------------------------+
+    [P] = Portão Leste (também há Portão Norte e Portão Sul)
 ```
 
 ## 4. Zonas e marcos
 
-### Vila de Pedravale (zona segura, ~140 × 120)
+### Vila de Pedravale (zona segura, 66 × 62)
 
 | Zona | Marcos | NPCs e funções |
 | --- | --- | --- |
-| Praça do Poço | Poço, ponto de nascimento, quadro de avisos | Mestre de Classes (evolução no 10, refazer pontos), quadro de missões |
-| Rua do Ofício | Forja com bigorna, estufa de ervas, serraria | Bruno: forja, conserto (D16), treinador de forja. Nova: herbolária/alquimista, treinadora de alquimia. Novo: carpinteiro, treinador de construção |
-| Mercado | Bancas, loja do Otávio (a fala dele vira verdade) | Otávio: poções e ferramentas básicas. Novo: barbeiro/espelho (troca de sexo e aparência, D2/D18) |
-| Vila de Cima (platô) | Capela, torre baixa, salão do Mestre | Treinadores das classes evoluídas (livros de skill especial, D5/D14) |
-| Portão Leste | Paliçada, guarita, sino de alerta | Guarda: aviso das faixas de perigo, missão de patrulha |
+| Praça do Poço (`CORE`) | Poço, nascimento (`44, 114`), quadro de avisos (`47, 111`) | Mestre de Classes, Mercador Otávio, Barbeira Rosa, Lia, Passante |
+| Rua do Ofício (nordeste) | Forja (`60, 101`), Oficina (`65, 101`), Estufa (`70, 101`), Serraria (`64, 104`) | Bruno (forja e conserto), Joana (alquimia), Abel (construção) |
+| Bairro Oeste / Enfermaria | Enfermaria (`28, 112`) | Curandeira Ilsa (Exposição) |
+| Bairro do Mercado (sul-leste) | Casas em anel pavimentado | Viúva do moleiro, Pescador Tomé (lagoa/rio) |
+| Portão Leste (`80, 112`) | Paliçada, guarita, sino, cemitério | Guarda (patrulha e arco principal), Coveiro |
 
-### Campos e Rio Claro (sul, 600 × 120, níveis 1–4)
-
-| Marco | Conteúdo |
-| --- | --- |
-| Campos da Marta, moinho e galinheiro | Missões de entrega e de lobos no galinheiro; coleta de trigo e ervas comuns |
-| Ponte de Pedra | Ligação entre a vila e a margem leste; pesca fácil |
-| Cais do Pescador | Pescador (novo), treinador de pesca (D11); barcos parados |
-| Remanso dos Juncos (leste) | Pesca melhor, cobras; fim do rio dentro da região |
-
-### Colinas do Norte (600 × 100, níveis 2–8)
+### Campos e Rio Claro (sul e oeste da vila, níveis 1–5)
 
 | Marco | Conteúdo |
 | --- | --- |
-| Pedreira abandonada | Coleta de pedra (construção); javalis |
-| Mina rasa | Minério de ferro e cobre para a forja; túnel curto, sem chefe |
-| Mirante | Vista da região inteira; ponto de descanso e, no futuro, viagem rápida |
+| Campos da Marta, galinheiro (`50, 150`) e curral (`34, 154`) | Logo ao sul do Portão Sul; trigo, missão de história `galinheiro_marta` e secundária `curral_javali` |
+| Margem do Rio Claro e circuito sul (pontes em `x = 62` e `x = 208`) | Pesca, coelhos, pássaros, veados e cobras |
+| Cais do Pescador (`208, 204`) | Ligação sul–norte com a Clareira da Lua e a Floresta das Bruxas |
 
-### Floresta (três faixas, cada uma com 3–4 marcos)
+### Colinas do Norte (320 × 48, níveis 3–12)
+
+| Marco | Conteúdo |
+| --- | --- |
+| Pedreira abandonada (`50, 28`) | Acesso direto pelo Portão Norte; javalis e raposas |
+| Mirante (`160, 26`) | Posto de vigia imperial desativado (`o_despacho`, `o_eco_do_campo`); desce para o Bosque das Frutíferas |
+| Mina rasa (`258, 30`) | Liga a crista das Colinas à Toca do Urso e ao Pinheiral |
+
+### Floresta (três faixas, conectadas por trilhas L–O e transversais N–S)
 
 | Faixa | Nível | Fauna | Marcos |
 | --- | --- | --- | --- |
-| Orla da Mata (x 160–320) | 1–3 | coelho, esquilo, pássaro, veado | Clareira do Toco Grande (encontro de jogadores); Bosque das Frutíferas (coleta); cerca caída da antiga fazenda; primeiros pegadas grandes no chão (início da história) |
-| Mata dos Lobos (x 320–470) | 3–7 | lobos (ninhos), cobra, javali | Acampamento dos Lenhadores (bancada, fogueira, missões); riacho com pesca; ninhos de lobo; carroça destruída com marcas de garras |
-| Pinheiral Velho (x 470–600) | 7–10 | urso, javali, lobos em matilha | Toca do Urso; colmeias (mel); pinheiros gigantes (madeira nobre); Pedra do Uivo (lobo alfa, chefe opcional) |
+| Orla das Raízes (`x 84–156`) | 1–4 | coelho, esquilo, pássaro, veado, raposa, lobo jovem | Toco Grande (`114, 114`); Bosque das Frutíferas (`126, 74`); sulcos da corrente do portão |
+| Floresta das Bruxas (`x 156–234`) | 4–10 | lobos (matilhas), cobra, javali, veado, raposa, coruja | Posto de suprimento abandonado (`172, 122`); amuletos de galho; Clareira da Lua (`202, 112`, Bruxa à noite); riacho com pontes |
+| Pinheiral das Cinzas (`x 234–320`) | 10–15 | urso, javali, lobos em matilha, corvo, restos da guerra | Toca do Urso (`268, 76`); trincheiras e crateras; Pedra do Uivo (`282, 116`, Cinzento e rito) |
 
 ## 5. Fio da história: os uivos
 
@@ -199,11 +202,11 @@ Meta de ritmo (a balancear): missões entregam ~50% da XP até o 10; caça e of�
 
 ## 7. Decisões
 
-1. Escala: 600 × 480 tiles (2026-12-03).
-2. Mapa em chunks e área de interesse no servidor: aceito, ADR à parte (2026-12-03).
-3. Marcos a cada ~40–60 tiles em cada faixa: aceito (2026-12-03).
-4. Floresta em faixas em sequência, cada uma com três trilhas (norte, central, rio) (2026-12-03).
-5. Fio leve da história: os uivos e o lobo alfa (2026-12-03).
+1. Escala: 600 × 480 tiles (2026-12-03), **revisada para 320 × 240 tiles** com vila compacta `66 × 62` e estradas em circuito (2026-12-06, PR #205).
+2. Mapa em chunks e área de interesse no servidor: aceito, ADR 0003 (2026-12-03).
+3. Marcos conectados por circuitos com Mapa da Região (`M`) e fauna em todas as zonas fora da vila (2026-12-06).
+4. Floresta em três faixas de dificuldade com trilhas transversais N–S (2026-12-06).
+5. Fio leve da história: o Cinzento na Pedra do Uivo, com `galinheiro_marta` na linha de história e sinalização `!`/`?` + Diário de missões (2026-12-06).
 
 ## 8. Próximos passos
 
