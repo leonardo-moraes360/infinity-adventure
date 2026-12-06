@@ -31,7 +31,7 @@ const DEFS: Dictionary = {
 		"max_hp": 100, "hp_per_level": 10,
 		"max_resource": 60, "resource_per_level": 4,
 		"attack": 8, "attack_per_level": 1,
-		"range": 1.6, "cooldown": 0.6, "cost": 6,
+		"range": 1.6, "cooldown": 0.45, "cost": 8,
 		"speed": 4.0,
 	},
 	Id.GUERREIRO: {
@@ -42,7 +42,7 @@ const DEFS: Dictionary = {
 		"max_hp": 150, "hp_per_level": 15,
 		"max_resource": 80, "resource_per_level": 5,
 		"attack": 12, "attack_per_level": 1.5,
-		"range": 1.8, "cooldown": 0.7, "cost": 8,
+		"range": 1.8, "cooldown": 0.52, "cost": 10,
 		"speed": 4.0,
 	},
 	Id.MAGO: {
@@ -53,7 +53,7 @@ const DEFS: Dictionary = {
 		"max_hp": 90, "hp_per_level": 8,
 		"max_resource": 100, "resource_per_level": 8,
 		"attack": 16, "attack_per_level": 2,
-		"range": 6.0, "cooldown": 1.0, "cost": 10,
+		"range": 6.0, "cooldown": 0.72, "cost": 13,
 		"speed": 3.8,
 	},
 	Id.ARQUEIRO: {
@@ -64,7 +64,7 @@ const DEFS: Dictionary = {
 		"max_hp": 110, "hp_per_level": 10,
 		"max_resource": 90, "resource_per_level": 5,
 		"attack": 11, "attack_per_level": 1.25,
-		"range": 7.0, "cooldown": 0.8, "cost": 7,
+		"range": 7.0, "cooldown": 0.58, "cost": 9,
 		"speed": 4.4,
 	},
 	Id.CURADOR: {
@@ -75,7 +75,7 @@ const DEFS: Dictionary = {
 		"max_hp": 100, "hp_per_level": 9,
 		"max_resource": 110, "resource_per_level": 9,
 		"attack": 16, "attack_per_level": 1.5,
-		"range": 5.0, "cooldown": 0.8, "cost": 8,
+		"range": 5.0, "cooldown": 0.6, "cost": 10,
 		"speed": 3.8,
 	},
 	Id.INVOCADOR: {
@@ -86,7 +86,7 @@ const DEFS: Dictionary = {
 		"max_hp": 95, "hp_per_level": 8,
 		"max_resource": 100, "resource_per_level": 8,
 		"attack": 12, "attack_per_level": 2,
-		"range": 6.0, "cooldown": 0.9, "cost": 9,
+		"range": 6.0, "cooldown": 0.65, "cost": 12,
 		"speed": 3.8,
 	},
 	Id.VAGANTE_GRACA: {
@@ -97,7 +97,7 @@ const DEFS: Dictionary = {
 		"max_hp": 90, "hp_per_level": 9,
 		"max_resource": 80, "resource_per_level": 6,
 		"attack": 8, "attack_per_level": 1,
-		"range": 5.0, "cooldown": 0.75, "cost": 6,
+		"range": 5.0, "cooldown": 0.55, "cost": 8,
 		"speed": 3.9,
 	},
 }
@@ -119,17 +119,17 @@ static func can_use_weapon(id: int, weapon_type: String) -> bool:
 	return weapon_type in WEAPONS.get(id, [])
 
 
-## Regeneração por segundo (classes §3.1, F1, F3; provisórios).
+## Regeneração por segundo (classes §3.1, F1, F3).
 const HP_REGEN: float = 1.0
-## Mana: 3/s; em Calma (CALM_DELAY s sem gastar), 9/s.
-const MANA_REGEN: float = 3.0
-const MANA_REGEN_CALM: float = 9.0
-const CALM_DELAY: float = 1.5
-## Estamina: 14/s depois de STAMINA_REGEN_DELAY s sem gastar.
-const STAMINA_REGEN: float = 14.0
-const STAMINA_REGEN_DELAY: float = 0.6
+## Mana: 2/s; em Calma (CALM_DELAY s sem gastar), 6,5/s.
+const MANA_REGEN: float = 2.0
+const MANA_REGEN_CALM: float = 6.5
+const CALM_DELAY: float = 2.0
+## Estamina: 10/s depois de STAMINA_REGEN_DELAY s sem gastar.
+const STAMINA_REGEN: float = 10.0
+const STAMINA_REGEN_DELAY: float = 0.85
 ## Exausto (estamina a 0): dura isto, movimento ×EXHAUSTED_SPEED, próximo básico sem custo.
-const EXHAUSTED_TIME: float = 1.2
+const EXHAUSTED_TIME: float = 1.5
 const EXHAUSTED_SPEED: float = 0.7
 ## Básico com Graça custa a metade com a mana abaixo desta fração.
 const GRACE_LOW_MANA: float = 0.2

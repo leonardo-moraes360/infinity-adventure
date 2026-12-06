@@ -54,16 +54,18 @@ func _ticks(n: int) -> void:
 func test_tres_basicos_ate_0_8_s_fecham() -> void:
 	var w: Wolf = _lone_wolf()
 	var a: int = player.attack_power()
+	var fecho_cd_mult: float = float(Combat.BASIC_FECHO["cooldown_mult"])
+	var fecho_windup: float = float(Combat.BASIC_FECHO["windup"])
 	eq(_attack(w), a, "1º elo na hora")
 	_ticks(Ticks.from_s(0.3))
 	eq(_attack(w), a, "2º elo na hora")
 	_ticks(Ticks.from_s(0.3))
 	var hp0: int = w.hp
 	eq(_attack(w), 0, "fecho tem preparo: nada no tick do comando")
-	_ticks(Ticks.from_s(0.12))
+	_ticks(Ticks.from_s(fecho_windup))
 	eq(hp0 - w.hp, roundi(a * 1.4), "fecho ×1,4")
 	check(w.status.has(StatusEffects.Kind.DESEQUILIBRADO), "aplica Desequilibrado")
-	check(is_equal_approx(player.stats.attack_cooldown, GameClasses.get_def(player.stats.class_id)["cooldown"] * 1.4 * Combat.cadence(player._look["arma"])), "recarga ×1,4 × cadência")
+	check(is_equal_approx(player.stats.attack_cooldown, GameClasses.get_def(player.stats.class_id)["cooldown"] * fecho_cd_mult * Combat.cadence(player._look["arma"])), "recarga ×fecho × cadência")
 
 
 func test_intervalo_de_1_s_zera_a_cadeia() -> void:
@@ -72,8 +74,8 @@ func test_intervalo_de_1_s_zera_a_cadeia() -> void:
 	_attack(w)
 	_ticks(Ticks.from_s(0.3))
 	_attack(w)
-	_ticks(Ticks.from_s(1.0))
-	eq(_attack(w), a, "3º com 1,0 s de intervalo é ×1,0 e sai na hora")
+	_ticks(Ticks.from_s(Combat.CHAIN_WINDOW_S + 0.2))
+	eq(_attack(w), a, "3º fora da janela é ×1,0 e sai na hora")
 	check(not w.status.has(StatusEffects.Kind.DESEQUILIBRADO))
 
 

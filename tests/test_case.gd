@@ -30,8 +30,8 @@ func frames(n: int = 1) -> void:
 
 
 ## Avança o relógio de ações do jogador (ADR-0004): termina preparo, recuperação e buffer
-## sem esperar tempo real. Um salto maior que 0,8 s também fecha a cadeia do básico.
-func act(p: Object, seconds: float = 1.0) -> void:
+## sem esperar tempo real. Um salto maior que CHAIN_WINDOW_S também fecha a cadeia do básico.
+func act(p: Object, seconds: float = 1.5) -> void:
 	var a: Object = p.get("actions")
 	a.set("tick", int(a.get("tick")) + roundi(seconds * 60.0))
 	a.call("step")

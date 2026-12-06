@@ -22,17 +22,17 @@ func _run(s: CharacterStats, seconds: float, climate: Dictionary = {}) -> void:
 func test_rajada_de_10_golpes_e_respiro() -> void:
 	var s: CharacterStats = _stats(GameClasses.Id.VAGANTE)
 	eq(s.stamina, 60.0)
-	for i: int in 10:  # 10 básicos a cada 0,6 s: a estamina não volta no meio
+	for i: int in 7:  # 7 básicos a cada 0,45 s: a estamina não volta no meio
 		check(s.attack_block_reason() in ["", "cooldown"], "golpe %d" % i)
 		s.spend_attack()
 		s.attack_cooldown = 0.0
-		_run(s, 0.6 - DT)
+		_run(s, 0.45 - DT)
 		s.tick(DT * 0.0)
-	check(s.stamina < 6.0, "esvaziou em 10 golpes (%.1f)" % s.stamina)
+	check(s.stamina < 8.0, "esvaziou em 7 golpes (%.1f)" % s.stamina)
 	s.stamina = 0.0
 	s.tick(0.0)
-	_run(s, 4.9)
-	eq(s.stamina, 60.0, "volta a 60 em ≤ 5,0 s (0,6 + 60/14)")
+	_run(s, 6.9)
+	eq(s.stamina, 60.0, "volta a 60 em ≤ 7,0 s (0,85 + 60/10)")
 
 
 func test_exausto_ao_zerar() -> void:
@@ -46,8 +46,8 @@ func test_exausto_ao_zerar() -> void:
 	eq(s.attack_block_reason(), "", "pode atacar mesmo sem estamina")
 	s.spend_attack()
 	check(not s.free_basic, "gastou o grátis")
-	_run(s, 1.2)
-	check(not s.is_exhausted(), "dura 1,2 s")
+	_run(s, 1.5)
+	check(not s.is_exhausted(), "dura 1,5 s")
 
 
 func test_fluxo_da_mana_com_calma() -> void:
@@ -58,41 +58,41 @@ func test_fluxo_da_mana_com_calma() -> void:
 	s.tick(0.0)
 	var m0: float = s.mana
 	_run(s, 1.0)
-	check(absf(s.mana - (m0 + 3.0)) < 0.2, "3/s antes da Calma (%.2f)" % (s.mana - m0))
-	_run(s, 1.0)
+	check(absf(s.mana - (m0 + 2.0)) < 0.2, "2/s antes da Calma (%.2f)" % (s.mana - m0))
+	_run(s, 1.5)
 	var m1: float = s.mana
 	_run(s, 1.0)
-	check(absf(s.mana - m1 - 9.0) < 0.2, "9/s em Calma (%.2f)" % (s.mana - m1))
+	check(absf(s.mana - m1 - 6.5) < 0.2, "6,5/s em Calma (%.2f)" % (s.mana - m1))
 	check(s.in_calm())
 
 
 func test_basico_com_graca_custa_metade_com_mana_baixa() -> void:
 	var s: CharacterStats = _stats(GameClasses.Id.VAGANTE_GRACA)
-	eq(s.basic_cost(), 6.0)
+	eq(s.basic_cost(), 8.0)
 	s.mana = s.max_mana() * 0.1
-	eq(s.basic_cost(), 3.0)
+	eq(s.basic_cost(), 4.0)
 
 
 func test_clima_no_recurso() -> void:
 	var s: CharacterStats = _stats(GameClasses.Id.VAGANTE)
 	s.stamina = 0.0
 	s.tick(0.0)
-	_run(s, 0.6)
+	_run(s, 0.9)
 	var a: float = s.stamina
 	_run(s, 1.0, {"estamina": 0.9})
-	check(absf(s.stamina - a - 12.6) < 0.2, "garoa: 12,6/s (%.2f)" % (s.stamina - a))
+	check(absf(s.stamina - a - 9.0) < 0.2, "garoa: 9,0/s (%.2f)" % (s.stamina - a))
 	var b: float = s.stamina
 	_run(s, 1.0, {"estamina": 0.5})
-	check(absf(s.stamina - b - 11.2) < 0.2, "nunca abaixo de ×0,8 (%.2f)" % (s.stamina - b))
+	check(absf(s.stamina - b - 8.0) < 0.2, "nunca abaixo de ×0,8 (%.2f)" % (s.stamina - b))
 
 
 func test_cadencia_da_arma() -> void:
-	eq(Combat.cadence("machado"), 1.3)
-	check(is_equal_approx(Combat.weapon_factor(Combat.cadence("machado")), 1.12), "machado: dano ×1,12")
+	eq(Combat.cadence("machado"), 1.2)
+	check(is_equal_approx(Combat.weapon_factor(Combat.cadence("machado")), 1.08), "machado: dano ×1,08")
 	check(is_equal_approx(Combat.weapon_factor(Combat.cadence("adagas")), 0.9), "adagas: ×0,9")
 	var s: CharacterStats = _stats(GameClasses.Id.GUERREIRO)
 	s.spend_attack(Combat.cadence("machado"))
-	check(is_equal_approx(s.attack_cooldown, 0.7 * 1.3), "recarga = classe × 1,3")
+	check(is_equal_approx(s.attack_cooldown, 0.52 * 1.2), "recarga = classe × 1,2")
 
 
 func test_ataque_por_classe_f9() -> void:
@@ -100,7 +100,7 @@ func test_ataque_por_classe_f9() -> void:
 		GameClasses.Id.MAGO: 44, GameClasses.Id.CURADOR: 37, GameClasses.Id.INVOCADOR: 40}
 	for id: int in want:
 		eq(GameClasses.attack(id, 15), want[id], "ataque no 15 de %s" % GameClasses.display_name(id))
-	eq(GameClasses.get_def(GameClasses.Id.VAGANTE_GRACA)["cooldown"], 0.75)
+	eq(GameClasses.get_def(GameClasses.Id.VAGANTE_GRACA)["cooldown"], 0.55)
 
 
 func test_rolamento_em_exausto_sai_sem_custo_com_recarga_cheia() -> void:
