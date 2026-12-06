@@ -4,7 +4,9 @@
   autorizada por ele no mesmo dia)
 - **Data:** 2026-12-03
 - **Relacionado:** ADR 0001 (stack), ADR 0002 (persistência), `docs/design/regiao-inicial.md`
-  (região de 600 × 480), doc "Spawn e densidade de mobs" (orçamento por chunk 32 × 32),
+  (região originalmente 600 × 480; compactada em 2026-12-06 no PR #205 para **320 × 240**,
+  ~76,8 mil tiles em 10 × 8 chunks, mantendo toda a arquitetura de chunks e camadas PNG),
+  doc "Spawn e densidade de mobs" (orçamento por chunk 32 × 32),
   PR #21 (minimapa em blocos de 32 × 32), `docs/arte/CONTRATO_CENARIO_3D.md`
 
 ## Contexto
