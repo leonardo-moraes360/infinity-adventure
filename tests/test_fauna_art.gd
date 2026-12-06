@@ -63,3 +63,20 @@ func test_animal_galinha_e_variantes_estilhaco_javali_corvo() -> void:
 	eq(Animal.sheet_for("corvo", "corvo_quebrado"), "res://assets/art/monstros/corvo_quebrado.png")
 	eq(Animal.sheet_for("corvo", "corvo_estilhacado"), "res://assets/art/monstros/corvo_estilhacado.png")
 	eq(Animal.sheet_for("corvo", "corvo_cindido"), "res://assets/art/monstros/corvo_cindido.png")
+
+
+func test_animacoes_secundarias_fau07_fau04_fau17_pet04_fau08() -> void:
+	var expected: Dictionary = {
+		"res://assets/art/monstros/lobo.png": ["tranco", "tomba", "caido", "galope", "comer"],
+		"res://assets/art/animais/raposa.png": ["atacar", "comer"],
+		"res://assets/art/animais/urso.png": ["dormir"],
+		"res://assets/art/animais/veado.png": ["dormir", "caido"],
+		"res://assets/art/animais/javali.png": ["dormir", "caido"],
+		"res://assets/art/animais/coelho.png": ["dormir"],
+		"res://assets/art/animais/esquilo.png": ["dormir"],
+	}
+	for png: String in expected:
+		var sf: SpriteFrames = SpriteSheet.load_frames(png)
+		for act: String in expected[png]:
+			for d: String in DIRS8:
+				check(sf.has_animation("%s_%s" % [act, d]), "%s tem %s_%s" % [png.get_file(), act, d])

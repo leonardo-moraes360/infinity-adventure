@@ -122,11 +122,11 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 | FAU-01 | Corvo | 1 | PR #203; #6 | DEF | 72×72 (72 ppu, 8 dir): `parado_*`, `andar_*`, `voar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
 | FAU-02 | Coruja (bufo) | 1 | PR #203; #6 | DEF | 72×72 (72 ppu, 8 dir): `parado_*`, `andar_*`, `voar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
 | FAU-03 | Raposa | 1 | PR #203; #6 s005 | DEF | 104×80 (72 ppu, 8 dir): `parado_*`, `andar_*`, `atacar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
-| FAU-04 | Raposa: tag `comer_*` (20 s na carcaça; `atacar_*` já feito em PR #203) | 1 | #6 s005; `especies.json` `caca:coelho` | PARC | adicionar tag `comer_*` à sheet definitiva | P1 |
-| FAU-05 | Lobo | 1 | PR #203; #6 s001 | DEF | `monstros/lobo` 120×96 (72 ppu, 8 dir): `parado_*`, `andar_*`, `atacar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
+| FAU-04 | Raposa: `atacar_*` (5q × 8) e `comer_*` (2q × 8) | 1 | #6 s005; `especies.json` `caca:coelho` | DEF | integradas em `animais/raposa.png` (136q · 32t · 72 ppu · pixely 0 defeitos) | — (feito) |
+| FAU-05 | Lobo | 1 | PR #203; #6 s001 | DEF | `monstros/lobo` 120×96 (72 ppu, 8 dir): `parado_*`, `andar_*`, `atacar_*`, `tranco_*`, `tomba_*`, `caido_*`, `galope_*`, `comer_*` + `_n.png`; pixely 0 defeitos | — (feito) |
 | FAU-06 | Lobo: `parado_*` | 1 | PR #203; personagens §3.4 | DEF | 4 quadros × 8 dir em `monstros/lobo.png` (`0 px diff` em `SL`) | — (feito) |
-| FAU-07 | Lobo: `tranco`, `tomba`, `caído` (24 quadros) | 1 | #17 s003; V27 | SEM | único conjunto de quadros novos aprovado para o slice | P0 |
-| FAU-08 | Lobo: galope (4 × 8) e comer carcaça | 1 | personagens §3.4 fase C; bestiário §3.5 | SEM | | P3 |
+| FAU-07 | Lobo: `tranco`, `tomba`, `caído` (24 quadros) | 1 | #17 s003; V27 | DEF | 24 quadros (`tranco_*`, `tomba_*`, `caido_*` × 8 dir) em `monstros/lobo.png` + ligado em `wolf.gd`/`pet.gd` | — (feito) |
+| FAU-08 | Lobo: galope (4 × 8) e comer carcaça (2 × 8) | 1 | personagens §3.4 fase C; bestiário §3.5 | DEF | `galope_*` (32q) e `comer_*` (16q) em `monstros/lobo.png` + galope ligado em `wolf.gd` | — (feito) |
 | FAU-09 | Coelho | 1 | PR #203; #6 | DEF | 64×64 (72 ppu, 8 dir): `parado_*`, `andar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
 | FAU-10 | Esquilo | 1 | PR #203; #6 | DEF | 64×64 (72 ppu, 8 dir): `parado_*`, `andar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
 | FAU-11 | Pássaro | 1 | PR #203; #6 | DEF | 64×64 (72 ppu, 8 dir): `parado_*`, `andar_*`, `voar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
@@ -135,7 +135,7 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 | FAU-14 | Javali | 1 | PR #203; #6 s001 | DEF | 108×88 (72 ppu, 8 dir): `parado_*`, `andar_*`, `atacar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
 | FAU-15 | Urso | 1 | PR #203; #6 s001 | DEF | 136×116 (72 ppu, 8 dir): `parado_*`, `andar_*`, `atacar_*` + `_n.png`; pixely 0 defeitos | — (feito) |
 | FAU-16 | Galinha (Campos, neutra) | 1 | PR #203; #6 s006; bestiário §3.5, §6 | DEF | 64×64 (72 ppu, 8 dir): `parado_*`, `andar_*` + `_n.png` + cadastrada em `especies.json` e `drops.json` | — (feito) |
-| FAU-17 | Pose "dormir"/abrigado (urso, veado, diurnos) | 4 | #6 s004; bestiário §3.2 | SEM | quadro ou motor: indefinido (§19) | P1 |
+| FAU-17 | Pose "dormir"/abrigado (urso, veado, javali, coelho, esquilo) | 5 | #6 s004; bestiário §3.2 | DEF | `dormir_*` (2q × 8 dir) integrado em `urso`, `veado`, `javali`, `coelho`, `esquilo` + ligado em `pet.gd` | — (feito) |
 | FAU-18 | Fauna das regiões 15–40: cães de trincheira, sapo-boi, enguia-de-lodo, garça, cabra-das-pedras, águia, lodo vivo, pedra-eco | 8 | bestiário §3.9 | SEM | fora do brief | P4 |
 
 ## 5. Inimigos, autômatos, chefes e variantes
@@ -167,7 +167,7 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 | PET-01 | Lobo pet (caçador) | — | #12; pets §3.2–3.4 | ANT | quadros do lobo (FAU-05..07) + motor: saudação, luto, medo, farejar, sacudir chuva | P2 |
 | PET-02 | Javali pet (tanque) | — | #12 | ANT | quadros do javali + pose de investida (0,6 s) | P2 |
 | PET-03 | Veado pet (batedor) | — | #12 | ANT | quadros do veado + bufar | P2 |
-| PET-04 | Pet "caído" e "deitar" para javali e veado | 2 | #12; pets §3.2; V28 | SEM | V27 só criou para o lobo (§19) | P2 |
+| PET-04 | Pet "caído" e "deitar" para javali e veado | 2 | #12; pets §3.2; V28 | DEF | `caido_*` (1q × 8) e `dormir_*` (2q × 8) em `javali.png` e `veado.png` + ligado em `pet.gd` | — (feito) |
 | PET-05 | Item na boca do pet | — | pets §3.4 | MOTOR | ícone do item sobre o pet | P2 |
 
 ## 7. Flora e árvores

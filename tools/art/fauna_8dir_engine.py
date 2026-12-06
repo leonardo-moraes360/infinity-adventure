@@ -46,35 +46,35 @@ SPECIES_CFG: dict[str, dict] = {
     "lobo": {
         "nome": "Lobo", "arch": "quadrupede",
         "src_pivot": (52, 76), "frame": (120, 96), "pivot": (60, 84),
-        "target_h": 65, "actions": ["parado", "andar", "atacar"],
+        "target_h": 65, "actions": ["parado", "andar", "atacar", "tranco", "tomba", "caido", "galope", "comer"],
         "head_x_frac": 0.68, "tail_x_frac": 0.25, "leg_y_frac": 0.57,
         "godot_dir": "assets/art/monstros",
     },
     "urso": {
         "nome": "Urso", "arch": "quadrupede",
         "src_pivot": (58, 96), "frame": (136, 116), "pivot": (68, 104),
-        "target_h": 86, "actions": ["parado", "andar", "atacar"],
+        "target_h": 86, "actions": ["parado", "andar", "atacar", "dormir"],
         "head_x_frac": 0.68, "tail_x_frac": 0.14, "leg_y_frac": 0.62,
         "godot_dir": "assets/art/animais",
     },
     "javali": {
         "nome": "Javali", "arch": "quadrupede",
         "src_pivot": (44, 67), "frame": (108, 88), "pivot": (54, 76),
-        "target_h": 58, "actions": ["parado", "andar", "atacar"],
+        "target_h": 58, "actions": ["parado", "andar", "atacar", "dormir", "caido"],
         "head_x_frac": 0.66, "tail_x_frac": 0.16, "leg_y_frac": 0.60,
         "godot_dir": "assets/art/animais",
     },
     "veado": {
         "nome": "Veado", "arch": "quadrupede",
         "src_pivot": (46, 112), "frame": (112, 132), "pivot": (56, 120),
-        "target_h": 104, "actions": ["parado", "andar"],
+        "target_h": 104, "actions": ["parado", "andar", "dormir", "caido"],
         "head_x_frac": 0.64, "tail_x_frac": 0.18, "leg_y_frac": 0.62,
         "godot_dir": "assets/art/animais",
     },
     "raposa": {
         "nome": "Raposa", "arch": "quadrupede",
         "src_pivot": (44, 61), "frame": (104, 80), "pivot": (52, 69),
-        "target_h": 50, "actions": ["parado", "andar", "atacar"],
+        "target_h": 50, "actions": ["parado", "andar", "atacar", "comer"],
         "head_x_frac": 0.68, "tail_x_frac": 0.30, "leg_y_frac": 0.58,
         "godot_dir": "assets/art/animais",
     },
@@ -111,13 +111,13 @@ SPECIES_CFG: dict[str, dict] = {
     "coelho": {
         "nome": "Coelho", "arch": "saltador",
         "src_pivot": (24, 42), "frame": (64, 64), "pivot": (32, 52),
-        "target_h": 34, "actions": ["parado", "andar"],
+        "target_h": 34, "actions": ["parado", "andar", "dormir"],
         "head_x_frac": 0.56, "leg_y_frac": 0.66, "godot_dir": "assets/art/animais",
     },
     "esquilo": {
         "nome": "Esquilo", "arch": "saltador",
         "src_pivot": (24, 42), "frame": (64, 64), "pivot": (32, 52),
-        "target_h": 34, "actions": ["parado", "andar"],
+        "target_h": 34, "actions": ["parado", "andar", "dormir"],
         "head_x_frac": 0.58, "leg_y_frac": 0.68, "godot_dir": "assets/art/animais",
     },
     # --- 4 Variantes da Matilha & Chefe (Região Inicial 1–15) ---
@@ -218,6 +218,12 @@ ACTION_DURS = {
     "andar4": [140, 110, 130, 115],
     "atacar": [180, 150, 90, 110, 140],
     "voar":   [105, 95, 115, 95],
+    "tranco": [180],
+    "tomba":  [220],
+    "caido":  [400],
+    "galope": [90, 85, 90, 85],
+    "comer":  [280, 240],
+    "dormir": [650, 650],
 }
 
 
@@ -866,8 +872,16 @@ def animate_direction(im: Image.Image, cfg: dict, direction: str, action: str) -
             an = LC._relight_so_parts(anim_sl)
             piv = {k: (LC.FW - 1 - x, y) for k, (x, y) in LC.SL_PIVOTS.items()}
             sgn = -1
-        poses_map = {"parado": LC.PARADO_POSES, "andar": LC.ANDAR_POSES, "atacar": LC.ATACAR_POSES}
-        durs_map = {"parado": LC.PARADO_DURS, "andar": LC.ANDAR_DURS, "atacar": LC.ATACAR_DURS}
+        poses_map = {
+            "parado": LC.PARADO_POSES, "andar": LC.ANDAR_POSES, "atacar": LC.ATACAR_POSES,
+            "tranco": LC.TRANCO_POSES, "tomba": LC.TOMBA_POSES, "caido": LC.CAIDO_POSES,
+            "galope": LC.GALOPE_POSES, "comer": LC.COMER_POSES,
+        }
+        durs_map = {
+            "parado": LC.PARADO_DURS, "andar": LC.ANDAR_DURS, "atacar": LC.ATACAR_DURS,
+            "tranco": LC.TRANCO_DURS, "tomba": LC.TOMBA_DURS, "caido": LC.CAIDO_DURS,
+            "galope": LC.GALOPE_DURS, "comer": LC.COMER_DURS,
+        }
         fs, ns = [], []
         for po in poses_map[action]:
             f, n = LC.compose_pose(ex, an, piv, sgn, po)
@@ -946,7 +960,7 @@ def animate_direction(im: Image.Image, cfg: dict, direction: str, action: str) -
                     ({"torso": (1.0 * sgn, 0, 1.0, 1, 1), "head": (-1 * sgn, 0, 1.0, 1, 1), "tail": (-3 * sgn, 0, 1.0, 1, 1),
                       "leg_front": (6 * sgn, 0, 0.5, 1, 1), "leg_rear": (-6 * sgn, 0, 0.5, 1, 1)}, False),
                 ]
-        else:  # atacar
+        elif action == "atacar":
             durs = ACTION_DURS["atacar"]
             dx_a = 0.0 if front_back else 1.0 * sgn
             seq = [
@@ -962,6 +976,100 @@ def animate_direction(im: Image.Image, cfg: dict, direction: str, action: str) -
                 ({"torso": (2 * dx_a, 6.0 * dx_a, 1.0, 1, 1), "head": (4 * dx_a, 6.5 * dx_a, 1.5, 1, 1), "tail": (4 * dx_a, 6 * dx_a, 1.0, 1, 1),
                   "leg_front": (-7 * dx_a, 5.5 * dx_a, 1.0, 1, 1), "leg_rear": (10 * dx_a, 5.0 * dx_a, 1.0, 1, 1)}, False),
                 ({"torso": (1 * dx_a, 2.0 * dx_a, 0.5, 1, 1), "head": (1.5 * dx_a, 2.0 * dx_a, 0.5, 1, 1), "tail": (2 * dx_a, 2 * dx_a, 0.5, 1, 1)}, False),
+            ]
+        elif action == "tranco":
+            durs = ACTION_DURS["tranco"]
+            dx_a = 0.0 if front_back else 1.0 * sgn
+            seq = [
+                ({"torso": (-7 * dx_a, -3.5 * dx_a, 1.5, 1.0, 0.96),
+                  "head": (-14 * dx_a, -4.5 * dx_a, -1.0, 1.0, 1.0),
+                  "tail": (-12 * dx_a, -3.5 * dx_a, 1.5, 1.0, 1.0),
+                  "leg_front": (-14 * dx_a, -2.0 * dx_a, -1.0, 1.0, 1.0),
+                  "leg_rear": (12 * dx_a, -3.0 * dx_a, 0.5, 1.0, 1.0),
+                  "leg_l": (-6, -1.5, -1.0, 1.0, 1.0), "leg_r": (6, 1.5, -1.0, 1.0, 1.0)}, False),
+            ]
+        elif action == "tomba":
+            durs = ACTION_DURS["tomba"]
+            dx_a = 0.0 if front_back else 1.0 * sgn
+            drop = max(6.0, cfg["target_h"] * 0.14)
+            seq = [
+                ({"torso": (16 * dx_a, -1.5 * dx_a, drop, 1.04, 0.88),
+                  "head": (22 * dx_a, 0.0, drop + 3.0, 1.0, 0.94),
+                  "tail": (-18 * dx_a, -2.0 * dx_a, drop + 1.0, 1.0, 0.92),
+                  "leg_front": (28 * dx_a, 1.0 * dx_a, drop * 0.35, 1.0, 0.80),
+                  "leg_rear": (-24 * dx_a, -1.5 * dx_a, drop * 0.35, 1.0, 0.80),
+                  "leg_l": (-18, -2.5, drop * 0.35, 1.0, 0.80),
+                  "leg_r": (18, 2.5, drop * 0.35, 1.0, 0.80)}, False),
+            ]
+        elif action == "caido":
+            durs = ACTION_DURS["caido"]
+            dx_a = 0.0 if front_back else 1.0 * sgn
+            drop = min(float(fh - cfg["pivot"][1]) + cfg["target_h"] * 0.18, cfg["target_h"] * 0.24)
+            seq = [
+                ({"torso": (7 * dx_a, 0.0, drop, 1.08, 0.74),
+                  "head": (24 * dx_a, 2.0 * dx_a, drop + 3.5, 1.02, 0.84),
+                  "tail": (-20 * dx_a, -2.0 * dx_a, drop + 2.0, 1.05, 0.78),
+                  "leg_front": (44 * dx_a, 3.0 * dx_a, drop * 0.18, 1.0, 0.56),
+                  "leg_rear": (-40 * dx_a, -3.0 * dx_a, drop * 0.18, 1.0, 0.56),
+                  "leg_l": (-34, -3.0, drop * 0.20, 1.0, 0.56),
+                  "leg_r": (34, 3.0, drop * 0.20, 1.0, 0.56)}, False),
+            ]
+        elif action == "dormir":
+            durs = ACTION_DURS["dormir"]
+            dx_a = 0.0 if front_back else 1.0 * sgn
+            drop = min(float(fh - cfg["pivot"][1]) + cfg["target_h"] * 0.15, cfg["target_h"] * 0.21)
+            seq = [
+                ({"torso": (3 * dx_a, 0.0, drop, 1.06, 0.76),
+                  "head": (20 * dx_a, 1.5 * dx_a, drop + 3.0, 1.0, 0.86),
+                  "tail": (-14 * dx_a, 1.0 * dx_a, drop + 1.5, 1.02, 0.80),
+                  "leg_front": (36 * dx_a, -1.5 * dx_a, drop * 0.15, 0.95, 0.54),
+                  "leg_rear": (-32 * dx_a, 1.5 * dx_a, drop * 0.15, 0.95, 0.54),
+                  "leg_l": (-22, -1.5, drop * 0.18, 0.95, 0.54),
+                  "leg_r": (22, 1.5, drop * 0.18, 0.95, 0.54)}, False),
+                ({"torso": (3 * dx_a, 0.0, drop - 1.0, 1.07, 0.79),
+                  "head": (18 * dx_a, 1.5 * dx_a, drop + 2.5, 1.0, 0.87),
+                  "tail": (-12 * dx_a, 1.0 * dx_a, drop + 1.0, 1.02, 0.81),
+                  "leg_front": (36 * dx_a, -1.5 * dx_a, drop * 0.15, 0.95, 0.54),
+                  "leg_rear": (-32 * dx_a, 1.5 * dx_a, drop * 0.15, 0.95, 0.54),
+                  "leg_l": (-22, -1.5, drop * 0.18, 0.95, 0.54),
+                  "leg_r": (22, 1.5, drop * 0.18, 0.95, 0.54)}, False),
+            ]
+        elif action == "comer":
+            durs = ACTION_DURS["comer"]
+            dx_a = 0.0 if front_back else 1.0 * sgn
+            dip = max(6.0, cfg["target_h"] * 0.18)
+            seq = [
+                ({"torso": (5 * dx_a, 0.0, 2.0, 1.0, 0.98),
+                  "head": (30 * dx_a, 2.5 * dx_a, dip, 1.0, 1.0),
+                  "tail": (-5 * dx_a, 0.0, 1.5, 1.0, 1.0),
+                  "leg_front": (-5 * dx_a, 0.0, 0.5, 1.0, 1.0),
+                  "leg_rear": (4 * dx_a, 0.0, 0.5, 1.0, 1.0)}, False),
+                ({"torso": (6.5 * dx_a, 0.0, 2.5, 1.0, 0.97),
+                  "head": (36 * dx_a, 3.0 * dx_a, dip + 2.0, 1.0, 1.0),
+                  "tail": (-2 * dx_a, 0.0, 2.0, 1.0, 1.0),
+                  "leg_front": (-5 * dx_a, 0.0, 0.5, 1.0, 1.0),
+                  "leg_rear": (4 * dx_a, 0.0, 0.5, 1.0, 1.0)}, False),
+            ]
+        else:  # galope (4q)
+            durs = ACTION_DURS["galope"]
+            dx_a = 0.0 if front_back else 1.0 * sgn
+            seq = [
+                ({"torso": (-5 * dx_a, 2.0 * dx_a, -3.0, 1.04, 0.96), "head": (-4 * dx_a, 3.0 * dx_a, -3.0, 1, 1),
+                  "tail": (12 * dx_a, 1.0 * dx_a, -3.0, 1, 1),
+                  "leg_front": (-24 * dx_a, 2.0 * dx_a, -2.5, 1, 1), "leg_rear": (24 * dx_a, 1.0 * dx_a, -1.5, 1, 1),
+                  "leg_l": (0, 0, -3.0, 1, 1), "leg_r": (0, 0, -2.0, 1, 1)}, False),
+                ({"torso": (2 * dx_a, 0.0, 2.0, 0.96, 1.02), "head": (3 * dx_a, 0.0, 2.0, 1, 1),
+                  "tail": (4 * dx_a, 0.0, 2.0, 1, 1),
+                  "leg_front": (12 * dx_a, 0.0, 0.0, 1, 1), "leg_rear": (-12 * dx_a, 0.0, 0.0, 1, 1),
+                  "leg_l": (0, 0, 1.0, 1, 1), "leg_r": (0, 0, 1.0, 1, 1)}, False),
+                ({"torso": (4 * dx_a, 2.5 * dx_a, -1.5, 1.03, 0.98), "head": (2 * dx_a, 3.0 * dx_a, -1.5, 1, 1),
+                  "tail": (10 * dx_a, 1.5 * dx_a, -1.5, 1, 1),
+                  "leg_front": (-16 * dx_a, 2.0 * dx_a, -1.5, 1, 1), "leg_rear": (20 * dx_a, 1.5 * dx_a, -1.0, 1, 1),
+                  "leg_l": (0, 0, -1.5, 1, 1), "leg_r": (0, 0, -2.5, 1, 1)}, False),
+                ({"torso": (-2 * dx_a, 1.0 * dx_a, -3.5, 1.02, 0.98), "head": (-2 * dx_a, 1.5 * dx_a, -3.5, 1, 1),
+                  "tail": (14 * dx_a, 0.5 * dx_a, -3.5, 1, 1),
+                  "leg_front": (-8 * dx_a, 1.0 * dx_a, -3.0, 1, 1), "leg_rear": (8 * dx_a, 0.5 * dx_a, -3.0, 1, 1),
+                  "leg_l": (0, 0, -3.5, 1, 1), "leg_r": (0, 0, -3.5, 1, 1)}, False),
             ]
     elif arch == "ave":
         if action == "parado":
@@ -996,6 +1104,15 @@ def animate_direction(im: Image.Image, cfg: dict, direction: str, action: str) -
                 ({"torso": (0, 0, -0.5, 1, 1.03), "head": (-4 * sgn, 0, -1.0, 1, 1)}, False),
                 ({"torso": (0, 0, -0.5, 1, 1.02), "head": (-2 * sgn, 0, -1.0, 1, 1)}, False),
                 ({"torso": (0, 0, 0.5, 1.03, 0.97), "head": (2 * sgn, 0, 0.5, 1, 1)}, False),
+            ]
+        elif action == "dormir":
+            durs = ACTION_DURS["dormir"]
+            dx_a = 0.0 if front_back else 1.0 * sgn
+            seq = [
+                ({"torso": (6 * dx_a, 0, 5.5, 1.08, 0.78), "head": (18 * dx_a, 1.5 * dx_a, 6.5, 1.0, 0.88),
+                  "legs": (0, 0, 1.0, 1.05, 0.58)}, False),
+                ({"torso": (6 * dx_a, 0, 4.8, 1.09, 0.81), "head": (16 * dx_a, 1.5 * dx_a, 6.0, 1.0, 0.89),
+                  "legs": (0, 0, 1.0, 1.05, 0.58)}, False),
             ]
         else:  # andar (saltito com squash & stretch <= 12%)
             durs = ACTION_DURS["andar4"]
@@ -1051,11 +1168,15 @@ def load_sl_centered(sp: str) -> Image.Image:
     return out
 
 
-def pack_strip(frames: list[Image.Image], fw: int, fh: int) -> Image.Image:
-    st = Image.new("RGBA", (fw * len(frames), fh), TRANS)
+def pack_strip(frames: list[Image.Image], fw: int, fh: int, max_w: int = 4096) -> tuple[Image.Image, int]:
+    """Empacota em grade 2D (largura <= 4096 px) compatível com limite OpenGL/Godot (<= 16384 px)."""
+    n = len(frames)
+    cols = n if n * fw <= max_w else max(1, max_w // fw)
+    rows = (n + cols - 1) // cols
+    st = Image.new("RGBA", (fw * cols, fh * rows), TRANS)
     for i, f in enumerate(frames):
-        st.alpha_composite(f, (i * fw, 0))
-    return st
+        st.alpha_composite(f, ((i % cols) * fw, (i // cols) * fh))
+    return st, cols
 
 
 def build_species_sheet(sp: str, dirs_available: dict[str, Image.Image]) -> dict:
@@ -1091,14 +1212,20 @@ def build_species_sheet(sp: str, dirs_available: dict[str, Image.Image]) -> dict
     png_p = sp_dir / f"{sp}_{suffix}.png"
     nrm_p = sp_dir / f"{sp}_{suffix}_n.png"
     jsn_p = sp_dir / f"{sp}_{suffix}.json"
-    pack_strip(all_f, fw, fh).save(png_p)
-    pack_strip(all_n, fw, fh).save(nrm_p)
+    sheet_im, cols = pack_strip(all_f, fw, fh)
+    norm_im, _ = pack_strip(all_n, fw, fh)
+    sheet_im.save(png_p)
+    norm_im.save(nrm_p)
+    for fm in f_meta:
+        idx = fm["frame"]
+        fm["x"] = (idx % cols) * fw
+        fm["y"] = (idx // cols) * fh
     meta = {
         "frameSize": {"w": fw, "h": fh},
         "frames": f_meta,
         "image": png_p.name,
         "scale": 1,
-        "size": {"w": fw * len(all_f), "h": fh},
+        "size": {"w": sheet_im.width, "h": sheet_im.height},
         "tags": t_meta,
         "pivot": {"x": px, "y": py},
         "pixelsPerUnit": PPU,

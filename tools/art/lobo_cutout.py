@@ -665,6 +665,60 @@ ATACAR_POSES = [
      "fl_ang": -4.0, "fr_ang": -3.0, "hl_ang": 4.0, "hr_ang": 3.0},
 ]
 
+# FAU-07 (P0 · V27): tranco (1q), tomba (1q), caído (1q)
+TRANCO_DURS = [180]
+TRANCO_POSES = [
+    {"body_dx": -4.0, "body_dy": 1.5, "body_ang": -8.0, "head_ang": -15.0, "head_dx": -2.0, "head_dy": -1.5,
+     "tail_ang": -14.0, "fl_ang": -16.0, "fl_dy": -2.0, "fr_ang": -12.0, "fr_dy": -1.5,
+     "hl_ang": 12.0, "hr_ang": 10.0, "jaw_lvl": 1},
+]
+
+TOMBA_DURS = [220]
+TOMBA_POSES = [
+    {"body_dx": -2.0, "body_dy": 9.0, "body_ang": 18.0, "head_ang": 22.0, "head_dy": 4.5,
+     "tail_ang": -22.0, "fl_ang": 34.0, "fl_dy": -5.0, "fr_ang": 28.0, "fr_dy": -4.0,
+     "hl_ang": -30.0, "hl_dy": -4.0, "hr_ang": -24.0, "hr_dy": -3.0},
+]
+
+CAIDO_DURS = [400]
+CAIDO_POSES = [
+    {"body_dy": 15.0, "body_ang": 7.0, "head_ang": 26.0, "head_dx": 2.0, "head_dy": 6.0,
+     "tail_ang": -24.0,
+     "fl_ang": 54.0, "fl_dx": 4.0, "fl_dy": -11.0,
+     "fr_ang": 46.0, "fr_dx": 3.0, "fr_dy": -10.0,
+     "hl_ang": -50.0, "hl_dx": -4.0, "hl_dy": -11.0,
+     "hr_ang": -42.0, "hr_dx": -3.0, "hr_dy": -10.0},
+]
+
+# FAU-08 (P3): galope (4q) + comer carcaça (2q)
+GALOPE_DURS = [90, 85, 90, 85]
+GALOPE_POSES = [
+    # q0: extensão de salto
+    {"body_dx": 2.5, "body_dy": -3.0, "body_ang": -5.0, "head_ang": -4.0, "head_dx": 1.5, "tail_ang": 14.0,
+     "fl_ang": -26.0, "fl_dy": -2.5, "fr_ang": -20.0, "fr_dy": -2.0,
+     "hl_ang": 24.0, "hl_dy": -1.5, "hr_ang": 28.0, "hr_dy": -2.0},
+    # q1: recolhe no chão
+    {"body_dx": 0.0, "body_dy": 2.0, "body_ang": 2.0, "head_ang": 3.0, "tail_ang": 4.0,
+     "fl_ang": 14.0, "fl_dy": -1.0, "fr_ang": 10.0, "fr_dy": -1.0,
+     "hl_ang": -14.0, "hl_dy": -1.0, "hr_ang": -10.0, "hr_dy": -1.0},
+    # q2: impulso traseiro
+    {"body_dx": 3.0, "body_dy": -1.5, "body_ang": 4.5, "head_ang": 2.0, "head_dx": 1.0, "tail_ang": 10.0,
+     "fl_ang": -18.0, "fl_dy": -1.5, "fr_ang": -12.0,
+     "hl_ang": 20.0, "hr_ang": 24.0},
+    # q3: suspensão (flutua)
+    {"body_dx": 1.0, "body_dy": -4.0, "body_ang": -2.0, "head_ang": -2.0, "tail_ang": 16.0,
+     "fl_ang": -10.0, "fl_dy": -3.0, "fr_ang": 8.0, "fr_dy": -2.5,
+     "hl_ang": -8.0, "hl_dy": -2.5, "hr_ang": 10.0, "hr_dy": -3.0},
+]
+
+COMER_DURS = [280, 240]
+COMER_POSES = [
+    {"body_dy": 2.0, "body_ang": 6.0, "head_ang": 32.0, "head_dx": 3.0, "head_dy": 11.0,
+     "tail_ang": -6.0, "fl_ang": -6.0, "fr_ang": -5.0, "hl_ang": 4.0, "hr_ang": 3.0},
+    {"body_dy": 2.5, "body_ang": 7.5, "head_ang": 38.0, "head_dx": 3.5, "head_dy": 13.5,
+     "tail_ang": -3.0, "fl_ang": -6.0, "fr_ang": -5.0, "hl_ang": 4.0, "hr_ang": 3.0, "jaw_lvl": 1},
+]
+
 
 def draw_bones_sl(facing_sign: int = 1) -> Image.Image:
     im = Image.new("RGBA", (FW, FH), TRANS)
