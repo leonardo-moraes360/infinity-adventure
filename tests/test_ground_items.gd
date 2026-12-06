@@ -70,7 +70,8 @@ func test_reserva_bloqueia_outros_ate_expirar() -> void:
 	other.position = player.position
 	eq(other.server_pick_up(), "Reservado para quem abateu (por mais alguns segundos).")
 	g._age = GroundItem.RESERVE_TIME
-	await frames(1)
+	await tree.process_frame
+	await tree.process_frame
 	check(not g.reserved, "reserva acabou")
 	eq(other.server_pick_up(), "", "agora qualquer um pega")
 	eq(other.inventory.count("carne"), 1)
@@ -97,5 +98,6 @@ func test_inventario_cheio_pega_so_o_que_cabe() -> void:
 func test_some_depois_do_tempo_de_vida() -> void:
 	var g: GroundItem = _drop_here("pena", 4)
 	g._age = GroundItem.LIFETIME
-	await frames(2)
+	await tree.process_frame
+	await tree.process_frame
 	check(not is_instance_valid(g), "item expirou")
