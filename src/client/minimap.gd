@@ -14,13 +14,15 @@ extends Control
 ## aldeões, o Mestre de Classes, animais (mansos e bravos) e lobos.
 
 const ART: String = "res://assets/art/ui/"
-const SCALE: int = 3  ## pixels de tela por pixel de arte
-const W: int = 80
-const H: int = 80
-const CENTER := Vector2(40, 40)
-const MAP_RADIUS: float = 35.0
-const BODY_RADIUS: float = 31.5  ## trajeto do sol e da lua no meio da faixa
-const TILE_PX: float = 2.0  ## pixels de arte por tile no minimapa
+const SCALE: int = 2  ## pixels de tela por pixel de arte (mesma densidade de UiKit.SCALE)
+const W: int = 120
+const H: int = 120
+const CENTER := Vector2(60, 60)
+const MAP_RADIUS: float = 52.5
+const BODY_RADIUS: float = 47.25  ## trajeto do sol e da lua no meio da faixa
+const TILE_PX: float = 2.0  ## pixels de arte por tile no minimapa (4 px de tela/tile)
+const ARROW_SIZE: int = 13
+const ICON_SIZE: int = 7
 const CHUNK: int = 32
 const ICON_ALDEAO: int = 0
 const ICON_MANSO: int = 1
@@ -29,13 +31,13 @@ const ICON_LOBO: int = 3
 const ICON_JOGADOR: int = 4
 const MESTRE_COLOR := Color("#f0d060")
 ## Aro circular inferior (Clima + Status integrados, espelho do arco do céu no topo).
-const ARO_OX: int = -2
-const ARO_OY: int = 62
-const ARO_W: int = 84
-const ARO_H: int = 32
-const ARO_R_MID: float = 44.7
-const MEDAL_CELL: int = 13
-const WEATHER_CELL: int = 9
+const ARO_OX: int = -3
+const ARO_OY: int = 93
+const ARO_W: int = 126
+const ARO_H: int = 48
+const ARO_R_MID: float = 67.05
+const MEDAL_CELL: int = 19
+const WEATHER_CELL: int = 13
 const WEATHER_ORDER: Array[String] = ["limpo", "nublado", "garoa", "neblina", "chuva", "vento", "cinza"]
 const WEATHER_ANGLE_DEG: float = 128.0
 const STATUS_ANGLES_DEG: Array[float] = [96.0, 74.0, 52.0, 108.0, 62.0]
@@ -525,9 +527,9 @@ func _draw_markers() -> void:
 		_canvas.draw_rect(Rect2(m_pos - Vector2(SCALE, SCALE) * 0.5, Vector2(SCALE, SCALE)), MESTRE_COLOR)
 	if _arrow:
 		var dir: int = int(focus.get("facing")) if "facing" in focus else facing
-		var region := Rect2(9 * dir, 0, 9, 9)
-		var at: Vector2 = CENTER * SCALE - Vector2(9, 9) * SCALE / 2.0
-		_canvas.draw_texture_rect_region(_arrow, Rect2(at.round(), Vector2(9, 9) * SCALE), region)
+		var region := Rect2(ARROW_SIZE * dir, 0, ARROW_SIZE, ARROW_SIZE)
+		var at: Vector2 = CENTER * SCALE - Vector2(ARROW_SIZE, ARROW_SIZE) * SCALE / 2.0
+		_canvas.draw_texture_rect_region(_arrow, Rect2(at.round(), Vector2(ARROW_SIZE, ARROW_SIZE) * SCALE), region)
 
 
 func _quest_dot(pos: Vector3, color: Color, ring: bool) -> void:
@@ -564,7 +566,7 @@ func _icon(pos: Vector3, frame: int) -> void:
 	if _icons == null:
 		return
 	var p: Vector2 = world_to_map(pos)
-	if p.distance_to(CENTER * SCALE) > (MAP_RADIUS - 2.0) * SCALE:
+	if p.distance_to(CENTER * SCALE) > (MAP_RADIUS - 3.0) * SCALE:
 		return
-	var at: Vector2 = p - Vector2(5, 5) * SCALE / 2.0
-	_canvas.draw_texture_rect_region(_icons, Rect2(at.round(), Vector2(5, 5) * SCALE), Rect2(5 * frame, 0, 5, 5))
+	var at: Vector2 = p - Vector2(ICON_SIZE, ICON_SIZE) * SCALE / 2.0
+	_canvas.draw_texture_rect_region(_icons, Rect2(at.round(), Vector2(ICON_SIZE, ICON_SIZE) * SCALE), Rect2(ICON_SIZE * frame, 0, ICON_SIZE, ICON_SIZE))
