@@ -2211,10 +2211,13 @@ func _tick_gather(delta: float) -> void:
 		cue(&"ui_erro")
 		_publish_state()
 		return
-	if not World.find(self).gathering.take(tile, _now()):
+	var w: World = World.find(self)
+	if not w.gathering.take(tile, _now()):
 		notify("Alguém chegou antes: o ponto se esgotou.")
 		cue(&"ui_erro")
 		return
+	if w.gathering.charges(tile, _now()) <= 0:
+		w.server_notify_gather_depleted(tile, w.gathering.respawn_in(tile, _now()))
 	var craft: String = src["craft"]
 	var level: int = Crafts.level_of(stats.crafts, craft)
 	var zone: int = WorldLayout.zone(tile.x, tile.y)

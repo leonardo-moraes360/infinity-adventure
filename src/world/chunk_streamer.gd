@@ -113,6 +113,20 @@ func loaded_chunks() -> Array:
 	return _loaded.keys()
 
 
+## Atualiza o visual de um prop coletável (árvore/arbusto) quando esgota ou recarrega (COL-01).
+func refresh_prop_tile(tile: Vector2i, depleted: bool) -> void:
+	var c: Vector2i = WorldLayout.chunk_of(Vector3(tile.x + 0.5, 0.0, tile.y + 0.5))
+	var chunk_node: Node3D = _loaded.get(c)
+	if chunk_node == null or not is_instance_valid(chunk_node):
+		return
+	var props: Node = chunk_node.get_node_or_null("Props")
+	if props == null:
+		return
+	var sp: Sprite3D = props.get_node_or_null(WorldVisuals.prop_node_name(tile.x, tile.y)) as Sprite3D
+	if sp:
+		WorldVisuals.apply_prop_state(sp, depleted)
+
+
 func _unload_far() -> void:
 	for c: Vector2i in _loaded.keys():
 		if _dist(c, _center) > UNLOAD:

@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 84,
+		"h": 60
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 84,
+			"h": 60,
+			"duration": 140
+		}
+	],
+	"image": "toco_cortado.png",
+	"scale": 1,
+	"size": {
+		"w": 84,
+		"h": 60
+	},
+	"tags": [],
+	"pivot": {
+		"x": 42,
+		"y": 54
+	},
+	"pixelsPerUnit": 72
+}

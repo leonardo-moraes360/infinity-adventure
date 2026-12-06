@@ -1,0 +1,28 @@
+{
+	"frameSize": {
+		"w": 180,
+		"h": 180
+	},
+	"frames": [
+		{
+			"frame": 0,
+			"x": 0,
+			"y": 0,
+			"w": 180,
+			"h": 180,
+			"duration": 140
+		}
+	],
+	"image": "arvore_frutifera_esgotado.png",
+	"scale": 1,
+	"size": {
+		"w": 180,
+		"h": 180
+	},
+	"tags": [],
+	"pivot": {
+		"x": 90,
+		"y": 172
+	},
+	"pixelsPerUnit": 72
+}

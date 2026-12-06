@@ -13,7 +13,7 @@
       119
     ]
   },
-  "total_ativos": 13,
+  "total_ativos": 36,
   "ativos": {
     "carvalho": {
       "nome": "Carvalho",
@@ -311,6 +311,558 @@
       },
       "altura_mundo": 0.528,
       "cores": 91,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "marca_pinheiro_gigante": {
+      "nome": "Pinheiro Gigante (Marco)",
+      "grupo": "marco",
+      "bom_id": "FLO-07",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/marca_pinheiro_gigante.png",
+      "destino_jogo": "assets/art/props/marca_pinheiro_gigante.png",
+      "frame": [
+        224,
+        340
+      ],
+      "pivo": [
+        112,
+        326
+      ],
+      "bbox": {
+        "w": 165,
+        "h": 314
+      },
+      "altura_mundo": 4.361,
+      "cores": 96,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arvore_frutifera_esgotado": {
+      "nome": "Árvore Frutífera Esgotada",
+      "grupo": "estado_colheita",
+      "bom_id": "FLO-03/COL-01",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/arvore_frutifera_esgotado.png",
+      "destino_jogo": "assets/art/props/arvore_frutifera_esgotado.png",
+      "frame": [
+        180,
+        180
+      ],
+      "pivo": [
+        90,
+        172
+      ],
+      "bbox": {
+        "w": 162,
+        "h": 145
+      },
+      "altura_mundo": 2.014,
+      "cores": 115,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "moita_fechada": {
+      "nome": "Moita Fechada",
+      "grupo": "arbusto",
+      "bom_id": "FLO-10",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/moita_fechada.png",
+      "destino_jogo": "assets/art/props/moita_fechada.png",
+      "frame": [
+        120,
+        88
+      ],
+      "pivo": [
+        60,
+        82
+      ],
+      "bbox": {
+        "w": 106,
+        "h": 56
+      },
+      "altura_mundo": 0.778,
+      "cores": 51,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "toco_cortado": {
+      "nome": "Toco Cortado",
+      "grupo": "estado_colheita",
+      "bom_id": "COL-01",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/toco_cortado.png",
+      "destino_jogo": "assets/art/props/toco_cortado.png",
+      "frame": [
+        84,
+        60
+      ],
+      "pivo": [
+        42,
+        54
+      ],
+      "bbox": {
+        "w": 54,
+        "h": 46
+      },
+      "altura_mundo": 0.639,
+      "cores": 90,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arbusto_esgotado": {
+      "nome": "Arbusto Esgotado",
+      "grupo": "estado_colheita",
+      "bom_id": "FLO-08/COL-01",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/arbusto_esgotado.png",
+      "destino_jogo": "assets/art/props/arbusto_esgotado.png",
+      "frame": [
+        84,
+        84
+      ],
+      "pivo": [
+        42,
+        78
+      ],
+      "bbox": {
+        "w": 64,
+        "h": 60
+      },
+      "altura_mundo": 0.833,
+      "cores": 79,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arbusto_frutifero_esgotado": {
+      "nome": "Arbusto Frutífero Esgotado",
+      "grupo": "estado_colheita",
+      "bom_id": "FLO-09/COL-01",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/arbusto_frutifero_esgotado.png",
+      "destino_jogo": "assets/art/props/arbusto_frutifero_esgotado.png",
+      "frame": [
+        84,
+        84
+      ],
+      "pivo": [
+        42,
+        78
+      ],
+      "bbox": {
+        "w": 71,
+        "h": 65
+      },
+      "altura_mundo": 0.903,
+      "cores": 65,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "capim_seco": {
+      "nome": "Tufo de Capim Seco",
+      "grupo": "solo",
+      "bom_id": "FLO-11",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/capim_seco.png",
+      "destino_jogo": "assets/art/cenario/capim_seco.png",
+      "frame": [
+        56,
+        52
+      ],
+      "pivo": [
+        28,
+        47
+      ],
+      "bbox": {
+        "w": 40,
+        "h": 40
+      },
+      "altura_mundo": 0.556,
+      "cores": 40,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "beira_raizes": {
+      "nome": "Beira de Paredão — Raízes",
+      "grupo": "beira",
+      "bom_id": "FLO-13",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/beira_raizes.png",
+      "destino_jogo": "assets/art/props/beira_raizes.png",
+      "frame": [
+        88,
+        56
+      ],
+      "pivo": [
+        44,
+        50
+      ],
+      "bbox": {
+        "w": 73,
+        "h": 44
+      },
+      "altura_mundo": 0.611,
+      "cores": 73,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "beira_pedras": {
+      "nome": "Beira de Paredão — Pedras",
+      "grupo": "beira",
+      "bom_id": "FLO-13",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/beira_pedras.png",
+      "destino_jogo": "assets/art/props/beira_pedras.png",
+      "frame": [
+        88,
+        52
+      ],
+      "pivo": [
+        44,
+        46
+      ],
+      "bbox": {
+        "w": 76,
+        "h": 33
+      },
+      "altura_mundo": 0.458,
+      "cores": 99,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "carvalho_2": {
+      "nome": "Carvalho (Variação 2)",
+      "grupo": "arvore",
+      "bom_id": "FLO-01",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/carvalho_2.png",
+      "destino_jogo": "assets/art/props/arvore_carvalho_2.png",
+      "frame": [
+        196,
+        204
+      ],
+      "pivo": [
+        98,
+        196
+      ],
+      "bbox": {
+        "w": 182,
+        "h": 155
+      },
+      "altura_mundo": 2.153,
+      "cores": 103,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "carvalho_3": {
+      "nome": "Carvalho (Variação 3)",
+      "grupo": "arvore",
+      "bom_id": "FLO-01",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/carvalho_3.png",
+      "destino_jogo": "assets/art/props/arvore_carvalho_3.png",
+      "frame": [
+        196,
+        204
+      ],
+      "pivo": [
+        98,
+        196
+      ],
+      "bbox": {
+        "w": 106,
+        "h": 180
+      },
+      "altura_mundo": 2.5,
+      "cores": 83,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "pinheiro_2": {
+      "nome": "Pinheiro (Variação 2)",
+      "grupo": "arvore",
+      "bom_id": "FLO-02",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/pinheiro_2.png",
+      "destino_jogo": "assets/art/props/arvore_pinheiro_2.png",
+      "frame": [
+        168,
+        224
+      ],
+      "pivo": [
+        84,
+        216
+      ],
+      "bbox": {
+        "w": 78,
+        "h": 208
+      },
+      "altura_mundo": 2.889,
+      "cores": 79,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "pinheiro_3": {
+      "nome": "Pinheiro (Variação 3)",
+      "grupo": "arvore",
+      "bom_id": "FLO-02",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/pinheiro_3.png",
+      "destino_jogo": "assets/art/props/arvore_pinheiro_3.png",
+      "frame": [
+        168,
+        224
+      ],
+      "pivo": [
+        84,
+        216
+      ],
+      "bbox": {
+        "w": 143,
+        "h": 204
+      },
+      "altura_mundo": 2.833,
+      "cores": 72,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "frutifera_2": {
+      "nome": "Árvore Frutífera (Variação 2)",
+      "grupo": "arvore",
+      "bom_id": "FLO-03",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/frutifera_2.png",
+      "destino_jogo": "assets/art/props/arvore_frutifera_2.png",
+      "frame": [
+        180,
+        180
+      ],
+      "pivo": [
+        90,
+        172
+      ],
+      "bbox": {
+        "w": 158,
+        "h": 148
+      },
+      "altura_mundo": 2.056,
+      "cores": 130,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "frutifera_3": {
+      "nome": "Árvore Frutífera (Variação 3)",
+      "grupo": "arvore",
+      "bom_id": "FLO-03",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/frutifera_3.png",
+      "destino_jogo": "assets/art/props/arvore_frutifera_3.png",
+      "frame": [
+        180,
+        180
+      ],
+      "pivo": [
+        90,
+        172
+      ],
+      "bbox": {
+        "w": 146,
+        "h": 152
+      },
+      "altura_mundo": 2.111,
+      "cores": 138,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arvore_seca_2": {
+      "nome": "Árvore Seca (Variação 2)",
+      "grupo": "arvore",
+      "bom_id": "FLO-04",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/arvore_seca_2.png",
+      "destino_jogo": "assets/art/props/arvore_seca_2.png",
+      "frame": [
+        184,
+        188
+      ],
+      "pivo": [
+        92,
+        180
+      ],
+      "bbox": {
+        "w": 137,
+        "h": 163
+      },
+      "altura_mundo": 2.264,
+      "cores": 118,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arvore_seca_3": {
+      "nome": "Árvore Seca (Variação 3)",
+      "grupo": "arvore",
+      "bom_id": "FLO-04",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/arvore_seca_3.png",
+      "destino_jogo": "assets/art/props/arvore_seca_3.png",
+      "frame": [
+        184,
+        188
+      ],
+      "pivo": [
+        92,
+        180
+      ],
+      "bbox": {
+        "w": 87,
+        "h": 166
+      },
+      "altura_mundo": 2.306,
+      "cores": 89,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arvore_queimada_2": {
+      "nome": "Árvore Queimada (Variação 2)",
+      "grupo": "arvore",
+      "bom_id": "FLO-05",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/arvore_queimada_2.png",
+      "destino_jogo": "assets/art/props/arvore_queimada_2.png",
+      "frame": [
+        148,
+        196
+      ],
+      "pivo": [
+        74,
+        188
+      ],
+      "bbox": {
+        "w": 120,
+        "h": 158
+      },
+      "altura_mundo": 2.194,
+      "cores": 111,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arvore_queimada_3": {
+      "nome": "Árvore Queimada (Variação 3)",
+      "grupo": "arvore",
+      "bom_id": "FLO-05",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/arvore_queimada_3.png",
+      "destino_jogo": "assets/art/props/arvore_queimada_3.png",
+      "frame": [
+        148,
+        196
+      ],
+      "pivo": [
+        74,
+        188
+      ],
+      "bbox": {
+        "w": 60,
+        "h": 180
+      },
+      "altura_mundo": 2.5,
+      "cores": 99,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "salgueiro_2": {
+      "nome": "Salgueiro (Variação 2)",
+      "grupo": "arvore",
+      "bom_id": "FLO-06",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/salgueiro_2.png",
+      "destino_jogo": "assets/art/props/arvore_salgueiro_2.png",
+      "frame": [
+        196,
+        200
+      ],
+      "pivo": [
+        98,
+        192
+      ],
+      "bbox": {
+        "w": 161,
+        "h": 174
+      },
+      "altura_mundo": 2.417,
+      "cores": 96,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "salgueiro_3": {
+      "nome": "Salgueiro (Variação 3)",
+      "grupo": "arvore",
+      "bom_id": "FLO-06",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/salgueiro_3.png",
+      "destino_jogo": "assets/art/props/arvore_salgueiro_3.png",
+      "frame": [
+        196,
+        200
+      ],
+      "pivo": [
+        98,
+        192
+      ],
+      "bbox": {
+        "w": 174,
+        "h": 168
+      },
+      "altura_mundo": 2.333,
+      "cores": 88,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arbusto_2": {
+      "nome": "Arbusto (Variação 2)",
+      "grupo": "arbusto",
+      "bom_id": "FLO-08",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/arbusto_2.png",
+      "destino_jogo": "assets/art/props/arbusto_2.png",
+      "frame": [
+        84,
+        84
+      ],
+      "pivo": [
+        42,
+        78
+      ],
+      "bbox": {
+        "w": 71,
+        "h": 46
+      },
+      "altura_mundo": 0.639,
+      "cores": 37,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "arbusto_3": {
+      "nome": "Arbusto (Variação 3)",
+      "grupo": "arbusto",
+      "bom_id": "FLO-08",
+      "rodada": 2,
+      "arquivo": "docs/arte/flora/sintese5/arbusto_3.png",
+      "destino_jogo": "assets/art/props/arbusto_3.png",
+      "frame": [
+        84,
+        84
+      ],
+      "pivo": [
+        42,
+        78
+      ],
+      "bbox": {
+        "w": 70,
+        "h": 59
+      },
+      "altura_mundo": 0.819,
+      "cores": 64,
       "fora_paleta": 0,
       "pixely_confirmados": 0
     }

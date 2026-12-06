@@ -174,19 +174,19 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| FLO-01 | Carvalho | 3 | #20; cenário §3.4 | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_carvalho.png`); faltam variações 2–3 | P3 |
-| FLO-02 | Pinheiro | 3 | #20 | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_pinheiro.png`); faltam variações 2–3 | P3 |
-| FLO-03 | Frutífera (maçã) | 3 | #20; #11 | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_frutifera.png`); faltam variações 2–3 e estado colhido (§11) | P3 |
-| FLO-04 | Árvore seca | 3 | #2 s003; #20; `biomas.json` | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_seca.png`, ligado em `Biomes`/`WorldVisuals`); faltam variações 2–3 | P3 |
-| FLO-05 | Árvore queimada | 3 | #2 s003; #20 | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_queimada.png`, zona 4); faltam variações 2–3 | P3 |
-| FLO-06 | Salgueiro | 3 | #20; `biomas.json` zona 5 | DEF | base Síntese 5 72 ppu em jogo (`props/arvore_salgueiro.png`, zona 5); faltam variações 2–3 | P3 |
-| FLO-07 | Pinheiro gigante (marco) | 1 | #2 s004; cenário §3.3 | ANT | `marca_pinheiro_gigante`; visível a ≥ 20 tiles | P3 |
-| FLO-08 | Arbusto | 3 | #20; #11 | DEF | base Síntese 5 72 ppu em jogo (`props/arbusto.png`); faltam variações 2–3 e estado esgotado | P3 |
-| FLO-09 | Arbusto frutífero | 2 | #11 | DEF | base com fruto Síntese 5 72 ppu em jogo (`props/arbusto_frutifero.png`); falta estado sem fruto | P2 |
-| FLO-10 | Moita fechada | 1 | #20; cenário §3.4 | SEM | massas densas | P3 |
-| FLO-11 | Capim (tufo) | 2 | #20 | DEF | tufo verde Síntese 5 72 ppu em jogo (`cenario/capim.png`); falta tufo seco/cinza (zonas 4 e 6) | P3 |
+| FLO-01 | Carvalho | 3 | #20; cenário §3.4 | DEF | 3/3 Síntese 5 72 ppu em jogo (`props/arvore_carvalho{,_2,_3}.png`) | P3 |
+| FLO-02 | Pinheiro | 3 | #20 | DEF | 3/3 Síntese 5 72 ppu em jogo (`props/arvore_pinheiro{,_2,_3}.png`) | P3 |
+| FLO-03 | Frutífera (maçã) | 3 | #20; #11 | DEF | 3/3 Síntese 5 72 ppu + estado colhido em jogo (`props/arvore_frutifera{,_2,_3,_esgotado}.png`) | P3 |
+| FLO-04 | Árvore seca | 3 | #2 s003; #20; `biomas.json` | DEF | 3/3 Síntese 5 72 ppu em jogo (`props/arvore_seca{,_2,_3}.png`, ligado em `Biomes`/`WorldVisuals`) | P3 |
+| FLO-05 | Árvore queimada | 3 | #2 s003; #20 | DEF | 3/3 Síntese 5 72 ppu em jogo (`props/arvore_queimada{,_2,_3}.png`, zona 4) | P3 |
+| FLO-06 | Salgueiro | 3 | #20; `biomas.json` zona 5 | DEF | 3/3 Síntese 5 72 ppu em jogo (`props/arvore_salgueiro{,_2,_3}.png`, zona 5) | P3 |
+| FLO-07 | Pinheiro gigante (marco) | 1 | #2 s004; cenário §3.3 | DEF | Síntese 5 72 ppu em jogo (`props/marca_pinheiro_gigante.png`, 224×340); visível a ≥ 20 tiles | P3 |
+| FLO-08 | Arbusto | 3 | #20; #11 | DEF | 3/3 Síntese 5 72 ppu + estado esgotado em jogo (`props/arbusto{,_2,_3,_esgotado}.png`) | P3 |
+| FLO-09 | Arbusto frutífero | 2 | #11 | DEF | 2/2 Síntese 5 72 ppu em jogo (`props/arbusto_frutifero{,_esgotado}.png`) | P2 |
+| FLO-10 | Moita fechada | 1 | #20; cenário §3.4 | DEF | Síntese 5 72 ppu em jogo (`props/moita_fechada.png`, orla da mata em `WorldVisuals`) | P3 |
+| FLO-11 | Capim (tufo) | 2 | #20 | DEF | 2/2 Síntese 5 72 ppu em jogo (`cenario/capim.png` e `cenario/capim_seco.png` nas zonas 4 e 6) | P3 |
 | FLO-12 | Flores (tufo) | 1 | #20 | DEF | Síntese 5 72 ppu em jogo (`cenario/flores.png`) | P3 |
-| FLO-13 | Raízes e pedras na beira do paredão (fora da vila) | 2 | #20; cenário §3.4 | SEM | substituem a cerca no mato | P3 |
+| FLO-13 | Raízes e pedras na beira do paredão (fora da vila) | 2 | #20; cenário §3.4 | DEF | 2/2 Síntese 5 72 ppu em jogo (`props/beira_raizes.png` e `props/beira_pedras.png`, substituem cerca no mato) | P3 |
 
 ## 8. Chão, texturas de material e decalques
 
@@ -272,7 +272,7 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
-| COL-01 | Estado cortado/esgotado de árvore e arbusto (3 cargas, recarga 90 s) | 5 | #11; ofícios §3.2 | SEM | hoje só texto; nenhum GDD especifica o visual (§19) | P2 |
+| COL-01 | Estado cortado/esgotado de árvore e arbusto (3 cargas, recarga 90 s) | 5 | #11; ofícios §3.2 | DEF | Síntese 5 72 ppu em jogo (`props/toco_cortado.png`, `props/arvore_frutifera_esgotado.png`, `props/arbusto_esgotado.png`, `props/arbusto_frutifero_esgotado.png`, troca dinâmica em `World`/`ChunkStreamer`/`WorldVisuals`) | P2 |
 | COL-02 | Raiz-de-bruxa, flor-da-lua (brilho noturno), musgo-de-veio (ciano) | 3 | #11; bestiário §3.10 | DEF | Síntese 5 72 ppu em jogo (`props/no_raiz_de_bruxa.png`, `props/no_flor_da_lua.png`, `props/no_musgo_de_veio.png`, ligados em `World._spawn_flora_marks`) | P2 |
 | COL-03 | Cardo-cinza, junco | 2 | bestiário §3.10 | SEM | fora do slice | P4 |
 | COL-04 | Nós de pedra e minério (ferro, cobre) | 3 | região §4 | SEM | pedreira e mina | P4 |

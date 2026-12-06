@@ -57,6 +57,23 @@ const TREE_SPECIES_SPRITES: Dictionary = {
 ## Espécies de bioma que substituem árvores de madeira ("O"/"T") dentro do mapa.
 const BIOME_TIMBER_SPECIES: Array[String] = ["seca", "queimada", "salgueiro"]
 
+## Sprite de estado pós-colheita / esgotado para fontes coletáveis do mapa (COL-01).
+const DEPLETED_PROP_SPRITES: Dictionary = {
+	"O": "props/toco_cortado.png",
+	"T": "props/toco_cortado.png",
+	"F": "props/arvore_frutifera_esgotado.png",
+	"b": "props/arbusto_esgotado.png",
+	"B": "props/arbusto_frutifero_esgotado.png",
+}
+
+## Massa densa de mata fechada na orla do mapa (FLO-10) e beiras de paredão fora da vila (FLO-13).
+const DENSE_BUSH_SPRITE: String = "props/moita_fechada.png"
+const CLIFF_EDGE_ROOTS_SPRITE: String = "props/beira_raizes.png"
+const CLIFF_EDGE_STONES_SPRITE: String = "props/beira_pedras.png"
+
+## Zonas secas/queimadas que usam tufo de capim seco (FLO-11: Pinheiral das Cinzas e Colinas do Norte).
+const DRY_GRASS_ZONES: Array[int] = [4, 6]
+
 ## Sprite de cada marca de marcas.png (ADR-0003 adendo A · Síntese 5 72 ppu em tools/art/cenario_sec2.py).
 const MARK_SPRITES: Dictionary = {
 	"estaca": "props/marca_estaca.png", "carroca": "props/marca_carroca.png",
@@ -240,6 +257,16 @@ static func _build_cliffs_and_stairs(world: Node3D, tiles: Rect2i) -> void:
 					fence_posts.append(Transform3D(Basis(), at - along.x * 0.5 + Vector3(0, 0.3, 0)))
 					fence_rails.append(Transform3D(along, at + Vector3(0, 0.22, 0)))
 					fence_rails.append(Transform3D(along, at + Vector3(0, 0.46, 0)))
+				elif in_map(x, z) and ground_at(x, z) == WorldLayout.Ground.FLORESTA and WorldLayout.zone(x, z) != 1:
+					var eh: int = absi(hash(Vector3i(x * 19, z * 37, d.x * 5 + d.y * 11)))
+					if eh % 2 == 0:
+						var edge_png: String = cliff_edge_sprite_for(WorldLayout.zone(x, z), eh)
+						if not edge_png.is_empty():
+							var epos := Vector3(edge.x, top * lh, edge.z) - Vector3(d.x, 0, d.y) * 0.16
+							var esp: Sprite3D = SpriteSheet.make_billboard(edge_png)
+							esp.position = epos
+							esp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+							node.add_child(esp)
 	node.add_child(_multimesh("Paredao", _quad(Vector2.ONE), PixelTextures.material("paredao"), faces, true))
 	var lip := BoxMesh.new()
 	lip.size = Vector3(1.0, 0.08, 0.14)
@@ -293,6 +320,64 @@ static func _multimesh(node_name: String, mesh: Mesh, mat: Material, transforms:
 
 static var _variants: Dictionary = {}  ## png base -> Array[String] de variações
 static var _ground_materials: Dictionary = {}  ## png -> ShaderMaterial (compartilhado entre chunks)
+static var _depleted_tiles: Dictionary = {}  ## Vector2i -> true enquanto o ponto de coleta está esgotado
+
+
+static func prop_node_name(x: int, z: int) -> String:
+	return "Prop_%d_%d" % [x, z]
+
+
+static func depleted_sprite_for(ch: String) -> String:
+	var rel: String = DEPLETED_PROP_SPRITES.get(ch, "")
+	if rel.is_empty():
+		return ""
+	var full: String = ART + rel
+	return full if SpriteSheet.exists(full) else ""
+
+
+static func is_tile_depleted(tile: Vector2i) -> bool:
+	return _depleted_tiles.has(tile)
+
+
+static func set_tile_depleted(tile: Vector2i, depleted: bool) -> void:
+	if depleted:
+		_depleted_tiles[tile] = true
+	else:
+		_depleted_tiles.erase(tile)
+
+
+static func clear_depleted_tiles() -> void:
+	_depleted_tiles.clear()
+
+
+## Alterna um Sprite3D de árvore/arbusto entre a arte cheia e o estado pós-colheita (COL-01).
+static func apply_prop_state(sprite: Sprite3D, depleted: bool) -> void:
+	var base_png: String = String(sprite.get_meta(&"base_png", ""))
+	var ch: String = String(sprite.get_meta(&"cell_ch", ""))
+	if base_png.is_empty():
+		return
+	var target: String = depleted_sprite_for(ch) if depleted else base_png
+	if target.is_empty():
+		target = base_png
+	sprite.texture = load(target)
+	SpriteSheet.configure(sprite, target)
+
+
+## Sprite de acabamento de beira do paredão fora da vila (FLO-13): raízes ou pedras por zona/hash.
+static func cliff_edge_sprite_for(zone: int, h: int) -> String:
+	var roots: String = ART + CLIFF_EDGE_ROOTS_SPRITE
+	var stones: String = ART + CLIFF_EDGE_STONES_SPRITE
+	var prefer_stones: bool = (zone == 6 and (absi(h) % 3) != 0) or (zone != 6 and (absi(h) % 2) == 1)
+	if prefer_stones:
+		return SpriteSheet.first_existing([stones, roots])
+	return SpriteSheet.first_existing([roots, stones])
+
+
+## Textura de tufo de capim pela zona (FLO-11): capim seco nas zonas 4 e 6, verde nas demais.
+static func grass_texture_for_zone(zone: int) -> String:
+	if zone in DRY_GRASS_ZONES and ResourceLoader.exists(PixelTextures.ART_DIR + "capim_seco.png"):
+		return "capim_seco"
+	return "capim"
 
 
 ## Escolhe, de forma fixa por tile, entre <base>.png, <base>_2.png, <base>_3.png...
@@ -349,7 +434,18 @@ static func _build_props(world: Node3D, tiles: Rect2i) -> void:
 					png = SpriteSheet.first_existing(candidates)
 				if png.is_empty():
 					continue  # arte ainda não existe: não desenha nada
-				_sprite(props, variant(png, x, z), at)
+				var chosen_png: String = variant(png, x, z)
+				if DEPLETED_PROP_SPRITES.has(ch):
+					var tile := Vector2i(x, z)
+					var active_png: String = depleted_sprite_for(ch) if is_tile_depleted(tile) else chosen_png
+					if active_png.is_empty():
+						active_png = chosen_png
+					var sp: Sprite3D = _sprite(props, active_png, at)
+					sp.name = prop_node_name(x, z)
+					sp.set_meta(&"base_png", chosen_png)
+					sp.set_meta(&"cell_ch", ch)
+				else:
+					_sprite(props, chosen_png, at)
 				if ch == "M":
 					props.add_child(name_label("Mestre de Classes", at, SpriteSheet.frame_size(png).y))
 	_build_border_trees(props, tiles)
@@ -366,6 +462,8 @@ static func tree_sprite_for(species: String) -> String:
 static func _build_border_trees(parent: Node3D, tiles: Rect2i) -> void:
 	if tree_sprite_for("carvalho").is_empty():
 		return
+	var dense_bush: String = ART + DENSE_BUSH_SPRITE
+	var has_dense_bush: bool = SpriteSheet.exists(dense_bush)
 	for z: int in range(tiles.position.y, tiles.end.y):
 		for x: int in range(tiles.position.x, tiles.end.x):
 			if in_map(x, z) or ground_at(x, z) == WorldLayout.Ground.AGUA:
@@ -375,6 +473,10 @@ static func _build_border_trees(parent: Node3D, tiles: Rect2i) -> void:
 			var dist: int = maxi(absi(x - cx), absi(z - cz))
 			var h: int = absi(hash(Vector2i(x * 7, z * 13)))
 			if dist < 2 or h % 100 >= mini(20 + dist * 5, 60):
+				if has_dense_bush and dist <= 2 and (h / 100) % 100 < 28:
+					var bush: Sprite3D = SpriteSheet.make_billboard(dense_bush)
+					bush.position = WorldLayout.cell_center(x, z) + Vector3(float(h % 5) / 10.0 - 0.2, 0, float(h / 5 % 5) / 10.0 - 0.2)
+					parent.add_child(bush)
 				continue
 			var png: String = tree_sprite_for(Biomes.tree_for(WorldLayout.zone(cx, cz), h))  # mistura da zona
 			var sprite: Sprite3D = SpriteSheet.make_billboard(variant(png, x, z))
@@ -428,10 +530,11 @@ static func _scatter_small_props(parent: Node3D, tiles: Rect2i) -> void:
 			parent.add_child(prop)
 
 
-static func _sprite(parent: Node3D, png: String, at: Vector3) -> void:
+static func _sprite(parent: Node3D, png: String, at: Vector3) -> Sprite3D:
 	var sprite: Sprite3D = SpriteSheet.make_billboard(png)
 	sprite.position = at
 	parent.add_child(sprite)
+	return sprite
 
 
 static func name_label(text: String, at: Vector3, height_px: float) -> Label3D:
@@ -470,6 +573,7 @@ static func _build_vegetation(world: Node3D, tiles: Rect2i, c: Vector2i) -> void
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(c.x, c.y, 2026))  # fixo por chunk: o capim volta igual ao recarregar
 	var grass: Array[Transform3D] = []
+	var dry_grass: Array[Transform3D] = []
 	var flowers: Array[Transform3D] = []
 	for z: int in range(tiles.position.y, tiles.end.y):
 		for x: int in range(tiles.position.x, tiles.end.x):
@@ -478,11 +582,20 @@ static func _build_vegetation(world: Node3D, tiles: Rect2i, c: Vector2i) -> void
 				continue
 			if (in_map(x, z) and "HhPMOTF".contains(WorldLayout.cell(x, z))) or WorldLayout.is_stair(x, z):
 				continue
+			var cx: int = clampi(x, 0, WorldLayout.width() - 1)
+			var cz: int = clampi(z, 0, WorldLayout.height() - 1)
+			var zone: int = WorldLayout.zone(cx, cz)
+			var use_dry: bool = grass_texture_for_zone(zone) == "capim_seco"
 			for i: int in roundi(GRASS_PER_TILE[kind] * Quality.grass_density()):
-				grass.append(_tuft_transform(rng, x, z))
-			if kind == WorldLayout.Ground.GRAMA and rng.randf() < FLOWER_CHANCE:
+				if use_dry:
+					dry_grass.append(_tuft_transform(rng, x, z))
+				else:
+					grass.append(_tuft_transform(rng, x, z))
+			if kind == WorldLayout.Ground.GRAMA and not use_dry and rng.randf() < FLOWER_CHANCE:
 				flowers.append(_tuft_transform(rng, x, z))
 	world.add_child(_tuft_mesh("Capim", "capim", grass))
+	if not dry_grass.is_empty():
+		world.add_child(_tuft_mesh("CapimSeco", "capim_seco", dry_grass))
 	world.add_child(_tuft_mesh("Flores", "flores", flowers))
 
 
