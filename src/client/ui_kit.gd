@@ -49,11 +49,11 @@ const RAR_ARO_RARO := Color("#6f8aa6")
 const RAR_ARO_RELIQUIA := Color("#a8323e")
 const RARITY: Dictionary = {"simples": RAR_SIMPLES, "notavel": RAR_NOTAVEL, "raro": RAR_RARO, "reliquia": RAR_RELIQUIA}
 
-## Escala tipográfica V14 (a 720p; piso absoluto 13 px).
-const FS_LEGENDA: int = 13
-const FS_CORPO: int = 15
-const FS_DESTAQUE: int = 18
-const FS_TITULO: int = 22
+## Escala tipográfica V14 pixelizada (grade 16 px da Pixel Operator; piso >= 16 px).
+const FS_LEGENDA: int = 16
+const FS_CORPO: int = 16
+const FS_DESTAQUE: int = 24
+const FS_TITULO: int = 32
 const FS_TELA: int = 32
 
 ## Tempos de feedback (ux §3.1, F5, F6).
@@ -111,44 +111,41 @@ static func _load_font(file: String) -> Font:
 	var f: Font = null
 	if ResourceLoader.exists(path):
 		f = load(path) as Font
+		if f is FontFile:
+			var ff := f as FontFile
+			ff.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+			ff.hinting = TextServer.HINTING_NONE
+			ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 	_font_cache[file] = f
 	return f
 
 
-## Fonte pixel de corpo (Pixelify Sans, V14).
+## Fonte pixel de corpo (Pixel Operator CC0, grade 16 px, acentos pt-BR e dígitos legíveis).
 static func font_body() -> Font:
-	return _load_font("PixelifySans.ttf")
+	return _load_font("PixelOperator.ttf")
 
 
-## Fonte pixel de corpo em peso SemiBold (600) para números e botões.
+## Fonte pixel de corpo em negrito (Pixel Operator Bold) para números, relógio e botões.
 static func font_body_bold() -> Font:
-	if _font_cache.has("body_bold"):
-		return _font_cache["body_bold"]
-	var base: Font = font_body()
-	if base == null:
-		return null
-	var v := FontVariation.new()
-	v.base_font = base
-	v.variation_opentype = {"wght": 600}
-	_font_cache["body_bold"] = v
-	return v
+	return _load_font("PixelOperator-Bold.ttf")
 
 
-## Fonte serifada condensada para títulos e plaquinhas (Gupter Bold, V14).
+## Fonte pixel de título com peso forte (Pixel Operator HB) para cabeçalhos e plaquinhas.
 static func font_title() -> Font:
-	return _load_font("Gupter-Bold.ttf")
+	return _load_font("PixelOperatorHB.ttf")
 
 
 static func font_title_medium() -> Font:
-	return _load_font("Gupter-Medium.ttf")
+	return _load_font("PixelOperator-Bold.ttf")
 
 
-static func _flat(bg: Color, border: Color, border_w: int = 2, content: float = 8.0, radius: int = 3) -> StyleBoxFlat:
+static func _flat(bg: Color, border: Color, border_w: int = 2, content: float = 8.0, _radius: int = 0) -> StyleBoxFlat:
 	var flat := StyleBoxFlat.new()
 	flat.bg_color = bg
 	flat.border_color = border
 	flat.set_border_width_all(border_w)
-	flat.set_corner_radius_all(radius)
+	flat.set_corner_radius_all(0)
+	flat.anti_aliasing = false
 	flat.set_content_margin_all(content)
 	return flat
 
@@ -156,7 +153,7 @@ static func _flat(bg: Color, border: Color, border_w: int = 2, content: float = 
 static func _box(file: String, margin: int, content: float, fallback: Color, border: Color) -> StyleBox:
 	var tex: Texture2D = _texture(file)
 	if tex == null:
-		return _flat(fallback, border, 2, content, 3)
+		return _flat(fallback, border, 2, content, 0)
 	var box := StyleBoxTexture.new()
 	box.texture = tex
 	var m: float = margin * SCALE
@@ -164,8 +161,8 @@ static func _box(file: String, margin: int, content: float, fallback: Color, bor
 	box.texture_margin_right = m
 	box.texture_margin_top = m
 	box.texture_margin_bottom = m
-	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	box.set_content_margin_all(content)
 	return box
 
@@ -388,11 +385,15 @@ static func theme() -> Theme:
 static func apply_theme(node: Node) -> void:
 	var t: Theme = theme()
 	if node is Control:
-		(node as Control).theme = t
+		var ctrl := node as Control
+		ctrl.theme = t
+		ctrl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		return
 	for c: Node in node.get_children():
 		if c is Control:
-			(c as Control).theme = t
+			var ctrl := c as Control
+			ctrl.theme = t
+			ctrl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 ## Micro-ícone de UI 16×16 (cadeado, quebrado, aviso, clima) em nearest.

@@ -3,13 +3,24 @@ extends TestCase
 
 
 func test_fontes_v14_e_tema_global_carregam() -> void:
-	check(UiKit.font_body() != null, "PixelifySans.ttf carregada")
-	check(UiKit.font_body_bold() != null, "PixelifySans SemiBold carregada")
-	check(UiKit.font_title() != null, "Gupter-Bold.ttf carregada")
-	check(UiKit.font_title_medium() != null, "Gupter-Medium.ttf carregada")
+	check(UiKit.font_body() != null, "PixelOperator.ttf carregada")
+	check(UiKit.font_body_bold() != null, "PixelOperator-Bold.ttf carregada")
+	check(UiKit.font_title() != null, "PixelOperatorHB.ttf carregada")
+	check(UiKit.font_title_medium() != null, "PixelOperator-Bold (título médio) carregada")
+	for f: Font in [UiKit.font_body(), UiKit.font_body_bold(), UiKit.font_title()]:
+		if f is FontFile:
+			var ff := f as FontFile
+			eq(ff.antialiasing, TextServer.FONT_ANTIALIASING_NONE, "fonte pixel sem antialiasing")
+			eq(ff.subpixel_positioning, TextServer.SUBPIXEL_POSITIONING_DISABLED, "fonte pixel sem subpixel")
 	var t: Theme = UiKit.theme()
 	check(t != null and t.default_font != null, "Theme global com default_font")
-	eq(t.default_font_size, UiKit.FS_CORPO, "corpo padrão 15 px")
+	eq(t.default_font_size, UiKit.FS_CORPO, "corpo padrão 16 px (grade 1x)")
+	var paper_box: StyleBox = UiKit.paper()
+	if paper_box is StyleBoxTexture:
+		eq((paper_box as StyleBoxTexture).axis_stretch_horizontal, StyleBoxTexture.AXIS_STRETCH_MODE_TILE, "papel repete pixel 1:1 (TILE)")
+		eq((paper_box as StyleBoxTexture).axis_stretch_vertical, StyleBoxTexture.AXIS_STRETCH_MODE_TILE, "papel repete vertical 1:1 (TILE)")
+	var flat_box: StyleBoxFlat = UiKit._flat(UiKit.COURO_900, UiKit.LATAO_500)
+	check(not flat_box.anti_aliasing, "caixas flat sem anti-aliasing suave")
 	check(t.has_stylebox(&"panel", &"TooltipPanel"), "TooltipPanel em papel de ofício")
 	check(t.has_stylebox(&"focus", &"Button"), "Botão com aro de foco Corrente")
 	check(t.has_stylebox(&"focus", &"LineEdit"), "LineEdit com foco Corrente")
