@@ -1045,6 +1045,48 @@
       "max_instancias": 4,
       "min_gap": 0.3
     },
+    "galinha_aviso": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/passaro_aviso_01.wav",
+        "res://assets/audio/sfx/fauna/passaro_aviso_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.08,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 2,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "galinha_dano": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/passaro_dano_01.wav",
+        "res://assets/audio/sfx/fauna/passaro_dano_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.08,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
+    "galinha_morte": {
+      "categoria": "fauna",
+      "arquivos": [
+        "res://assets/audio/sfx/fauna/passaro_morte_01.wav",
+        "res://assets/audio/sfx/fauna/passaro_morte_02.wav"
+      ],
+      "volume_db": -8.0,
+      "pitch_var": 0.08,
+      "vol_var": 1.5,
+      "sem_repetir": true,
+      "prioridade": 3,
+      "max_instancias": 4,
+      "min_gap": 0.3
+    },
     "veado_aviso": {
       "categoria": "fauna",
       "arquivos": [
