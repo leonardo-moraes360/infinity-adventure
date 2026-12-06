@@ -39,6 +39,10 @@ const FLORA_PROPS: Array[String] = [
 	"res://assets/art/props/arvore_salgueiro_3.png",
 	"res://assets/art/props/arbusto_2.png",
 	"res://assets/art/props/arbusto_3.png",
+	# Rodada 2B — 3 nós botânicos opcionais (vila + COL-03)
+	"res://assets/art/props/no_trigo.png",
+	"res://assets/art/props/no_cardo_cinza.png",
+	"res://assets/art/props/no_junco.png",
 ]
 
 
@@ -118,10 +122,10 @@ func test_biomas_e_world_visuals_usam_todas_as_6_especies_e_3_variacoes() -> voi
 
 
 func test_nos_de_flora_botanica_tem_sprite_dedicado() -> void:
-	for item: String in ["raiz_de_bruxa", "flor_da_lua", "musgo_de_veio"]:
+	for item: String in ["raiz_de_bruxa", "flor_da_lua", "musgo_de_veio", "trigo", "cardo_cinza", "junco"]:
 		var path: String = World.flora_node_sprite_path(item)
 		check(not path.is_empty() and SpriteSheet.exists(path), "nó %s aponta para sprite dedicado: %s" % [item, path])
-	eq(World.flora_node_sprite_path("trigo"), "", "trigo mantém fallback até receber arte dedicada")
+	eq(World.flora_node_sprite_path("item_inexistente"), "", "item sem sprite dedicado devolve vazio")
 
 
 func test_estados_pos_colheita_beiras_e_marco_pinheiro_gigante() -> void:
