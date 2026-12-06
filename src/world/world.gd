@@ -265,6 +265,10 @@ func _animate_hit(evt: Dictionary, target: Node3D) -> void:
 	if target and target.get("anim") is SpriteMotion:
 		var from: Vector3 = target.position - (attacker.position if attacker else evt["pos"])
 		(target.get("anim") as SpriteMotion).hit_as_target(hs, weight, from, key)
+	if visuals_enabled() and monsters != null:
+		var hit_pos: Vector3 = target.position if target and target.is_inside_tree() else evt["pos"]
+		var is_strong: bool = bool(int(evt["flags"]) & (HitEvent.FLAG_BRECHA | HitEvent.FLAG_TRINCA))
+		AttackFx.spawn_hit_burst(monsters, hit_pos, weight, is_strong)
 	var me: Player = get_player(multiplayer.get_unique_id())
 	if me and target == me and weight >= 2 and int(evt["damage"]) >= CAMERA_SHAKE_HP_RATIO * _max_hp_of(me):
 		_shake_camera()

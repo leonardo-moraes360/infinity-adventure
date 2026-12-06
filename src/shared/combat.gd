@@ -57,29 +57,29 @@ const ROLL_INVULN_EXTRA_S: float = 0.1
 const WALL_UNBALANCE_S: float = 0.2
 ## Cadeia do ataque básico corpo a corpo (habilidades §3.2; knobs §7). Elo 1 e 2 sem
 ## preparo; 3 = fecho. Distância não tem cadeia; o básico com Graça tem o preparo da
-## postura de foco (classes §3.1: 0,18 s, anda a ×0,8).
-const CHAIN_WINDOW_S: float = 0.8
+## postura de foco (classes §3.1: 0,14 s, anda a ×0,8).
+const CHAIN_WINDOW_S: float = 1.2
 const BASIC_ELO: Dictionary = {
-	"windup": 0.0, "active": 0.0, "recover": 0.10, "cancel": "recover", "move": false,
+	"windup": 0.0, "active": 0.0, "recover": 0.08, "cancel": "recover", "move": false,
 	"e": 1.0, "cooldown_mult": 1.0, "hitstop": &"leve", "knockback": KNOCKBACK_BASIC, "telegraph": "none",
 }
 const BASIC_FECHO: Dictionary = {
-	"windup": 0.12, "active": 0.0, "recover": 0.22, "cancel": "any", "move": false,
-	"e": 1.4, "cooldown_mult": 1.4, "hitstop": &"medio", "knockback": KNOCKBACK_HEAVY, "knockback_weapon": true,
+	"windup": 0.10, "active": 0.0, "recover": 0.16, "cancel": "any", "move": false,
+	"e": 1.4, "cooldown_mult": 1.25, "hitstop": &"medio", "knockback": KNOCKBACK_HEAVY, "knockback_weapon": true,
 	"unbalance": 1.0, "telegraph": "self",
 }
 const BASIC_RANGED: Dictionary = {
-	"windup": 0.0, "active": 0.0, "recover": 0.10, "cancel": "recover", "move": false,
+	"windup": 0.0, "active": 0.0, "recover": 0.08, "cancel": "recover", "move": false,
 	"e": 1.0, "cooldown_mult": 1.0, "hitstop": &"leve", "knockback": KNOCKBACK_BASIC, "telegraph": "none",
 }
 const BASIC_GRACE: Dictionary = {
-	"windup": 0.18, "active": 0.0, "recover": 0.10, "cancel": "any", "move": true,
+	"windup": 0.14, "active": 0.0, "recover": 0.08, "cancel": "any", "move": true,
 	"e": 1.0, "cooldown_mult": 1.0, "hitstop": &"leve", "knockback": KNOCKBACK_BASIC, "telegraph": "self",
 }
-## Cadência por tipo de arma (classes §3.4, F2; provisórios): recarga × c, dano × (0,6 + 0,4c).
+## Cadência por tipo de arma (classes §3.4, F2): recarga × c, dano × (0,6 + 0,4c).
 const CADENCE: Dictionary = {
-	"": 1.0, "adagas": 0.75, "espada_escudo": 1.0, "porrete": 1.05, "lanca": 1.1, "machado": 1.3,
-	"arco": 1.0, "besta": 1.35, "cajado": 1.0, "orbe": 0.85, "livro": 1.1, "cajado_folha": 0.95,
+	"": 0.95, "adagas": 0.75, "espada_escudo": 1.0, "porrete": 1.0, "lanca": 1.05, "machado": 1.2,
+	"arco": 0.95, "besta": 1.2, "cajado": 1.0, "orbe": 0.85, "livro": 1.05, "cajado_folha": 0.95,
 }
 ## Guarda (espada e escudo): parado e sem atacar por GUARD_TIME s, dano de frente × GUARD_FACTOR.
 const GUARD_TIME: float = 0.4

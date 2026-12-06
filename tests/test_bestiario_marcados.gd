@@ -101,7 +101,7 @@ func test_drops_trocam_a_veia_por_cristal() -> void:
 	for d: Array in drops:
 		if d[0] == "cristal_corrente":
 			crystal += float(d[2])
-	check(is_equal_approx(crystal, 0.15 + 0.40 + 0.20), "cristal do lobo + 40% + 20% (corte do slice)")
+	check(is_equal_approx(crystal, 0.10 + 0.30 + 0.15), "cristal do lobo + 30% + 15% (balanceamento)")
 	check(not drops.any(func(d: Array) -> bool: return d[0] == "veia_corrente"), "sem veia no slice")
 
 

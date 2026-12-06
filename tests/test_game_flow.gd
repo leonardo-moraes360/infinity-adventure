@@ -217,6 +217,6 @@ func test_curador_guarda_graca_ao_atacar_e_gasta_mana() -> void:
 	act(player)
 	for i: int in 30:
 		world.shots.step(1.0 / 60.0)
-	eq(player.stats.mana, mana - 8.0, "gastou mana")
+	eq(player.stats.mana, mana - float(GameClasses.get_def(GameClasses.Id.CURADOR)["cost"]), "gastou mana")
 	check(player.stats.hp <= hp + 1.0, "não cura no ataque")
 	eq(player.signature.graca, 1, "guardou 1 carga")

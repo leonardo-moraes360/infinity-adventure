@@ -1,9 +1,9 @@
 {
-  "fonte": "bestiario-e-ecologia §3.5, §3.11 (corte do slice C13; provisórios); ouro: economia §4.1; javali 3–8 (economia §4.1, balanceamento 2026-12-03)",
+  "fonte": "bestiario-e-ecologia §3.5, §3.11 (balanceamento 2026-12-06); ouro: economia §4.1",
   "pocao": {
     "padrao": 0.0,
-    "lobo": 0.1,
-    "lobo_jovem": 0.1
+    "lobo": 0.06,
+    "lobo_jovem": 0.05
   },
   "ouro": {
     "lobo": [
@@ -64,217 +64,217 @@
       [
         "pele_lobo",
         1,
-        0.7
+        0.45
       ],
       [
         "carne",
         1,
-        0.5
+        0.3
       ],
       [
         "cristal_corrente",
         1,
-        0.15
+        0.1
       ],
       [
         "circuito_lamina",
         1,
-        0.04
+        0.03
       ]
     ],
     "lobo_jovem": [
       [
         "pele_lobo",
         1,
-        0.7
+        0.45
       ],
       [
         "carne",
         1,
-        0.5
+        0.3
       ],
       [
         "cristal_corrente",
         1,
-        0.15
+        0.1
       ],
       [
         "circuito_lamina",
         1,
-        0.04
+        0.03
       ]
     ],
     "coelho": [
       [
         "carne",
         1,
-        0.6
+        0.35
       ]
     ],
     "esquilo": [
       [
         "carne",
         1,
-        0.3
+        0.2
       ],
       [
         "bolota",
         1,
-        0.3
+        0.2
       ]
     ],
     "passaro": [
       [
         "pena",
-        2,
-        0.8
+        1,
+        0.5
       ]
     ],
     "galinha": [
       [
         "pena",
         1,
-        0.7
+        0.45
       ],
       [
         "carne",
         1,
-        0.5
+        0.3
       ]
     ],
     "corvo": [
       [
         "pena",
-        2,
-        0.8
+        1,
+        0.5
       ]
     ],
     "coruja": [
       [
         "pena",
-        2,
-        0.6
+        1,
+        0.45
       ],
       [
         "pena",
         1,
-        0.15
+        0.1
       ]
     ],
     "raposa": [
       [
         "pele_raposa",
         1,
-        0.7
+        0.45
       ]
     ],
     "veado": [
       [
         "couro",
         1,
-        0.8
+        0.5
       ],
       [
         "carne",
-        2,
-        0.8
+        1,
+        0.55
       ]
     ],
     "cobra": [
       [
         "couro",
         1,
-        0.4
+        0.25
       ]
     ],
     "javali": [
       [
         "couro",
         1,
-        0.8
+        0.5
       ],
       [
         "carne",
-        2,
-        0.9
+        1,
+        0.55
       ],
       [
         "presa_javali",
         1,
-        0.3
+        0.2
       ],
       [
         "cristal_corrente",
         1,
-        0.1
+        0.07
       ],
       [
         "circuito_vaso",
         1,
-        0.04
+        0.03
       ]
     ],
     "urso": [
       [
         "pele_urso",
         1,
-        1.0
+        0.85
       ],
       [
         "carne",
-        3,
-        1.0
+        2,
+        0.8
       ],
       [
         "livro_furia_do_urso",
         1,
-        0.1
+        0.08
       ],
       [
         "cristal_corrente",
-        2,
-        0.5
+        1,
+        0.4
       ],
       [
         "circuito_descarga",
         1,
-        0.25
+        0.18
       ]
     ],
     "sentinela": [
       [
         "sucata_trincheira",
-        2,
-        0.8
+        1,
+        0.5
       ],
       [
         "circuito_descarga",
         1,
-        0.05
+        0.04
       ]
     ],
     "rastejante": [
       [
         "sucata_trincheira",
         1,
-        0.7
+        0.45
       ]
     ],
     "andador": [
       [
         "sucata_trincheira",
-        3,
-        1.0
+        2,
+        0.75
       ],
       [
         "cristal_corrente",
         1,
-        0.5
+        0.35
       ],
       [
         "circuito_lamina",
         1,
-        0.2
+        0.14
       ]
     ],
     "mula": [],
@@ -282,97 +282,97 @@
       [
         "pocao_vida",
         1,
-        0.6
+        0.4
       ],
       [
         "atadura_couro",
         1,
-        0.5
+        0.35
       ]
     ],
     "lobo_marcado": [
       [
         "pele_lobo",
         1,
-        0.7
+        0.45
       ],
       [
         "carne",
         1,
-        0.5
+        0.3
+      ],
+      [
+        "cristal_corrente",
+        1,
+        0.1
+      ],
+      [
+        "circuito_lamina",
+        1,
+        0.03
+      ],
+      [
+        "cristal_corrente",
+        1,
+        0.3
       ],
       [
         "cristal_corrente",
         1,
         0.15
-      ],
-      [
-        "circuito_lamina",
-        1,
-        0.04
-      ],
-      [
-        "cristal_corrente",
-        1,
-        0.4
-      ],
-      [
-        "cristal_corrente",
-        1,
-        0.2
       ]
     ],
     "eco": [
       [
         "cristal_corrente",
         1,
-        0.3
+        0.2
       ]
     ],
     "enxame": [
       [
         "cristal_corrente",
         1,
-        0.8
+        0.5
       ]
     ],
     "lobo_estilhacado": [
       [
         "pele_lobo",
         1,
-        0.7
+        0.45
       ],
       [
         "carne",
         1,
-        0.5
+        0.3
       ],
       [
         "cristal_corrente",
         1,
-        0.15
+        0.1
       ],
       [
         "circuito_lamina",
         1,
-        0.04
+        0.03
       ],
       [
         "cristal_corrente",
         1,
-        0.5
+        0.35
       ]
     ],
     "goblin": [
       [
         "couro",
         1,
-        0.5
+        0.3
       ],
       [
         "carne",
         1,
-        0.3
+        0.2
       ]
     ]
   }

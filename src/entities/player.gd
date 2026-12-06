@@ -91,6 +91,8 @@ var dodge: DodgeHistory = DodgeHistory.new()
 ## Testes: RTT fixo em ms (< 0 = medir no ENetPacketPeer).
 var rtt_override_ms: float = -1.0
 var _attack_anim_left: float = 0.0
+var _visual_combo: int = 0
+var _visual_combo_left: float = 0.0
 var _oneshot_anim: StringName = &""
 var _oneshot_left: float = 0.0
 var _idle_var_idx: int = 0
@@ -4282,6 +4284,10 @@ func _update_visuals() -> void:
 		_shown_fx = 0
 	var dt: float = get_physics_process_delta_time()
 	_attack_anim_left = maxf(0.0, _attack_anim_left - dt)
+	if _visual_combo_left > 0.0:
+		_visual_combo_left = maxf(0.0, _visual_combo_left - dt)
+		if _visual_combo_left <= 0.0:
+			_visual_combo = 0
 	if _oneshot_left > 0.0:
 		_oneshot_left -= dt
 		if _oneshot_left <= 0.0:
@@ -4411,7 +4417,7 @@ func _update_action_view() -> void:
 		if _pending_fx[0] <= 0.0:
 			var p: Array = _pending_fx
 			_pending_fx = []
-			_play_attack_fx(int(p[1]), p[2])
+			_play_attack_fx(int(p[1]), p[2], false, int(p[3]) if p.size() > 3 else 0)
 
 
 ## Dono (cliente): começa a animação da ação na hora e devolve o client_seq para o RPC.
@@ -4427,29 +4433,42 @@ func predict_action(code: int, aim: Vector2) -> int:
 	if anim and Skills.id_of(code) == "rolamento":
 		anim.end_hitstop()  # Rolamento local encerra o próprio hit-stop na hora
 	var windup: float = 0.0
+	var flags: int = 0
 	if code == Skills.CODE_BASIC:
 		var melee: bool = Combat.pattern(str(state.get("arma", "")))["kind"] == Combat.Kind.ARCO
-		windup = float(Combat.basic_action(1 if melee else 0, GameClasses.has_grace(class_id()))["windup"])
+		var next_elo: int = (3 if (_visual_combo == 2 and _visual_combo_left > 0.0) else 1) if melee else 0
+		windup = float(Combat.basic_action(next_elo, GameClasses.has_grace(class_id()))["windup"])
+		if next_elo >= 3:
+			flags |= ActionRunner.FLAG_CLOSER
+		if GameClasses.has_grace(class_id()) and windup > 0.0:
+			flags |= ActionRunner.FLAG_GRACE
 	elif Skills.id_of(code) != "":
-		windup = float(Skills.action(Skills.id_of(code))["windup"])
-	_begin_action_fx(code, aim, windup, 0)
+		var sid: String = Skills.id_of(code)
+		windup = float(Skills.action(sid)["windup"])
+		if Circuits.is_circuit(sid):
+			flags |= ActionRunner.FLAG_CIRCUIT
+		elif GameClasses.has_grace(class_id()) and windup > 0.0:
+			flags |= ActionRunner.FLAG_GRACE
+	_begin_action_fx(code, aim, windup, flags)
 	return cs
 
 
 ## Começa a apresentação de uma ação: brilho no preparo (Graça/circuito, §3.4) e o golpe
 ## no fim do preparo.
 func _begin_action_fx(code: int, aim: Vector2, fire_in: float, flags: int) -> void:
+	if aim.length_squared() > 0.0001:
+		facing = Dir8.from_world(Vector3(aim.x, 0.0, aim.y))
 	if fire_in > 0.0 and code == Skills.CODE_BASIC and not GameClasses.has_grace(class_id()):
 		var fam: String = WEAPON_SOUND_FAMILY.get(str(state.get("arma", "")), "")
 		if fam != "" and Sfx.has_sound(StringName("antecipa_" + fam)):  # 1º quadro da antecipação
 			_antecipa = Sfx.play(StringName("antecipa_" + fam), position, 0.0,
 				{"priority": 1 if is_local() else 3, "others": not is_local(), "source": self})
 	var skill_id: String = Skills.id_of(code)
-	if skill_id == "rolamento":
+	if skill_id in ["rolamento", "recuo", "teleporte"]:
 		play_dodge_anim()
-	elif skill_id != "" and String(Skills.DEFS.get(skill_id, {}).get("status", "")) in ["defesa", "escudo"]:
+	elif skill_id != "" and String(Skills.DEFS.get(skill_id, {}).get("buff", "")) in ["defesa", "escudo"]:
 		play_defense_anim()
-	if fire_in > 0.0 and skill_id != "" and Skills.action(skill_id)["telegraph"] == "ground":
+	if fire_in > 0.0 and skill_id != "" and Skills.action(skill_id)["telegraph"] == "ground" and World.visuals_enabled():
 		# marcador no chão do início do preparo até o golpe (habilidades §3.4)
 		var dir := Vector3(aim.x, 0, aim.y)
 		if dir.length() < 0.01:
@@ -4461,17 +4480,17 @@ func _begin_action_fx(code: int, aim: Vector2, fire_in: float, flags: int) -> vo
 		var reach: float = float(Combat.pattern(str(state.get("arma", "")))["range"])
 		var center: Vector3 = position + (dir.normalized() * reach * 0.5 if dir.length() > 0.01 else Vector3.ZERO)
 		SkillFx.spawn(get_parent(), skill_id, center, reach * 0.5, fire_in)
-	if fire_in > 0.0 and flags & (ActionRunner.FLAG_GRACE | ActionRunner.FLAG_CIRCUIT):
+	if fire_in > 0.0 and flags & (ActionRunner.FLAG_GRACE | ActionRunner.FLAG_CIRCUIT) and _sprite:
 		var glow: Color = Color(1.6, 1.5, 1.0) if flags & ActionRunner.FLAG_GRACE else Color(1.0, 1.3, 1.8)
 		var tw: Tween = create_tween()
 		_sprite.modulate = glow
 		tw.tween_property(_sprite, "modulate", Color.WHITE, fire_in)
 	if fire_in <= 0.0:
-		_play_attack_fx(code, aim, true)
+		_play_attack_fx(code, aim, true, flags)
 	else:
 		if anim:
 			anim.windup(fire_in, Vector3(aim.x, 0, aim.y))  # segura o preparo até o golpe
-		_pending_fx = [fire_in, code, aim]
+		_pending_fx = [fire_in, code, aim, flags]
 
 
 func _cut_attack_anim() -> void:
@@ -4488,12 +4507,13 @@ func _cut_attack_anim() -> void:
 		_sprite.modulate = Color.WHITE
 
 
-## Golpe visível: animação, investida curta do sprite, som do golpe e projétil desenhado.
+## Golpe ou skill visível: animação de sprite, arco/efeito 3D, pulso no motor, som e projétil.
 ## O som do acerto vem só do acerto confirmado (CombatFeed → World._present_hit).
-func _play_attack_fx(code: int = Skills.CODE_BASIC, aim2: Vector2 = Vector2.ZERO, quick: bool = false) -> void:
+func _play_attack_fx(code: int = Skills.CODE_BASIC, aim2: Vector2 = Vector2.ZERO, quick: bool = false, flags: int = 0) -> void:
 	var skill: String = Skills.id_of(code)
 	var effect: String = String(Skills.DEFS[skill]["effect"]) if skill != "" else "basico"
 	if effect not in ["basico", "golpe", "investida", "projetil", "area", "recuo"]:
+		_play_non_attack_skill_fx(skill, effect)
 		return
 	var aim := Vector3(aim2.x, 0, aim2.y)
 	if aim.length() < 0.01:  # mira assistida sem direção: o alvo vivo mais perto deste lado
@@ -4504,26 +4524,53 @@ func _play_attack_fx(code: int = Skills.CODE_BASIC, aim2: Vector2 = Vector2.ZERO
 				best = d
 				aim = t.position - position
 		aim.y = 0
-	aim = aim.normalized()
-	var attack_anim := StringName("atacar_%s" % Dir8.name_of(facing))
-	if _sprite.sprite_frames.has_animation(attack_anim):
-		var frames: SpriteFrames = _sprite.sprite_frames
-		_attack_anim_left = frames.get_frame_count(attack_anim) / frames.get_animation_speed(attack_anim)
-		_sprite.play(attack_anim)
-	elif _sprite.sprite_frames.has_animation(&"ataque"):
-		_play_oneshot_anim(&"ataque")
-		_attack_anim_left = _oneshot_left
+	if aim.length_squared() > 0.0001:
+		aim = aim.normalized()
+		facing = Dir8.from_world(aim)
+	if _sprite and _sprite.sprite_frames:
+		var attack_anim := StringName("atacar_%s" % Dir8.name_of(facing))
+		if _sprite.sprite_frames.has_animation(attack_anim):
+			var frames: SpriteFrames = _sprite.sprite_frames
+			_attack_anim_left = frames.get_frame_count(attack_anim) / maxf(frames.get_animation_speed(attack_anim), 0.001)
+			_sprite.play(attack_anim)
+			_sprite.frame = 0
+		elif _sprite.sprite_frames.has_animation(&"ataque"):
+			_play_oneshot_anim(&"ataque")
+			_attack_anim_left = _oneshot_left
 	if anim:  # sem preparo de regra: antecipação ≤ 40 ms; depois do preparo: golpe direto
 		if quick:
 			anim.quick_strike(aim)
 		else:
 			anim.strike(aim)
-	var fam: String = WEAPON_SOUND_FAMILY.get(str(state.get("arma", "")), "")
+	var weapon_type: String = str(state.get("arma", ""))
+	var is_closer: bool = bool(flags & ActionRunner.FLAG_CLOSER)
+	var is_circuit: bool = bool(flags & ActionRunner.FLAG_CIRCUIT) or (skill != "" and Circuits.is_circuit(skill))
+	var is_grace: bool = bool(flags & ActionRunner.FLAG_GRACE) or GameClasses.has_grace(class_id())
+	var elo_now: int = 1
+	if effect == "basico":
+		if is_closer:
+			elo_now = 3
+			_visual_combo = 0
+		else:
+			_visual_combo = (_visual_combo % 2) + 1
+			elo_now = _visual_combo
+		_visual_combo_left = Combat.CHAIN_WINDOW_S
+	if World.visuals_enabled() and get_parent() != null:
+		var override_col: Color = SkillFx.COLORS.get(skill, Color(0, 0, 0, 0)) if skill != "" else Color(0, 0, 0, 0)
+		if effect != "area":
+			AttackFx.spawn_swing(get_parent(), position, aim, weapon_type, elo_now,
+				is_closer or skill in ["golpe_firme", "golpe_esmagador"], is_circuit, is_grace, override_col)
+		if skill in ["golpe_firme", "golpe_esmagador", "circuito_lamina"]:
+			var reach_s: float = float(Combat.pattern(weapon_type)["range"])
+			SkillFx.spawn(get_parent(), skill, position + aim * (reach_s * 0.55), maxf(0.8, reach_s * 0.6))
+		elif skill in ["investida", "recuo"]:
+			SkillFx.spawn(get_parent(), skill, position, 0.85)
+	var fam: String = WEAPON_SOUND_FAMILY.get(weapon_type, "")
 	var swing: StringName = StringName("ataque_" + fam) if fam != "" and Sfx.has_sound(StringName("ataque_" + fam)) \
 		else ATTACK_SOUNDS.get(class_id(), &"golpe_espada")
 	Sfx.play(swing, position, 0.0, {"priority": 1 if is_local() else 3, "others": not is_local(), "source": self})
 	_antecipa = null
-	var pat: Dictionary = Combat.pattern(str(state.get("arma", "")))
+	var pat: Dictionary = Combat.pattern(weapon_type)
 	var speed: float = 0.0
 	var reach: float = 0.0
 	if effect == "projetil":
@@ -4532,9 +4579,30 @@ func _play_attack_fx(code: int = Skills.CODE_BASIC, aim2: Vector2 = Vector2.ZERO
 	elif (effect == "basico" or effect == "recuo") and pat["kind"] == Combat.Kind.PROJETIL:
 		speed = float(pat["speed"])
 		reach = float(pat["range"]) + (2.0 if effect == "recuo" else 0.0)
-	if speed > 0.0:
+	if speed > 0.0 and World.visuals_enabled() and get_parent() != null:
 		var from: Vector3 = position + Vector3(0, 0.6, 0)
 		var end: Vector3 = position + aim * reach
 		var first: Node3D = Combat.first_on_segment(get_tree().get_nodes_in_group("targets"), position, end)
 		var to: Vector3 = (first.position if first else end) + Vector3(0, 0.4, 0)
-		Projectile.spawn(get_parent(), from, to, class_id(), speed)
+		Projectile.spawn(get_parent(), from, to, class_id(), speed, skill)
+
+
+## Animação de personagem e VFX local para skills sem golpe direto (esquiva, fôlego, buffs,
+## curas, invocações, pacto, armadilha, teleporte).
+func _play_non_attack_skill_fx(skill: String, effect: String) -> void:
+	match effect:
+		"esquiva", "teleporte":
+			play_dodge_anim()
+		"buff":
+			var b: String = String(Skills.DEFS.get(skill, {}).get("buff", ""))
+			if b in ["defesa", "escudo"]:
+				play_defense_anim()
+			elif anim:
+				anim.cast_pulse()
+		_:
+			if anim:
+				anim.cast_pulse()
+			if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation(&"interacao_coleta"):
+				_play_oneshot_anim(&"interacao_coleta", 0.35)
+	if World.visuals_enabled() and get_parent() != null and skill in ["rolamento", "folego", "circuito_vaso", "armadilha"]:
+		SkillFx.spawn(get_parent(), skill, position, 0.9)

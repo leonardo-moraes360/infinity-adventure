@@ -11,7 +11,7 @@ func test_lobo_paga_em_media_0_83() -> void:
 		check(g >= 0 and g <= 1, "lobo paga 0 ou 1")
 		total += g
 	var mean: float = total / 10000.0
-	check(absf(mean - 0.83) <= 0.02, "média %.3f ≈ 0,83" % mean)
+	check(absf(mean - 0.667) <= 0.02, "média %.3f ≈ 0,667" % mean)
 
 
 func test_urso_paga_de_2_a_5() -> void:

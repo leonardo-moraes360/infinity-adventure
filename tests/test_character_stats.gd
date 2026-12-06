@@ -73,7 +73,7 @@ func test_ataque_gasta_recurso_da_classe() -> void:
 	var before: float = s.stamina
 	eq(s.attack_block_reason(), "")
 	s.spend_attack()
-	eq(s.stamina, before - 6)
+	eq(s.stamina, before - GameClasses.get_def(GameClasses.Id.VAGANTE)["cost"])
 	eq(s.attack_block_reason(), "cooldown")
 	s.tick(1.0)
 	s.stamina = 0

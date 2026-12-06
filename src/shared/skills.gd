@@ -22,7 +22,7 @@ const DEFS: Dictionary = {
 	"golpe_firme": {
 		"name": "Golpe firme", "class": GameClasses.Id.VAGANTE, "level": 1,
 		"windup": 0.12, "recover": 0.2, "cancel": "any", "hitstop": &"medio", "knockback": 1.0, "telegraph": "self",
-		"cost": 10, "cooldown": 4.0, "cooldown_per_rank": 0.3,
+		"cost": 14, "cooldown": 4.0, "cooldown_per_rank": 0.3,
 		"effect": "golpe", "mult": 1.5, "mult_per_rank": 0.1,
 		"variantes": {
 			"a": {"nome": "Quebra-guarda", "desc": "Aplica Desequilibrado por 1,5 s.", "set": {"unbalance": 1.5}},
@@ -33,7 +33,7 @@ const DEFS: Dictionary = {
 	"rolamento": {
 		"name": "Rolamento", "class": GameClasses.Id.VAGANTE, "level": 3,
 		"active": 0.18, "recover": 0.08, "recover_locked": true,
-		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.5,
+		"cost": 18, "cooldown": 6.0, "cooldown_per_rank": 0.5,
 		"effect": "esquiva", "distance": 3.0, "distance_per_rank": 0.2,
 		"variantes": {
 			"a": {"nome": "Longo", "desc": "Rola 1 m mais longe.", "add": {"distance": 1.0}},
@@ -55,7 +55,7 @@ const DEFS: Dictionary = {
 	"centelha": {
 		"name": "Centelha", "class": GameClasses.Id.VAGANTE_GRACA, "level": 1,
 		"windup": 0.18, "move": true, "cancel": "any", "hitstop": &"leve", "telegraph": "self",
-		"cost": 8, "cooldown": 3.0, "cooldown_per_rank": 0.2,
+		"cost": 11, "cooldown": 3.0, "cooldown_per_rank": 0.2,
 		"effect": "projetil", "speed": 14.0, "range": 6.0, "mult": 1.3, "mult_per_rank": 0.1,
 		"variantes": {
 			"a": {"nome": "Fagulha", "desc": "Atravessa 1 alvo.", "set": {"pierce_count": 1}},
@@ -66,7 +66,7 @@ const DEFS: Dictionary = {
 	"alento": {
 		"name": "Alento", "class": GameClasses.Id.VAGANTE_GRACA, "level": 4,
 		"windup": 0.3, "move": true, "cancel": "windup", "telegraph": "self",
-		"cost": 12, "cooldown": 12.0, "cooldown_per_rank": 0.8,
+		"cost": 16, "cooldown": 12.0, "cooldown_per_rank": 0.8,
 		"effect": "cura", "amount": 20, "amount_per_rank": 8, "radius": 0.0,
 		"variantes": {
 			"a": {"nome": "Firme", "desc": "Cura 30% a mais.", "mul": {"amount": 1.3}},
@@ -78,20 +78,20 @@ const DEFS: Dictionary = {
 	"investida": {
 		"name": "Investida", "class": GameClasses.Id.GUERREIRO, "level": 15,
 		"active": 0.2, "hitstop": &"medio",
-		"cost": 15, "cooldown": 8.0, "cooldown_per_rank": 0.5,
+		"cost": 20, "cooldown": 8.0, "cooldown_per_rank": 0.5,
 		"effect": "investida", "distance": 4.0, "mult": 1.2, "mult_per_rank": 0.1, "stun": 1.0, "stun_per_rank": 0.2,
 		"desc": "Avança até 4 m na direção da mira e atordoa o primeiro alvo.",
 	},
 	"giro": {
 		"name": "Giro", "class": GameClasses.Id.GUERREIRO, "level": 18,
 		"windup": 0.2, "cancel": "windup", "hitstop": &"medio", "knockback": 1.2, "telegraph": "self",
-		"cost": 20, "cooldown": 7.0, "cooldown_per_rank": 0.4,
+		"cost": 26, "cooldown": 7.0, "cooldown_per_rank": 0.4,
 		"effect": "golpe", "angle": 360.0, "reach": 2.0, "mult": 1.2, "mult_per_rank": 0.1,
 		"desc": "Gira a arma e acerta todos em volta (120% do dano, +10% por rank).",
 	},
 	"grito_de_guerra": {
 		"name": "Grito de guerra", "class": GameClasses.Id.GUERREIRO, "level": 22,
-		"cost": 20, "cooldown": 25.0, "cooldown_per_rank": 1.0,
+		"cost": 25, "cooldown": 25.0, "cooldown_per_rank": 1.0,
 		"effect": "buff", "buff": "defesa", "power": 5, "power_per_rank": 2, "duration": 10.0,
 		"radius": 4.0, "push_resist": true,
 		"desc": "Você e aliados a 4 m ganham defesa (+5, +2 por rank) e não são empurrados por 10 s.",
@@ -99,7 +99,7 @@ const DEFS: Dictionary = {
 	"golpe_esmagador": {
 		"name": "Golpe esmagador", "class": GameClasses.Id.GUERREIRO, "level": 26,
 		"windup": 0.35, "cancel": "windup", "hitstop": &"pesado", "knockback": 2.0, "telegraph": "ground",
-		"cost": 30, "cooldown": 12.0, "cooldown_per_rank": 0.6,
+		"cost": 36, "cooldown": 12.0, "cooldown_per_rank": 0.6,
 		"effect": "golpe", "mult": 2.5, "mult_per_rank": 0.25, "stun": 0.5,
 		"desc": "Golpe pesado: 250% do dano (+25% por rank) e atordoa um instante.",
 	},
@@ -107,20 +107,20 @@ const DEFS: Dictionary = {
 	"tiro_perfurante": {
 		"name": "Tiro perfurante", "class": GameClasses.Id.ARQUEIRO, "level": 15,
 		"windup": 0.25, "cancel": "windup", "hitstop": &"leve", "telegraph": "self",
-		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.4,
+		"cost": 20, "cooldown": 6.0, "cooldown_per_rank": 0.4,
 		"effect": "projetil", "speed": 20.0, "range": 9.0, "mult": 1.3, "mult_per_rank": 0.1, "pierce": true,
 		"desc": "Flecha que atravessa todos os alvos na linha.",
 	},
 	"chuva_de_flechas": {
 		"name": "Chuva de flechas", "class": GameClasses.Id.ARQUEIRO, "level": 18,
-		"cost": 25, "cooldown": 12.0, "cooldown_per_rank": 0.6,
+		"cost": 32, "cooldown": 12.0, "cooldown_per_rank": 0.6,
 		"effect": "area", "range": 8.0, "radius": 2.0, "delay": 0.6, "mult": 1.0, "mult_per_rank": 0.15,
 		"area_fx": {"slow": [0.3, 2.0]},
 		"desc": "Flechas caem numa área no ponto do cursor (até 8 m).",
 	},
 	"armadilha": {
 		"name": "Armadilha", "class": GameClasses.Id.ARQUEIRO, "level": 22,
-		"cost": 15, "cooldown": 15.0, "cooldown_per_rank": 0.8,
+		"cost": 18, "cooldown": 15.0, "cooldown_per_rank": 0.8,
 		"effect": "armadilha", "range": 5.0, "mult": 0.8, "root": 2.5, "root_per_rank": 0.3, "duration": 30.0,
 		"unbalance": 1.0,
 		"desc": "Arma uma armadilha no chão que prende e desequilibra o primeiro bicho que pisar.",
@@ -128,7 +128,7 @@ const DEFS: Dictionary = {
 	"recuo": {
 		"name": "Recuo", "class": GameClasses.Id.ARQUEIRO, "level": 26,
 		"active": 0.18,
-		"cost": 15, "cooldown": 9.0, "cooldown_per_rank": 0.5,
+		"cost": 20, "cooldown": 9.0, "cooldown_per_rank": 0.5,
 		"effect": "recuo", "distance": 3.0, "mult": 1.0, "mult_per_rank": 0.1, "arma_pe_firme": true,
 		"desc": "Salta para trás e dispara na direção da mira; pousa com o Pé firme armado.",
 	},
@@ -136,14 +136,14 @@ const DEFS: Dictionary = {
 	"bola_de_fogo": {
 		"name": "Bola de fogo", "class": GameClasses.Id.MAGO, "level": 15,
 		"windup": 0.2, "move": true, "cancel": "windup", "hitstop": &"medio", "knockback": 0.6, "telegraph": "self",
-		"cost": 15, "cooldown": 5.0, "cooldown_per_rank": 0.3,
+		"cost": 20, "cooldown": 5.0, "cooldown_per_rank": 0.3,
 		"effect": "projetil", "speed": 12.0, "range": 7.0, "mult": 1.4, "mult_per_rank": 0.15, "splash": 1.6,
 		"desc": "Explode no primeiro alvo e queima tudo em volta.",
 	},
 	"raio_gelido": {
 		"name": "Raio gélido", "class": GameClasses.Id.MAGO, "level": 18,
 		"windup": 0.18, "move": true, "cancel": "windup", "hitstop": &"leve", "telegraph": "self",
-		"cost": 12, "cooldown": 6.0, "cooldown_per_rank": 0.3,
+		"cost": 16, "cooldown": 6.0, "cooldown_per_rank": 0.3,
 		"effect": "projetil", "speed": 16.0, "range": 7.0, "mult": 1.0, "mult_per_rank": 0.1,
 		"slow": 0.5, "slow_time": 3.0, "slow_time_per_rank": 0.4,
 		"desc": "Deixa o alvo 50% mais lento por 3 s.",
@@ -151,14 +151,14 @@ const DEFS: Dictionary = {
 	"teleporte": {
 		"name": "Teleporte curto", "class": GameClasses.Id.MAGO, "level": 22,
 		"active": 0.18,
-		"cost": 20, "cooldown": 12.0, "cooldown_per_rank": 1.0,
+		"cost": 26, "cooldown": 12.0, "cooldown_per_rank": 1.0,
 		"effect": "teleporte", "distance": 5.0, "distance_per_rank": 0.5,
 		"trail": {"slow": [0.2, 2.0], "width": 0.8},
 		"desc": "Some e aparece até 5 m à frente; o rastro deixa lento quem estava no caminho.",
 	},
 	"escudo_arcano": {
 		"name": "Escudo arcano", "class": GameClasses.Id.MAGO, "level": 26,
-		"cost": 25, "cooldown": 25.0, "cooldown_per_rank": 1.0,
+		"cost": 32, "cooldown": 25.0, "cooldown_per_rank": 1.0,
 		"effect": "buff", "buff": "escudo", "power": 40, "power_per_rank": 15, "duration": 12.0,
 		"break_push": 1.5, "break_radius": 2.0,
 		"desc": "Um escudo absorve dano (40, +15 por rank) por 12 s; ao quebrar, empurra quem está em volta.",
@@ -167,47 +167,47 @@ const DEFS: Dictionary = {
 	"cura": {
 		"name": "Cura", "class": GameClasses.Id.CURADOR, "level": 15,
 		"windup": 0.25, "move": true, "cancel": "windup", "telegraph": "self",
-		"cost": 15, "cooldown": 5.0, "cooldown_per_rank": 0.3,
+		"cost": 20, "cooldown": 5.0, "cooldown_per_rank": 0.3,
 		"effect": "cura", "amount": 40, "amount_per_rank": 12, "radius": 4.0,
 		"desc": "Cura você e quem estiver até 4 m (40, +12 por rank).",
 	},
 	"luz_sagrada": {
 		"name": "Luz sagrada", "class": GameClasses.Id.CURADOR, "level": 18,
-		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.3,
+		"cost": 20, "cooldown": 6.0, "cooldown_per_rank": 0.3,
 		"effect": "area", "range": 6.0, "radius": 1.5, "delay": 0.35, "mult": 1.3, "mult_per_rank": 0.15,
 		"area_fx": {"stun": 0.5},
 		"desc": "Uma coluna de luz fere numa área pequena no ponto do cursor.",
 	},
 	"bencao": {
 		"name": "Bênção", "class": GameClasses.Id.CURADOR, "level": 22,
-		"cost": 20, "cooldown": 20.0, "cooldown_per_rank": 1.0,
+		"cost": 26, "cooldown": 20.0, "cooldown_per_rank": 1.0,
 		"effect": "buff", "buff": "regenera", "power": 4, "power_per_rank": 1.5, "duration": 10.0, "radius": 4.0,
 		"desc": "Você e quem estiver perto regeneram vida por 10 s.",
 	},
 	"purificar": {
 		"name": "Purificar", "class": GameClasses.Id.CURADOR, "level": 26,
-		"cost": 15, "cooldown": 15.0, "cooldown_per_rank": 1.0,
+		"cost": 20, "cooldown": 15.0, "cooldown_per_rank": 1.0,
 		"effect": "purificar", "amount": 20, "amount_per_rank": 8, "radius": 4.0,
 		"desc": "Tira efeitos ruins (lento, preso, atordoado) e cura um pouco.",
 	},
 	# --- Invocador ---
 	"espirito_lobo": {
 		"name": "Espírito lobo", "class": GameClasses.Id.INVOCADOR, "level": 15,
-		"cost": 25, "cooldown": 20.0, "cooldown_per_rank": 1.0,
+		"cost": 32, "cooldown": 20.0, "cooldown_per_rank": 1.0,
 		"effect": "invocar", "duration": 15.0, "duration_per_rank": 2.0, "mult": 0.35, "mult_per_rank": 0.1,
 		"knockback": 0.3,
 		"desc": "Chama um lobo espiritual que luta ao seu lado por 15 s.",
 	},
 	"correntes_sombrias": {
 		"name": "Correntes sombrias", "class": GameClasses.Id.INVOCADOR, "level": 18,
-		"cost": 15, "cooldown": 9.0, "cooldown_per_rank": 0.5,
+		"cost": 20, "cooldown": 9.0, "cooldown_per_rank": 0.5,
 		"effect": "projetil", "speed": 12.0, "range": 7.0, "mult": 0.8, "mult_per_rank": 0.1,
 		"root": 2.0, "root_per_rank": 0.3,
 		"desc": "Prende o alvo no lugar por 2 s.",
 	},
 	"drenar_vida": {
 		"name": "Drenar vida", "class": GameClasses.Id.INVOCADOR, "level": 22,
-		"cost": 15, "cooldown": 6.0, "cooldown_per_rank": 0.3,
+		"cost": 20, "cooldown": 6.0, "cooldown_per_rank": 0.3,
 		"effect": "projetil", "speed": 12.0, "range": 6.0, "mult": 1.2, "mult_per_rank": 0.1, "lifesteal": 0.5,
 		"lifesteal_presa": 0.7,
 		"desc": "Fere e devolve metade do dano como vida (70% na Presa).",
@@ -242,7 +242,7 @@ const DEFS: Dictionary = {
 	# --- Especiais (D5): fora da árvore, aprendidas com livro, treinador ou missão ---
 	"furia_do_urso": {
 		"name": "Fúria do Urso", "class": -1, "level": 1, "special": true, "book": "livro_furia_do_urso",
-		"cost": 20, "cooldown": 40.0, "cooldown_per_rank": 2.0,
+		"cost": 26, "cooldown": 40.0, "cooldown_per_rank": 2.0,
 		"effect": "buff", "buff": "ataque", "power": 0.3, "power_per_rank": 0.05, "duration": 10.0,
 		"hitstop_min": &"medio",
 		"desc": "Por 10 s, +30% de ataque (+5% por rank). Aprendida com um livro raro do urso.",
