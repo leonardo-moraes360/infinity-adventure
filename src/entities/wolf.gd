@@ -581,7 +581,14 @@ func _update_visuals() -> void:
 			Sfx.play(&"lobo_mordida", position)
 	_attack_anim_left -= get_physics_process_delta_time()
 	var attacking: bool = _attack_anim_left > 0.0
-	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, "atacar" if attacking else "andar", facing, LEGACY_ANIMS)
+	var wact: String = "andar"
+	if prostrado and _sprite.sprite_frames.has_animation("caido_" + Dir8.NAMES[facing]):
+		wact = "caido"
+	elif attacking:
+		wact = "atacar"
+	elif moving and aggro and _sprite.sprite_frames.has_animation("galope_" + Dir8.NAMES[facing]):
+		wact = "galope"
+	var pick: Array = DirAnim.resolve(_sprite.sprite_frames, wact, facing, LEGACY_ANIMS)
 	var anim: StringName = pick[0]
 	_sprite.flip_h = pick[1]
 	DirAnim.switch(_sprite, anim)
