@@ -21,16 +21,25 @@ const GROUND_TEXTURES: Dictionary = {
 	WorldLayout.Ground.AGUA: "res://assets/art/tiles/agua.png",
 }
 
-## Quem cobre quem na borda entre dois tipos de chão (maior cobre menor).
+## Quem cobre quem na borda entre dois tipos de chão (camadas físicas reais 2.5D:
+## Pedra elevada > Grama que cresce sobre a borda > Trilha rebaixada > Floresta > Água).
 const GROUND_PRIORITY: Dictionary = {
 	WorldLayout.Ground.AGUA: 0,
 	WorldLayout.Ground.FLORESTA: 1,
-	WorldLayout.Ground.GRAMA: 2,
-	WorldLayout.Ground.TRILHA: 3,
+	WorldLayout.Ground.TRILHA: 2,
+	WorldLayout.Ground.GRAMA: 3,
 	WorldLayout.Ground.PEDRA: 4,
 }
+## Textura intermediária (72×72 @ 72 ppu) de transição por tipo de chão.
+const GROUND_TRANSITIONS: Dictionary = {
+	WorldLayout.Ground.FLORESTA: "res://assets/art/tiles/trans_borda_grama.png",
+	WorldLayout.Ground.TRILHA: "res://assets/art/tiles/trans_borda_trilha.png",
+	WorldLayout.Ground.GRAMA: "res://assets/art/tiles/trans_borda_grama.png",
+	WorldLayout.Ground.PEDRA: "res://assets/art/tiles/trans_borda_pedra.png",
+}
+const SHORE_TEXTURE: String = "res://assets/art/tiles/trans_margem_agua.png"
 ## Quanto cada tile avança sobre o vizinho de prioridade menor (em unidades).
-const GROUND_EXTEND: float = 0.22
+const GROUND_EXTEND: float = 0.28
 
 ## Sprite de cada caractere do mapa: lista de candidatos (o primeiro que existir).
 ## Variações <nome>_2.png, <nome>_3.png... são sorteadas por tile, de forma fixa.
@@ -161,8 +170,9 @@ static func _build_ground(world: Node3D, tiles: Rect2i) -> void:
 	var ground := Node3D.new()
 	ground.name = "Ground"
 	world.add_child(ground)
-	# um MultiMesh por textura (tipo de chão + variação); custom = lados que avançam
+	# um MultiMesh por textura (tipo de chão + variação); custom = W/E/N/S, color = NW/NE/SW/SE
 	var cells: Dictionary = {}
+	var cell_kinds: Dictionary = {}
 	for z: int in range(tiles.position.y, tiles.end.y):
 		for x: int in range(tiles.position.x, tiles.end.x):
 			if WorldLayout.is_stair(x, z):
@@ -171,27 +181,36 @@ static func _build_ground(world: Node3D, tiles: Rect2i) -> void:
 			var png: String = variant(GROUND_TEXTURES[kind], x, z)
 			if not cells.has(png):
 				cells[png] = []
+				cell_kinds[png] = kind
 			var prio: int = GROUND_PRIORITY[kind]
 			var sides := Color(
-				1.0 if _covers(x, z, x - 1, z, prio) else 0.0,
-				1.0 if _covers(x, z, x + 1, z, prio) else 0.0,
-				1.0 if _covers(x, z, x, z - 1, prio) else 0.0,
-				1.0 if _covers(x, z, x, z + 1, prio) else 0.0)
+				_edge_code(x, z, x - 1, z, kind, prio),
+				_edge_code(x, z, x + 1, z, kind, prio),
+				_edge_code(x, z, x, z - 1, kind, prio),
+				_edge_code(x, z, x, z + 1, kind, prio))
+			var corners := Color(
+				_edge_code(x, z, x - 1, z - 1, kind, prio),
+				_edge_code(x, z, x + 1, z - 1, kind, prio),
+				_edge_code(x, z, x - 1, z + 1, kind, prio),
+				_edge_code(x, z, x + 1, z + 1, kind, prio))
 			var y: float = -0.03 if kind == WorldLayout.Ground.AGUA else 0.002 * prio
-			cells[png].append([WorldLayout.cell_center(x, z) + Vector3(0, y, 0), sides])
+			cells[png].append([WorldLayout.cell_center(x, z) + Vector3(0, y, 0), sides, corners])
 	for png: String in cells:
+		var kind: int = int(cell_kinds[png])
 		var quad := PlaneMesh.new()
 		quad.size = Vector2.ONE * (1.0 + GROUND_EXTEND * 2.0)
-		quad.material = _ground_material(png)
+		quad.material = _ground_material(png, kind)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
+		mm.use_colors = true
 		mm.mesh = quad
 		var items: Array = cells[png]
 		mm.instance_count = items.size()
 		for i: int in items.size():
 			mm.set_instance_transform(i, Transform3D(Basis(), items[i][0]))
 			mm.set_instance_custom_data(i, items[i][1])
+			mm.set_instance_color(i, items[i][2])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = png.get_file().get_basename()
 		mmi.multimesh = mm
@@ -199,25 +218,51 @@ static func _build_ground(world: Node3D, tiles: Rect2i) -> void:
 		ground.add_child(mmi)
 
 
-static func _ground_material(png: String) -> ShaderMaterial:
-	if not _ground_materials.has(png):
+static func _ground_material(png: String, kind: int = WorldLayout.Ground.GRAMA) -> ShaderMaterial:
+	var key: String = "%s:%d" % [png, kind]
+	if not _ground_materials.has(key):
 		var mat := ShaderMaterial.new()
 		mat.shader = GroundShader
 		mat.set_shader_parameter(&"albedo_tex", load(png))
 		mat.set_shader_parameter(&"extend", GROUND_EXTEND)
+		mat.set_shader_parameter(&"material_kind", int(GROUND_PRIORITY[kind]))
 		var normal_png: String = SpriteSheet.normal_map_path(png)
 		if SpriteSheet.exists(normal_png):
 			mat.set_shader_parameter(&"normal_tex", load(normal_png))
-		_ground_materials[png] = mat
-	return _ground_materials[png]
+		var trans_png: String = String(GROUND_TRANSITIONS.get(kind, ""))
+		if not trans_png.is_empty() and SpriteSheet.exists(trans_png):
+			mat.set_shader_parameter(&"trans_albedo_tex", load(trans_png))
+			mat.set_shader_parameter(&"has_trans", true)
+			var trans_n: String = SpriteSheet.normal_map_path(trans_png)
+			if SpriteSheet.exists(trans_n):
+				mat.set_shader_parameter(&"trans_normal_tex", load(trans_n))
+		if kind != WorldLayout.Ground.AGUA and SpriteSheet.exists(SHORE_TEXTURE):
+			mat.set_shader_parameter(&"shore_albedo_tex", load(SHORE_TEXTURE))
+			mat.set_shader_parameter(&"has_shore", true)
+			var shore_n: String = SpriteSheet.normal_map_path(SHORE_TEXTURE)
+			if SpriteSheet.exists(shore_n):
+				mat.set_shader_parameter(&"shore_normal_tex", load(shore_n))
+		_ground_materials[key] = mat
+	return _ground_materials[key]
 
 
-## O tile (x, z) avança a borda sobre o vizinho (nx, nz)? Só no mesmo nível e sobre
-## tipo de chão de prioridade menor (paredões e escadas têm borda própria).
-static func _covers(x: int, z: int, nx: int, nz: int, prio: int) -> bool:
+## Código de transição entre o tile (x, z) e o vizinho (nx, nz):
+##   Em água:  1.0 se vizinho é terra (margem + espuma + sombra), 0.0 se água.
+##   Em terra: 0.0 igual, 0.25 vizinho superior (projeta sombra), 0.50 terra inferior, 1.00 água.
+static func _edge_code(x: int, z: int, nx: int, nz: int, kind: int, prio: int) -> float:
 	if WorldLayout.level(nx, nz) != WorldLayout.level(x, z) or WorldLayout.is_stair(nx, nz):
-		return false
-	return GROUND_PRIORITY[ground_at(nx, nz)] < prio
+		return 0.0
+	var nkind: int = ground_at(nx, nz)
+	if kind == WorldLayout.Ground.AGUA:
+		return 1.0 if nkind != WorldLayout.Ground.AGUA else 0.0
+	var nprio: int = GROUND_PRIORITY[nkind]
+	if nkind == WorldLayout.Ground.AGUA:
+		return 1.0
+	if nprio < prio:
+		return 0.5
+	if nprio > prio:
+		return 0.25
+	return 0.0
 
 
 # --- Paredões e escadas -------------------------------------------------------
