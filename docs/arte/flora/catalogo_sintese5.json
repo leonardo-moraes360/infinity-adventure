@@ -13,7 +13,7 @@
       119
     ]
   },
-  "total_ativos": 36,
+  "total_ativos": 39,
   "ativos": {
     "carvalho": {
       "nome": "Carvalho",
@@ -863,6 +863,78 @@
       },
       "altura_mundo": 0.819,
       "cores": 64,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "trigo": {
+      "nome": "Nó Trigo (Vila)",
+      "grupo": "no_coleta",
+      "bom_id": "COL-02/VILA",
+      "rodada": "2b",
+      "arquivo": "docs/arte/flora/sintese5/trigo.png",
+      "destino_jogo": "assets/art/props/no_trigo.png",
+      "frame": [
+        68,
+        72
+      ],
+      "pivo": [
+        34,
+        66
+      ],
+      "bbox": {
+        "w": 54,
+        "h": 57
+      },
+      "altura_mundo": 0.792,
+      "cores": 140,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "cardo_cinza": {
+      "nome": "Nó Cardo-Cinza",
+      "grupo": "no_coleta",
+      "bom_id": "COL-03",
+      "rodada": "2b",
+      "arquivo": "docs/arte/flora/sintese5/cardo_cinza.png",
+      "destino_jogo": "assets/art/props/no_cardo_cinza.png",
+      "frame": [
+        68,
+        68
+      ],
+      "pivo": [
+        34,
+        62
+      ],
+      "bbox": {
+        "w": 53,
+        "h": 54
+      },
+      "altura_mundo": 0.75,
+      "cores": 131,
+      "fora_paleta": 0,
+      "pixely_confirmados": 0
+    },
+    "junco": {
+      "nome": "Nó Junco",
+      "grupo": "no_coleta",
+      "bom_id": "COL-03",
+      "rodada": "2b",
+      "arquivo": "docs/arte/flora/sintese5/junco.png",
+      "destino_jogo": "assets/art/props/no_junco.png",
+      "frame": [
+        68,
+        84
+      ],
+      "pivo": [
+        34,
+        78
+      ],
+      "bbox": {
+        "w": 42,
+        "h": 70
+      },
+      "altura_mundo": 0.972,
+      "cores": 143,
       "fora_paleta": 0,
       "pixely_confirmados": 0
     }

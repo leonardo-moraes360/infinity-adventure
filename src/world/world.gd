@@ -338,11 +338,14 @@ func _spawn_wolves() -> void:
 		i += 1
 
 
-## Sprites dos nós de coleta botânica em assets/art/props/no_<item>.png (COL-02).
+## Sprites dos nós de coleta botânica em assets/art/props/no_<item>.png (COL-02 / COL-03 / vila).
 const FLORA_NODE_SPRITES: Dictionary = {
 	"raiz_de_bruxa": "res://assets/art/props/no_raiz_de_bruxa.png",
 	"flor_da_lua": "res://assets/art/props/no_flor_da_lua.png",
 	"musgo_de_veio": "res://assets/art/props/no_musgo_de_veio.png",
+	"trigo": "res://assets/art/props/no_trigo.png",
+	"cardo_cinza": "res://assets/art/props/no_cardo_cinza.png",
+	"junco": "res://assets/art/props/no_junco.png",
 }
 
 

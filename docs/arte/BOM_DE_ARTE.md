@@ -273,8 +273,8 @@ Retrato: 96×96 na moldura de latão da caixa de papel (V15); expressões não d
 | ID | Item | Qtd | Origem | Estado | Especificação | Prio |
 |---|---|---|---|---|---|---|
 | COL-01 | Estado cortado/esgotado de árvore e arbusto (3 cargas, recarga 90 s) | 5 | #11; ofícios §3.2 | DEF | Síntese 5 72 ppu em jogo (`props/toco_cortado.png`, `props/arvore_frutifera_esgotado.png`, `props/arbusto_esgotado.png`, `props/arbusto_frutifero_esgotado.png`, troca dinâmica em `World`/`ChunkStreamer`/`WorldVisuals`) | P2 |
-| COL-02 | Raiz-de-bruxa, flor-da-lua (brilho noturno), musgo-de-veio (ciano) | 3 | #11; bestiário §3.10 | DEF | Síntese 5 72 ppu em jogo (`props/no_raiz_de_bruxa.png`, `props/no_flor_da_lua.png`, `props/no_musgo_de_veio.png`, ligados em `World._spawn_flora_marks`) | P2 |
-| COL-03 | Cardo-cinza, junco | 2 | bestiário §3.10 | SEM | fora do slice | P4 |
+| COL-02 | Raiz-de-bruxa, flor-da-lua (brilho noturno), musgo-de-veio (ciano), trigo | 4 | #11; bestiário §3.10; `nos.json` | DEF | Síntese 5 72 ppu em jogo (`props/no_raiz_de_bruxa.png`, `props/no_flor_da_lua.png`, `props/no_musgo_de_veio.png`, `props/no_trigo.png`, ligados em `World._spawn_flora_marks`) | P2 |
+| COL-03 | Cardo-cinza, junco | 2 | bestiário §3.10 | DEF | Síntese 5 72 ppu prontos e ligados em `World.FLORA_NODE_SPRITES` (`props/no_cardo_cinza.png`, `props/no_junco.png`); fora do slice | P4 |
 | COL-04 | Nós de pedra e minério (ferro, cobre) | 3 | região §4 | SEM | pedreira e mina | P4 |
 | COL-05 | Pesca: boia e fisgada | 2 | #11; ofícios §3.2.4 (V36) | SEM | boia afunda; feedback de peixe graúdo | P2 |
 | COL-06 | Pontos de interação das estações (forja, oficina, estufa, serraria) | — | #11 | SEM | cobertos por CON-05/06/08/09 | P2 |
